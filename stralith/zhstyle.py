@@ -8,9 +8,9 @@ import tempfile
 import numpy as np
 from tools.model_file import ModelFile
 
-DIST = Path("G:/Basalt/dist")
-ADAPTER = DIST / "zhstyle-merge-850b985-0cc522d"
-SOURCE = DIST / "zhstyle-official-e45bb952-0cc522d"
+DIST = Path(__file__).resolve().parents[1] / "models/zhstyle"
+ADAPTER = DIST / "adapter"
+SOURCE = DIST / "base"
 BASE = SOURCE / "Qwen4-35B-A3B-Official-header-repaired.basalt"
 SHA = "6f3ed54abfe8e05bd7c446a982c5a405585a7e76b5ed7c308306603cd924e3cc"
 MODULES = {"linear_attn.out_proj": ("ssm_out", 32, 16),

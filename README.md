@@ -25,7 +25,7 @@ Set-Location G:\Stralith
 这是针对 Windows 11、RTX 5070 Ti 16 GiB、Ryzen 7 9700X、32 GiB 内存的配置。[构建脚本](stralith/compile.ps1) 只编译 `qwen4exp` 和 SM120。仓库不分发权重、适配器、密钥、工具链或可执行文件。
 
 1. 准备 PowerShell 7、Git、uv、Python 3.12、MSVC、CMake、Ninja、CUDA 13 和对应运行库。视频需要 FFmpeg 共享库，视频测试还用到支持 libx264 的命令行程序。
-2. 核对 [qwen4.json](stralith/qwen4.json) 的模型与日志路径。本机依赖 `G:\Basalt` 的权重和 `experiments\mxfp8\with-dev.ps1` 环境脚本。换机器需调整构建脚本、运行库路径和可选适配器路径。
+2. 核对 [qwen4.json](stralith/qwen4.json) 的模型与日志路径。仅保留 `G:\Basalt\models` 作为现有权重目录。构建和启动都不需要安装 Strata 或 Basalt。按[本机工具链说明](stralith/README.md#重建)准备编译器、SDK 和 CUDA 开发文件。首次构建会校验并安装 NVIDIA 官方 cuBLAS 与 CUDA Runtime。
 3. 在仓库根目录执行以下命令。Loop 单独构建，普通启动可跳过第二行。
 
 ```powershell
@@ -77,6 +77,8 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -H
 
 ## 性能与复测
 
+本机已用 NVIDIA 官方 cuBLAS 独立构建。与旧岩核相比，三项生成任务的 token 序列一致，五项吞吐变化为 −0.01% 至 +0.68%。[运行库回归报告](stralith/results-runtime.md) · [逐轮数据](stralith/runtime-regression.json)
+
 [与 Basalt v0.7.3 的本机对照](stralith/results-v0.6-official.md) 使用同一份 ZhStyle NVFP4 权重、300 W 功率上限和 MTP 8。以下为两次启动的均值，单位 tok/s。
 
 | 任务 | 官方 | 岩核联合 | 变化 |
@@ -89,7 +91,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -H
 
 抄录含大量重复片段，不能据此推断自由写作速度。四路中文的输出不同，首字中位数从 491.9 ms 升到 557.6 ms。小幅变化可能受机器负载影响。[原始结果与程序哈希](stralith/baseline-v0.6-official.json)
 
-停掉服务后按需运行。基线对照需要保留历史二进制，官方对照还需要本机安装的官方发布包。
+停掉服务后按需运行。基线对照需要保留历史二进制，官方对照单独使用 `build-independent/reference/basalt-v0.7.3-windows-x64.zip`，校验后解压，无需安装。
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m pytest stralith serve/tests -q

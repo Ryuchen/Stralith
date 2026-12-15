@@ -31,9 +31,16 @@ def prepare():
     return cfg["models"][0], cfg["server"]["port"]
 
 
+def check_runtime(directory):
+    for name in ("cublas64_13.dll", "cublasLt64_13.dll"):
+        if not (directory / name).is_file():
+            raise FileNotFoundError(f"Missing local runtime {directory / name}. Run stralith/compile.ps1")
+
+
 def check(model, binary):
     from tools.model_file import ModelFile
     from serve.config_check import problems
+    check_runtime(binary.parent)
     for path in (binary, BIN.with_name("basalt-vision.exe"), Path(model["model"])):
         if not path.is_file():
             raise FileNotFoundError(path)

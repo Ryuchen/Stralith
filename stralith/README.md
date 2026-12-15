@@ -61,7 +61,7 @@ Set-Location G:\Stralith
 
 自定义 PEFT 目录可替换命令中的 zhstyle，目录内需要 adapter_config.json 和 adapter_model.safetensors。通用路径仅支持第 3、7、…、39 层 self_attn 的 q/k/v/o_proj，统一 rank 1–64，支持 FP16、BF16、FP32，拒绝不支持的层和不完整的矩阵对。
 
-所有显式 LoRA 启动都读取 G:\Basalt\dist\zhstyle-official-e45bb952-0cc522d 下的未合并官方模型。ZhStyle 原始适配器来自 G:\Basalt\dist\zhstyle-merge-850b985-0cc522d。请保留这两个目录及其 BF16 分片缓存。
+显式 LoRA 使用仓库本地的 `models/zhstyle/base/`，其中包含未合并的 `Qwen4-35B-A3B-Official-header-repaired.basalt`、`model.safetensors.index.json` 和 BF16 范围分片。原始 ZhStyle 适配器的 `adapter_config.json` 和 `adapter_model.safetensors` 放在 `models/zhstyle/adapter/`。本机使用 NTFS 硬链接保存这些文件，原目录的对应文件与此处共享数据，请勿原地改写权重。默认合并版仍使用 `G:\Basalt\models`。
 
 - ZhStyle 的 40 组 QSA 在预填充和解码阶段通过 CUDA 计算增量。QSA 没有再次量化，因此强度 1 也可能与离线合并版输出不同。
 - 其余 190 组按本机 ZhStyle 校验值启用。首次启动从 BF16 分片生成 30 组 GDN、120 组共享专家和 40 组路由器的权重缓存。原模型文件保持不变。每个强度和草稿器组合在 %LOCALAPPDATA%\Stralith 下约占 1.5 GiB，另计提示缓存。
@@ -100,7 +100,23 @@ Loop 后端使用 [Ryuchen/Stralith 的集成提交 8220aeb6](https://github.com
 pwsh -NoProfile -File .\stralith\compile.ps1
 ```
 
-脚本使用本机 G:\Basalt\experiments\mxfp8 下的便携工具链和 with-dev.ps1，首次建环境使用 uv 和 uv.lock，构建时从本机 CUDA 13 与 Strata 安装读取运行库并复制到 bin。运行时无需启动 Strata 或原 Basalt 服务。更换机器需要重新设置工具链和权重路径。构建产物和权重均不纳入 Git。许可证见 [LICENSE](../LICENSE) 和 [第三方声明](../THIRD_PARTY_LICENSES)。
+[工具链脚本](toolchain.ps1) 使用仓库根目录下的 `build-independent/dev/`，不从其他推理软件寻找库。这个目录只在本机保留。新安装需准备以下开发组件。
+
+| 目录 | 内容 |
+|---|---|
+| `tools/bin`、`tools/share` | CMake、CTest、Ninja 和 CMake 配套文件 |
+| `VC/Tools/MSVC/14.44.35207` | MSVC x64 编译器、头文件和链接库 |
+| `sdk` | Windows SDK 10.0.22621.0 的 bin、Include 和 Lib |
+| `cuda` | CUDA 13.0 的 nvcc 13.0.88、NVVM、驱动导入库、CCCL 和开发头文件 |
+
+Python 环境首次由 uv 按 uv.lock 建立。运行库版本固定在 [NVIDIA CUDA 13.0.1 发布清单](https://developer.download.nvidia.com/compute/cuda/redist/redistrib_13.0.1.json)。没有本地缓存时从 NVIDIA 下载。离线构建可将对应的 Windows x86-64 ZIP 放入 `build-independent/`，脚本按 SHA-256 验证，校验失败会终止构建。
+
+| 缓存文件 | 官方组件 |
+|---|---|
+| `blas-official.zip` | [cuBLAS 13.0.2.14](https://developer.download.nvidia.com/compute/cuda/redist/libcublas/windows-x86_64/libcublas-windows-x86_64-13.0.2.14-archive.zip) |
+| `cudart-official.zip` | [CUDA Runtime 13.0.88](https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/windows-x86_64/cuda_cudart-windows-x86_64-13.0.88-archive.zip) |
+
+主引擎和可选的 Loop 后端共用这套开发文件。主引擎静态链接 CUDA Runtime，加载 `bin` 中的 `cublas64_13.dll` 和 `cublasLt64_13.dll`。构建时也会复制配套的 `cudart64_13.dll`。运行仍需兼容的 NVIDIA 驱动、Python 环境和视觉服务所需的 FFmpeg。换机器请同步所用模型和适配器，并调整配置里的路径。官方版对照才需要额外准备 `build-independent/reference/basalt-v0.7.3-windows-x64.zip`。构建产物、第三方运行库及权重不纳入 Git。许可证见 [LICENSE](../LICENSE) 和 [第三方声明](../THIRD_PARTY_LICENSES)。
 
 重建默认版本后，运行 `pwsh -NoProfile -File .\stralith\compile-loop.ps1` 构建可选后端。脚本优先使用本地 Git 已保存的源码对象，缺失时从对应分支拉取并按固定提交导出。源码与构建目录在 build-loop-8220aeb6 下。运行 [Loop 参数与日志测试](test_loop.py) 可用 `.\.venv\Scripts\python.exe -m pytest stralith/test_loop.py -q`。
 
