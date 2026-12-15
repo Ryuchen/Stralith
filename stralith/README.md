@@ -2,6 +2,8 @@
 
 这份 Windows 本机版以 Basalt `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认运行 Qwen4-35B-A3B Official ZhStyle NVFP4，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，默认使用 v0.1 推理核心。
 
+[v0.6 与 Basalt 官方 v0.7.3 实测](results-v0.6-official.md) · [原始数据](baseline-v0.6-official.json) · 用 `.\.venv\Scripts\python.exe -X utf8 -m stralith.official` 核验本机官方包并复测原生引擎与 API。
+
 [v0.6 超连接与路由实测](results-v0.6-hc.md) · [原始数据](baseline-v0.6-hc.json) · 用 `.\stralith.cmd baseline --compare-hc` 对比 v0.5、联合版与叠加路由实验的联合版。
 
 [v0.6 联合优化瓶颈分析](results-v0.6-stages.md) · [计时数据](stages-v0.6-combined.json) · 用 `.\stralith.cmd baseline --profile-combined` 分别测量正常解码和分阶段耗时。

@@ -157,6 +157,20 @@ def joint_comparison(reports):
     return metrics
 
 
+def native_args(bench, model, *, prefill=True, cpu_share="0.45"):
+    args = [bench, "--model", model["model"], "-t", "conv,struct,prose"]
+    if prefill:
+        args += ["-p", "2048,16384"]
+    args += ["--seed", "42", "-o", "json", "--max-context", "262144", "--max-running", "8",
+             "--kv", "nvfp4", "--kv-pool", "on", "--drafter", "mtp", "--spec", "8",
+             "--expert-cache", "5600", "--prefill", "auto:8192", "--prefill-cpu-share",
+             cpu_share, "--short-read", "64", "--prompt-cache", "3",
+             "--prompt-cache-every", "16384", "--prompt-cache-root", "2048", "--checkpoint-pool-mib", "640",
+             "--pool-workers", "6", "--vram-reserve-mib", "1024", "--ram-reserve-mib", "3072",
+             "--resident-budget-gib", "9", "--grammar", "on"]
+    return args
+
+
 def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False, compare_nvfp4=False,
            compare_combined=False, profile_combined=False, compare_hc=False):
     experiments = [(flag, key) for active, flag, key in (
@@ -193,17 +207,9 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
     for name in order:
         folder = out / name
         folder.mkdir()
-        args = [bench, "--model", model["model"], "-t", "conv,struct,prose"]
         profiling = name.endswith("profile")
-        if not profiling and not profile_combined and not compare_hc:
-            args += ["-p", "2048,16384"]
-        args += ["--seed", "42", "-o", "json", "--max-context", "262144", "--max-running", "8",
-                 "--kv", "nvfp4", "--kv-pool", "on", "--drafter", "mtp", "--spec", "8",
-                 "--expert-cache", "5600", "--prefill", "auto:8192", "--prefill-cpu-share",
-                 "0" if not comparison and name.startswith("b") else "0.45", "--short-read", "64", "--prompt-cache", "3",
-                 "--prompt-cache-every", "16384", "--prompt-cache-root", "2048", "--checkpoint-pool-mib", "640",
-                 "--pool-workers", "6", "--vram-reserve-mib", "1024", "--ram-reserve-mib", "3072",
-                 "--resident-budget-gib", "9", "--grammar", "on"]
+        args = native_args(bench, model, prefill=not (profiling or profile_combined or compare_hc),
+                           cpu_share="0" if not comparison and name.startswith("b") else "0.45")
         if comparison:
             if compare_combined or compare_hc:
                 variant = name.split("_")[0]
