@@ -168,7 +168,7 @@ def verify(url, alias, key, profile=None, log_snapshot=None):
 def confirm_backend(log, profile):
     """Check this process's native log rather than trusting the requested flags."""
     counts = re.findall(r"LoRA loaded: (\d+) projections", log)
-    expected = [str(profile["lora"]["count"])] if profile.get("lora") else []
+    expected = [str(profile["lora"]["count"])] if profile.get("lora", {}).get("count") else []
     require(counts == expected, f"LoRA load mismatch: {counts} vs {expected}")
     if profile.get("lora", {}).get("zhstyle"):
         for section in ("dense", "dense_i8"):
@@ -189,7 +189,7 @@ def confirm_backend(log, profile):
     return dict(adapter=header.partition("loop adapter ")[2], accepted=accepted, proposed=proposed)
 
 
-def isolated_test(url, alias, key, binary, config, extra, profile):
+def isolated_test(url, alias, key, binary, config, extra, profile, run=verify):
     """Run the unmodified server in this console and use its normal Ctrl+C cleanup."""
     from serve import server
     from serve.engine.modelfile import cache_dir
@@ -213,7 +213,7 @@ def isolated_test(url, alias, key, binary, config, extra, profile):
                     continue
             else:
                 raise RuntimeError("Timeout waiting for Qwen4")
-            verify(url, alias, key, profile, snapshot)
+            run(url, alias, key, profile, snapshot)
             passed.set()
         finally:
             _thread.interrupt_main()
