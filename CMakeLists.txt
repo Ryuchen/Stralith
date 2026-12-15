@@ -169,3 +169,10 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/tests_host.cmake)
 endif()
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/cpu_prefill_libs.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/tests_prefill_cpu.cmake)
+
+if(STRALITH_LOCAL)
+  # Portable MSVC and CUDA share a root. Keep CUB outside MSVC's system headers for nvcc.
+  set_property(SOURCE src/kernels/cuda/head_topk.cu src/kernels/cuda/sampler.cu
+                      src/models/qwen4exp/kernels/qsa_topk_part.cu
+               APPEND PROPERTY COMPILE_OPTIONS "-I${CMAKE_BINARY_DIR}/cccl")
+endif()

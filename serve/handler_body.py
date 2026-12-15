@@ -4,7 +4,9 @@ from __future__ import annotations
 import re
 import selectors
 import socket
+import sys
 import threading
+import time
 
 from serve.engine.process import WakeEvent
 
@@ -125,6 +127,23 @@ def body_reading(shared):
                 raise BadBody(400, "invalid Content-Length")
             if length > limit:
                 self.close_connection = True
+                # Winsock may reset before the client sees the 413 if a control request is
+                # still arriving. Bound both the discarded bytes and the total wait.
+                if sys.platform == "win32" and length <= 128 * 1024:
+                    previous = self.connection.gettimeout()
+                    deadline = time.monotonic() + 0.25
+                    remaining = length
+                    try:
+                        while remaining and (budget := deadline - time.monotonic()) > 0:
+                            self.connection.settimeout(budget)
+                            chunk = self.rfile.read1(remaining)
+                            if not chunk:
+                                break
+                            remaining -= len(chunk)
+                    except OSError:
+                        pass
+                    finally:
+                        self.connection.settimeout(previous)
                 raise BadBody(413, f"the request body is larger than {_size_text(limit)}")
             body = self._read(length)
             if len(body) != length:

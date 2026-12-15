@@ -69,10 +69,11 @@ class Flags(unittest.TestCase):
         self.assertNotIn("creationflags", seen["kw"])
         self.assertTrue(callable(seen["kw"]["preexec_fn"]))
 
+    @mock.patch.object(signal, "SIGKILL", 9, create=True)
     def test_the_child_setup_makes_a_group_sets_the_death_signal_and_chains(self):
         calls = []
         then = mock.Mock()
-        with mock.patch.object(os, "setpgid", lambda *a: calls.append(("setpgid", a))), \
+        with mock.patch.object(os, "setpgid", lambda *a: calls.append(("setpgid", a)), create=True), \
                 mock.patch.object(lifeline, "_prctl", lambda *a: calls.append(("prctl", a))), \
                 mock.patch.object(os, "getppid", return_value=77):
             lifeline._child_setup(77, then)()
@@ -80,8 +81,9 @@ class Flags(unittest.TestCase):
                                  ("prctl", (lifeline.PR_SET_PDEATHSIG, int(signal.SIGKILL), 0, 0, 0))])
         then.assert_called_once_with()
 
+    @mock.patch.object(signal, "SIGKILL", 9, create=True)
     def test_a_parent_that_already_died_kills_the_child(self):
-        with mock.patch.object(os, "setpgid"), mock.patch.object(lifeline, "_prctl"), \
+        with mock.patch.object(os, "setpgid", create=True), mock.patch.object(lifeline, "_prctl"), \
                 mock.patch.object(os, "getppid", return_value=1), mock.patch.object(os, "kill") as kill:
             lifeline._child_setup(77)()
         kill.assert_called_once_with(os.getpid(), signal.SIGKILL)

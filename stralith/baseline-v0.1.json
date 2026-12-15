@@ -1,0 +1,38 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "/v1/responses": true,
+  "/v1/messages": true,
+  "tool_call": true,
+  "image_url": {
+    "answer": "green",
+    "seconds": 0.558
+  },
+  "video_url": {
+    "answer": "Red, blue.",
+    "seconds": 1.702
+  },
+  "warm_chat": [
+    {
+      "topic": "二分查找",
+      "completion_tokens": 128,
+      "first_text_s": 0.14,
+      "elapsed_s": 0.764,
+      "approx_tokens_s": 204.02
+    },
+    {
+      "topic": "归并排序",
+      "completion_tokens": 128,
+      "first_text_s": 0.105,
+      "elapsed_s": 0.577,
+      "approx_tokens_s": 270.09
+    },
+    {
+      "topic": "哈希冲突",
+      "completion_tokens": 128,
+      "first_text_s": 0.075,
+      "elapsed_s": 0.529,
+      "approx_tokens_s": 280.64
+    }
+  ],
+  "concurrent_requests": 8
+}

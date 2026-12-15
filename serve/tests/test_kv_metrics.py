@@ -397,7 +397,10 @@ for raw in sys.stdin:
 
 class EngineProcess(unittest.TestCase):
     def test_info_lines_feed_the_preemption_clock_and_a_read_stamps_admission(self):
-        with tempfile.TemporaryDirectory() as d:
+        d = self.enterContext(tempfile.TemporaryDirectory())
+        # Windows monotonic clocks can tick more slowly than the fake engine's two adjacent INFO lines.
+        ticks = iter(range(100))
+        with mock.patch("serve.engine.process.PreemptClock", lambda: PreemptClock(lambda: next(ticks))):
             script = Path(d) / "fake_engine.py"
             script.write_text(FAKE, encoding="utf-8")
             real = subprocess.Popen
