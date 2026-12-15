@@ -1,0 +1,4775 @@
+{
+  "date": "2026-12-15",
+  "hardware": [
+    "hardware (measured before the engine starts)",
+    "  CPU   AMD Ryzen 7 9700X, 8 cores",
+    "  RAM   read 57.2 GB/s",
+    "  GPU   RTX 5070 Ti  PCIe 4.0 x16  host-to-device 28.9 GB/s"
+  ],
+  "seed": 42,
+  "baseline_sha256": "fec2ca3ad515e19abafbe387faaff609e06e0702149b0151fcf8ebac35d4a6d1",
+  "profile_sha256": "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697",
+  "model_meta_sha256": "b80ea1a4f65fd6960566525119783e8913d70eab67173dc930bac2e8cce92627",
+  "config_sha256": "a14569f7401dba73f511c7e25cb0e28f7cde7a20916cd5678b8f2130d7d0a320",
+  "native": {
+    "a1": {
+      "results": {
+        "engine_version": "0.7.3",
+        "commit": "64e3110e85",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2520,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "64e3110e85",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1315072",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9917431808:1323776",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1654"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/05-a1\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5509.14,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12500.7,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 327.258,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 680.99,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.3386,
+            "draft_len_mean": 6.90356
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 280.626,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.2699,
+            "draft_len_mean": 1.88439
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 327.258,
+            "tokens": 993,
+            "decode_ms": 3034.3,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 8.49944,
+            "passes_per_s": 117.655,
+            "mix_verify_ms": 6.96277,
+            "verify_ms_by_t": {
+              "1": 5.69,
+              "2": 6.237,
+              "3": 6.787,
+              "4": 7.01,
+              "5": 7.754,
+              "6": 8.182,
+              "7": 8.656,
+              "8": 9.164
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2872,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 680.99,
+            "tokens": 7230,
+            "decode_ms": 10616.9,
+            "drafted": 6586,
+            "accepted": 6279,
+            "acceptance_pct": 95.3386,
+            "tokens_per_pass": 7.60252,
+            "mean_draft_len": 6.90356,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 954,
+            "mean_t": 7.90356,
+            "tokens_per_window": 7.58176,
+            "ms_per_window": 11.1288,
+            "passes_per_s": 89.8567,
+            "mix_verify_ms": 8.71468,
+            "verify_ms_by_t": {
+              "1": 7.775,
+              "4": 6.966,
+              "5": 7.437,
+              "6": 7.81,
+              "7": 8.392,
+              "8": 8.752
+            },
+            "window_share_by_t": {
+              "1": 0.00209644,
+              "4": 0.00524109,
+              "5": 0.00524109,
+              "6": 0.0125786,
+              "7": 0.0199161,
+              "8": 0.954927
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 280.626,
+            "tokens": 750,
+            "decode_ms": 2672.6,
+            "drafted": 652,
+            "accepted": 406,
+            "acceptance_pct": 62.2699,
+            "tokens_per_pass": 2.18023,
+            "mean_draft_len": 1.88439,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 346,
+            "mean_t": 2.88439,
+            "tokens_per_window": 2.17341,
+            "ms_per_window": 7.72428,
+            "passes_per_s": 129.462,
+            "mix_verify_ms": 6.37501,
+            "verify_ms_by_t": {
+              "1": 5.44,
+              "2": 6.148,
+              "3": 6.518,
+              "4": 6.516,
+              "5": 7.123,
+              "6": 7.619,
+              "7": 7.867,
+              "8": 8.125
+            },
+            "window_share_by_t": {
+              "1": 0.109827,
+              "2": 0.33815,
+              "3": 0.300578,
+              "4": 0.135838,
+              "5": 0.066474,
+              "6": 0.0260116,
+              "7": 0.0202312,
+              "8": 0.00289017
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 383,
+            "wall_s": 0.399663,
+            "first_token_s": 0.399586,
+            "wall_tok_s": 5280.46,
+            "engine_tok_s": 5509.14,
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1334,
+            "wall_s": 1.50395,
+            "first_token_s": 1.34704,
+            "wall_tok_s": 12379.8,
+            "engine_tok_s": 12500.7,
+            "sm_mhz_after": 2827,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "bench": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/05-a1\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    327.3 tok/s, 993 tokens",
+        "  run 1 struct  681.0 tok/s, 7230 tokens",
+        "  run 1 prose   280.6 tok/s, 750 tokens",
+        "  run 1 pp2048 2110 tokens, 5509 t/s engine, 5280 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12501 t/s engine, 12380 t/s wall"
+      ],
+      "engine": [
+        "basalt generate: adaptive tier: at most 56 swaps a round (29.0 GB/s link)",
+        "basalt generate: prompt chunks stream every expert from 4096 tokens on (29.0 GB/s link)",
+        "basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5600 in the GPU cache; adaptive swaps on",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 88 ms (430.7 tok/s), 993 generated in 3041 ms (326.5 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 135 ms (723.4 tok/s), 7230 generated in 10624 ms (680.5 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 56 ms (341.8 tok/s), 750 generated in 2680 ms (279.8 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 383 ms (5506.3 tok/s), 1 generated in 6 ms (161.7 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.1% (253 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1334 ms (12498.9 tok/s), 32 generated in 162 ms (197.3 tok/s), drafts accepted 18 of 20, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.9% (9347 hits / 11840 lookups)"
+      ]
+    },
+    "b1": {
+      "results": {
+        "engine_version": "0.7.3",
+        "commit": "64e3110e85",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2475,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "64e3110e85",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1306112",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9749659648:1310720",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1527"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/05-b1\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5059.95,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12528.9,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 327.766,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 681.715,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.1197,
+            "draft_len_mean": 6.89446
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 285.631,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.0507,
+            "draft_len_mean": 1.91498
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 327.766,
+            "tokens": 993,
+            "decode_ms": 3029.6,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 8.48627,
+            "passes_per_s": 117.837,
+            "mix_verify_ms": 6.98937,
+            "verify_ms_by_t": {
+              "1": 5.841,
+              "2": 6.292,
+              "3": 6.829,
+              "4": 6.914,
+              "5": 7.718,
+              "6": 8.205,
+              "7": 8.735,
+              "8": 9.198
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 681.715,
+            "tokens": 7230,
+            "decode_ms": 10605.6,
+            "drafted": 6598,
+            "accepted": 6276,
+            "acceptance_pct": 95.1197,
+            "tokens_per_pass": 7.57862,
+            "mean_draft_len": 6.89446,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 957,
+            "mean_t": 7.89446,
+            "tokens_per_window": 7.55799,
+            "ms_per_window": 11.0821,
+            "passes_per_s": 90.2353,
+            "mix_verify_ms": 8.71022,
+            "verify_ms_by_t": {
+              "1": 7.71,
+              "4": 6.793,
+              "5": 7.391,
+              "6": 7.732,
+              "7": 8.391,
+              "8": 8.755
+            },
+            "window_share_by_t": {
+              "1": 0.00208986,
+              "4": 0.0031348,
+              "5": 0.00417973,
+              "6": 0.0229885,
+              "7": 0.0198537,
+              "8": 0.947753
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 285.631,
+            "tokens": 1079,
+            "decode_ms": 3777.6,
+            "drafted": 946,
+            "accepted": 587,
+            "acceptance_pct": 62.0507,
+            "tokens_per_pass": 2.19309,
+            "mean_draft_len": 1.91498,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 494,
+            "mean_t": 2.91498,
+            "tokens_per_window": 2.18826,
+            "ms_per_window": 7.64696,
+            "passes_per_s": 130.771,
+            "mix_verify_ms": 6.3654,
+            "verify_ms_by_t": {
+              "1": 5.459,
+              "2": 6.104,
+              "3": 6.544,
+              "4": 6.502,
+              "5": 7.093,
+              "6": 7.548,
+              "7": 7.855,
+              "8": 8.48
+            },
+            "window_share_by_t": {
+              "1": 0.132383,
+              "2": 0.321792,
+              "3": 0.268839,
+              "4": 0.138493,
+              "5": 0.0875764,
+              "6": 0.0285132,
+              "7": 0.01222,
+              "8": 0.0101833
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 417,
+            "wall_s": 0.435133,
+            "first_token_s": 0.435005,
+            "wall_tok_s": 4850.51,
+            "engine_tok_s": 5059.95,
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1331,
+            "wall_s": 1.52029,
+            "first_token_s": 1.34682,
+            "wall_tok_s": 12381.7,
+            "engine_tok_s": 12528.9,
+            "sm_mhz_after": 2812,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "bench": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/05-b1\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    327.8 tok/s, 993 tokens",
+        "  run 1 struct  681.7 tok/s, 7230 tokens",
+        "  run 1 prose   285.6 tok/s, 1079 tokens",
+        "  run 1 pp2048 2110 tokens, 5060 t/s engine, 4851 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12529 t/s engine, 12382 t/s wall"
+      ],
+      "engine": [
+        "basalt generate: adaptive tier: at most 56 swaps a round (28.9 GB/s link)",
+        "basalt generate: prompt chunks stream every expert from 4096 tokens on (28.9 GB/s link)",
+        "basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5600 in the GPU cache; adaptive swaps on",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 87 ms (435.4 tok/s), 993 generated in 3037 ms (327.0 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 169 ms (579.9 tok/s), 7230 generated in 10612 ms (681.3 tok/s), drafts accepted 6276 of 6598, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.3% (2399981 hits / 2417920 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 51 ms (375.3 tok/s), 1079 generated in 3785 ms (285.1 tok/s), drafts accepted 587 of 946, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 97.4% (448920 hits / 461120 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 417 ms (5063.7 tok/s), 1 generated in 7 ms (147.6 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 70.9% (227 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1331 ms (12524.5 tok/s), 32 generated in 181 ms (177.2 tok/s), drafts accepted 17 of 22, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.0% (10108 hits / 12800 lookups)"
+      ]
+    },
+    "b2": {
+      "results": {
+        "engine_version": "0.7.3",
+        "commit": "64e3110e85",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2475,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "64e3110e85",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1315328",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9921626112:1324032",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1656"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/05-b2\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5035.8,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12500.7,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 327.766,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 679.116,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.1197,
+            "draft_len_mean": 6.89446
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 286.275,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.0507,
+            "draft_len_mean": 1.91498
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 327.766,
+            "tokens": 993,
+            "decode_ms": 3029.6,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 8.48627,
+            "passes_per_s": 117.837,
+            "mix_verify_ms": 6.99472,
+            "verify_ms_by_t": {
+              "1": 5.664,
+              "2": 6.295,
+              "3": 6.795,
+              "4": 7.024,
+              "5": 7.702,
+              "6": 8.002,
+              "7": 8.942,
+              "8": 9.336
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 679.116,
+            "tokens": 7230,
+            "decode_ms": 10646.2,
+            "drafted": 6598,
+            "accepted": 6276,
+            "acceptance_pct": 95.1197,
+            "tokens_per_pass": 7.57862,
+            "mean_draft_len": 6.89446,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 957,
+            "mean_t": 7.89446,
+            "tokens_per_window": 7.55799,
+            "ms_per_window": 11.1246,
+            "passes_per_s": 89.8912,
+            "mix_verify_ms": 8.7142,
+            "verify_ms_by_t": {
+              "1": 7.974,
+              "4": 6.834,
+              "5": 7.474,
+              "6": 7.741,
+              "7": 8.386,
+              "8": 8.758
+            },
+            "window_share_by_t": {
+              "1": 0.00208986,
+              "4": 0.0031348,
+              "5": 0.00417973,
+              "6": 0.0229885,
+              "7": 0.0198537,
+              "8": 0.947753
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 286.275,
+            "tokens": 1079,
+            "decode_ms": 3769.1,
+            "drafted": 946,
+            "accepted": 587,
+            "acceptance_pct": 62.0507,
+            "tokens_per_pass": 2.19309,
+            "mean_draft_len": 1.91498,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 494,
+            "mean_t": 2.91498,
+            "tokens_per_window": 2.18826,
+            "ms_per_window": 7.62976,
+            "passes_per_s": 131.066,
+            "mix_verify_ms": 6.342,
+            "verify_ms_by_t": {
+              "1": 5.444,
+              "2": 6.09,
+              "3": 6.511,
+              "4": 6.518,
+              "5": 7.017,
+              "6": 7.444,
+              "7": 7.886,
+              "8": 8.381
+            },
+            "window_share_by_t": {
+              "1": 0.132383,
+              "2": 0.321792,
+              "3": 0.268839,
+              "4": 0.138493,
+              "5": 0.0875764,
+              "6": 0.0285132,
+              "7": 0.01222,
+              "8": 0.0101833
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 419,
+            "wall_s": 0.44357,
+            "first_token_s": 0.443476,
+            "wall_tok_s": 4757.87,
+            "engine_tok_s": 5035.8,
+            "sm_mhz_after": 2857,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1334,
+            "wall_s": 1.51858,
+            "first_token_s": 1.34836,
+            "wall_tok_s": 12367.6,
+            "engine_tok_s": 12500.7,
+            "sm_mhz_after": 2820,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "bench": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/05-b2\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    327.8 tok/s, 993 tokens",
+        "  run 1 struct  679.1 tok/s, 7230 tokens",
+        "  run 1 prose   286.3 tok/s, 1079 tokens",
+        "  run 1 pp2048 2110 tokens, 5036 t/s engine, 4758 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12501 t/s engine, 12368 t/s wall"
+      ],
+      "engine": [
+        "basalt generate: adaptive tier: at most 56 swaps a round (28.9 GB/s link)",
+        "basalt generate: prompt chunks stream every expert from 4096 tokens on (28.9 GB/s link)",
+        "basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5600 in the GPU cache; adaptive swaps on",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 89 ms (425.9 tok/s), 993 generated in 3037 ms (327.0 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 169 ms (578.7 tok/s), 7230 generated in 10653 ms (678.7 tok/s), drafts accepted 6276 of 6598, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.3% (2399981 hits / 2417920 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 51 ms (373.8 tok/s), 1079 generated in 3776 ms (285.7 tok/s), drafts accepted 587 of 946, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 97.4% (448920 hits / 461120 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 419 ms (5030.4 tok/s), 1 generated in 7 ms (141.3 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 70.9% (227 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1334 ms (12496.2 tok/s), 32 generated in 176 ms (181.9 tok/s), drafts accepted 17 of 22, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.0% (10108 hits / 12800 lookups)"
+      ]
+    },
+    "a2": {
+      "results": {
+        "engine_version": "0.7.3",
+        "commit": "64e3110e85",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2475,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "64e3110e85",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1316096",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9927917568:1325056",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1663"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/05-a2\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5368.96,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12370.9,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 326.655,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 681.471,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.3386,
+            "draft_len_mean": 6.90356
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 279.966,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.2699,
+            "draft_len_mean": 1.88439
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 326.655,
+            "tokens": 993,
+            "decode_ms": 3039.9,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 8.51513,
+            "passes_per_s": 117.438,
+            "mix_verify_ms": 6.99474,
+            "verify_ms_by_t": {
+              "1": 5.655,
+              "2": 6.265,
+              "3": 6.733,
+              "4": 7.08,
+              "5": 7.759,
+              "6": 8.326,
+              "7": 8.864,
+              "8": 9.327
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 681.471,
+            "tokens": 7230,
+            "decode_ms": 10609.4,
+            "drafted": 6586,
+            "accepted": 6279,
+            "acceptance_pct": 95.3386,
+            "tokens_per_pass": 7.60252,
+            "mean_draft_len": 6.90356,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 954,
+            "mean_t": 7.90356,
+            "tokens_per_window": 7.58176,
+            "ms_per_window": 11.121,
+            "passes_per_s": 89.9203,
+            "mix_verify_ms": 8.71598,
+            "verify_ms_by_t": {
+              "1": 7.689,
+              "4": 6.763,
+              "5": 7.428,
+              "6": 7.825,
+              "7": 8.369,
+              "8": 8.755
+            },
+            "window_share_by_t": {
+              "1": 0.00209644,
+              "4": 0.00524109,
+              "5": 0.00524109,
+              "6": 0.0125786,
+              "7": 0.0199161,
+              "8": 0.954927
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 279.966,
+            "tokens": 750,
+            "decode_ms": 2678.9,
+            "drafted": 652,
+            "accepted": 406,
+            "acceptance_pct": 62.2699,
+            "tokens_per_pass": 2.18023,
+            "mean_draft_len": 1.88439,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 346,
+            "mean_t": 2.88439,
+            "tokens_per_window": 2.17341,
+            "ms_per_window": 7.74249,
+            "passes_per_s": 129.157,
+            "mix_verify_ms": 6.36957,
+            "verify_ms_by_t": {
+              "1": 5.455,
+              "2": 6.116,
+              "3": 6.513,
+              "4": 6.553,
+              "5": 7.078,
+              "6": 7.795,
+              "7": 7.804,
+              "8": 8.088
+            },
+            "window_share_by_t": {
+              "1": 0.109827,
+              "2": 0.33815,
+              "3": 0.300578,
+              "4": 0.135838,
+              "5": 0.066474,
+              "6": 0.0260116,
+              "7": 0.0202312,
+              "8": 0.00289017
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 393,
+            "wall_s": 0.416653,
+            "first_token_s": 0.416544,
+            "wall_tok_s": 5065.49,
+            "engine_tok_s": 5368.96,
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1348,
+            "wall_s": 1.52123,
+            "first_token_s": 1.36097,
+            "wall_tok_s": 12253,
+            "engine_tok_s": 12370.9,
+            "sm_mhz_after": 2805,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "bench": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/05-a2\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    326.7 tok/s, 993 tokens",
+        "  run 1 struct  681.5 tok/s, 7230 tokens",
+        "  run 1 prose   280.0 tok/s, 750 tokens",
+        "  run 1 pp2048 2110 tokens, 5369 t/s engine, 5065 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12371 t/s engine, 12253 t/s wall"
+      ],
+      "engine": [
+        "basalt generate: adaptive tier: at most 56 swaps a round (28.9 GB/s link)",
+        "basalt generate: prompt chunks stream every expert from 4096 tokens on (28.9 GB/s link)",
+        "basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5600 in the GPU cache; adaptive swaps on",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 87 ms (435.1 tok/s), 993 generated in 3047 ms (325.9 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 139 ms (705.0 tok/s), 7230 generated in 10616 ms (681.0 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 56 ms (341.8 tok/s), 750 generated in 2687 ms (279.2 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 394 ms (5361.9 tok/s), 1 generated in 6 ms (156.9 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.1% (253 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1348 ms (12372.8 tok/s), 32 generated in 166 ms (193.3 tok/s), drafts accepted 18 of 20, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.9% (9347 hits / 11840 lookups)"
+      ]
+    },
+    "final": {
+      "results": {
+        "engine_version": "0.7.3",
+        "commit": "80f6ff9a48",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2475,
+            "mem_mhz": 14001
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "80f6ff9a48-dirty",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1302272",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9749659648:1310720",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1501"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --profile --wait-stats --gpu 0 --draft-log logs/05-final\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "tg conv",
+            "tok_s_mean": 282.086,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 594.885,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.3386,
+            "draft_len_mean": 6.90356
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 231.596,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.2699,
+            "draft_len_mean": 1.88439
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 282.086,
+            "tokens": 993,
+            "decode_ms": 3520.2,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 9.8605,
+            "passes_per_s": 101.415,
+            "mix_verify_ms": 8.28439,
+            "verify_ms_by_t": {
+              "1": 6.657,
+              "2": 7.515,
+              "3": 7.948,
+              "4": 8.348,
+              "5": 9.2,
+              "6": 9.719,
+              "7": 10.481,
+              "8": 10.87
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2872,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 594.885,
+            "tokens": 7230,
+            "decode_ms": 12153.6,
+            "drafted": 6586,
+            "accepted": 6279,
+            "acceptance_pct": 95.3386,
+            "tokens_per_pass": 7.60252,
+            "mean_draft_len": 6.90356,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 954,
+            "mean_t": 7.90356,
+            "tokens_per_window": 7.58176,
+            "ms_per_window": 12.7396,
+            "passes_per_s": 78.4953,
+            "mix_verify_ms": 10.1704,
+            "verify_ms_by_t": {
+              "1": 8.661,
+              "4": 7.755,
+              "5": 8.593,
+              "6": 9.227,
+              "7": 9.787,
+              "8": 10.216
+            },
+            "window_share_by_t": {
+              "1": 0.00209644,
+              "4": 0.00524109,
+              "5": 0.00524109,
+              "6": 0.0125786,
+              "7": 0.0199161,
+              "8": 0.954927
+            },
+            "sm_mhz_after": 2857,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 231.596,
+            "tokens": 750,
+            "decode_ms": 3238.4,
+            "drafted": 652,
+            "accepted": 406,
+            "acceptance_pct": 62.2699,
+            "tokens_per_pass": 2.18023,
+            "mean_draft_len": 1.88439,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 346,
+            "mean_t": 2.88439,
+            "tokens_per_window": 2.17341,
+            "ms_per_window": 9.35954,
+            "passes_per_s": 106.843,
+            "mix_verify_ms": 7.68583,
+            "verify_ms_by_t": {
+              "1": 6.559,
+              "2": 7.442,
+              "3": 7.751,
+              "4": 7.932,
+              "5": 8.628,
+              "6": 9.479,
+              "7": 9.542,
+              "8": 9.883
+            },
+            "window_share_by_t": {
+              "1": 0.109827,
+              "2": 0.33815,
+              "3": 0.300578,
+              "4": 0.135838,
+              "5": 0.066474,
+              "6": 0.0260116,
+              "7": 0.0202312,
+              "8": 0.00289017
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "bench": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/05-final\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (10 s)",
+        "basalt-bench: engine ready in 16 s",
+        "  run 1 conv    282.1 tok/s, 993 tokens",
+        "  run 1 struct  594.9 tok/s, 7230 tokens",
+        "  run 1 prose   231.6 tok/s, 750 tokens"
+      ],
+      "engine": [
+        "basalt generate: adaptive tier: at most 56 swaps a round (29.0 GB/s link)",
+        "basalt generate: prompt chunks stream every expert from 4096 tokens on (29.0 GB/s link)",
+        "basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5600 in the GPU cache; adaptive swaps on",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt verify: dm_wait over 200 windows (avg T 3.40):",
+        "  total: 0.794 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.773), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 191.7 25.9 22.3 23.8 16.4 14.4 18.2 13.7 9.4 14.5 11.2 18.2 11.6 13.1 10.8 14.5 12.5 19.4 9.1 11.2 14.5 12.2 17.3 13.7 8.9 13.2 8.7 12.0 17.1 8.6 13.3 16.4 18.3 14.4 15.9 12.4 23.8 16.0 17.2 17.8",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.59 q8+qkv/q-idx gemv 1.01 conv 0.02 ab 0.02 z 0.02 rec 0.33 out-proj 0.53 hc-read1+router 0.78 shared+quant 0.56 waitA 0.02 VRAM hits 1.35 waitB 0.01 PCIe grp 0.02 waitCPU 0.72 copy+combine 0.11 (gap) 0.01 head 0.51 | QSA layers: hc-read0 0.12 q8+kv-idx 0.33 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.11 gate 0.00 out-proj 0.18 hc-read1+router 0.25 shared+quant 0.19 waitA 0.01 VRAM hits 0.43 waitB 0.00 PCIe grp 0.00 waitCPU 0.19 copy+combine 0.03 (gap) 0.00 | total 8.50 ms/window over 200 windows | graph launch 0.017 ms/window | GPU idle verify->draft 0.258, draft GPU 1.006, idle draft->verify 0.293 ms | host ms/window: peer/copy sync 0.005 profile read 0.134 host sample 0.000 run tail 0.000 commit 0.027 emit 0.000 draft stage 0.036 draft launch 0.063 draft wait 0.962 draft sync 0.000 draft prof read 0.045 run entry 0.192 stage+ple 0.003 dm_sync 0.002 peer launch 0.000 graph launch 0.037 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.466 commit>draft 0.006 verify>commit 0.286 | graph start->layer0 0.015 ms",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 91 ms (418.5 tok/s), 993 generated in 3528 ms (281.5 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt verify: dm_wait over 200 windows (avg T 4.53):",
+        "  total: 1.136 ms/window waited (the peer past CUDA0 0.000, the CPU pool 1.115), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 140.6 17.3 27.5 34.5 18.4 22.5 31.4 35.6 16.2 26.8 31.5 24.6 19.9 29.2 13.6 31.4 43.4 22.4 19.4 48.8 41.7 22.1 26.5 20.9 35.1 29.0 20.9 30.7 19.9 17.4 22.1 31.3 20.5 23.2 21.9 17.9 15.4 15.7 13.5 14.3",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.61 q8+qkv/q-idx gemv 1.04 conv 0.02 ab 0.02 z 0.02 rec 0.38 out-proj 0.55 hc-read1+router 0.79 shared+quant 0.57 waitA 0.02 VRAM hits 1.67 waitB 0.01 PCIe grp 0.02 waitCPU 0.93 copy+combine 0.11 (gap) 0.01 head 0.51 | QSA layers: hc-read0 0.12 q8+kv-idx 0.36 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.13 gate 0.00 out-proj 0.18 hc-read1+router 0.26 shared+quant 0.19 waitA 0.01 VRAM hits 0.53 waitB 0.00 PCIe grp 0.01 waitCPU 0.32 copy+combine 0.04 (gap) 0.00 | total 9.45 ms/window over 200 windows | graph launch 0.017 ms/window | GPU idle verify->draft 0.197, draft GPU 1.295, idle draft->verify 0.328 ms | host ms/window: peer/copy sync 0.006 profile read 0.075 host sample 0.000 run tail 0.000 commit 0.076 emit 0.000 draft stage 0.037 draft launch 0.066 draft wait 1.258 draft sync 0.000 draft prof read 0.046 run entry 0.828 stage+ple 0.002 dm_sync 0.001 peer launch 0.000 graph launch 0.035 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.513 commit>draft 0.002 verify>commit 0.232 | graph start->layer0 0.014 ms",
+        "basalt verify: dm_wait over 200 windows (avg T 7.96):",
+        "  total: 0.088 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.079), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 22.9 1.1 1.1 1.0 1.6 1.8 4.3 2.1 2.0 0.6 2.4 1.2 0.5 0.6 0.2 1.8 1.0 1.5 0.5 1.8 3.3 1.7 1.1 0.7 1.2 2.0 0.8 2.8 1.4 1.7 1.1 0.6 1.1 1.2 2.5 1.8 1.4 1.5 0.6 0.3",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.53 q8+qkv/q-idx gemv 1.11 conv 0.01 ab 0.02 z 0.02 rec 0.53 out-proj 0.64 hc-read1+router 0.82 shared+quant 0.59 waitA 0.02 VRAM hits 2.64 waitB 0.01 PCIe grp 0.02 waitCPU 0.16 copy+combine 0.09 (gap) 0.01 head 0.50 | QSA layers: hc-read0 0.12 q8+kv-idx 0.43 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.17 gate 0.00 out-proj 0.20 hc-read1+router 0.26 shared+quant 0.19 waitA 0.01 VRAM hits 0.89 waitB 0.00 PCIe grp 0.01 waitCPU 0.05 copy+combine 0.03 (gap) 0.01 | total 10.13 ms/window over 200 windows | graph launch 0.013 ms/window | GPU idle verify->draft 0.142, draft GPU 2.104, idle draft->verify 0.235 ms | host ms/window: peer/copy sync 0.005 profile read 0.056 host sample 0.000 run tail 0.000 commit 0.012 emit 0.000 draft stage 0.030 draft launch 0.061 draft wait 2.082 draft sync 0.000 draft prof read 0.039 run entry 0.155 stage+ple 0.001 dm_sync 0.001 peer launch 0.000 graph launch 0.013 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.651 commit>draft 0.000 verify>commit 0.176 | graph start->layer0 0.012 ms",
+        "basalt verify: dm_wait over 200 windows (avg T 7.91):",
+        "  total: 0.039 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.037), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 29.1 0.1 0.1 0.1 0.4 0.3 0.1 0.1 0.0 0.1 0.1 0.0 0.1 0.1 0.0 0.1 0.2 0.1 0.2 0.0 0.1 0.1 0.1 0.1 0.2 0.2 0.3 0.2 0.2 0.1 0.4 0.1 0.1 0.3 0.2 0.2 1.4 0.6 0.7 0.1",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.57 q8+qkv/q-idx gemv 1.11 conv 0.01 ab 0.02 z 0.02 rec 0.54 out-proj 0.63 hc-read1+router 0.78 shared+quant 0.59 waitA 0.02 VRAM hits 2.61 waitB 0.01 PCIe grp 0.02 waitCPU 0.12 copy+combine 0.08 (gap) 0.01 head 0.50 | QSA layers: hc-read0 0.12 q8+kv-idx 0.49 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.24 gate 0.00 out-proj 0.20 hc-read1+router 0.25 shared+quant 0.19 waitA 0.01 VRAM hits 0.90 waitB 0.01 PCIe grp 0.01 waitCPU 0.03 copy+combine 0.03 (gap) 0.00 | total 10.17 ms/window over 200 windows | graph launch 0.011 ms/window | GPU idle verify->draft 0.125, draft GPU 2.107, idle draft->verify 0.177 ms | host ms/window: peer/copy sync 0.004 profile read 0.043 host sample 0.000 run tail 0.000 commit 0.013 emit 0.000 draft stage 0.025 draft launch 0.053 draft wait 2.096 draft sync 0.000 draft prof read 0.033 run entry 0.103 stage+ple 0.001 dm_sync 0.001 peer launch 0.000 graph launch 0.011 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.650 commit>draft 0.000 verify>commit 0.147 | graph start->layer0 0.012 ms",
+        "basalt verify: dm_wait over 200 windows (avg T 7.88):",
+        "  total: 0.038 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.037), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 28.8 0.1 0.2 0.1 0.0 0.1 0.1 0.1 0.0 0.2 0.1 0.1 0.1 1.2 1.1 0.2 0.5 0.1 0.1 0.1 0.1 0.1 0.2 0.2 0.1 0.1 0.1 0.4 0.2 0.2 0.5 0.1 0.2 0.2 0.3 0.1 0.0 0.1 0.0 0.1",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.53 q8+qkv/q-idx gemv 1.11 conv 0.01 ab 0.02 z 0.02 rec 0.53 out-proj 0.63 hc-read1+router 0.78 shared+quant 0.59 waitA 0.02 VRAM hits 2.60 waitB 0.01 PCIe grp 0.02 waitCPU 0.12 copy+combine 0.08 (gap) 0.01 head 0.51 | QSA layers: hc-read0 0.12 q8+kv-idx 0.50 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.25 gate 0.00 out-proj 0.20 hc-read1+router 0.25 shared+quant 0.20 waitA 0.01 VRAM hits 0.90 waitB 0.00 PCIe grp 0.01 waitCPU 0.03 copy+combine 0.03 (gap) 0.00 | total 10.13 ms/window over 200 windows | graph launch 0.010 ms/window | GPU idle verify->draft 0.122, draft GPU 2.118, idle draft->verify 0.179 ms | host ms/window: peer/copy sync 0.004 profile read 0.046 host sample 0.000 run tail 0.000 commit 0.012 emit 0.000 draft stage 0.025 draft launch 0.054 draft wait 2.101 draft sync 0.000 draft prof read 0.033 run entry 0.105 stage+ple 0.001 dm_sync 0.001 peer launch 0.000 graph launch 0.011 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.669 commit>draft 0.000 verify>commit 0.151 | graph start->layer0 0.012 ms",
+        "basalt verify: dm_wait over 200 windows (avg T 7.92):",
+        "  total: 0.014 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.013), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 9.3 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.0 0.0 0.0 0.0 0.0 0.1 0.1 0.0 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.0 0.9 0.1 0.1 0.2 0.1 0.1 0.2 0.0 0.0 0.1",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.55 q8+qkv/q-idx gemv 1.11 conv 0.01 ab 0.02 z 0.02 rec 0.53 out-proj 0.64 hc-read1+router 0.77 shared+quant 0.59 waitA 0.02 VRAM hits 2.60 waitB 0.01 PCIe grp 0.02 waitCPU 0.10 copy+combine 0.08 (gap) 0.01 head 0.50 | QSA layers: hc-read0 0.12 q8+kv-idx 0.51 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.25 gate 0.00 out-proj 0.21 hc-read1+router 0.25 shared+quant 0.19 waitA 0.01 VRAM hits 0.90 waitB 0.01 PCIe grp 0.01 waitCPU 0.03 copy+combine 0.03 (gap) 0.00 | total 10.12 ms/window over 200 windows | graph launch 0.009 ms/window | GPU idle verify->draft 0.112, draft GPU 2.161, idle draft->verify 0.149 ms | host ms/window: peer/copy sync 0.003 profile read 0.043 host sample 0.000 run tail 0.000 commit 0.011 emit 0.000 draft stage 0.022 draft launch 0.051 draft wait 2.143 draft sync 0.000 draft prof read 0.031 run entry 0.082 stage+ple 0.001 dm_sync 0.001 peer launch 0.000 graph launch 0.009 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.660 commit>draft 0.000 verify>commit 0.141 | graph start->layer0 0.012 ms",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 138 ms (712.4 tok/s), 7230 generated in 12161 ms (594.5 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt verify: dm_wait over 200 windows (avg T 5.86):",
+        "  total: 0.792 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.777), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 237.5 30.8 24.1 23.7 16.1 23.7 5.8 5.0 14.7 20.2 9.2 18.7 21.9 27.6 23.1 4.8 1.7 5.5 14.0 4.4 3.0 6.7 17.3 12.5 2.9 5.1 22.8 1.6 6.3 16.1 15.3 8.8 9.2 11.9 13.6 18.0 17.4 19.6 18.1 18.7",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.59 q8+qkv/q-idx gemv 1.06 conv 0.02 ab 0.02 z 0.02 rec 0.44 out-proj 0.59 hc-read1+router 0.79 shared+quant 0.57 waitA 0.02 VRAM hits 1.97 waitB 0.01 PCIe grp 0.02 waitCPU 0.76 copy+combine 0.10 (gap) 0.02 head 0.51 | QSA layers: hc-read0 0.12 q8+kv-idx 0.43 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.19 gate 0.00 out-proj 0.19 hc-read1+router 0.26 shared+quant 0.19 waitA 0.01 VRAM hits 0.67 waitB 0.00 PCIe grp 0.01 waitCPU 0.15 copy+combine 0.03 (gap) 0.00 | total 9.78 ms/window over 200 windows | graph launch 0.012 ms/window | GPU idle verify->draft 0.179, draft GPU 1.657, idle draft->verify 0.241 ms | host ms/window: peer/copy sync 0.005 profile read 0.083 host sample 0.000 run tail 0.000 commit 0.094 emit 0.000 draft stage 0.034 draft launch 0.057 draft wait 1.599 draft sync 0.000 draft prof read 0.038 run entry 0.191 stage+ple 0.002 dm_sync 0.001 peer launch 0.000 graph launch 0.020 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.574 commit>draft 0.002 verify>commit 0.210 | graph start->layer0 0.013 ms",
+        "basalt verify: dm_wait over 200 windows (avg T 2.94):",
+        "  total: 0.126 ms/window waited (the peer past CUDA0 0.000, the CPU pool 0.122), 0.00 peer entries/layer",
+        "  per layer CPU-late us: 94.4 1.7 1.3 0.6 0.3 1.1 0.8 0.3 0.4 1.3 0.5 0.7 0.5 0.6 0.1 0.7 0.4 1.4 0.2 1.1 0.3 0.4 0.7 1.1 0.5 0.5 0.5 2.2 0.7 0.4 0.7 0.7 0.4 0.3 0.5 0.6 0.7 1.1 0.7 0.2",
+        "stralith GPU stages (ms/window): GDN layers: hc-read0 0.95 q8+qkv/q-idx gemv 1.00 conv 0.02 ab 0.02 z 0.02 rec 0.31 out-proj 0.52 hc-read1+router 0.70 shared+quant 0.56 waitA 0.02 VRAM hits 1.17 waitB 0.01 PCIe grp 0.02 waitCPU 0.20 copy+combine 0.07 (gap) 0.01 head 0.52 | QSA layers: hc-read0 0.12 q8+kv-idx 0.33 k/v+norm-rope 0.01 kv+idx append 0.01 q+q-idx 0.02 scores+topk 0.00 kv-resolve 0.00 attention 0.12 gate 0.00 out-proj 0.18 hc-read1+router 0.23 shared+quant 0.19 waitA 0.01 VRAM hits 0.37 waitB 0.00 PCIe grp 0.01 waitCPU 0.03 copy+combine 0.02 (gap) 0.00 | total 7.79 ms/window over 200 windows | graph launch 0.014 ms/window | GPU idle verify->draft 0.173, draft GPU 0.914, idle draft->verify 0.214 ms | host ms/window: peer/copy sync 0.004 profile read 0.051 host sample 0.000 run tail 0.000 commit 0.011 emit 0.000 draft stage 0.037 draft launch 0.060 draft wait 0.916 draft sync 0.000 draft prof read 0.037 run entry 0.117 stage+ple 0.001 dm_sync 0.001 peer launch 0.000 graph launch 0.030 adapt join 0.000 observe 0.000 apply_pending 0.000 window/penalty 0.000 adapt thread 0.000 commit GPU 0.478 commit>draft 0.012 verify>commit 0.201 | graph start->layer0 0.012 ms",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 61 ms (313.1 tok/s), 750 generated in 3247 ms (231.0 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)"
+      ]
+    }
+  },
+  "api": [
+    {
+      "profile": {
+        "loop": null,
+        "drafter": "mtp",
+        "engine": "basalt.exe",
+        "sha256": "fec2ca3ad515e19abafbe387faaff609e06e0702149b0151fcf8ebac35d4a6d1"
+      },
+      "power_limit_mw": 300000,
+      "groups": [
+        {
+          "name": "warmup",
+          "requests": [
+            {
+              "start": 252399.6288027,
+              "first": 252400.1671319,
+              "end": 252400.7592725,
+              "ttft_ms": 538.3292000042275,
+              "seconds": 1.1304698000021745,
+              "prompt_tokens": 30,
+              "tokens": 128,
+              "sha256": "178e0930bfd6e601ff495b5da7f063c5de38230a0d1177c7a7c8588f5826a110"
+            }
+          ],
+          "aggregate_tps": 113.2272617983725
+        },
+        {
+          "name": "solo0",
+          "requests": [
+            {
+              "start": 252400.7598222,
+              "first": 252400.9125912,
+              "end": 252402.6310421,
+              "ttft_ms": 152.76900000753812,
+              "seconds": 1.871219900000142,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "400d0c274d5485151d966484cf54642896b96b30f68e3b118d07f47d4eb3f2d6"
+            }
+          ],
+          "aggregate_tps": 273.6182957438413
+        },
+        {
+          "name": "solo1",
+          "requests": [
+            {
+              "start": 252402.6315618,
+              "first": 252402.7827636,
+              "end": 252404.4430642,
+              "ttft_ms": 151.2018000066746,
+              "seconds": 1.8115023999998812,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "ad616558743d1c07bb7be84a0b7b603f0854bf08ec304c1ce8aae33312c7c143"
+            }
+          ],
+          "aggregate_tps": 282.63832275355173
+        },
+        {
+          "name": "solo2",
+          "requests": [
+            {
+              "start": 252404.4435342,
+              "first": 252404.6083498,
+              "end": 252406.6021511,
+              "ttft_ms": 164.81560000102036,
+              "seconds": 2.1586169000074733,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "60e496a2d14d5a3c884732321da77a2b69f770c0ffbe73c8c2d4f116b3d4f056"
+            }
+          ],
+          "aggregate_tps": 237.18891480847176
+        },
+        {
+          "name": "solo3",
+          "requests": [
+            {
+              "start": 252406.6026587,
+              "first": 252406.743262,
+              "end": 252408.7711913,
+              "ttft_ms": 140.60330000938848,
+              "seconds": 2.168532600015169,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "a863faf487343bd00d5fa3f9e2f3f421f3195bc3feb6c580bc452b0b83459650"
+            }
+          ],
+          "aggregate_tps": 236.10435923186884
+        },
+        {
+          "name": "parallel4",
+          "requests": [
+            {
+              "start": 252408.7717269,
+              "first": 252408.8954945,
+              "end": 252412.9877889,
+              "ttft_ms": 123.76759998733178,
+              "seconds": 4.216061999992235,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "e17c779e7c53e315fd61a98097509b7799530aca9c49c4e7171581efef1ec2d7"
+            },
+            {
+              "start": 252408.7719925,
+              "first": 252409.2955432,
+              "end": 252412.9714273,
+              "ttft_ms": 523.5506999888457,
+              "seconds": 4.199434800015297,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "8d7d162bf5f612f6f0766e89fc088d00e5ba290c1e240d1d98bf3dcdc9e21250"
+            },
+            {
+              "start": 252408.7721832,
+              "first": 252409.2953994,
+              "end": 252413.8954581,
+              "ttft_ms": 523.2162000029348,
+              "seconds": 5.123274900019169,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "ea3938b243c66beba4e243a819b1dab1e4850b6e58995408f545f189636d9031"
+            },
+            {
+              "start": 252408.7724762,
+              "first": 252409.2673847,
+              "end": 252413.8723102,
+              "ttft_ms": 494.9084999971092,
+              "seconds": 5.09983399999328,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "71a2a43601fad4a0dc5e68c6ad56837e991d53f6107c6d977fcdaeea859c2465"
+            }
+          ],
+          "aggregate_tps": 399.7087122758351
+        },
+        {
+          "name": "records80",
+          "requests": [
+            {
+              "start": 252413.8960999,
+              "first": 252414.2348669,
+              "end": 252415.2110518,
+              "ttft_ms": 338.7669999792706,
+              "seconds": 1.3149518999853171,
+              "prompt_tokens": 1489,
+              "tokens": 256,
+              "sha256": "8c36f640ff1e93b099ea25764fcbce7b944edbd79cea9fc913c266e4b7d882e3"
+            }
+          ],
+          "aggregate_tps": 194.68392722415058
+        },
+        {
+          "name": "records640",
+          "requests": [
+            {
+              "start": 252415.2118108,
+              "first": 252416.3239378,
+              "end": 252417.1551175,
+              "ttft_ms": 1112.1270000003278,
+              "seconds": 1.9433066999772564,
+              "prompt_tokens": 12317,
+              "tokens": 256,
+              "sha256": "d76f116c4b10ce11f6afa522980fafb7de512ba314779bb62b35fa676e7dd2b9"
+            }
+          ],
+          "aggregate_tps": 131.7342239405628
+        }
+      ],
+      "engine": [
+        "12-15 11:08:54 basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5956 in the GPU cache; adaptive swaps on",
+        "12-15 11:08:54 basalt generate: experts live in VRAM 9.8 GiB (58%), peer GPU 0.0 GiB (0%), RAM 7.1 GiB (42%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "12-15 11:08:58 basalt serve: prompt 30 tokens = 0 reused + 30 read in 104 ms (287.8 tok/s), 128 generated in 599 ms (213.5 tok/s), drafts accepted 53 of 92, 1 checkpoints",
+        "12-15 11:08:58 basalt serve: decode expert cache hit rate: 93.6% (50294 hits / 53760 lookups)",
+        "12-15 11:09:00 basalt serve: prompt 40 tokens = 0 reused + 40 read in 116 ms (343.9 tok/s), 512 generated in 1723 ms (297.1 tok/s), drafts accepted 334 of 485, 1 checkpoints",
+        "12-15 11:09:00 basalt serve: decode expert cache hit rate: 94.3% (201027 hits / 213120 lookups)",
+        "12-15 11:09:02 basalt serve: prompt 41 tokens = 0 reused + 41 read in 137 ms (298.6 tok/s), 512 generated in 1665 ms (307.4 tok/s), drafts accepted 331 of 507, 1 checkpoints",
+        "12-15 11:09:02 basalt serve: decode expert cache hit rate: 95.7% (210734 hits / 220160 lookups)",
+        "12-15 11:09:04 basalt serve: prompt 40 tokens = 0 reused + 40 read in 141 ms (282.9 tok/s), 512 generated in 2000 ms (256.0 tok/s), drafts accepted 268 of 426, 1 checkpoints",
+        "12-15 11:09:04 basalt serve: decode expert cache hit rate: 96.5% (207155 hits / 214720 lookups)",
+        "12-15 11:09:06 basalt serve: prompt 41 tokens = 0 reused + 41 read in 119 ms (343.6 tok/s), 512 generated in 2034 ms (251.7 tok/s), drafts accepted 261 of 437, 1 checkpoints",
+        "12-15 11:09:06 basalt serve: decode expert cache hit rate: 96.9% (213601 hits / 220480 lookups)",
+        "12-15 11:09:10 basalt serve: prompt 41 tokens = 0 reused + 41 read in 127 ms (323.6 tok/s), 512 generated in 3929 ms (130.3 tok/s), drafts accepted 355 of 498, 1 checkpoints",
+        "12-15 11:09:10 basalt serve: decode expert cache hit rate: 95.3% (667902 hits / 700480 lookups)",
+        "12-15 11:09:10 basalt serve: prompt 40 tokens = 0 reused + 40 read in 98 ms (409.6 tok/s), 512 generated in 4098 ms (125.0 tok/s), drafts accepted 348 of 464, 1 checkpoints",
+        "12-15 11:09:10 basalt serve: decode expert cache hit rate: 95.4% (673099 hits / 705920 lookups)",
+        "12-15 11:09:11 basalt serve: prompt 41 tokens = 0 reused + 41 read in 84 ms (488.0 tok/s), 512 generated in 4620 ms (110.8 tok/s), drafts accepted 282 of 438, 1 checkpoints",
+        "12-15 11:09:11 basalt serve: decode expert cache hit rate: 95.5% (804735 hits / 842240 lookups)",
+        "12-15 11:09:11 basalt serve: prompt 40 tokens = 0 reused + 40 read in 113 ms (354.8 tok/s), 512 generated in 4730 ms (108.2 tok/s), drafts accepted 281 of 456, 1 checkpoints",
+        "12-15 11:09:11 basalt serve: decode expert cache hit rate: 95.6% (806331 hits / 843840 lookups)",
+        "12-15 11:09:12 basalt serve: prompt 1489 tokens = 0 reused + 1489 read in 324 ms (4596.6 tok/s), 256 generated in 984 ms (260.2 tok/s), drafts accepted 153 of 230, 1 checkpoints",
+        "12-15 11:09:12 basalt serve: decode expert cache hit rate: 95.1% (101939 hits / 107200 lookups)",
+        "12-15 11:09:14 basalt serve: prompt 12317 tokens = 0 reused + 12317 read in 1076 ms (11442.9 tok/s), 256 generated in 836 ms (306.3 tok/s), drafts accepted 170 of 230, 1 checkpoints",
+        "12-15 11:09:14 basalt serve: decode expert cache hit rate: 97.3% (99672 hits / 102400 lookups)"
+      ],
+      "columns": [
+        "time",
+        "gpu_busy_pct",
+        "memory_busy_pct",
+        "power_mw",
+        "rx_kib_s",
+        "sm_mhz"
+      ],
+      "samples": [
+        [
+          252399.6285664,
+          0,
+          0,
+          110161,
+          941,
+          2872
+        ],
+        [
+          252399.7985858,
+          0,
+          0,
+          69719,
+          1849,
+          2872
+        ],
+        [
+          252399.9730028,
+          0,
+          0,
+          54199,
+          1849,
+          2872
+        ],
+        [
+          252400.1009683,
+          0,
+          0,
+          54199,
+          672873,
+          2872
+        ],
+        [
+          252400.1955689,
+          0,
+          0,
+          54199,
+          21166756,
+          2872
+        ],
+        [
+          252400.2918932,
+          55,
+          16,
+          64409,
+          6741943,
+          2872
+        ],
+        [
+          252400.3851129,
+          55,
+          16,
+          64409,
+          4519793,
+          2872
+        ],
+        [
+          252400.4771827,
+          97,
+          73,
+          87986,
+          2846974,
+          2872
+        ],
+        [
+          252400.571467,
+          97,
+          73,
+          87986,
+          3780118,
+          2872
+        ],
+        [
+          252400.6665509,
+          97,
+          73,
+          87986,
+          1805484,
+          2872
+        ],
+        [
+          252400.7615193,
+          97,
+          80,
+          136650,
+          15216,
+          2865
+        ],
+        [
+          252400.8587392,
+          97,
+          80,
+          136650,
+          491673,
+          2865
+        ],
+        [
+          252400.9553562,
+          97,
+          80,
+          136650,
+          15294760,
+          2865
+        ],
+        [
+          252401.0513571,
+          95,
+          49,
+          143224,
+          8787107,
+          2865
+        ],
+        [
+          252401.1457198,
+          95,
+          49,
+          143224,
+          5342899,
+          2865
+        ],
+        [
+          252401.241081,
+          97,
+          69,
+          179912,
+          3051310,
+          2865
+        ],
+        [
+          252401.3370518,
+          97,
+          69,
+          179912,
+          2616813,
+          2865
+        ],
+        [
+          252401.4320591,
+          97,
+          69,
+          179912,
+          6625696,
+          2865
+        ],
+        [
+          252401.5275657,
+          97,
+          79,
+          184645,
+          2561696,
+          2865
+        ],
+        [
+          252401.6223403,
+          97,
+          79,
+          184645,
+          1075633,
+          2865
+        ],
+        [
+          252401.7178517,
+          97,
+          79,
+          184645,
+          3903140,
+          2865
+        ],
+        [
+          252401.8131193,
+          98,
+          81,
+          185963,
+          5599140,
+          2865
+        ],
+        [
+          252401.9057121,
+          98,
+          81,
+          185963,
+          5347114,
+          2865
+        ],
+        [
+          252402.0012641,
+          98,
+          60,
+          193918,
+          2625253,
+          2865
+        ],
+        [
+          252402.0968519,
+          98,
+          60,
+          193918,
+          5375530,
+          2865
+        ],
+        [
+          252402.1927629,
+          98,
+          60,
+          193918,
+          3878103,
+          2865
+        ],
+        [
+          252402.2884979,
+          98,
+          74,
+          199966,
+          5546819,
+          2865
+        ],
+        [
+          252402.3824735,
+          98,
+          74,
+          199966,
+          3881325,
+          2865
+        ],
+        [
+          252402.4775847,
+          98,
+          71,
+          198203,
+          3236514,
+          2865
+        ],
+        [
+          252402.5745515,
+          98,
+          71,
+          198203,
+          5332857,
+          2865
+        ],
+        [
+          252402.670053,
+          98,
+          71,
+          198203,
+          738498,
+          2865
+        ],
+        [
+          252402.7665844,
+          98,
+          76,
+          187495,
+          5415034,
+          2865
+        ],
+        [
+          252402.8624698,
+          98,
+          76,
+          187495,
+          5495420,
+          2865
+        ],
+        [
+          252402.9603485,
+          98,
+          76,
+          187495,
+          6718932,
+          2865
+        ],
+        [
+          252403.056357,
+          98,
+          69,
+          186059,
+          2601150,
+          2865
+        ],
+        [
+          252403.15399,
+          98,
+          69,
+          186059,
+          2093438,
+          2865
+        ],
+        [
+          252403.2487339,
+          97,
+          78,
+          187939,
+          1643505,
+          2865
+        ],
+        [
+          252403.3452303,
+          97,
+          78,
+          187939,
+          3053384,
+          2865
+        ],
+        [
+          252403.4406004,
+          97,
+          78,
+          187939,
+          4621155,
+          2865
+        ],
+        [
+          252403.5361086,
+          98,
+          80,
+          191179,
+          3597350,
+          2865
+        ],
+        [
+          252403.6324677,
+          98,
+          80,
+          191179,
+          875588,
+          2865
+        ],
+        [
+          252403.729223,
+          98,
+          81,
+          193019,
+          1458670,
+          2865
+        ],
+        [
+          252403.8235623,
+          98,
+          81,
+          193019,
+          5381323,
+          2865
+        ],
+        [
+          252403.9208215,
+          98,
+          81,
+          193019,
+          2817939,
+          2865
+        ],
+        [
+          252404.0171536,
+          97,
+          75,
+          207158,
+          1434259,
+          2865
+        ],
+        [
+          252404.1124537,
+          97,
+          75,
+          207158,
+          5300616,
+          2865
+        ],
+        [
+          252404.2070934,
+          97,
+          75,
+          207158,
+          435954,
+          2865
+        ],
+        [
+          252404.3048984,
+          98,
+          78,
+          208271,
+          8030984,
+          2865
+        ],
+        [
+          252404.3992385,
+          98,
+          78,
+          208271,
+          5371638,
+          2865
+        ],
+        [
+          252404.4935207,
+          98,
+          74,
+          204148,
+          824077,
+          2865
+        ],
+        [
+          252404.5886016,
+          98,
+          74,
+          204148,
+          5454657,
+          2865
+        ],
+        [
+          252404.6836659,
+          98,
+          74,
+          204148,
+          7213377,
+          2865
+        ],
+        [
+          252404.7814508,
+          97,
+          49,
+          183008,
+          4895401,
+          2865
+        ],
+        [
+          252404.8777909,
+          97,
+          49,
+          183008,
+          2060893,
+          2865
+        ],
+        [
+          252404.9729986,
+          97,
+          76,
+          180122,
+          1704606,
+          2865
+        ],
+        [
+          252405.0663803,
+          97,
+          76,
+          180122,
+          8885914,
+          2865
+        ],
+        [
+          252405.1629391,
+          97,
+          76,
+          180122,
+          5481496,
+          2865
+        ],
+        [
+          252405.2609289,
+          97,
+          70,
+          178671,
+          2852218,
+          2865
+        ],
+        [
+          252405.3591487,
+          97,
+          70,
+          178671,
+          4911528,
+          2865
+        ],
+        [
+          252405.4538107,
+          97,
+          70,
+          178671,
+          944025,
+          2865
+        ],
+        [
+          252405.5490421,
+          98,
+          79,
+          181710,
+          5072068,
+          2865
+        ],
+        [
+          252405.6457975,
+          98,
+          79,
+          181710,
+          2536171,
+          2865
+        ],
+        [
+          252405.7409392,
+          98,
+          80,
+          201566,
+          2385521,
+          2865
+        ],
+        [
+          252405.8379869,
+          98,
+          80,
+          201566,
+          3882234,
+          2865
+        ],
+        [
+          252405.9342567,
+          98,
+          80,
+          201566,
+          2173696,
+          2865
+        ],
+        [
+          252406.0325641,
+          97,
+          79,
+          204575,
+          3234602,
+          2865
+        ],
+        [
+          252406.12869,
+          97,
+          79,
+          204575,
+          1843257,
+          2865
+        ],
+        [
+          252406.2244485,
+          97,
+          79,
+          207322,
+          2857264,
+          2865
+        ],
+        [
+          252406.3206117,
+          97,
+          79,
+          207322,
+          5305752,
+          2865
+        ],
+        [
+          252406.4135657,
+          97,
+          79,
+          207322,
+          979004,
+          2865
+        ],
+        [
+          252406.5060673,
+          97,
+          79,
+          208606,
+          3319384,
+          2865
+        ],
+        [
+          252406.6018147,
+          97,
+          79,
+          208606,
+          18270,
+          2865
+        ],
+        [
+          252406.6963491,
+          97,
+          79,
+          208606,
+          487948,
+          2865
+        ],
+        [
+          252406.7925438,
+          73,
+          60,
+          197859,
+          17664561,
+          2865
+        ],
+        [
+          252406.888399,
+          73,
+          60,
+          197859,
+          4536240,
+          2865
+        ],
+        [
+          252406.9825817,
+          97,
+          74,
+          193792,
+          2484831,
+          2865
+        ],
+        [
+          252407.0770607,
+          97,
+          74,
+          193792,
+          863861,
+          2865
+        ],
+        [
+          252407.1718475,
+          97,
+          74,
+          193792,
+          966660,
+          2865
+        ],
+        [
+          252407.2687048,
+          98,
+          79,
+          194032,
+          913133,
+          2865
+        ],
+        [
+          252407.3643196,
+          98,
+          79,
+          194032,
+          1349806,
+          2865
+        ],
+        [
+          252407.4590983,
+          98,
+          79,
+          194032,
+          220360,
+          2865
+        ],
+        [
+          252407.5543616,
+          98,
+          82,
+          194736,
+          2849394,
+          2865
+        ],
+        [
+          252407.6494177,
+          98,
+          82,
+          194736,
+          603200,
+          2865
+        ],
+        [
+          252407.746179,
+          98,
+          81,
+          206048,
+          1196451,
+          2865
+        ],
+        [
+          252407.8428184,
+          98,
+          81,
+          206048,
+          18215506,
+          2865
+        ],
+        [
+          252407.9389997,
+          98,
+          81,
+          206048,
+          5562812,
+          2865
+        ],
+        [
+          252408.0354309,
+          98,
+          69,
+          205048,
+          917783,
+          2865
+        ],
+        [
+          252408.132003,
+          98,
+          69,
+          205048,
+          616268,
+          2865
+        ],
+        [
+          252408.2269139,
+          98,
+          80,
+          205671,
+          1636663,
+          2865
+        ],
+        [
+          252408.3236765,
+          98,
+          80,
+          205671,
+          1355976,
+          2865
+        ],
+        [
+          252408.4193075,
+          98,
+          80,
+          205671,
+          1363946,
+          2865
+        ],
+        [
+          252408.5147713,
+          98,
+          79,
+          205488,
+          10680374,
+          2865
+        ],
+        [
+          252408.6095558,
+          98,
+          79,
+          205488,
+          5533213,
+          2865
+        ],
+        [
+          252408.7024916,
+          98,
+          79,
+          205488,
+          976924,
+          2865
+        ],
+        [
+          252408.7970687,
+          98,
+          73,
+          202712,
+          492111,
+          2865
+        ],
+        [
+          252408.8944652,
+          98,
+          73,
+          202712,
+          5282998,
+          2865
+        ],
+        [
+          252408.9881079,
+          80,
+          45,
+          194004,
+          389017,
+          2865
+        ],
+        [
+          252409.0829337,
+          80,
+          45,
+          194004,
+          517852,
+          2865
+        ],
+        [
+          252409.1777868,
+          80,
+          45,
+          194004,
+          564866,
+          2865
+        ],
+        [
+          252409.2745243,
+          70,
+          31,
+          174192,
+          6133453,
+          2857
+        ],
+        [
+          252409.370768,
+          70,
+          31,
+          174192,
+          9679723,
+          2857
+        ],
+        [
+          252409.4656387,
+          70,
+          31,
+          174192,
+          21011580,
+          2857
+        ],
+        [
+          252409.5612398,
+          85,
+          49,
+          162606,
+          17326643,
+          2857
+        ],
+        [
+          252409.6591556,
+          85,
+          49,
+          162606,
+          186672,
+          2857
+        ],
+        [
+          252409.7552751,
+          92,
+          58,
+          154371,
+          292186,
+          2865
+        ],
+        [
+          252409.8514855,
+          92,
+          58,
+          154371,
+          8933948,
+          2865
+        ],
+        [
+          252409.9483226,
+          92,
+          58,
+          154371,
+          200794,
+          2865
+        ],
+        [
+          252410.0418655,
+          90,
+          65,
+          156776,
+          87732,
+          2865
+        ],
+        [
+          252410.1344204,
+          90,
+          65,
+          156776,
+          5325511,
+          2865
+        ],
+        [
+          252410.2300029,
+          96,
+          74,
+          174709,
+          988942,
+          2865
+        ],
+        [
+          252410.324668,
+          96,
+          74,
+          174709,
+          105731,
+          2865
+        ],
+        [
+          252410.4175428,
+          96,
+          74,
+          174709,
+          5319297,
+          2865
+        ],
+        [
+          252410.5130237,
+          96,
+          72,
+          187268,
+          4401365,
+          2865
+        ],
+        [
+          252410.6076136,
+          96,
+          72,
+          187268,
+          5352029,
+          2865
+        ],
+        [
+          252410.7040618,
+          96,
+          72,
+          187268,
+          268912,
+          2865
+        ],
+        [
+          252410.8006651,
+          95,
+          69,
+          199110,
+          305301,
+          2865
+        ],
+        [
+          252410.8952253,
+          95,
+          69,
+          199110,
+          15155173,
+          2865
+        ],
+        [
+          252410.9897961,
+          97,
+          64,
+          199056,
+          158723,
+          2865
+        ],
+        [
+          252411.087275,
+          97,
+          64,
+          199056,
+          5369967,
+          2865
+        ],
+        [
+          252411.1823808,
+          97,
+          64,
+          199056,
+          5407926,
+          2865
+        ],
+        [
+          252411.2762857,
+          96,
+          70,
+          198801,
+          192010,
+          2865
+        ],
+        [
+          252411.3700629,
+          96,
+          70,
+          198801,
+          308269,
+          2865
+        ],
+        [
+          252411.4641361,
+          96,
+          70,
+          198801,
+          142442,
+          2865
+        ],
+        [
+          252411.5585733,
+          97,
+          54,
+          196074,
+          10615078,
+          2865
+        ],
+        [
+          252411.6520518,
+          97,
+          54,
+          196074,
+          17724451,
+          2865
+        ],
+        [
+          252411.7471154,
+          89,
+          55,
+          187177,
+          9244759,
+          2865
+        ],
+        [
+          252411.8421344,
+          89,
+          55,
+          187177,
+          1847593,
+          2865
+        ],
+        [
+          252411.9369285,
+          89,
+          55,
+          187177,
+          109578,
+          2865
+        ],
+        [
+          252412.030599,
+          96,
+          66,
+          188033,
+          4275808,
+          2865
+        ],
+        [
+          252412.1257156,
+          96,
+          66,
+          188033,
+          156618,
+          2865
+        ],
+        [
+          252412.2204346,
+          96,
+          66,
+          188033,
+          217914,
+          2865
+        ],
+        [
+          252412.3152191,
+          95,
+          65,
+          188008,
+          10783705,
+          2865
+        ],
+        [
+          252412.4097798,
+          95,
+          65,
+          188008,
+          4731379,
+          2865
+        ],
+        [
+          252412.50448,
+          97,
+          67,
+          190644,
+          2370985,
+          2865
+        ],
+        [
+          252412.5985562,
+          97,
+          67,
+          190644,
+          5384411,
+          2865
+        ],
+        [
+          252412.6940743,
+          97,
+          67,
+          190644,
+          168322,
+          2865
+        ],
+        [
+          252412.7874162,
+          95,
+          70,
+          200374,
+          207259,
+          2865
+        ],
+        [
+          252412.8812427,
+          95,
+          70,
+          200374,
+          9231126,
+          2865
+        ],
+        [
+          252412.9754901,
+          96,
+          64,
+          200496,
+          114402,
+          2865
+        ],
+        [
+          252413.0703054,
+          96,
+          64,
+          200496,
+          4659590,
+          2865
+        ],
+        [
+          252413.1657136,
+          96,
+          64,
+          200496,
+          1364403,
+          2865
+        ],
+        [
+          252413.2608422,
+          96,
+          72,
+          200232,
+          4184885,
+          2865
+        ],
+        [
+          252413.3562593,
+          96,
+          72,
+          200232,
+          3523787,
+          2865
+        ],
+        [
+          252413.4518346,
+          96,
+          72,
+          200232,
+          4899374,
+          2865
+        ],
+        [
+          252413.5463679,
+          96,
+          71,
+          201817,
+          5374054,
+          2865
+        ],
+        [
+          252413.6423918,
+          96,
+          71,
+          201817,
+          5285463,
+          2865
+        ],
+        [
+          252413.7375117,
+          97,
+          70,
+          202155,
+          52004,
+          2865
+        ],
+        [
+          252413.833452,
+          97,
+          70,
+          202155,
+          5312531,
+          2865
+        ],
+        [
+          252413.9283786,
+          97,
+          70,
+          202155,
+          13586175,
+          2865
+        ],
+        [
+          252414.022959,
+          58,
+          39,
+          198418,
+          39585333,
+          2865
+        ],
+        [
+          252414.1177553,
+          58,
+          39,
+          198418,
+          42036070,
+          2865
+        ],
+        [
+          252414.2110275,
+          58,
+          39,
+          198418,
+          4836093,
+          2857
+        ],
+        [
+          252414.3060825,
+          98,
+          31,
+          180395,
+          5382787,
+          2857
+        ],
+        [
+          252414.4032604,
+          98,
+          31,
+          180395,
+          9202105,
+          2857
+        ],
+        [
+          252414.5005974,
+          98,
+          67,
+          172286,
+          4073891,
+          2857
+        ],
+        [
+          252414.5926685,
+          98,
+          67,
+          172286,
+          4032628,
+          2857
+        ],
+        [
+          252414.688046,
+          98,
+          67,
+          172286,
+          2912854,
+          2857
+        ],
+        [
+          252414.7836891,
+          97,
+          76,
+          172760,
+          4163957,
+          2865
+        ],
+        [
+          252414.8805465,
+          97,
+          76,
+          172760,
+          3118024,
+          2865
+        ],
+        [
+          252414.9747367,
+          97,
+          76,
+          172760,
+          5941688,
+          2865
+        ],
+        [
+          252415.0692453,
+          97,
+          77,
+          172244,
+          1914697,
+          2865
+        ],
+        [
+          252415.1661862,
+          97,
+          77,
+          172244,
+          4900891,
+          2865
+        ],
+        [
+          252415.2587208,
+          98,
+          73,
+          185908,
+          22694865,
+          2865
+        ],
+        [
+          252415.3549436,
+          98,
+          73,
+          185908,
+          44465116,
+          2865
+        ],
+        [
+          252415.4508873,
+          98,
+          73,
+          185908,
+          45889924,
+          2865
+        ],
+        [
+          252415.5467978,
+          95,
+          59,
+          193448,
+          43658974,
+          2865
+        ],
+        [
+          252415.6397522,
+          95,
+          59,
+          193448,
+          45546213,
+          2865
+        ],
+        [
+          252415.7435425,
+          100,
+          50,
+          214495,
+          45674299,
+          2812
+        ],
+        [
+          252415.8271569,
+          100,
+          50,
+          214495,
+          70786279,
+          2812
+        ],
+        [
+          252415.9405037,
+          100,
+          50,
+          214495,
+          48407795,
+          2812
+        ],
+        [
+          252416.0311439,
+          100,
+          52,
+          230889,
+          17227089,
+          2805
+        ],
+        [
+          252416.1255342,
+          100,
+          52,
+          230889,
+          10915561,
+          2805
+        ],
+        [
+          252416.2206471,
+          100,
+          52,
+          230889,
+          11567002,
+          2805
+        ],
+        [
+          252416.3157201,
+          40,
+          12,
+          212251,
+          5363597,
+          2805
+        ],
+        [
+          252416.4103141,
+          40,
+          12,
+          212251,
+          1352931,
+          2805
+        ],
+        [
+          252416.5084116,
+          97,
+          80,
+          212062,
+          984094,
+          2865
+        ],
+        [
+          252416.6050467,
+          97,
+          80,
+          212062,
+          427675,
+          2865
+        ],
+        [
+          252416.7016071,
+          97,
+          80,
+          212062,
+          2396087,
+          2865
+        ],
+        [
+          252416.7978339,
+          97,
+          74,
+          194777,
+          2665631,
+          2865
+        ],
+        [
+          252416.8951148,
+          97,
+          74,
+          194777,
+          3286866,
+          2865
+        ],
+        [
+          252416.991278,
+          97,
+          75,
+          182553,
+          1486715,
+          2865
+        ],
+        [
+          252417.0878329,
+          97,
+          75,
+          182553,
+          5039893,
+          2865
+        ]
+      ],
+      "summary": {
+        "solo_ttft_ms": 151.98540000710636,
+        "solo_e2e_tps": 255.40360527615655,
+        "parallel4_e2e_tps": 399.7087122758351,
+        "parallel4_ttft_ms": 509.062350000022,
+        "decode_samples": 77,
+        "device_means": {
+          "gpu_busy_pct": 96.87012987012987,
+          "memory_busy_pct": 74.33766233766234,
+          "power_mw": 192863.77922077922,
+          "rx_kib_s": 3949060.4805194805,
+          "sm_mhz": 2865
+        }
+      }
+    },
+    {
+      "profile": {
+        "loop": null,
+        "drafter": "mtp",
+        "engine": "basalt.exe",
+        "sha256": "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697"
+      },
+      "power_limit_mw": 300000,
+      "groups": [
+        {
+          "name": "warmup",
+          "requests": [
+            {
+              "start": 252598.8908746,
+              "first": 252599.3920249,
+              "end": 252599.9745243,
+              "ttft_ms": 501.15029999869876,
+              "seconds": 1.0836496999836527,
+              "prompt_tokens": 30,
+              "tokens": 128,
+              "sha256": "178e0930bfd6e601ff495b5da7f063c5de38230a0d1177c7a7c8588f5826a110"
+            }
+          ],
+          "aggregate_tps": 118.11935167049919
+        },
+        {
+          "name": "solo0",
+          "requests": [
+            {
+              "start": 252599.9750579,
+              "first": 252600.1240071,
+              "end": 252601.9253153,
+              "ttft_ms": 148.94919999642298,
+              "seconds": 1.9502573999925517,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "02c1a66d53dcedb60fef0a7c550d1f735442425bedf2dd4f4931833168cdbc71"
+            }
+          ],
+          "aggregate_tps": 262.5294486778799
+        },
+        {
+          "name": "solo1",
+          "requests": [
+            {
+              "start": 252601.9258881,
+              "first": 252602.0677306,
+              "end": 252603.6602184,
+              "ttft_ms": 141.8425000156276,
+              "seconds": 1.7343303000088781,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "7525f9531b1fa4701360b2cc841263faa141b60573859fb5248b0b7c93ec8204"
+            }
+          ],
+          "aggregate_tps": 295.2148157691641
+        },
+        {
+          "name": "solo2",
+          "requests": [
+            {
+              "start": 252603.6607066,
+              "first": 252603.8254456,
+              "end": 252605.6743858,
+              "ttft_ms": 164.73899999982677,
+              "seconds": 2.0136791999975685,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "56c1bbaf2d3cc1adfafe8ce249cb685133c68eb223c15086f0baf4ac2f8df1fe"
+            }
+          ],
+          "aggregate_tps": 254.26095676045034
+        },
+        {
+          "name": "solo3",
+          "requests": [
+            {
+              "start": 252605.6748398,
+              "first": 252605.8307618,
+              "end": 252607.7985915,
+              "ttft_ms": 155.9220000053756,
+              "seconds": 2.1237517000117805,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "f45e31f1b01616bbfa57efc1f30ceb4d89f9259ae758bd2de516547ba831c876"
+            }
+          ],
+          "aggregate_tps": 241.08279701302178
+        },
+        {
+          "name": "parallel4",
+          "requests": [
+            {
+              "start": 252607.7990932,
+              "first": 252607.9279444,
+              "end": 252612.5998303,
+              "ttft_ms": 128.85119998827577,
+              "seconds": 4.800737099983962,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "ae8ae8e72380d2fd747c1fcd4fc1107176558b80bca8fdbb03ea7c6de9428178"
+            },
+            {
+              "start": 252607.799368,
+              "first": 252608.3460736,
+              "end": 252612.0712318,
+              "ttft_ms": 546.7055999906734,
+              "seconds": 4.271863799978746,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "0ea6f8501427bcbf8b099673a0ff645b4b89f3ad31915162d345bdbc4d95475e"
+            },
+            {
+              "start": 252607.7995245,
+              "first": 252608.34618,
+              "end": 252613.0829745,
+              "ttft_ms": 546.655499987537,
+              "seconds": 5.283449999988079,
+              "prompt_tokens": 40,
+              "tokens": 512,
+              "sha256": "ad0ce06e6d4d27c7d6b9e77b9797cbf9f991919e3b4120e6d471ef4ba776f867"
+            },
+            {
+              "start": 252607.7997754,
+              "first": 252608.3161219,
+              "end": 252612.7356346,
+              "ttft_ms": 516.346499993233,
+              "seconds": 4.9358591999916825,
+              "prompt_tokens": 41,
+              "tokens": 512,
+              "sha256": "1606f6833721130fe4f794d95550c75b24f18998028289da67824fe5f7c9d270"
+            }
+          ],
+          "aggregate_tps": 387.59386968181974
+        },
+        {
+          "name": "records80",
+          "requests": [
+            {
+              "start": 252613.0835883,
+              "first": 252613.4320348,
+              "end": 252614.3489742,
+              "ttft_ms": 348.4464999928605,
+              "seconds": 1.2653858999838121,
+              "prompt_tokens": 1489,
+              "tokens": 256,
+              "sha256": "4af93eac9b52e00e2e9a112ae12d50f166fedc30f83cdc2c95dbedb10e79c92b"
+            }
+          ],
+          "aggregate_tps": 202.30982501328248
+        },
+        {
+          "name": "records640",
+          "requests": [
+            {
+              "start": 252614.3497354,
+              "first": 252615.4310101,
+              "end": 252616.1787093,
+              "ttft_ms": 1081.2747000018135,
+              "seconds": 1.828973900002893,
+              "prompt_tokens": 12317,
+              "tokens": 256,
+              "sha256": "8d3d7444cdf71c8f623d14153991508c77b9a560ff7ffc98a85c40b1557a46db"
+            }
+          ],
+          "aggregate_tps": 139.96919256179385
+        }
+      ],
+      "engine": [
+        "12-15 11:12:13 basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5957 in the GPU cache; adaptive swaps on",
+        "12-15 11:12:14 basalt generate: experts live in VRAM 9.8 GiB (58%), peer GPU 0.0 GiB (0%), RAM 7.1 GiB (42%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "12-15 11:12:17 basalt serve: prompt 30 tokens = 0 reused + 30 read in 92 ms (326.8 tok/s), 128 generated in 590 ms (217.1 tok/s), drafts accepted 53 of 92, 1 checkpoints",
+        "12-15 11:12:17 basalt serve: decode expert cache hit rate: 93.6% (50294 hits / 53760 lookups)",
+        "12-15 11:12:19 basalt serve: prompt 40 tokens = 0 reused + 40 read in 130 ms (307.9 tok/s), 512 generated in 1806 ms (283.4 tok/s), drafts accepted 319 of 512, 1 checkpoints",
+        "12-15 11:12:19 basalt serve: decode expert cache hit rate: 94.8% (213771 hits / 225600 lookups)",
+        "12-15 11:12:21 basalt serve: prompt 41 tokens = 0 reused + 41 read in 128 ms (321.5 tok/s), 512 generated in 1598 ms (320.5 tok/s), drafts accepted 343 of 510, 1 checkpoints",
+        "12-15 11:12:21 basalt serve: decode expert cache hit rate: 95.7% (208218 hits / 217600 lookups)",
+        "12-15 11:12:23 basalt serve: prompt 40 tokens = 0 reused + 40 read in 134 ms (299.3 tok/s), 512 generated in 1855 ms (276.0 tok/s), drafts accepted 292 of 461, 1 checkpoints",
+        "12-15 11:12:23 basalt serve: decode expert cache hit rate: 96.5% (210315 hits / 217920 lookups)",
+        "12-15 11:12:25 basalt serve: prompt 41 tokens = 0 reused + 41 read in 124 ms (332.0 tok/s), 512 generated in 1974 ms (259.4 tok/s), drafts accepted 276 of 439, 1 checkpoints",
+        "12-15 11:12:25 basalt serve: decode expert cache hit rate: 95.5% (206297 hits / 216000 lookups)",
+        "12-15 11:12:29 basalt serve: prompt 41 tokens = 0 reused + 41 read in 138 ms (296.8 tok/s), 512 generated in 3985 ms (128.5 tok/s), drafts accepted 352 of 504, 1 checkpoints",
+        "12-15 11:12:29 basalt serve: decode expert cache hit rate: 95.4% (676953 hits / 709440 lookups)",
+        "12-15 11:12:30 basalt serve: prompt 40 tokens = 0 reused + 40 read in 105 ms (380.7 tok/s), 512 generated in 4677 ms (109.5 tok/s), drafts accepted 315 of 494, 1 checkpoints",
+        "12-15 11:12:30 basalt serve: decode expert cache hit rate: 95.6% (768295 hits / 803520 lookups)",
+        "12-15 11:12:30 basalt serve: prompt 41 tokens = 0 reused + 41 read in 88 ms (468.0 tok/s), 512 generated in 4434 ms (115.5 tok/s), drafts accepted 303 of 460, 1 checkpoints",
+        "12-15 11:12:30 basalt serve: decode expert cache hit rate: 95.7% (785174 hits / 820800 lookups)",
+        "12-15 11:12:30 basalt serve: prompt 40 tokens = 0 reused + 40 read in 114 ms (350.0 tok/s), 512 generated in 4871 ms (105.1 tok/s), drafts accepted 263 of 424, 1 checkpoints",
+        "12-15 11:12:30 basalt serve: decode expert cache hit rate: 95.7% (825416 hits / 862080 lookups)",
+        "12-15 11:12:31 basalt serve: prompt 1489 tokens = 0 reused + 1489 read in 327 ms (4557.6 tok/s), 256 generated in 924 ms (277.0 tok/s), drafts accepted 154 of 214, 1 checkpoints",
+        "12-15 11:12:31 basalt serve: decode expert cache hit rate: 94.1% (95747 hits / 101760 lookups)",
+        "12-15 11:12:33 basalt serve: prompt 12317 tokens = 0 reused + 12317 read in 1066 ms (11558.9 tok/s), 256 generated in 752 ms (340.3 tok/s), drafts accepted 179 of 230, 1 checkpoints",
+        "12-15 11:12:33 basalt serve: decode expert cache hit rate: 96.9% (95805 hits / 98880 lookups)"
+      ],
+      "columns": [
+        "time",
+        "gpu_busy_pct",
+        "memory_busy_pct",
+        "power_mw",
+        "rx_kib_s",
+        "sm_mhz"
+      ],
+      "samples": [
+        [
+          252598.8907096,
+          0,
+          0,
+          125108,
+          930,
+          2872
+        ],
+        [
+          252599.047091,
+          0,
+          0,
+          125108,
+          2762,
+          2872
+        ],
+        [
+          252599.2211912,
+          0,
+          0,
+          84156,
+          2757,
+          2872
+        ],
+        [
+          252599.3341256,
+          0,
+          0,
+          53416,
+          603926,
+          2872
+        ],
+        [
+          252599.4281669,
+          0,
+          0,
+          53416,
+          21172146,
+          2872
+        ],
+        [
+          252599.5255553,
+          0,
+          0,
+          53416,
+          5365998,
+          2872
+        ],
+        [
+          252599.6233245,
+          98,
+          63,
+          73796,
+          1945812,
+          2872
+        ],
+        [
+          252599.7192256,
+          98,
+          63,
+          73796,
+          3038157,
+          2872
+        ],
+        [
+          252599.8153777,
+          98,
+          63,
+          73796,
+          4348790,
+          2872
+        ],
+        [
+          252599.9111236,
+          97,
+          79,
+          102224,
+          1006444,
+          2872
+        ],
+        [
+          252600.0073538,
+          97,
+          79,
+          102224,
+          625715,
+          2872
+        ],
+        [
+          252600.1030296,
+          45,
+          36,
+          139987,
+          5551496,
+          2872
+        ],
+        [
+          252600.1993447,
+          45,
+          36,
+          139987,
+          5393652,
+          2872
+        ],
+        [
+          252600.2959543,
+          45,
+          36,
+          139987,
+          10457764,
+          2872
+        ],
+        [
+          252600.3899018,
+          98,
+          63,
+          160540,
+          5365255,
+          2872
+        ],
+        [
+          252600.4865993,
+          98,
+          63,
+          160540,
+          3217227,
+          2872
+        ],
+        [
+          252600.582975,
+          97,
+          77,
+          180245,
+          4813251,
+          2872
+        ],
+        [
+          252600.6773206,
+          97,
+          77,
+          180245,
+          1909538,
+          2872
+        ],
+        [
+          252600.7719773,
+          97,
+          77,
+          180245,
+          2944185,
+          2872
+        ],
+        [
+          252600.8671728,
+          98,
+          79,
+          183908,
+          1919296,
+          2872
+        ],
+        [
+          252600.9624374,
+          98,
+          79,
+          183908,
+          6443248,
+          2872
+        ],
+        [
+          252601.0578511,
+          98,
+          79,
+          183908,
+          5034551,
+          2872
+        ],
+        [
+          252601.1541016,
+          98,
+          76,
+          183828,
+          7481135,
+          2872
+        ],
+        [
+          252601.2501295,
+          98,
+          76,
+          183828,
+          4008278,
+          2872
+        ],
+        [
+          252601.3472014,
+          98,
+          70,
+          193166,
+          5376874,
+          2872
+        ],
+        [
+          252601.4442122,
+          98,
+          70,
+          193166,
+          9742935,
+          2872
+        ],
+        [
+          252601.539591,
+          98,
+          70,
+          193166,
+          1121329,
+          2865
+        ],
+        [
+          252601.6335763,
+          98,
+          78,
+          200499,
+          12448124,
+          2865
+        ],
+        [
+          252601.7292742,
+          98,
+          78,
+          200499,
+          4942391,
+          2865
+        ],
+        [
+          252601.825845,
+          98,
+          72,
+          197378,
+          3799616,
+          2872
+        ],
+        [
+          252601.9232916,
+          98,
+          72,
+          197378,
+          5473485,
+          2872
+        ],
+        [
+          252602.0193851,
+          98,
+          72,
+          197378,
+          487816,
+          2872
+        ],
+        [
+          252602.115404,
+          57,
+          18,
+          187117,
+          14221499,
+          2865
+        ],
+        [
+          252602.2099192,
+          57,
+          18,
+          187117,
+          5319989,
+          2865
+        ],
+        [
+          252602.3074537,
+          57,
+          18,
+          187117,
+          2773025,
+          2872
+        ],
+        [
+          252602.4043655,
+          97,
+          74,
+          187098,
+          3678508,
+          2872
+        ],
+        [
+          252602.5002882,
+          97,
+          74,
+          187098,
+          1659710,
+          2872
+        ],
+        [
+          252602.5941853,
+          97,
+          78,
+          185128,
+          3147043,
+          2872
+        ],
+        [
+          252602.6880858,
+          97,
+          78,
+          185128,
+          1170468,
+          2872
+        ],
+        [
+          252602.7828979,
+          97,
+          78,
+          185128,
+          992896,
+          2872
+        ],
+        [
+          252602.8780182,
+          98,
+          80,
+          189572,
+          1917045,
+          2865
+        ],
+        [
+          252602.9734443,
+          98,
+          80,
+          189572,
+          139087,
+          2865
+        ],
+        [
+          252603.0696015,
+          98,
+          80,
+          189572,
+          5366231,
+          2865
+        ],
+        [
+          252603.1652362,
+          98,
+          76,
+          200869,
+          783200,
+          2865
+        ],
+        [
+          252603.2613353,
+          98,
+          76,
+          200869,
+          3663663,
+          2865
+        ],
+        [
+          252603.3551123,
+          98,
+          80,
+          204565,
+          2943686,
+          2865
+        ],
+        [
+          252603.4506946,
+          98,
+          80,
+          204565,
+          4224684,
+          2865
+        ],
+        [
+          252603.5459862,
+          98,
+          80,
+          204565,
+          19603422,
+          2865
+        ],
+        [
+          252603.6401361,
+          98,
+          59,
+          206890,
+          7075826,
+          2865
+        ],
+        [
+          252603.7375478,
+          98,
+          59,
+          206890,
+          819073,
+          2865
+        ],
+        [
+          252603.8330535,
+          33,
+          23,
+          194907,
+          9929714,
+          2872
+        ],
+        [
+          252603.9300705,
+          33,
+          23,
+          194907,
+          4789203,
+          2872
+        ],
+        [
+          252604.0269645,
+          33,
+          23,
+          194907,
+          6813031,
+          2872
+        ],
+        [
+          252604.1234765,
+          97,
+          74,
+          180734,
+          3832933,
+          2872
+        ],
+        [
+          252604.2193007,
+          97,
+          74,
+          180734,
+          5101773,
+          2872
+        ],
+        [
+          252604.3156208,
+          97,
+          74,
+          180734,
+          4492344,
+          2865
+        ],
+        [
+          252604.4103412,
+          97,
+          78,
+          181455,
+          5992843,
+          2865
+        ],
+        [
+          252604.5060058,
+          97,
+          78,
+          181455,
+          2600367,
+          2865
+        ],
+        [
+          252604.6008391,
+          97,
+          78,
+          177982,
+          5301633,
+          2865
+        ],
+        [
+          252604.6973455,
+          97,
+          78,
+          177982,
+          5357013,
+          2865
+        ],
+        [
+          252604.7932908,
+          97,
+          78,
+          177982,
+          1990836,
+          2865
+        ],
+        [
+          252604.8879942,
+          98,
+          75,
+          183116,
+          1076399,
+          2865
+        ],
+        [
+          252604.9837773,
+          98,
+          75,
+          183116,
+          2003208,
+          2865
+        ],
+        [
+          252605.0776227,
+          98,
+          80,
+          202208,
+          3432922,
+          2865
+        ],
+        [
+          252605.1738337,
+          98,
+          80,
+          202208,
+          2032416,
+          2865
+        ],
+        [
+          252605.2711654,
+          98,
+          80,
+          202208,
+          1544696,
+          2865
+        ],
+        [
+          252605.3662381,
+          98,
+          80,
+          204535,
+          795803,
+          2865
+        ],
+        [
+          252605.4624436,
+          98,
+          80,
+          204535,
+          3705922,
+          2865
+        ],
+        [
+          252605.5582272,
+          98,
+          80,
+          204535,
+          607071,
+          2865
+        ],
+        [
+          252605.6541116,
+          98,
+          79,
+          205888,
+          22150,
+          2865
+        ],
+        [
+          252605.7493076,
+          98,
+          79,
+          205888,
+          828609,
+          2865
+        ],
+        [
+          252605.8436906,
+          45,
+          36,
+          200550,
+          12711955,
+          2865
+        ],
+        [
+          252605.9391057,
+          45,
+          36,
+          200550,
+          10506212,
+          2865
+        ],
+        [
+          252606.0338653,
+          45,
+          36,
+          200550,
+          2288683,
+          2865
+        ],
+        [
+          252606.1307398,
+          97,
+          74,
+          187433,
+          3164511,
+          2872
+        ],
+        [
+          252606.2254403,
+          97,
+          74,
+          187433,
+          3424657,
+          2872
+        ],
+        [
+          252606.3233373,
+          98,
+          77,
+          188982,
+          1252607,
+          2865
+        ],
+        [
+          252606.4193608,
+          98,
+          77,
+          188982,
+          1644756,
+          2865
+        ],
+        [
+          252606.5146097,
+          98,
+          77,
+          188982,
+          3431635,
+          2865
+        ],
+        [
+          252606.6102416,
+          98,
+          80,
+          187836,
+          1628846,
+          2865
+        ],
+        [
+          252606.7062709,
+          98,
+          80,
+          187836,
+          2664897,
+          2865
+        ],
+        [
+          252606.8028098,
+          98,
+          80,
+          187836,
+          798126,
+          2865
+        ],
+        [
+          252606.8980946,
+          98,
+          80,
+          196401,
+          1568401,
+          2865
+        ],
+        [
+          252606.9931669,
+          98,
+          80,
+          196401,
+          5761587,
+          2865
+        ],
+        [
+          252607.0898273,
+          98,
+          58,
+          203979,
+          14809962,
+          2865
+        ],
+        [
+          252607.1864884,
+          98,
+          58,
+          203979,
+          5341342,
+          2865
+        ],
+        [
+          252607.2826933,
+          98,
+          58,
+          203979,
+          428126,
+          2865
+        ],
+        [
+          252607.3794517,
+          98,
+          71,
+          198957,
+          615412,
+          2865
+        ],
+        [
+          252607.473973,
+          98,
+          71,
+          198957,
+          1833002,
+          2865
+        ],
+        [
+          252607.5711303,
+          98,
+          71,
+          198957,
+          2780074,
+          2865
+        ],
+        [
+          252607.664417,
+          98,
+          79,
+          198328,
+          1806220,
+          2865
+        ],
+        [
+          252607.7586244,
+          98,
+          79,
+          198328,
+          2958109,
+          2865
+        ],
+        [
+          252607.8542254,
+          98,
+          81,
+          194463,
+          719890,
+          2865
+        ],
+        [
+          252607.9505497,
+          98,
+          81,
+          194463,
+          8160,
+          2865
+        ],
+        [
+          252608.0453817,
+          98,
+          81,
+          194463,
+          393503,
+          2872
+        ],
+        [
+          252608.1409259,
+          48,
+          19,
+          177582,
+          547582,
+          2872
+        ],
+        [
+          252608.2373159,
+          48,
+          19,
+          177582,
+          556489,
+          2872
+        ],
+        [
+          252608.3334198,
+          87,
+          36,
+          163640,
+          16682644,
+          2865
+        ],
+        [
+          252608.4283677,
+          87,
+          36,
+          163640,
+          9157266,
+          2865
+        ],
+        [
+          252608.5223311,
+          87,
+          36,
+          163640,
+          21073048,
+          2865
+        ],
+        [
+          252608.6187153,
+          86,
+          55,
+          152796,
+          219084,
+          2872
+        ],
+        [
+          252608.7142685,
+          86,
+          55,
+          152796,
+          255592,
+          2872
+        ],
+        [
+          252608.8084485,
+          86,
+          55,
+          152796,
+          13956750,
+          2865
+        ],
+        [
+          252608.902598,
+          93,
+          56,
+          147663,
+          7090801,
+          2865
+        ],
+        [
+          252608.9985413,
+          93,
+          56,
+          147663,
+          5279400,
+          2865
+        ],
+        [
+          252609.0949329,
+          95,
+          69,
+          159473,
+          5366060,
+          2865
+        ],
+        [
+          252609.1907041,
+          95,
+          69,
+          159473,
+          8247290,
+          2865
+        ],
+        [
+          252609.286569,
+          95,
+          69,
+          159473,
+          115937,
+          2865
+        ],
+        [
+          252609.3829326,
+          96,
+          66,
+          177257,
+          101701,
+          2865
+        ],
+        [
+          252609.477126,
+          96,
+          66,
+          177257,
+          251726,
+          2865
+        ],
+        [
+          252609.5731762,
+          96,
+          66,
+          177257,
+          7083669,
+          2865
+        ],
+        [
+          252609.6678745,
+          88,
+          64,
+          186277,
+          110240,
+          2865
+        ],
+        [
+          252609.7639494,
+          88,
+          64,
+          186277,
+          5282419,
+          2865
+        ],
+        [
+          252609.8591033,
+          96,
+          72,
+          196088,
+          5316059,
+          2865
+        ],
+        [
+          252609.9535628,
+          96,
+          72,
+          196088,
+          202712,
+          2865
+        ],
+        [
+          252610.0490874,
+          96,
+          72,
+          196088,
+          5390764,
+          2865
+        ],
+        [
+          252610.1433808,
+          91,
+          68,
+          198614,
+          149386,
+          2865
+        ],
+        [
+          252610.238213,
+          91,
+          68,
+          198614,
+          9208766,
+          2865
+        ],
+        [
+          252610.3338662,
+          95,
+          69,
+          200692,
+          206508,
+          2865
+        ],
+        [
+          252610.4261762,
+          95,
+          69,
+          200692,
+          382142,
+          2865
+        ],
+        [
+          252610.5213431,
+          95,
+          69,
+          200692,
+          6585546,
+          2865
+        ],
+        [
+          252610.6154554,
+          87,
+          40,
+          193881,
+          10171635,
+          2865
+        ],
+        [
+          252610.7096429,
+          87,
+          40,
+          193881,
+          8557519,
+          2865
+        ],
+        [
+          252610.8038748,
+          87,
+          40,
+          193881,
+          9698883,
+          2865
+        ],
+        [
+          252610.8974678,
+          97,
+          59,
+          184137,
+          264360,
+          2865
+        ],
+        [
+          252610.9917441,
+          97,
+          59,
+          184137,
+          3072508,
+          2865
+        ],
+        [
+          252611.0849306,
+          97,
+          61,
+          181453,
+          164124,
+          2865
+        ],
+        [
+          252611.1789221,
+          97,
+          61,
+          181453,
+          254291,
+          2865
+        ],
+        [
+          252611.2731845,
+          97,
+          61,
+          181453,
+          5422316,
+          2865
+        ],
+        [
+          252611.3680616,
+          97,
+          66,
+          181928,
+          185452,
+          2865
+        ],
+        [
+          252611.4631918,
+          97,
+          66,
+          181928,
+          204799,
+          2865
+        ],
+        [
+          252611.5570581,
+          97,
+          66,
+          181928,
+          12533677,
+          2865
+        ],
+        [
+          252611.6513732,
+          96,
+          65,
+          180248,
+          141314,
+          2865
+        ],
+        [
+          252611.7444139,
+          96,
+          65,
+          180248,
+          129586,
+          2865
+        ],
+        [
+          252611.8389864,
+          97,
+          64,
+          192945,
+          10739023,
+          2865
+        ],
+        [
+          252611.9326916,
+          97,
+          64,
+          192945,
+          11100651,
+          2865
+        ],
+        [
+          252612.0278975,
+          97,
+          64,
+          192945,
+          4120897,
+          2865
+        ],
+        [
+          252612.123888,
+          96,
+          61,
+          196742,
+          5258112,
+          2865
+        ],
+        [
+          252612.2178262,
+          96,
+          61,
+          196742,
+          2422083,
+          2865
+        ],
+        [
+          252612.3127451,
+          96,
+          61,
+          196742,
+          119841,
+          2865
+        ],
+        [
+          252612.4087955,
+          96,
+          73,
+          197553,
+          3593461,
+          2865
+        ],
+        [
+          252612.5058789,
+          96,
+          73,
+          197553,
+          4929946,
+          2865
+        ],
+        [
+          252612.6022456,
+          95,
+          72,
+          199903,
+          2499159,
+          2865
+        ],
+        [
+          252612.6977414,
+          95,
+          72,
+          199903,
+          141294,
+          2865
+        ],
+        [
+          252612.794365,
+          95,
+          72,
+          199903,
+          7777805,
+          2865
+        ],
+        [
+          252612.8901455,
+          89,
+          69,
+          199121,
+          4541855,
+          2865
+        ],
+        [
+          252612.9860887,
+          89,
+          69,
+          199121,
+          2948536,
+          2865
+        ],
+        [
+          252613.0820335,
+          98,
+          82,
+          203143,
+          1136051,
+          2865
+        ],
+        [
+          252613.1754635,
+          98,
+          82,
+          203143,
+          40786594,
+          2865
+        ],
+        [
+          252613.2718392,
+          98,
+          82,
+          203143,
+          40905602,
+          2865
+        ],
+        [
+          252613.3662001,
+          85,
+          31,
+          186913,
+          39177839,
+          2857
+        ],
+        [
+          252613.461927,
+          85,
+          31,
+          186913,
+          5528734,
+          2857
+        ],
+        [
+          252613.5591751,
+          85,
+          31,
+          186913,
+          5408987,
+          2865
+        ],
+        [
+          252613.6571882,
+          98,
+          54,
+          173670,
+          2431814,
+          2865
+        ],
+        [
+          252613.7552147,
+          98,
+          54,
+          173670,
+          4531722,
+          2865
+        ],
+        [
+          252613.8528882,
+          97,
+          76,
+          173560,
+          5121979,
+          2865
+        ],
+        [
+          252613.950783,
+          97,
+          76,
+          173560,
+          2289211,
+          2865
+        ],
+        [
+          252614.0474985,
+          97,
+          76,
+          173560,
+          4194229,
+          2865
+        ],
+        [
+          252614.1444667,
+          97,
+          81,
+          175094,
+          2122849,
+          2865
+        ],
+        [
+          252614.2376191,
+          97,
+          81,
+          175094,
+          877495,
+          2865
+        ],
+        [
+          252614.3311158,
+          98,
+          79,
+          187979,
+          5339558,
+          2865
+        ],
+        [
+          252614.4307611,
+          98,
+          79,
+          187979,
+          38536417,
+          2865
+        ],
+        [
+          252614.5217638,
+          98,
+          79,
+          187979,
+          47978232,
+          2865
+        ],
+        [
+          252614.6169856,
+          100,
+          60,
+          200316,
+          44761761,
+          2835
+        ],
+        [
+          252614.7105302,
+          100,
+          60,
+          200316,
+          45760757,
+          2835
+        ],
+        [
+          252614.8075386,
+          100,
+          60,
+          200316,
+          44490641,
+          2820
+        ],
+        [
+          252614.8981651,
+          100,
+          50,
+          222516,
+          46996142,
+          2820
+        ],
+        [
+          252614.9939814,
+          100,
+          50,
+          222516,
+          52592606,
+          2820
+        ],
+        [
+          252615.0868247,
+          100,
+          51,
+          238189,
+          46592045,
+          2805
+        ],
+        [
+          252615.1821004,
+          100,
+          51,
+          238189,
+          9606528,
+          2805
+        ],
+        [
+          252615.2776191,
+          100,
+          51,
+          238189,
+          7367504,
+          2805
+        ],
+        [
+          252615.3713997,
+          27,
+          4,
+          212826,
+          9462580,
+          2857
+        ],
+        [
+          252615.4679737,
+          27,
+          4,
+          212826,
+          2103079,
+          2857
+        ],
+        [
+          252615.5641287,
+          27,
+          4,
+          212826,
+          1744911,
+          2872
+        ],
+        [
+          252615.6609606,
+          97,
+          79,
+          206613,
+          2758511,
+          2872
+        ],
+        [
+          252615.7576989,
+          97,
+          79,
+          206613,
+          2144678,
+          2872
+        ],
+        [
+          252615.8526127,
+          97,
+          80,
+          181518,
+          5385722,
+          2865
+        ],
+        [
+          252615.9516125,
+          97,
+          80,
+          181518,
+          5338117,
+          2865
+        ],
+        [
+          252616.0493376,
+          97,
+          80,
+          181518,
+          5285743,
+          2865
+        ],
+        [
+          252616.1466793,
+          97,
+          70,
+          176085,
+          4283068,
+          2865
+        ]
+      ],
+      "summary": {
+        "solo_ttft_ms": 152.43560000089929,
+        "solo_e2e_tps": 258.3952027191651,
+        "parallel4_e2e_tps": 387.59386968181974,
+        "parallel4_ttft_ms": 531.500999990385,
+        "decode_samples": 77,
+        "device_means": {
+          "gpu_busy_pct": 90.1948051948052,
+          "memory_busy_pct": 68.53246753246754,
+          "power_mw": 190126.6883116883,
+          "rx_kib_s": 4330045.623376624,
+          "sm_mhz": 2867.6363636363635
+        }
+      }
+    }
+  ]
+}

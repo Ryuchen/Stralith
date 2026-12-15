@@ -1,6 +1,8 @@
-# Stralith 岩核 v0.4.0
+# Stralith 岩核 v0.5.0
 
 这份 Windows 本机版以 Basalt `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认运行 Qwen4-35B-A3B Official ZhStyle NVFP4，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，默认使用 v0.1 推理核心。
+
+[v0.5 本机性能基线与瓶颈分析](results-v0.5.md) · [原始数据](baseline-v0.5.json)
 
 ## 启动
 

@@ -27,7 +27,7 @@ std::string Verifier::profile_report() {
                                           "waitA", "VRAM hits", "waitB", "PCIe grp", "waitCPU", "copy+combine",
                                           "(gap)", "head", "  hc0 norm", "  hc0 down", "  hc0 up", "", "", ""};
     std::string out;
-    char b[80];
+    char b[192];
     double total = 0;
     for (int k = 0; k < 2; ++k) {
         out += k == 0 ? " GDN layers:" : " | QSA layers:";
@@ -287,6 +287,11 @@ void Verifier::collect_profile() {
     dg.draft_end = 0;
     dg.verify_end = at(L, 1);
     ++prof_windows_;
+#ifdef STRALITH_LOCAL
+    // Solo decode can bypass the batch reporter. Match the --wait-stats interval.
+    if (prof_windows_ == 200)
+        basalt::log::raw("stralith GPU stages (ms/window):%s\n", profile_report().c_str());
+#endif
 }
 
 }  // namespace basalt::core

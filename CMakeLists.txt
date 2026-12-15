@@ -175,6 +175,7 @@ if(STRALITH_LOCAL)
   set_property(SOURCE src/core/model_file.cpp
                       src/models/qwen4exp/load/dense_i8.cpp
                       src/models/qwen4exp/prefill/qsa.cpp
+                      src/models/qwen4exp/decode/verify/profile.cpp
                       src/models/qwen4exp/decode/verify/record_qsa.cpp
                APPEND PROPERTY COMPILE_DEFINITIONS STRALITH_LOCAL)
   # Portable MSVC and CUDA share a root. Keep CUB outside MSVC's system headers for nvcc.
