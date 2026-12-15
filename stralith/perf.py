@@ -24,7 +24,20 @@ def api_summary(data):
     parallel = next(g for g in data["groups"] if g["name"] == "parallel4")
     samples = [s for s in data["samples"] if any(r["first"] <= s[0] < r["end"] for r in rows)]
     require(bool(samples), "No GPU samples during generation")
-    return dict(solo_ttft_ms=median(r["ttft_ms"] for r in rows),
+    idle = {}
+    if "gpu_busy_pct" in data["columns"]:
+        # Integrate each generation separately. NVML uses a rolling, device-wide
+        # window, so this estimate does not isolate gaps in the engine stream.
+        idx = data["columns"].index("gpu_busy_pct")
+        seconds = 0
+        for row in rows:
+            busy = [s[idx] for s in samples if row["first"] <= s[0] < row["end"] and s[idx] is not None]
+            if not busy:
+                break
+            seconds += (row["end"] - row["first"]) * (1 - mean(busy)/100)
+        else:
+            idle["solo_device_idle_ms_estimate"] = 1000 * seconds
+    return dict(**idle, solo_ttft_ms=median(r["ttft_ms"] for r in rows),
                 solo_e2e_tps=median(g["aggregate_tps"] for g in solo),
                 parallel4_e2e_tps=parallel["aggregate_tps"],
                 parallel4_ttft_ms=median(r["ttft_ms"] for r in parallel["requests"]),
@@ -107,15 +120,15 @@ def joint_comparison(reports):
 
 
 def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False, compare_nvfp4=False,
-           compare_combined=False):
+           compare_combined=False, profile_combined=False):
     experiments = [(flag, key) for active, flag, key in (
         (compare_mtp, "stralith_mtp=1", "adaptive_mtp"),
         (compare_moe, "stralith_rows=1", "selective_rows"),
         (compare_proj, "stralith_proj=1", "fused_proj"),
         (compare_nvfp4, "stralith_nvfp4=1", "nvfp4_tiles"),
     ) if active]
-    require(len(experiments) + compare_combined <= 1, "Choose one experiment")
-    comparison = bool(experiments) or compare_combined
+    require(len(experiments) + compare_combined + profile_combined <= 1, "Choose one experiment")
+    comparison = bool(experiments) or compare_combined or profile_combined
     if experiments:
         flag, key = experiments[0]
     bench = binary.with_name("basalt-bench.exe")
@@ -131,13 +144,17 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
     order = ("a1", "b1", "b2", "a2")
     if compare_combined:
         order = tuple(k+"_1" for k in VARIANTS) + tuple(k+"_2" for k in reversed(VARIANTS))
+    if profile_combined:
+        flag, key = COMBINED, "both"
+        order += tuple(name + "_profile" for name in reversed(order))
     if not comparison:
         order += ("profile",)
     for name in order:
         folder = out / name
         folder.mkdir()
         args = [bench, "--model", model["model"], "-t", "conv,struct,prose"]
-        if name != "profile":
+        profiling = name.endswith("profile")
+        if not profiling and not profile_combined:
             args += ["-p", "2048,16384"]
         args += ["--seed", "42", "-o", "json", "--max-context", "262144", "--max-running", "8",
                  "--kv", "nvfp4", "--kv-pool", "on", "--drafter", "mtp", "--spec", "8",
@@ -153,11 +170,13 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
             else:
                 candidate = name.startswith("b")
                 option, expected = (flag, {key: True}) if candidate else ("", {})
+                if profile_combined and candidate:
+                    expected = VARIANTS["both"][1]
                 engine = binary if candidate else original
             args.extend(["--engine", engine])
             if option:
                 args.extend(["--exp", option])
-        if name == "profile":
+        if profiling:
             args.extend(["--profile", "--wait-stats"])
         args.extend(["--logs", folder])
         print("Running", name, flush=True)
@@ -173,6 +192,9 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
         print(name, runs[name], flush=True)
     if comparison:
         result = joint_comparison(reports) if compare_combined else compare(reports, "adaptive" if compare_mtp else key)
+        if profile_combined:
+            from .stages import analyze
+            result = analyze(out, reports, result)
         summary = json.dumps(result, indent=2)
         (out / "comparison.json").write_text(summary, encoding="utf8")
         print(summary)

@@ -69,6 +69,7 @@ def main(*, test_runner=None):
                         choices=("serve", "doctor", "status", "bench", "test", "switch", "baseline"))
     parser.add_argument("--api-only", action="store_true", help="baseline: skip native ABBA and stage profiling")
     parser.add_argument("--adaptive-mtp", action="store_true", help="experimental solo MTP tail verification")
+    parser.add_argument("--profile-combined", action="store_true", help="baseline: paired v0.5 and combined stage profiles")
     parser.add_argument("--compare-combined", action="store_true", help="benchmark v0.5 and all four projection/NVFP4 combinations")
     parser.add_argument("--combined", action="store_true", help="enable both fused projections and short NVFP4 tiles")
     parser.add_argument("--compare-nvfp4", action="store_true", help="baseline: compare short NVFP4 tiles against v0.5")
@@ -90,9 +91,10 @@ def main(*, test_runner=None):
     config = CONFIG
     if args.combined:
         args.fused_proj = args.nvfp4_tiles = True
-    comparison = args.compare_mtp or args.compare_moe or args.compare_proj or args.compare_nvfp4 or args.compare_combined
+    comparison = (args.compare_mtp or args.compare_moe or args.compare_proj or args.compare_nvfp4
+                  or args.compare_combined or args.profile_combined)
     if sum((args.compare_mtp, args.compare_moe, args.compare_proj, args.selective_rows, args.adaptive_mtp,
-            args.fused_proj or args.nvfp4_tiles, args.compare_nvfp4, args.compare_combined)) > 1:
+            args.fused_proj or args.nvfp4_tiles, args.compare_nvfp4, args.compare_combined, args.profile_combined)) > 1:
         parser.error("choose one experiment or comparison")
     if comparison and (args.action != "baseline" or args.api_only):
         parser.error("use baseline with one comparison")
@@ -212,7 +214,8 @@ def main(*, test_runner=None):
         print(out, flush=True)
         if comparison:
             perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe,
-                        compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4, compare_combined=args.compare_combined)
+                        compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4, compare_combined=args.compare_combined,
+                        profile_combined=args.profile_combined)
             return 0
         if not args.api_only:
             perf.native(binary, model, out)

@@ -162,7 +162,8 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     // the recurrence and the output projection, bitwise the kernels it replaces
     bool mid_ok = false;
     MidChainArgs ma;
-    if (dec_hc && read_q8 && !is_qsa_layer(g, l) && !v_.prof_on_ && !v_.batch_rec_ && !gs_split &&
+    static const bool fuse = basalt::core::exp_flag("stralith_proj", 0) != 0;
+    if (dec_hc && read_q8 && !is_qsa_layer(g, l) && (!v_.prof_on_ || fuse) && !v_.batch_rec_ && !gs_split &&
         n <= v_.mid_max_t_ && dec_gdnf_mode() != 0 && (dense_tc_mask() & 4)) {
         const WeightRef *wqkv = v.get("attn_qkv.weight"), *wg = v.get("attn_gate.weight"),
                         *wout = v.get("ssm_out.weight"), *wa = v.get("ssm_alpha.weight"),
@@ -193,7 +194,6 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
             mid_ok = mid_chain_supported(ma);
             // On this A3B pack dense_sk's K=4096 reduction uses the same 24
             // logical warps as the chain output, irrespective of the SM count.
-            static const bool fuse = basalt::core::exp_flag("stralith_proj", 0) != 0;
             if (fuse && mid_ok && N == 2048 && ZV == 4096 && ma.type_q == kNativeI8Row &&
                 ma.type_z == kNativeI8Row && ma.type_o == kNativeI8Row &&
                 dense_sk_supported((int) ZV, n, (int) N, 0, ma.wo, nullptr, ma.rec.yq)) {
@@ -300,7 +300,8 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     else if (gs_ring)
         dec_moe_mix_wait(v_.dm_->m_w + 52, (uint32_t) (l - v_.lb_ + 1), cs);
     if (ple_side && l == 0 && !ple_fork()) return false;   // after layer 0's middle: no mid chain before layer 1's join
-    stamp(l, 16);
+    // A persistent chain has no internal stamps. Do not bill it all to out-proj.
+    stamp(l, mid_ok ? 15 : 16);
     bool routed = false;   // the fused read ran the router too
     const bool sh_fork = !v_.prof_on_ && v_.sh_cs_ != nullptr && v_.ev_fork_ != nullptr &&
                          v_.ev_join_ != nullptr;
