@@ -271,6 +271,18 @@ void down_tile(const Experts& e, const TilePlan& p, const uint16_t* h, float* y,
     check("moe down_tile");
 }
 
+void nvfp4_short_tiles(const Experts& e, const TilePlan& p, const float* x, uint16_t* h, float* y, void* stream) {
+    // Double the gate/up stage length with two stages instead of four.
+    // Down needs only two producer warps to stage K=512 on this path.
+    using GuShort = xt::TmaCfg<kHidden, 4, 8, 2, true, 512, 4, true>;
+    using DownShort = xt::TmaCfg<kFf, 4, 8, 2, false, 256, 2, true>;
+    if (p.pairs <= 0) return;
+    check_shape(e, p, "nvfp4_short_tiles");
+    gate_up_one<GuShort>(e, p, x, h, (cudaStream_t) stream);
+    down_one<DownShort>(e, p, h, y, (cudaStream_t) stream);
+    check("nvfp4_short_tiles");
+}
+
 // ---- the peer tier's launches: any layout tile_layout_ok accepts, the cp.async kernels of expert_tile.cuh ----------------
 namespace {
 

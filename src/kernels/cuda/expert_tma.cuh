@@ -24,10 +24,11 @@ constexpr int kTmaGroupF32 = 80;                    ///< bytes of a staged FP32 
 /// the FP32 rows themselves (16-value groups at kTmaGroupF32 bytes) and rounds them to f16 as it reads them, the bits
 /// expert_rows gives. KS: the values of k a stage carries (the stage size shapes the copies, not the order a row's products
 /// are summed in).
-template<int K, int CW_, int TT_, int NS_, bool F32_ = false, int KS_ = 256, int PW_ = 1>
+template<int K, int CW_, int TT_, int NS_, bool F32_ = false, int KS_ = 256, int PW_ = 1, bool Direct_ = false>
 struct TmaCfg {
     static constexpr int CW = CW_, TT = TT_, NS = NS_, ROWS = 16 * CW_, PW = PW_, NT = 32 * (CW_ + PW_);
     static constexpr bool F32 = F32_;
+    static constexpr bool Direct = Direct_;   // the caller guarantees at most TT entries per group
     static constexpr int KS = KS_, RS = KS_ / 64 * 36;      ///< bytes of a weight row's stage
     static constexpr int ROWB = K / 64 * 36;                ///< bytes of a weight row
     static constexpr int KC = K / KS_;
@@ -137,10 +138,18 @@ __device__ __forceinline__ int produce_item(uint8_t* smem, uint64_t* full, uint6
                                             const NativeExpertLayout& L, const void* __restrict__ X, int tile, int rblk,
                                             int& s, uint32_t& ph, int* t3, F&& before_act) {
     const int lane = threadIdx.x & 31, pw = (int) (threadIdx.x >> 5) - C::CW;
-    find_tile<C::TT>(P, tile, t3);
-    __syncwarp();
-    const int gi = t3[0], e0 = t3[1], n = t3[2];
-    __syncwarp();
+    int gi, e0, n;
+    if constexpr (C::Direct) {
+        // One tile per expert. No per-item prefix scan of the routing table.
+        gi = tile < *P.n_groups ? tile : -1;
+        e0 = gi >= 0 ? P.start[gi] : 0;
+        n = gi >= 0 ? P.start[gi + 1] - e0 : 0;
+    } else {
+        find_tile<C::TT>(P, tile, t3);
+        __syncwarp();
+        gi = t3[0]; e0 = t3[1]; n = t3[2];
+        __syncwarp();
+    }
     if (gi < 0) {   // past the call's tiles: the end mark, a header of group -1 for the consumers
         bar_wait(empty + s, ph ^ 1u);
         if (pw == 0 && lane == 0) {

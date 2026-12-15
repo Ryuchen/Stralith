@@ -11,7 +11,7 @@ import threading
 from time import perf_counter
 from urllib.request import Request
 
-from .verify import LOCAL, check_projections, require
+from .verify import LOCAL, check_experiments, require
 
 
 def rates(data):
@@ -73,14 +73,17 @@ def compare(runs, candidate_key="adaptive"):
     return result
 
 
-def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False):
-    require(sum((compare_mtp, compare_moe, compare_proj)) <= 1, "Choose one experiment")
-    comparison = compare_mtp or compare_moe or compare_proj
-    flag, key = ("stralith_mtp=1", "adaptive")
-    if compare_moe:
-        flag, key = ("stralith_rows=1", "selective_rows")
-    if compare_proj:
-        flag, key = ("stralith_proj=1", "fused_proj")
+def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False, compare_nvfp4=False):
+    experiments = [(flag, key) for active, flag, key in (
+        (compare_mtp, "stralith_mtp=1", "adaptive_mtp"),
+        (compare_moe, "stralith_rows=1", "selective_rows"),
+        (compare_proj, "stralith_proj=1", "fused_proj"),
+        (compare_nvfp4, "stralith_nvfp4=1", "nvfp4_tiles"),
+    ) if active]
+    require(len(experiments) <= 1, "Choose one experiment")
+    comparison = bool(experiments)
+    if comparison:
+        flag, key = experiments[0]
     bench = binary.with_name("basalt-bench.exe")
     with (out / "hardware.txt").open("wb") as f:
         subprocess.run([bench, "--hardware"], stdout=f, check=True)
@@ -121,16 +124,12 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
         require(data["engine_info"]["expert_slots"] == "5600", "Expert placement changed")
         if comparison:
             log = (folder / "engine.log").read_text(encoding="utf8", errors="replace")
-            require(("stralith: adaptive MTP enabled (solo)" in log) == (compare_mtp and name.startswith("b")),
-                    "Wrong MTP controller")
-            require(("stralith: selective CPU rows enabled" in log) == (compare_moe and name.startswith("b")),
-                    "Wrong MoE transfer path")
-            check_projections(log, compare_proj and name.startswith("b"))
+            check_experiments(log, {key: name.startswith("b")})
             reports[name] = data
         runs[name] = rates(data)
         print(name, runs[name], flush=True)
     if comparison:
-        summary = json.dumps(compare(reports, key), indent=2)
+        summary = json.dumps(compare(reports, "adaptive" if compare_mtp else key), indent=2)
         (out / "comparison.json").write_text(summary, encoding="utf8")
         print(summary)
         return
@@ -229,11 +228,7 @@ def api(out, url, alias, key, profile, snapshot):
     with path.open("rb") as f:
         f.seek(offset)
         lines = f.read().decode("utf8", "replace").splitlines()
-    check_projections("\n".join(lines), bool(profile.get("fused_proj")))
-    require(any("stralith: selective CPU rows enabled" in line for line in lines) ==
-            bool(profile.get("selective_rows")), "Unexpected MoE transfer path")
-    require(any("stralith: adaptive MTP enabled (solo)" in line for line in lines) ==
-            bool(profile.get("adaptive_mtp")), "Unexpected MTP controller")
+    check_experiments("\n".join(lines), profile)
     evidence = [l for l in lines if re.search(r"stralith: .* enabled|adaptive MTP enabled|experts live in VRAM|resident RAM mode|prompt \d+ tokens =|decode expert cache hit rate", l)]
     result = dict(profile=profile, power_limit_mw=power, groups=groups, engine=evidence,
                   columns=["time", "gpu_busy_pct", "memory_busy_pct", "power_mw", "rx_kib_s", "sm_mhz"], samples=samples)
