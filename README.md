@@ -1,175 +1,112 @@
-# Stralith · 岩核 v0.6.0
+# Stralith · 岩核
 
-[v0.6 与 Basalt 官方 v0.7.3 实测](stralith/results-v0.6-official.md) · [v0.6 超连接与路由实测](stralith/results-v0.6-hc.md) · [v0.6 联合优化瓶颈分析](stralith/results-v0.6-stages.md) · [v0.6 联合实测](stralith/results-v0.6-combined.md) · [v0.6 NVFP4 专家内核](stralith/results-v0.6-nvfp4.md) · [v0.6 投影融合](stralith/results-v0.6-proj.md) · [v0.6 MoE 调度与回传](stralith/results-v0.6-moe.md) · [v0.6 MTP 窗口实测](stralith/results-v0.6.md) · [Windows 本机版启动、配置与实测](stralith/README.md) · Qwen4-35B-A3B · RTX 5070 Ti · Ryzen 7 9700X。以下保留上游文档。
+面向单机 Qwen4-35B-A3B 的个人推理引擎。C++ 和 CUDA 负责推理，Python 提供兼容 OpenAI、Anthropic 的本地服务。当前版本 v0.6，开发分支为 `develop`。
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/basalt-lockup-dark.png"><img src="assets/basalt-lockup-light.png" alt="Basalt" width="480"></picture></p>
+[快速启动](#快速启动) · [模型与功能](#模型与功能) · [API](#api) · [性能与复测](#性能与复测) · [详细操作手册](stralith/README.md)
 
-Basalt is a local inference engine for large language models: **Qwen3.8-Flash-Next**, **DeepSeek-V4.1-Flash**, **Qwen3.8-27B**, **Qwen4-35B-A3B**, **Qwen3.6-35B-A3B**, **Hy4-flash**, **Inkling 2 Mini**, **ERNIE-5.5-Flash**, **Gemma 4** and **GLM-5.3-Flash**. It runs
-on an NVIDIA Blackwell GPU (sm_120) on Linux and Windows x64, and on the integrated Blackwell of the DGX Spark and the RTX Spark
-(Arm64, sm_121), with what does not fit in VRAM
-(the experts of a mixture-of-experts model) in system RAM, and optionally on more GPUs. The server speaks the OpenAI and Anthropic APIs. Website: [basaltllm.com](https://basaltllm.com).
+## 快速启动
 
-<p align="center"><img src="docs/img/frontend.webp" alt="The Basalt web UI while a reply streams" width="720"></p>
-
-**Help wanted:** spare Blackwell compute for testing? See [Contributing](CONTRIBUTING.md#other-ways-to-help).
-
-Questions, help or just hanging out: join the [Discord](https://discord.gg/HMakYWw9G6).
-
-<p align="center">
-  <a href="https://github.com/sponsors/jesdga95"><img src="assets/donate/github.svg" height="44" alt="Sponsor on GitHub"></a>
-  <a href="https://ko-fi.com/jesdga"><img src="assets/donate/kofi.svg" height="44" alt="Support on Ko-fi"></a>
-  <a href="https://paypal.me/jesdga"><img src="assets/donate/paypal.svg" height="44" alt="Donate on PayPal"></a>
-</p>
-
-## Requirements
-
-- Linux x86-64 with AVX2, or Windows 10 1903+ x64, with an NVIDIA Blackwell GPU (compute capability 12.0) ([platforms](docs/platforms.md)).
-- Or a DGX Spark or another GB10 machine: Linux Arm64 with its integrated Blackwell GPU (12.1) ([Arm64](docs/arm64.md)).
-- Or an RTX Spark laptop: Windows on Arm with the N1X's integrated Blackwell GPU (12.1) and CUDA 13.4+ ([Arm64](docs/arm64.md#windows-on-arm)).
-- An NVIDIA driver of the R580 branch or newer, and the CUDA 13 toolkit (or its cuBLAS package): Basalt loads cuBLAS at run time.
-- To build: CMake 3.30+ with Ninja and GCC 13+ on Linux, or Visual Studio 2022+ with its C++ workload on Windows.
-- Enough system RAM for the experts that do not fit in VRAM.
-- The prebuilt Linux archives need glibc 2.38 and a libstdc++ with `GLIBCXX_3.4.32` (GCC 13's), so they do not run on Ubuntu 22.04 (glibc 2.35). Build from source or use the container image there ([platforms](docs/platforms.md#release-archives)).
-
-## Quick start
-
-Either unpack a prebuilt archive (Linux and Windows, x64 and Arm64) from a
-[release](https://github.com/jesdga95/basalt/releases) and make the server's Python environment in its folder with
-[uv](https://docs.astral.sh/uv/getting-started/installation/):
-
-```sh
-cd basalt-vX.Y.Z-linux-x64
-uv sync                                 # .venv with the packages uv.lock pins, and a Python 3.12+ if the machine has none
-```
-
-Or build from source, which also makes `.venv` (and fetches uv when it is not installed):
-
-```sh
-git clone https://github.com/jesdga95/basalt
-cd basalt
-cmake --workflow --preset release       # every model: bin/basalt, bin/basalt-bench, bin/basalt-vision, and .venv
-```
-
-Optional, to build only some models:
-
-```sh
-cmake --preset release -DBASALT_MODELS=qwen4exp
-cmake --build --preset release
-```
-
-The preset builds with Ninja on Linux and with Visual Studio on Windows, so no Developer prompt is needed. A build of
-some models only, the tests, or a generator of your own: [building](docs/building.md).
-
-Then check the machine. `basalt doctor` names each missing piece (driver, GPU, cuBLAS, Python packages) in one line with
-its fix, and `basalt serve` runs the same checks before it starts. The Windows archive needs the CUDA 13 cuBLAS DLLs at
-run time — `cublas64_13.dll` and `cublasLt64_13.dll` — beside `basalt.exe` or on `PATH`; `doctor` names the cuBLAS DLL
-it could not load:
-
-```sh
-bin/basalt doctor
-```
-
-On Windows, run `.\bin\basalt.exe doctor` from PowerShell.
-
-This example uses one Blackwell card. From the Basalt folder, download the [Qwen4 NVFP4 pack](docs/models/qwen4-35b-a3b.md):
-
-```sh
-uv tool run --from huggingface-hub hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4-35B-A3B-NVFP4.basalt --local-dir models
-```
-
-`uv tool run` runs the Hugging Face CLI in a separate Python environment. If CMake fetched `uv` during a source build,
-replace `uv` in the command with the executable path printed after `made by` in the configure output. Quote the path if it
-contains spaces. In PowerShell, use `& "<path-to-uv.exe>" tool run ...`.
-
-Put the settings in `basalt_config.json`:
-
-```json
-{
-  "version": 2,
-  "models": [{ "model": "models/Qwen4-35B-A3B-NVFP4.basalt", "alias": "qwen4", "gpu": 0, "kv": "int8", "max-context": 8192 }],
-  "server": { "port": 8080 }
-}
-```
-
-```sh
-bin/basalt serve --config basalt_config.json
-```
-
-On Windows, start it with `.\bin\basalt.exe serve --config basalt_config.json`. The console logs `loaded` when the weights are ready. A client can check the `loaded` field at `http://127.0.0.1:8080/health`.
-
-Send the first message with the OpenAI-compatible API:
-
-```sh
-curl -sS http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"qwen4","messages":[{"role":"user","content":"Reply with the word ready."}],"max_tokens":32,"reasoning_effort":"none"}'
-```
-
-In PowerShell:
+本机已经有权重、Python 环境和编译产物时，在 PowerShell 里运行以下命令。
 
 ```powershell
-$body = '{"model":"qwen4","messages":[{"role":"user","content":"Reply with the word ready."}],"max_tokens":32,"reasoning_effort":"none"}'
-(Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body).choices[0].message.content
+Set-Location G:\Stralith
+.\stralith.cmd doctor
+.\stralith.cmd serve --combined
 ```
 
-See [configuration](docs/configuration/index.md) and [example configurations](docs/configuration/examples.md) for other context sizes and multi-GPU setups.
-The server's own API reference is at `/openapi.json`, rendered as Swagger UI at `/docs` and ReDoc at `/redoc` ([api](docs/api.md)).
+`--combined` 同时开启投影融合与 NVFP4 短窗口专家内核，适合单用户试用。直接运行 `.\stralith.cmd serve` 使用默认配置。两者共用端口，切换前按 Ctrl+C 停止当前实例。启动失败时先检查权重路径、显存和端口占用。
 
-## Models
+- [管理页](http://127.0.0.1:8181/) 和 [接口文档](http://127.0.0.1:8181/docs) 随服务启动。
+- 在另一窗口运行 `.\stralith.cmd status` 查看状态，运行 `.\stralith.cmd bench` 测当前服务。
+- 默认只监听本机。首次启动生成 API 密钥，保存在 `%LOCALAPPDATA%\Stralith\api-key.txt`。需要局域网访问时再加 `--lan`，请自行限制网络访问范围。
 
-| Model | Context | Drafter | Images | Pack | Precision |
-|---|---|---|---|---|---|
-| [Qwen3.8-Flash-Next](docs/models/qwen38-flash-next.md) | 262K, longer with YaRN | MTP | yes | [Hugging Face](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt) | [precision](docs/precision/qwen38-flash-next.md) |
-| [DeepSeek-V4.1-Flash](docs/models/deepseek41.md) | 1M | DSpark | yes | [Hugging Face](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt) ([STQ](docs/models/deepseek41.md#community-stq-packs)) | [precision](docs/precision/deepseek41.md) |
-| [Qwen3.8-27B](docs/models/qwen38-27b.md) | 262K | DFlash 2 | yes | [Hugging Face](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) | [precision](docs/precision/qwen38-27b.md) |
-| [Qwen4-35B-A3B](docs/models/qwen4-35b-a3b.md) | 1M | DFlash 2, MTP | yes | [Hugging Face](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt) ([STQ](docs/models/qwen4-35b-a3b.md#community-stq-packs)) | [precision](docs/precision/qwen4-35b-a3b.md) |
-| [Qwen3.6-35B-A3B](docs/models/qwen36-35b-a3b.md) | 262K | MTP | yes | [Hugging Face](https://huggingface.co/jesdga/Qwen3.6-35B-A3B-Basalt) | [precision](docs/precision/qwen36-35b-a3b.md) |
-| [Hy4-flash](docs/models/hy4-flash.md) | 1M | DFly2 | yes | [Hugging Face](https://huggingface.co/jesdga/Hy4-flash-Basalt) ([hybrids](docs/models/hy4-flash.md#community-hybrid-packs)) | [precision](docs/precision/hy4-flash.md) |
-| [Inkling 2 Mini](docs/models/inkling2.md) | 1M | DSpark | yes | [Hugging Face](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) | [precision](docs/precision/inkling2.md) |
-| [ERNIE-5.5-Flash](docs/models/ernie55.md) | 1M | DSpark | no | [Hugging Face](https://huggingface.co/florian862-art/ERNIE-5.5-Flash-Preview-Basalt) | [precision](docs/precision/ernie55.md) |
-| [Gemma 4](docs/models/gemma4.md) | 262K | assistant drafter | 26B A4B and 31B | [Hugging Face](https://huggingface.co/jesdga/Gemma-4-Basalt) | [precision](docs/precision/gemma4.md) |
-| [GLM-5.3-Flash](docs/models/glm-5-3-flash.md) | the pack's own | next-n, off by default | no | [convert from Unsloth's GGUFs](docs/models/glm-5-3-flash.md#pack) | [precision](docs/models/glm-5-3-flash.md#against-the-bf16-reference) |
+### 从源码构建
 
-Every model reads documents (PDF, text), and its drafter is on by default unless the table says otherwise.
+这是针对 Windows 11、RTX 5070 Ti 16 GiB、Ryzen 7 9700X、32 GiB 内存的配置。[构建脚本](stralith/compile.ps1) 只编译 `qwen4exp` 和 SM120。仓库不分发权重、适配器、密钥、工具链或可执行文件。
 
-STQ-Trellis (`v8`) packs use mixed-bitrate per-expert trellis quantization (1.50 to 4.00 bpw) for smaller VRAM/RAM footprints; supported for DeepSeek-V4.1-Flash (single GPU, two-GPU `--gpu-mode split`, and multi-GPU `--gpu-mode peer`, with lower KLD at matched size) and Qwen4-35B-A3B (single GPU), with further models to follow.
+1. 准备 PowerShell 7、Git、uv、Python 3.12、MSVC、CMake、Ninja、CUDA 13 和对应运行库。视频需要 FFmpeg 共享库，视频测试还用到支持 libx264 的命令行程序。
+2. 核对 [qwen4.json](stralith/qwen4.json) 的模型与日志路径。本机依赖 `G:\Basalt` 的权重和 `experiments\mxfp8\with-dev.ps1` 环境脚本。换机器需调整构建脚本、运行库路径和可选适配器路径。
+3. 在仓库根目录执行以下命令。Loop 单独构建，普通启动可跳过第二行。
 
-All models compared, with each one's context limit, flags and cards: [models](docs/models/index.md).
+```powershell
+pwsh -NoProfile -File .\stralith\compile.ps1
+pwsh -NoProfile -File .\stralith\compile-loop.ps1
+.\stralith.cmd doctor
+```
 
-## Video
+## 模型与功能
 
-Qwen4-35B-A3B, Qwen3.8-Flash-Next and Qwen3.8-27B read video; DeepSeek, Hy4-flash, Inkling 2 Mini, ERNIE-5.5-Flash, Gemma 4 and GLM-5.3-Flash do not. A video is named like an image in a chat message, and needs
-`--vision` and FFmpeg on the machine. Flash-Next decodes frames on the GPU with NVDEC; the 27B decodes them on the CPU.
-How a request names a video, and the limits: [video](docs/running.md#video).
+| 范围 | 已验证内容 | 限制 |
+|---|---|---|
+| 权重 | Qwen4-35B-A3B Official ZhStyle NVFP4，未合并官方底模配合 LoRA | 其他量化和衍生权重需单独验收 |
+| 多模态 | 文本、图片颜色识别、视频帧顺序识别 | 视觉默认在 CPU 执行，视频预算 12,288 token |
+| MoE | 显存与内存分层放置专家，CPU 与 GPU 协作 | 可用显存会影响专家驻留 |
+| 上下文 | NVFP4 KV、共享缓存池、前缀缓存和检查点 | 262,144 token 和 8 路是配置上限，未验证八路同时满长 |
+| 推测解码 | 默认 MTP，窗口上限 8，另有 DFlash 2 | 联合优化要求标准后端与 MTP |
+| 服务 | SSE 流式响应、工具参数、鉴权、管理页 | 工具由客户端执行 |
 
-## Documentation
+### LoRA 与 Loop
 
-- **About:** [what Basalt is and who makes it](docs/about.md).
-- **Run:** [running](docs/running.md), [metrics for sizing](docs/metrics.md), [configuration](docs/configuration/index.md), [models and the router](docs/configuration/models.md),
-  [sampling](docs/configuration/sampling.md), [image sources](docs/configuration/image-sources.md),
-  [documents](docs/configuration/documents.md),
-  [diagnostics](docs/configuration/diagnostics.md), [platforms](docs/platforms.md).
-- **Models:** [models](docs/models/index.md), [Flash-Next](docs/models/qwen38-flash-next.md), [DeepSeek](docs/models/deepseek41.md),
-  [Qwen3.8-27B](docs/models/qwen38-27b.md), [Qwen4-35B-A3B](docs/models/qwen4-35b-a3b.md), [Qwen3.6-35B-A3B](docs/models/qwen36-35b-a3b.md), [Hy4-flash](docs/models/hy4-flash.md), [Inkling 2 Mini](docs/models/inkling2.md),
-  [ERNIE-5.5-Flash](docs/models/ernie55.md), [Gemma 4](docs/models/gemma4.md),
-  [the `.basalt` file](docs/model-file.md), [file format changes](docs/basalt-file-changelog.md).
-- **Quality:** [precision](docs/precision/index.md), [method](docs/precision/quality-suite.md).
-- **Build and develop:** [building](docs/building.md), [adding a model](docs/architecture/adding-a-model.md), [community runs](docs/community.md),
-  [changelog](docs/changelog/index.md), [contributing](CONTRIBUTING.md).
-- **Coding agents:** In a Basalt checkout, ask your agent to read [AGENTS.md](AGENTS.md) and follow [CONTRIBUTING.md](CONTRIBUTING.md) before changing or benchmarking Basalt.
+默认模型已合入 ZhStyle。需要对比原始底模和适配器时，使用未合并底模启动，另开窗口执行切换命令。
 
-## Credits
+```powershell
+.\stralith.cmd serve --lora off
+# 在另一窗口执行
+.\stralith.cmd switch --lora zhstyle --lora-scale 0.8
+.\stralith.cmd switch --lora off
+```
 
-- **Code:** [Strata](https://github.com/Niko1221/Strata), the project Basalt forks (MIT); [Infernix](https://github.com/Wallawalla47/Infernix)
-  (Ian Ranson and contributors, Apache-2.0), whose kernels are adapted; [ggml and llama.cpp](https://github.com/ggml-org/llama.cpp)
-  (MIT); and [NInfer](https://github.com/Neroued/ninfer) (Neroued and contributors, Apache-2.0), whose FP8, int8 and expert
-  kernels are adapted. Licences: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
-- **Models:** [Qwen](https://huggingface.co/Qwen), [DeepSeek](https://huggingface.co/deepseek-ai), [Tencent](https://huggingface.co/tencent) (Hy4-flash), Thinking Machines Lab (Inkling 2 Mini), [Baidu](https://huggingface.co/baidu) (ERNIE-5.5-Flash) and [Google](https://huggingface.co/google) (Gemma 4), under the licences on their cards;
-  [Unsloth](https://huggingface.co/unsloth)'s GGUFs; [NVIDIA](https://huggingface.co/nvidia)'s NVFP4 checkpoints;
-  [QUASAR-QAT](https://huggingface.co/QUASAR-QAT/Qwen3.8-27B-QUASAR-NVFP4)'s NVFP4 27B (Apache-2.0); [z-lab](https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2)'s DFlash 2 drafter.
+ZhStyle 支持 230 组目标，其中 40 组 QSA 在 CUDA 上计算增量，另外 190 组依赖本机权重缓存。通用 PEFT 仅支持 QSA 的 Q/K/V/O 投影，统一 rank 1–64。每次加载一个适配器。切换保留 API 进程和端口，重载推理进程并清空 KV。忙时返回 HTTP 409。
 
-Thank you to everyone who has [contributed](https://github.com/jesdga95/basalt/graphs/contributors) or
-[sponsored](https://github.com/sponsors/jesdga95) the project.
+Loop 使用独立程序，`.\stralith.cmd serve --loop 2 --drafter mtp` 重复执行中间 16 层。可将次数改为 1 做对照，或将草稿器改为 `dflash2`。Loop 与在线 LoRA 互斥。[Loop 验收记录](stralith/results-v0.2.md)
 
-## License
+## API
 
-MIT, see [LICENSE](LICENSE).
+模型别名为 `Qwen4-35B-A3B`。OpenAI 客户端使用 `http://127.0.0.1:8181/v1`，支持 `/v1/models`、`/v1/chat/completions` 和 `/v1/responses`。Anthropic Messages 使用 `/v1/messages`。
+
+```powershell
+$key = (Get-Content "$env:LOCALAPPDATA\Stralith\api-key.txt" -Raw).Trim()
+$headers = @{ Authorization = "Bearer $key" }
+$body = @{
+    model = 'Qwen4-35B-A3B'
+    messages = @(@{ role = 'user'; content = '用一句话解释 MoE。' })
+    max_tokens = 512
+} | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body
+```
+
+## 性能与复测
+
+[与 Basalt v0.7.3 的本机对照](stralith/results-v0.6-official.md) 使用同一份 ZhStyle NVFP4 权重、300 W 功率上限和 MTP 8。以下为两次启动的均值，单位 tok/s。
+
+| 任务 | 官方 | 岩核联合 | 变化 |
+|---|---:|---:|---:|
+| 结构化生成，同一组 7,230 个 token | 663.2 | 693.2 | +4.52% |
+| 16,676 token 预填充 | 11,869 | 12,385 | +4.35% |
+| API 数字序列，同文本 | 500.3 | 507.4 | +1.41% |
+| API 订单抄录，同文本 | 460.1 | 603.6 | +31.19% |
+| API 四路中文，总吞吐 | 395.5 | 388.8 | −1.69% |
+
+抄录含大量重复片段，不能据此推断自由写作速度。四路中文的输出不同，首字中位数从 491.9 ms 升到 557.6 ms。小幅变化可能受机器负载影响。[原始结果与程序哈希](stralith/baseline-v0.6-official.json)
+
+停掉服务后按需运行。基线对照需要保留历史二进制，官方对照还需要本机安装的官方发布包。
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m pytest stralith serve/tests -q
+.\stralith.cmd test
+.\stralith.cmd baseline --compare-combined
+.\stralith.cmd baseline --profile-combined
+.\.venv\Scripts\python.exe -X utf8 -m stralith.official
+```
+
+### 实验记录
+
+- [v0.5 基线](stralith/results-v0.5.md) · [MTP 窗口](stralith/results-v0.6.md) · [MoE 回传](stralith/results-v0.6-moe.md)
+- [投影融合](stralith/results-v0.6-proj.md) · [NVFP4 专家](stralith/results-v0.6-nvfp4.md) · [联合对照](stralith/results-v0.6-combined.md)
+- [阶段计时](stralith/results-v0.6-stages.md) · [超连接与路由](stralith/results-v0.6-hc.md)
+
+## 源码与许可
+
+[启动和实验](stralith/) · [Qwen4 引擎](src/models/qwen4exp/) · [CUDA 内核](src/kernels/cuda/) · [API 服务](serve/) · [贡献指南](CONTRIBUTING.md)
+
+岩核从 [Basalt](https://github.com/jesdga95/basalt) 的 `04090743e` 开始独立开发。仓库中保留的其他模型源码不代表本机构建支持这些架构。历史通用说明见 [原版 README](https://github.com/Ryuchen/Stralith/blob/04090743ef1f2478bc07256d438972e8b463f09f/README.md)。代码沿用 [MIT 许可](LICENSE)，另见 [第三方声明](THIRD_PARTY_LICENSES)。模型和适配器按各自许可使用。
