@@ -38,7 +38,7 @@ pwsh -NoProfile -File .\stralith\compile-loop.ps1
 
 | 范围 | 已验证内容 | 限制 |
 |---|---|---|
-| 权重 | Qwen4-35B-A3B Official ZhStyle NVFP4，未合并官方底模配合 LoRA | 其他量化和衍生权重需单独验收 |
+| 权重 | Qwen4-35B-A3B Official ZhStyle NVFP4，未合并官方底模配合 LoRA | 普通 NVFP4 与 MXFP8 通过短文本冒烟测试，其他衍生权重需单独验收 |
 | 多模态 | 文本、图片颜色识别、视频帧顺序识别 | 视觉默认在 CPU 执行，视频预算 12,288 token |
 | MoE | 显存与内存分层放置专家，CPU 与 GPU 协作 | 可用显存会影响专家驻留 |
 | 上下文 | NVFP4 KV、共享缓存池、前缀缓存和检查点 | 262,144 token 和 8 路是配置上限，未验证八路同时满长 |
@@ -104,6 +104,23 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -H
 - [v0.5 基线](stralith/results-v0.5.md) · [MTP 窗口](stralith/results-v0.6.md) · [MoE 回传](stralith/results-v0.6-moe.md)
 - [投影融合](stralith/results-v0.6-proj.md) · [NVFP4 专家](stralith/results-v0.6-nvfp4.md) · [联合对照](stralith/results-v0.6-combined.md)
 - [阶段计时](stralith/results-v0.6-stages.md) · [超连接与路由](stralith/results-v0.6-hc.md)
+
+## v0.7 专项研究 · 2026-12-15
+
+单用户继续推荐 `.\stralith.cmd serve --combined`，保留 MTP 8、6 个专家线程和短输入阈值 64。本轮比较已有路径与配置，没有修改推理默认值。共完成 10 次原生解码、10 次 API 启动和 4 次独立阶段分析。以下比较基准为本机岩核，官方版对照见上文。
+
+| 方向 | 本机结果 | 建议 |
+|---|---|---|
+| MTP 验证 | 结构化生成相同的 7,230 个 token，窗口上限从 8 调至 4 后，吞吐从 691.1 降至 521.2 tok/s | 关注每个输出 token 的验证成本 |
+| 超连接与路由 | 追加预取和门控量化后，三项任务的两轮变化均反向 | 暂不默认开启 `--hc-router` |
+| NVFP4 专家 | 在投影融合上加短分块，结构化吞吐均值提升 0.83% | 保留联合模式 |
+| CPU/GPU 协作 | 专家线程减至 5 个，对话与结构化均值变化不足 0.2% | 保留 6 个线程 |
+| MXFP8 | 两种权重均可生成。MXFP8 约 14.3 GiB 专家落在 SSD，首字 1,366 ms，NVFP4 为 217 ms | 本机优先 NVFP4 |
+| 四路并发 | 关闭短输入窗口后，首字慢约 20 ms，总吞吐低 1.85%，输出不同 | 保留阈值 64 |
+| LoRA | 缓存已备好时切入约 17.15 s，切回约 15.19 s。重复选择只需 9.24 ms | 跨配置仍需重载 |
+| Loop | 标准版、Loop 1 和 Loop 2 通过同一 API 请求，256 token 文本一致。旧分支直接合并涉及 31 个冲突文件 | 共用服务，分开构建 |
+
+[完整实验、限制与复测命令](stralith/results-v0.7.md) · [逐轮数据](stralith/baseline-v0.7.json) · [复测程序](stralith/research.py)
 
 ## 源码与许可
 

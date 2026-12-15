@@ -80,7 +80,7 @@ Set-Location G:\Stralith
 
 把 `serve` 改成 `doctor` 可检查权重、引擎参数和硬件。改成 `test` 后会临时启服，验收完成自动退出。后者会从本次引擎日志核对适配器次数、草稿器加载和三条中文请求的草稿接受数。服务已经启动时，`bench` 只检查 API，不从客户端切换推理模式。
 
-Loop 后端使用 [Ryuchen/basalt 的集成提交 8220aeb6](https://github.com/Ryuchen/basalt/commit/8220aeb66458df70e1ebe563a994609d6fd36035)，来自 [Basalt PR 1845](https://github.com/jesdga95/basalt/pull/1845)。本机构建产物为 `bin/basalt-loop.exe`。默认后端继续使用 `bin/basalt.exe`。二者共用 Stralith 的 Python 服务、视觉程序、模型别名、端口与 API 密钥。只有一个推理后端运行。原版的后续内核更新不会自动应用到 Loop 后端。
+Loop 后端使用 [Ryuchen/Stralith 的集成提交 8220aeb6](https://github.com/Ryuchen/Stralith/commit/8220aeb66458df70e1ebe563a994609d6fd36035)，来自 [Basalt PR 1845](https://github.com/jesdga95/basalt/pull/1845)。本机构建产物为 `bin/basalt-loop.exe`。默认后端继续使用 `bin/basalt.exe`。二者共用 Stralith 的 Python 服务、视觉程序、模型别名、端口与 API 密钥。只有一个推理后端运行。原版的后续内核更新不会自动应用到 Loop 后端。
 
 适配器来自 `G:/Basalt/models/adapters/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors` 和同名 JSON。启动时校验两份文件的 SHA-256，不加载 Strata 的 dual_coda 文件。校验失败会停止启动。这个检查点的 202 对 LoRA 都是零更新，v0.2 未实现通用 LoRA。
 
