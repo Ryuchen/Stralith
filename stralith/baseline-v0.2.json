@@ -1,0 +1,506 @@
+[
+  {
+    "profile": {
+      "loop": 1,
+      "drafter": "mtp",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.557
+    },
+    "video_url": {
+      "answer": "red, blue",
+      "seconds": 1.719
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "361cee7fa23b002052247afc5efb5ccf7ecbe46219174bf1f042c0ccc30826c3",
+        "completion_tokens": 128,
+        "first_text_s": 0.143,
+        "elapsed_s": 0.698,
+        "approx_tokens_s": 229.56
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "71f20ae5f4f103c5baf82ba49fc401b698c9faaf4f749b14f25938ca6404ebb7",
+        "completion_tokens": 128,
+        "first_text_s": 0.082,
+        "elapsed_s": 0.565,
+        "approx_tokens_s": 263.45
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "6bbc8ddea36f729fbec2d11015f83998114df18d802dc1a064c20b580ddc4f51",
+        "completion_tokens": 128,
+        "first_text_s": 0.078,
+        "elapsed_s": 0.584,
+        "approx_tokens_s": 251.87
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=1: the base path; 202 zero LoRA pairs validated",
+      "accepted": 216,
+      "proposed": 307
+    },
+    "loaded_s": 15.8,
+    "kv_pool_ceiling": 1341184,
+    "name": "acceptance-20261215-102501.json"
+  },
+  {
+    "profile": {
+      "loop": 2,
+      "drafter": "mtp",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.631
+    },
+    "video_url": {
+      "answer": "Red, blue",
+      "seconds": 1.822
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "d6a1d0c8ddccaac4e77fc3a791b27f296983f229d309e48e4f8a80242b4b0cab",
+        "completion_tokens": 128,
+        "first_text_s": 0.171,
+        "elapsed_s": 0.934,
+        "approx_tokens_s": 166.65
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "a74bc44f15a4b37cd2f63cb45b56f35daeff68ebf44ec35fa41b44d2e59a9357",
+        "completion_tokens": 128,
+        "first_text_s": 0.105,
+        "elapsed_s": 0.744,
+        "approx_tokens_s": 199.1
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "1ce6856b39cfbb28482264f848fe9bf5056684476cf5fd9b340d8f2edda43eaa",
+        "completion_tokens": 128,
+        "first_text_s": 0.105,
+        "elapsed_s": 0.775,
+        "approx_tokens_s": 189.95
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=2 of 3 trained, core [12,28), coda 8, 4 mixers, 0 LoRA tables, 202 zero, 44 MiB",
+      "accepted": 213,
+      "proposed": 325
+    },
+    "loaded_s": 11.1,
+    "kv_pool_ceiling": 952576,
+    "name": "acceptance-20261215-102531.json"
+  },
+  {
+    "profile": {
+      "loop": 2,
+      "drafter": "dflash2",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.616
+    },
+    "video_url": {
+      "answer": "The video begins with a solid red screen, which lasts for the first two seconds. At the two-second mark, the color abruptly changes to a solid blue screen",
+      "seconds": 2.097
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "33a73a6991f462b62168ac14530830cebca0ecd0b49381e48e747853438e0d48",
+        "completion_tokens": 128,
+        "first_text_s": 0.203,
+        "elapsed_s": 1.254,
+        "approx_tokens_s": 121.04
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "68b90d9f93b1990eb55c2a50de415c6999429332dbeae9f37246d34f483b2a3d",
+        "completion_tokens": 128,
+        "first_text_s": 0.16,
+        "elapsed_s": 0.901,
+        "approx_tokens_s": 171.6
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "1f006bc1294a788580e31e0b4df1aecdffeb99edb62f75ba81ce301a8e23f52a",
+        "completion_tokens": 128,
+        "first_text_s": 0.117,
+        "elapsed_s": 1.006,
+        "approx_tokens_s": 142.97
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=2 of 3 trained, core [12,28), coda 8, 4 mixers, 0 LoRA tables, 202 zero, 44 MiB",
+      "accepted": 164,
+      "proposed": 376
+    },
+    "loaded_s": 11.0,
+    "kv_pool_ceiling": 946688,
+    "name": "acceptance-20261215-102602.json"
+  },
+  {
+    "profile": {
+      "loop": 1,
+      "drafter": "dflash2",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.566
+    },
+    "video_url": {
+      "answer": "Red, blue.",
+      "seconds": 1.759
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "ba2951920e8a5e76db76bc266f735c6cc9d52210053302347915043b8600434d",
+        "completion_tokens": 128,
+        "first_text_s": 0.137,
+        "elapsed_s": 0.91,
+        "approx_tokens_s": 164.53
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "916cbe863db02f0eced8b53840be1223ee260a1f3f02431d0d60e800daa96650",
+        "completion_tokens": 128,
+        "first_text_s": 0.082,
+        "elapsed_s": 0.593,
+        "approx_tokens_s": 249.34
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "a3ed4db783e53befe3e39c7a1e96974e2535647c391a739f64bd8452d8ccc328",
+        "completion_tokens": 128,
+        "first_text_s": 0.093,
+        "elapsed_s": 0.834,
+        "approx_tokens_s": 171.47
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=1: the base path; 202 zero LoRA pairs validated",
+      "accepted": 175,
+      "proposed": 375
+    },
+    "loaded_s": 11.8,
+    "kv_pool_ceiling": 1333248,
+    "name": "acceptance-20261215-102632.json"
+  },
+  {
+    "profile": {
+      "loop": 1,
+      "drafter": "dflash2",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.548
+    },
+    "video_url": {
+      "answer": "Red, blue.",
+      "seconds": 1.716
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "996fcab3535e1a8a0dc89493b08c0c429d4a57f1b63318dbae601d6504c01f9b",
+        "completion_tokens": 128,
+        "first_text_s": 0.136,
+        "elapsed_s": 0.923,
+        "approx_tokens_s": 161.55
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "dd0c493e194adb33f395932a722e43a02c74745b73bdec64270bb0b72098595b",
+        "completion_tokens": 128,
+        "first_text_s": 0.099,
+        "elapsed_s": 0.704,
+        "approx_tokens_s": 210.31
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "fb7ca74d462df387f3d9a29a0dabe257ac27abd82becbc0387aada94b5c03387",
+        "completion_tokens": 128,
+        "first_text_s": 0.088,
+        "elapsed_s": 0.795,
+        "approx_tokens_s": 179.85
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=1: the base path; 202 zero LoRA pairs validated",
+      "accepted": 160,
+      "proposed": 374
+    },
+    "loaded_s": 10.4,
+    "kv_pool_ceiling": 1360128,
+    "name": "acceptance-20261215-102701.json"
+  },
+  {
+    "profile": {
+      "loop": 2,
+      "drafter": "dflash2",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.61
+    },
+    "video_url": {
+      "answer": "Red, blue.",
+      "seconds": 1.884
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "991562b2b3defaf16121dd403118a1cd2d0f467ae78b3aaab446de861d0f928a",
+        "completion_tokens": 128,
+        "first_text_s": 0.177,
+        "elapsed_s": 1.156,
+        "approx_tokens_s": 129.96
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "9bdecd5a73cbd6c21ca70d4c6089fc49c3ed16fb16732f227859ef5216aa2e78",
+        "completion_tokens": 128,
+        "first_text_s": 0.136,
+        "elapsed_s": 0.93,
+        "approx_tokens_s": 160.22
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "c0ddbf48bcbb1b0cb8f3d29737bfc6dece620e39fc4dec1fcc1beea9ecfccbf4",
+        "completion_tokens": 128,
+        "first_text_s": 0.112,
+        "elapsed_s": 1.038,
+        "approx_tokens_s": 137.31
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=2 of 3 trained, core [12,28), coda 8, 4 mixers, 0 LoRA tables, 202 zero, 44 MiB",
+      "accepted": 171,
+      "proposed": 394
+    },
+    "loaded_s": 11.0,
+    "kv_pool_ceiling": 946432,
+    "name": "acceptance-20261215-102732.json"
+  },
+  {
+    "profile": {
+      "loop": 2,
+      "drafter": "mtp",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.621
+    },
+    "video_url": {
+      "answer": "Red, blue.",
+      "seconds": 1.854
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "f9288331c8e712eab46e8f941e56af978e8b1dbc7c14e7c3eb11c173e73fa0d1",
+        "completion_tokens": 128,
+        "first_text_s": 0.188,
+        "elapsed_s": 0.97,
+        "approx_tokens_s": 162.62
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "d1b6fe00fd84b934a243e7952838e0234b56bd5bd6fddd51913726cb3e5c9c17",
+        "completion_tokens": 128,
+        "first_text_s": 0.105,
+        "elapsed_s": 0.716,
+        "approx_tokens_s": 208.31
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "e2745dbbfaf5e24c9fdec089689af17652d88bd22f4a445cfdce80cea1369d1b",
+        "completion_tokens": 128,
+        "first_text_s": 0.109,
+        "elapsed_s": 0.848,
+        "approx_tokens_s": 172.25
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=2 of 3 trained, core [12,28), coda 8, 4 mixers, 0 LoRA tables, 202 zero, 44 MiB",
+      "accepted": 217,
+      "proposed": 322
+    },
+    "loaded_s": 9.2,
+    "kv_pool_ceiling": 938240,
+    "name": "acceptance-20261215-102800.json"
+  },
+  {
+    "profile": {
+      "loop": 1,
+      "drafter": "mtp",
+      "engine": "basalt-loop.exe",
+      "sha256": "1b657b659778e43161bb09c05e062e25799aa121b72f4288dc36c248a6869a41"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.554
+    },
+    "video_url": {
+      "answer": "Red, blue.",
+      "seconds": 1.681
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "11961f5d81ec349465d554576f4413b99895e7405bfdf6bbd74feebbfb0f1c2a",
+        "completion_tokens": 128,
+        "first_text_s": 0.135,
+        "elapsed_s": 0.825,
+        "approx_tokens_s": 184.31
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "8ac12e6b15e74aea257db5349780c39bb975355b6453043ee05ba191b93dac09",
+        "completion_tokens": 128,
+        "first_text_s": 0.076,
+        "elapsed_s": 0.534,
+        "approx_tokens_s": 278.06
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "8c212a6b4ef5e8002b9ab2d7cd48f95f6bcf63535ce11b43846e132242715128",
+        "completion_tokens": 128,
+        "first_text_s": 0.082,
+        "elapsed_s": 0.675,
+        "approx_tokens_s": 214.54
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "v3 gated_workspace, T=1: the base path; 202 zero LoRA pairs validated",
+      "accepted": 205,
+      "proposed": 322
+    },
+    "loaded_s": 11.8,
+    "kv_pool_ceiling": 1318912,
+    "name": "acceptance-20261215-102830.json"
+  },
+  {
+    "profile": {
+      "loop": null,
+      "drafter": "mtp",
+      "engine": "basalt.exe",
+      "sha256": "3047bebc80dffc588d4f0d53efdc246019152a9ce679aabce98971e59bb024b5"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.539
+    },
+    "video_url": {
+      "answer": "Red, blue.",
+      "seconds": 1.71
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "cbef519615294c49bb9d08d0590ba6a67fc113da8ca897e641aff9beef1bd851",
+        "completion_tokens": 128,
+        "first_text_s": 0.127,
+        "elapsed_s": 0.699,
+        "approx_tokens_s": 222.24
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "68b90d9f93b1990eb55c2a50de415c6999429332dbeae9f37246d34f483b2a3d",
+        "completion_tokens": 128,
+        "first_text_s": 0.095,
+        "elapsed_s": 0.529,
+        "approx_tokens_s": 293.15
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "501511880445747435001d43c58b16410f2df28fd6b044bdf137ea34d7eace7d",
+        "completion_tokens": 128,
+        "first_text_s": 0.078,
+        "elapsed_s": 0.624,
+        "approx_tokens_s": 233.14
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "",
+      "accepted": 214,
+      "proposed": 329
+    },
+    "loaded_s": 10.1,
+    "kv_pool_ceiling": 1317120,
+    "name": "acceptance-20261215-102859.json"
+  }
+]

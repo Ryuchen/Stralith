@@ -1,6 +1,6 @@
-# Stralith 岩核 v0.1.0
+# Stralith 岩核 v0.2.0
 
-这份 Windows 本机版以 Basalt `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认运行 Qwen4-35B-A3B Official ZhStyle NVFP4，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，当前以建立基线为目标。
+这份 Windows 本机版以 Basalt `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认运行 Qwen4-35B-A3B Official ZhStyle NVFP4，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，默认使用 v0.1 推理核心。
 
 ## 启动
 
@@ -20,6 +20,25 @@ Set-Location G:\Stralith
 - 默认仅本机访问。只有明确需要局域网时才运行 `.\stralith.cmd serve --lan`，它会监听所有 IPv4 网卡并要求密钥。没有自动添加防火墙例外。
 - 另开终端运行 `.\stralith.cmd status` 查询服务。运行 `.\stralith.cmd bench` 会在当前实例上发出测试请求，空闲时再执行。
 
+## Loop 2 与草稿器
+
+在 G:\Stralith 中，每次只运行下面一条命令，切换前先用 Ctrl+C 停止原来的进程。
+
+| PowerShell 命令 | 用途 |
+| --- | --- |
+| `.\stralith.cmd serve` | 默认使用原引擎和 MTP |
+| `.\stralith.cmd serve --loop 2 --drafter mtp` | 中间 16 层计算两次，使用 MTP |
+| `.\stralith.cmd serve --loop 2 --drafter dflash2` | 中间 16 层计算两次，使用 DFlash 2 |
+| `.\stralith.cmd serve --loop 1 --drafter mtp` | 用同一 Loop 后端跑单次计算作对照，可换用 dflash2 |
+
+把 `serve` 改成 `doctor` 可检查权重、引擎参数和硬件。改成 `test` 后会临时启服，验收完成自动退出。后者会从本次引擎日志核对适配器次数、草稿器加载和三条中文请求的草稿接受数。服务已经启动时，`bench` 只检查 API，不从客户端切换推理模式。
+
+Loop 后端使用 [Ryuchen/basalt 的集成提交 8220aeb6](https://github.com/Ryuchen/basalt/commit/8220aeb66458df70e1ebe563a994609d6fd36035)，来自 [Basalt PR 1845](https://github.com/jesdga95/basalt/pull/1845)。本机构建产物为 `bin/basalt-loop.exe`。默认后端继续使用 `bin/basalt.exe`。二者共用 Stralith 的 Python 服务、视觉程序、模型别名、端口与 API 密钥。只有一个推理后端运行。原版的后续内核更新不会自动应用到 Loop 后端。
+
+适配器来自 `G:/Basalt/models/adapters/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors` 和同名 JSON。启动时校验两份文件的 SHA-256，不加载 Strata 的 dual_coda 文件。校验失败会停止启动。这个检查点的 202 对 LoRA 都是零更新，v0.2 未实现通用 LoRA。
+
+每个组合在 `%LOCALAPPDATA%\Stralith\loop-次数-草稿器\.cache\basalt` 下独立保存日志和会话缓存。切换会重新加载权重，客户端需要重发对话内容。两次循环共执行 56 层次，共用原始 40 层的权重，但增加了 KV 和递归状态，剩余专家槽可能变少。256K 是配置上限，未验证满长。启动时的循环设置作用于所有请求，包括关闭思考的请求。
+
 ## 配置与验证
 
 [独立配置](qwen4.json)直接读取 G 盘已有权重。默认最大上下文 262144、最多 8 路、MTP 上限 8、NVFP4 KV、CPU 视觉、视频预算 12288。KV 池为多路共享，不能据此推断每路都能同时用满 256K。显存预留 1024 MiB，RAM 预留 3072 MiB，常驻专家预算 9 GiB。运行缓存放在 `%LOCALAPPDATA%\Stralith\.cache\basalt`。
@@ -36,9 +55,11 @@ pwsh -NoProfile -File .\stralith\compile.ps1
 
 脚本使用本机 G:\Basalt\experiments\mxfp8 下的便携工具链和 with-dev.ps1，首次建环境使用 uv 和 uv.lock，构建时从本机 CUDA 13 与 Strata 安装读取运行库并复制到 bin。运行时无需启动 Strata 或原 Basalt 服务。更换机器需要重新设置工具链和权重路径。构建产物和权重均不纳入 Git。许可证见 [LICENSE](../LICENSE) 和 [第三方声明](../THIRD_PARTY_LICENSES)。
 
-本版保留 Basalt 的版本标识与服务协议。Loop、LoRA、Zen 5 专门内核和专家调度改动留待后续验证。
+重建默认版本后，运行 `pwsh -NoProfile -File .\stralith\compile-loop.ps1` 构建可选后端。脚本优先使用本地 Git 已保存的源码对象，缺失时从对应分支拉取并按固定提交导出。源码与构建目录在 build-loop-8220aeb6 下。运行 [Loop 参数与日志测试](test_loop.py) 可用 `.\.venv\Scripts\python.exe -m pytest stralith/test_loop.py -q`。
 
-## 2026-12-15 本机验收
+[查看 v0.2 验收与同后端对照](results-v0.2.md)。
+
+## v0.1 本机验收（2026-12-15）
 
 [最终一次验收记录](baseline-v0.1.json)使用上述配置。服务报告权重加载 9.7 秒，GPU 12.3 GiB、RAM 7.6 GiB，规划时文件层专家为 0 GiB。此前两轮加载用时 15.9 和 11.1 秒，未清空系统缓存。专家未落入文件层不代表完全没有磁盘读取。
 

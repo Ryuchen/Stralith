@@ -15,7 +15,7 @@ CONFIG = ROOT / "stralith/qwen4.json"
 BIN = ROOT / "bin/basalt.exe"
 STATE = Path(os.environ["LOCALAPPDATA"]) / "Stralith"
 KEY = STATE / "api-key.txt"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def prepare():
@@ -31,10 +31,10 @@ def prepare():
     return cfg["models"][0], cfg["server"]["port"]
 
 
-def check(model):
+def check(model, binary):
     from tools.model_file import ModelFile
     from serve.config_check import problems
-    for path in (BIN, BIN.with_name("basalt-vision.exe"), Path(model["model"])):
+    for path in (binary, BIN.with_name("basalt-vision.exe"), Path(model["model"])):
         if not path.is_file():
             raise FileNotFoundError(path)
     pack = ModelFile(model["model"])
@@ -42,7 +42,7 @@ def check(model):
     missing = required.difference(pack.names())
     if missing:
         raise ValueError(f"Missing model sections: {sorted(missing)}")
-    errors = problems(str(CONFIG), str(BIN))
+    errors = problems(str(CONFIG), str(binary))
     if errors:
         raise ValueError(json.dumps(errors, ensure_ascii=False))
     print("Qwen4 • NVFP4 • MTP / DFlash 2 • vision", model["vision"])
@@ -56,7 +56,11 @@ def main():
                         choices=("serve", "doctor", "status", "bench", "test"))
     parser.add_argument("--version", action="version", version=f"Stralith {VERSION}")
     parser.add_argument("--lan", action="store_true", help="bind authenticated serve to 0.0.0.0")
+    parser.add_argument("--loop", type=int, choices=(1, 2), help="use Loop backend: 1 for control, 2 for recurrent depth")
+    parser.add_argument("--drafter", choices=("mtp", "dflash2"), help="override the configured drafter at startup")
     args = parser.parse_args()
+    if args.action in ("bench", "status") and (args.loop or args.drafter):
+        parser.error("Select the backend on serve or test, not on a running server")
     if args.lan and args.action != "serve":
         parser.error("--lan requires serve")
     model, port = prepare()
@@ -67,14 +71,23 @@ def main():
         with local.open(url + "/health", timeout=3) as response:
             print(json.dumps(json.load(response), ensure_ascii=False, indent=2))
         return 0
-    check(model)
-    engine_args = ["--config", str(CONFIG), "--python", sys.executable]
-    if args.action == "doctor":
-        return subprocess.call([BIN, "doctor", *engine_args])
     if args.action == "bench":
         from .verify import verify
         verify(url, model["alias"], KEY)
         return 0
+    drafter = args.drafter or model["drafter"]
+    binary = BIN if not args.loop else BIN.with_name("basalt-loop.exe")
+    check(model, binary)
+    profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
+    extra = ["--drafter", drafter] if args.drafter else []
+    if args.loop:
+        from .loop import options, validate
+        extra = options(STATE, args.loop, drafter)
+        validate(binary, CONFIG, extra)
+    print(f"Backend {binary.name} | passes {args.loop or 1} | {drafter}", flush=True)
+    engine_args = ["--config", str(CONFIG), "--python", sys.executable]
+    if args.action == "doctor":
+        return subprocess.call([BIN, "doctor", *engine_args])
     with socket.socket() as probe:
         try:
             probe.bind(("127.0.0.1", port))
@@ -84,14 +97,20 @@ def main():
         with KEY.open("x", encoding="ascii") as target:
             target.write(secrets.token_urlsafe(32) + "\n")
     auth = ["--api-key-file", str(KEY)]
+    if args.lan:
+        extra.extend(["--host", "0.0.0.0"])
+        print(f"LAN enabled on port {port}, API key required", flush=True)
     if args.action == "test":
         from .verify import isolated_test
         rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
-        return rc or isolated_test(url, model["alias"], KEY, BIN, CONFIG)
-    if args.lan:
-        engine_args.extend(["--host", "0.0.0.0"])
-        print(f"LAN enabled on port {port}, API key required", flush=True)
-    return subprocess.call([BIN, "serve", *engine_args, *auth])
+        return rc or isolated_test(url, model["alias"], KEY, binary, CONFIG, extra, profile)
+    if args.loop:
+        # The stock launcher selects itself as engine-bin. Keep its machine checks
+        # but explicitly bind the current Python API to the recurrent executable.
+        rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
+        return rc or subprocess.call([sys.executable, "-m", "serve.server", "--engine-bin",
+                                      binary, "--config", CONFIG, *auth, *extra])
+    return subprocess.call([BIN, "serve", *engine_args, *auth, *extra])
 
 
 if __name__ == "__main__":
