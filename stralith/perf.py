@@ -11,7 +11,7 @@ import threading
 from time import perf_counter
 from urllib.request import Request
 
-from .verify import LOCAL, require
+from .verify import LOCAL, check_projections, require
 
 
 def rates(data):
@@ -73,9 +73,14 @@ def compare(runs, candidate_key="adaptive"):
     return result
 
 
-def native(binary, model, out, *, compare_mtp=False, compare_moe=False):
-    require(not (compare_mtp and compare_moe), "Choose one experiment")
-    comparison = compare_mtp or compare_moe
+def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False):
+    require(sum((compare_mtp, compare_moe, compare_proj)) <= 1, "Choose one experiment")
+    comparison = compare_mtp or compare_moe or compare_proj
+    flag, key = ("stralith_mtp=1", "adaptive")
+    if compare_moe:
+        flag, key = ("stralith_rows=1", "selective_rows")
+    if compare_proj:
+        flag, key = ("stralith_proj=1", "fused_proj")
     bench = binary.with_name("basalt-bench.exe")
     with (out / "hardware.txt").open("wb") as f:
         subprocess.run([bench, "--hardware"], stdout=f, check=True)
@@ -105,7 +110,7 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False):
         if comparison:
             args.extend(["--engine", binary if name.startswith("b") else original])
             if name.startswith("b"):
-                args.extend(["--exp", "stralith_rows=1" if compare_moe else "stralith_mtp=1"])
+                args.extend(["--exp", flag])
         if name == "profile":
             args.extend(["--profile", "--wait-stats"])
         args.extend(["--logs", folder])
@@ -120,11 +125,12 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False):
                     "Wrong MTP controller")
             require(("stralith: selective CPU rows enabled" in log) == (compare_moe and name.startswith("b")),
                     "Wrong MoE transfer path")
+            check_projections(log, compare_proj and name.startswith("b"))
             reports[name] = data
         runs[name] = rates(data)
         print(name, runs[name], flush=True)
     if comparison:
-        summary = json.dumps(compare(reports, "selective_rows" if compare_moe else "adaptive"), indent=2)
+        summary = json.dumps(compare(reports, key), indent=2)
         (out / "comparison.json").write_text(summary, encoding="utf8")
         print(summary)
         return
@@ -223,11 +229,12 @@ def api(out, url, alias, key, profile, snapshot):
     with path.open("rb") as f:
         f.seek(offset)
         lines = f.read().decode("utf8", "replace").splitlines()
+    check_projections("\n".join(lines), bool(profile.get("fused_proj")))
     require(any("stralith: selective CPU rows enabled" in line for line in lines) ==
             bool(profile.get("selective_rows")), "Unexpected MoE transfer path")
     require(any("stralith: adaptive MTP enabled (solo)" in line for line in lines) ==
             bool(profile.get("adaptive_mtp")), "Unexpected MTP controller")
-    evidence = [l for l in lines if re.search(r"selective CPU rows enabled|adaptive MTP enabled|experts live in VRAM|resident RAM mode|prompt \d+ tokens =|decode expert cache hit rate", l)]
+    evidence = [l for l in lines if re.search(r"stralith: .* enabled|adaptive MTP enabled|experts live in VRAM|resident RAM mode|prompt \d+ tokens =|decode expert cache hit rate", l)]
     result = dict(profile=profile, power_limit_mw=power, groups=groups, engine=evidence,
                   columns=["time", "gpu_busy_pct", "memory_busy_pct", "power_mw", "rx_kib_s", "sm_mhz"], samples=samples)
     result["summary"] = api_summary(result)

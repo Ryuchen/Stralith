@@ -57,10 +57,10 @@ void qsa_dec_attn(const float* q, const QsaAttnPools& pools, const int32_t* ids,
     a.stride = (long long) qsa_decode_attn_scratch_floats(cap, s);
     a.scale = 1.0f / sqrtf((float) HD);
     a.scratch = scratch; a.attn = attn;
-    a.q_full = attn_gated != nullptr ? q_full : nullptr;
+    a.q_full = (attn_gated || xq) ? q_full : nullptr;
     a.attn_gated = q_full != nullptr ? attn_gated : nullptr;
     cudaStream_t st = (cudaStream_t) stream;
-    a.xq = a.attn_gated != nullptr ? xq : nullptr;
+    a.xq = q_full ? xq : nullptr;
     a.rot = rotate_out;
     const dim3 grid((unsigned) a.n_chunks, (unsigned) s.n_head_kv, (unsigned) n_q);
     if (mode == 6 && G == 8) {   // NVFP4 stores rotated keys, q arrives rotated; the merge un-turns when asked (rotate_out)

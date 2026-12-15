@@ -331,6 +331,18 @@ __device__ __forceinline__ float gate_fast(float x, float raw) {
 }
 
 
+// The following projection can consume Q8_1 directly. Keep the floating-point
+// outputs only for callers that consume them (such as an output LoRA).
+__device__ __forceinline__ void store_merge(const AttnArgs& a, size_t head, int d, float o) {
+    const size_t i = head * HD + d;
+    if (a.attn) a.attn[i] = o;
+    if (a.q_full) {
+        const float gv = gate_fast(o, a.q_full[head * 2 * HD + HD + d]);
+        if (a.attn_gated) a.attn_gated[i] = gv;
+        if (a.xq) q8_1_store_fm(gv, static_cast<Q81Fm*>(a.xq), i / 32, d & 31);
+    }
+}
+
 // One query head of one query: merge the chunks the width reaches, as attn_merge_kernel (which skips the rest).
 __device__ __forceinline__ void attn_merge_dev(const AttnArgs& a, int h, int qi, float* s_w, float* s_l, float* s_red) {
     const float* part_acc = a.scratch + (size_t) qi * (size_t) a.stride;
@@ -412,13 +424,7 @@ __device__ __forceinline__ void attn_merge_dev(const AttnArgs& a, int h, int qi,
         basalt::kernels::fwht256_regs(reg, lane, 0.0625f);
         o = reg[d >> 5];
     }
-    a.attn[((size_t) qi * n_head + h) * HD + d] = o;
-    if (a.attn_gated != nullptr) {
-        const float raw = a.q_full[((size_t) qi * n_head + h) * 2 * HD + HD + d];
-        const float gv = gate_fast(o, raw);
-        a.attn_gated[((size_t) qi * n_head + h) * HD + d] = gv;
-        if (a.xq != nullptr) q8_1_store_fm(gv, static_cast<Q81Fm*>(a.xq), (((size_t) qi * n_head + h) * HD + d) / 32, d & 31);
-    }
+    store_merge(a, (size_t) qi * n_head + h, d, o);
 }
 
 }  // namespace

@@ -32,7 +32,12 @@ def test_abba(monkeypatch, tmp_path):
     assert json.loads((tmp_path / "rates.json").read_text())["a1"] == {"tg conv": 123, "pp2048": 456}
 
 
-def test_moe_abba(monkeypatch, tmp_path):
+@pytest.mark.parametrize("experiment,flag,key", [
+    ("compare_moe", "stralith_rows=1", "selective_rows"),
+    ("compare_proj", "stralith_proj=1", "fused_proj"),
+    ("compare_mtp", "stralith_mtp=1", "adaptive"),
+])
+def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     commands = []
     (tmp_path / "basalt-v05.exe").touch()
     digest = Mock()
@@ -50,18 +55,30 @@ def test_moe_abba(monkeypatch, tmp_path):
         log = "5600 in the GPU cache, file (SSD) 0.0 GiB"
         if "stralith_rows=1" in args:
             log += "\nstralith: selective CPU rows enabled"
+        if "stralith_proj=1" in args:
+            log += "\nstralith: GDN fused output enabled\nstralith: paired KV enabled\nstralith: QSA direct Q8 enabled"
+        if "stralith_mtp=1" in args:
+            log += "\nstralith: adaptive MTP enabled (solo)"
         (args[-1] / "engine.log").write_text(log)
 
     monkeypatch.setattr(perf.subprocess, "run", run)
     binary = tmp_path / "basalt.exe"
-    perf.native(binary, {"model": "fixture"}, tmp_path, compare_moe=True)
-    assert ["stralith_rows=1" in a for a in commands] == [False, True, True, False]
+    perf.native(binary, {"model": "fixture"}, tmp_path, **{experiment: True})
+    assert [flag in a for a in commands] == [False, True, True, False]
     assert all(a[a.index("--prefill-cpu-share")+1] == "0.45" for a in commands)
-    assert all("stralith_mtp=1" not in a for a in commands)
+    assert [a.count("--exp") for a in commands] == [0, 1, 1, 0]
     report = json.loads((tmp_path / "comparison.json").read_text())
-    assert report["tg conv"]["selective_rows"]["tok_s"] == 250
+    assert report["tg conv"][key]["tok_s"] == 250
     with pytest.raises(RuntimeError, match="Choose one experiment"):
         perf.native(binary, {}, tmp_path, compare_moe=True, compare_mtp=True)
+
+
+def test_projection_comparison_requires_all_stages():
+    log = "stralith: GDN fused output enabled\nstralith: paired KV enabled"
+    with pytest.raises(RuntimeError, match="QSA direct Q8"):
+        perf.check_projections(log, True)
+    with pytest.raises(RuntimeError, match="GDN fused output"):
+        perf.check_projections(log, False)
 
 
 def test_summary_excludes_warmup_and_prefill():

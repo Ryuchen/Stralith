@@ -191,6 +191,15 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
             ma.in_place = n == 1 && v_.gdn_in_place_;
             ma.rec_flags = v_.mid_rec_flags_;
             mid_ok = mid_chain_supported(ma);
+            // On this A3B pack dense_sk's K=4096 reduction uses the same 24
+            // logical warps as the chain output, irrespective of the SM count.
+            static const bool fuse = basalt::core::exp_flag("stralith_proj", 0) != 0;
+            if (fuse && mid_ok && N == 2048 && ZV == 4096 && ma.type_q == kNativeI8Row &&
+                ma.type_z == kNativeI8Row && ma.type_o == kNativeI8Row &&
+                dense_sk_supported((int) ZV, n, (int) N, 0, ma.wo, nullptr, ma.rec.yq)) {
+                ma.out = true;
+                if (l == 0 && n == 1) basalt::log::info("stralith", "GDN fused output enabled");
+            }
         }
     }
     if (!v_.batch_rec_ && n == 1 && !is_qsa_layer(g, l)) {   // the commit passes the layers the window wrote in place
