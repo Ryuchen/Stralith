@@ -11,6 +11,24 @@ RESIDENT = dict(expert_slots="5600", spill_experts="0", pool_workers="6", spec="
                 expert_cache_mib="9451", ram_experts_mib="9214")
 
 
+@pytest.mark.parametrize("flags", [["--combined"], ["--fused-proj", "--nvfp4-tiles"]])
+def test_combined_launch(monkeypatch, tmp_path, flags):
+    from stralith import __main__ as cli, verify
+
+    monkeypatch.setattr(cli.sys, "argv", ["stralith", "test", *flags])
+    monkeypatch.setattr(cli.os, "environ", cli.os.environ.copy())
+    monkeypatch.setattr(cli, "prepare", lambda: (dict(alias="fixture", drafter="mtp"), 0))
+    monkeypatch.setattr(cli, "check", Mock())
+    monkeypatch.setattr(cli, "KEY", tmp_path / "key")
+    monkeypatch.setattr(cli.subprocess, "call", Mock(return_value=0))
+    run = Mock(return_value=0)
+    monkeypatch.setattr(verify, "isolated_test", run)
+    assert cli.main() == 0
+    extra, profile = run.call_args.args[5:7]
+    assert extra == ["--exp", "stralith_proj=1,stralith_nvfp4=1"]
+    assert profile["nvfp4_tiles"] and profile["fused_proj"]
+
+
 def test_abba(monkeypatch, tmp_path):
     commands = []
 
@@ -33,6 +51,7 @@ def test_abba(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("experiment,flag,key", [
+    ("compare_combined", "stralith_proj=1,stralith_nvfp4=1", "both"),
     ("compare_moe", "stralith_rows=1", "selective_rows"),
     ("compare_nvfp4", "stralith_nvfp4=1", "nvfp4_tiles"),
     ("compare_proj", "stralith_proj=1", "fused_proj"),
@@ -56,9 +75,10 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         log = "5600 in the GPU cache, file (SSD) 0.0 GiB"
         if "stralith_rows=1" in args:
             log += "\nstralith: selective CPU rows enabled"
-        if "stralith_nvfp4=1" in args:
+        flags = args[args.index("--exp")+1].split(",") if "--exp" in args else []
+        if "stralith_nvfp4=1" in flags:
             log += "\nstralith: NVFP4 short tiles enabled"
-        if "stralith_proj=1" in args:
+        if "stralith_proj=1" in flags:
             log += "\nstralith: GDN fused output enabled\nstralith: paired KV enabled\nstralith: QSA direct Q8 enabled"
         if "stralith_mtp=1" in args:
             log += "\nstralith: adaptive MTP enabled (solo)"
@@ -67,13 +87,36 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     monkeypatch.setattr(perf.subprocess, "run", run)
     binary = tmp_path / "basalt.exe"
     perf.native(binary, {"model": "fixture"}, tmp_path, **{experiment: True})
-    assert [flag in a for a in commands] == [False, True, True, False]
     assert all(a[a.index("--prefill-cpu-share")+1] == "0.45" for a in commands)
-    assert [a.count("--exp") for a in commands] == [0, 1, 1, 0]
+    if experiment == "compare_combined":
+        first = ["", flag, "", "stralith_proj=1", "stralith_nvfp4=1"]
+        expected = first + first[::-1]
+    else:
+        expected = ["", flag, flag, ""]
+    assert [a[a.index("--exp")+1] if "--exp" in a else "" for a in commands] == expected
+    assert [a[a.index("--engine")+1].name for a in commands] == (
+        ["basalt-v05.exe"] + ["basalt.exe"] * (len(expected)-2) + ["basalt-v05.exe"])
     report = json.loads((tmp_path / "comparison.json").read_text())
     assert report["tg conv"][key]["tok_s"] == 250
     with pytest.raises(RuntimeError, match="Choose one experiment"):
         perf.native(binary, {}, tmp_path, compare_moe=True, compare_mtp=True)
+
+
+def test_joint_margins_use_current_controls_and_require_all_hashes():
+    runs = {}
+    for variant, ms in dict(v05=11, default=10, proj=8, nvfp4=9, both=7.5).items():
+        for i in (1, 2):
+            rows = [dict(test="tg " + t, tokens=100, token_ids_sha256="abc", ms_per_window=2*ms,
+                         tokens_per_window=2, decode_ms=100*ms, tok_s=1000/ms) for t in ("conv", "struct", "prose")]
+            runs[f"{variant}_{i}"] = dict(power_limit="300 W", model="qwen4", lossy=[],
+                                         engine_info=RESIDENT, results=rows)
+    runs["nvfp4_2"]["results"][2]["token_ids_sha256"] = "other"
+    stats = perf.joint_comparison(runs)
+    assert stats["tg conv"]["both_gain_pct"]["proj"] == pytest.approx(100*(8/7.5-1))
+    assert stats["tg conv"]["both_gain_pct"]["nvfp4"] == pytest.approx(20)
+    assert stats["tg conv"]["extra_saved_ms_per_token"] == pytest.approx(-0.5)
+    assert stats["tg prose"]["extra_saved_ms_per_token"] is None
+    assert all(v is None for v in stats["tg prose"]["both_gain_pct"].values())
 
 
 def test_projection_comparison_requires_all_stages():

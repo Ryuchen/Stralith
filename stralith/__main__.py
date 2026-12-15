@@ -69,6 +69,8 @@ def main(*, test_runner=None):
                         choices=("serve", "doctor", "status", "bench", "test", "switch", "baseline"))
     parser.add_argument("--api-only", action="store_true", help="baseline: skip native ABBA and stage profiling")
     parser.add_argument("--adaptive-mtp", action="store_true", help="experimental solo MTP tail verification")
+    parser.add_argument("--compare-combined", action="store_true", help="benchmark v0.5 and all four projection/NVFP4 combinations")
+    parser.add_argument("--combined", action="store_true", help="enable both fused projections and short NVFP4 tiles")
     parser.add_argument("--compare-nvfp4", action="store_true", help="baseline: compare short NVFP4 tiles against v0.5")
     parser.add_argument("--nvfp4-tiles", action="store_true", help="experimental short-window NVFP4 expert kernels")
     parser.add_argument("--compare-proj", action="store_true", help="baseline: compare fused projections against v0.5")
@@ -86,9 +88,11 @@ def main(*, test_runner=None):
     for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY", "STRALITH_PROFILE", "STRALITH_DRAFTER"):
         os.environ.pop(key, None)
     config = CONFIG
-    comparison = args.compare_mtp or args.compare_moe or args.compare_proj or args.compare_nvfp4
+    if args.combined:
+        args.fused_proj = args.nvfp4_tiles = True
+    comparison = args.compare_mtp or args.compare_moe or args.compare_proj or args.compare_nvfp4 or args.compare_combined
     if sum((args.compare_mtp, args.compare_moe, args.compare_proj, args.selective_rows, args.adaptive_mtp,
-            args.fused_proj, args.nvfp4_tiles, args.compare_nvfp4)) > 1:
+            args.fused_proj or args.nvfp4_tiles, args.compare_nvfp4, args.compare_combined)) > 1:
         parser.error("choose one experiment or comparison")
     if comparison and (args.action != "baseline" or args.api_only):
         parser.error("use baseline with one comparison")
@@ -149,12 +153,18 @@ def main(*, test_runner=None):
         config = Path.home() / "qwen4.json"
         config.write_text(json.dumps(cfg), encoding="utf-8")
     extra = ["--drafter", drafter] if args.drafter else []
-    if args.nvfp4_tiles:
+    if args.nvfp4_tiles and args.fused_proj:
+        from .perf import COMBINED
+        if drafter != "mtp":
+            parser.error("--combined requires MTP")
+        extra.extend(["--exp", COMBINED])
+        profile.update(nvfp4_tiles=True, fused_proj=True)
+    elif args.nvfp4_tiles:
         if drafter != "mtp":
             parser.error("--nvfp4-tiles requires MTP")
         extra.extend(["--exp", "stralith_nvfp4=1"])
         profile["nvfp4_tiles"] = True
-    if args.fused_proj:
+    elif args.fused_proj:
         if drafter != "mtp":
             parser.error("--fused-proj requires MTP")
         extra.extend(["--exp", "stralith_proj=1"])
@@ -202,7 +212,7 @@ def main(*, test_runner=None):
         print(out, flush=True)
         if comparison:
             perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe,
-                        compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4)
+                        compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4, compare_combined=args.compare_combined)
             return 0
         if not args.api_only:
             perf.native(binary, model, out)
