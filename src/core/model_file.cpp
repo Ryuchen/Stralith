@@ -406,6 +406,22 @@ bool ModelFile::open(const std::string& path, std::string& err, bool allow_parts
             err = path + ": section '" + s.name + "' lies outside the file or is misaligned";
             return false;
         }
+#ifdef STRALITH_LOCAL
+        // Keep the original pack intact. Both CPU and GPU loaders see the same sections.
+        const char* base = std::getenv("STRALITH_BASE");
+        if (base && path == base && (s.name == "dense" || s.name == "dense_i8")) {
+            const char* dir = std::getenv("STRALITH_OVERLAY");
+            if (!dir) { err = "missing Stralith overlay"; return false; }
+            s.path = std::string(dir) + "/" + s.name;
+            uint64_t size = 0;
+            if (!platform::file_size(s.path, size) || size != s.bytes) {
+                err = "invalid Stralith overlay " + s.path;
+                return false;
+            }
+            s.offset = 0;
+            std::fprintf(stderr, "[stralith] mapped %s overlay\n", s.name.c_str());
+        }
+#endif
         sections_.push_back(std::move(s));
     }
     return true;

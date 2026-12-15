@@ -167,6 +167,12 @@ def verify(url, alias, key, profile=None, log_snapshot=None):
 
 def confirm_backend(log, profile):
     """Check this process's native log rather than trusting the requested flags."""
+    counts = re.findall(r"LoRA loaded: (\d+) projections", log)
+    expected = [str(profile["lora"]["count"])] if profile.get("lora") else []
+    require(counts == expected, f"LoRA load mismatch: {counts} vs {expected}")
+    if profile.get("lora", {}).get("zhstyle"):
+        for section in ("dense", "dense_i8"):
+            require(f"mapped {section} overlay" in log, f"Missing overlay: {section}")
     passes = profile["loop"]
     header = next((line for line in log.splitlines() if "loop adapter " in line), "")
     if passes:

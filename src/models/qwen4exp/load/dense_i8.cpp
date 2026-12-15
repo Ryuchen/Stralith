@@ -1,3 +1,7 @@
+#ifdef STRALITH_LOCAL
+#include <cstdlib>
+#include "../../../../stralith/lora.hpp"
+#endif
 // src/models/qwen4exp/load/dense_i8.cpp - see dense_i8.hpp.
 #include "dense_i8.hpp"
 
@@ -11,6 +15,13 @@ namespace basalt::models::qwen4exp {
 bool DenseI8::place(const basalt::core::ModelFile& mf, basalt::core::WeightTable& wt, uint8_t* block, int64_t lb, int64_t le,
                     bool outside, int dev, void* q8_1, basalt::core::LoadPlan& reads, std::string& err) const {
     const basalt::core::FileRange r = mf.range(section_);
+#ifdef STRALITH_LOCAL
+    if (section_ == "dense_i8" && std::getenv("STRALITH_OVERLAY") && r.offset != 0) {
+        err = "Stralith overlay was not mapped";
+        return false;
+    }
+    if (!stralith::load(err)) return false;
+#endif
     if (r.empty()) {
         err = "dense_i8: the pack has no " + section_ + " section";
         return false;
