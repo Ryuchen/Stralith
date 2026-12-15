@@ -1,0 +1,166 @@
+"""v0.5 fixed API workloads and the local native benchmark protocol."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import ctypes as c
+from hashlib import sha256
+import json
+import re
+from statistics import mean, median
+import subprocess
+import threading
+from time import perf_counter
+from urllib.request import Request
+
+from .verify import LOCAL, require
+
+
+def rates(data):
+    return {r["test"]: r["tok_s"] if "tok_s" in r else r["engine_tok_s"] for r in data["results"]}
+
+
+def api_summary(data):
+    solo = [g for g in data["groups"] if g["name"].startswith("solo")]
+    rows = [g["requests"][0] for g in solo]
+    parallel = next(g for g in data["groups"] if g["name"] == "parallel4")
+    samples = [s for s in data["samples"] if any(r["first"] <= s[0] < r["end"] for r in rows)]
+    require(bool(samples), "No GPU samples during generation")
+    return dict(solo_ttft_ms=median(r["ttft_ms"] for r in rows),
+                solo_e2e_tps=median(g["aggregate_tps"] for g in solo),
+                parallel4_e2e_tps=parallel["aggregate_tps"],
+                parallel4_ttft_ms=median(r["ttft_ms"] for r in parallel["requests"]),
+                decode_samples=len(samples),
+                device_means={label: mean(v for v in values if v is not None)
+                              for label, values in zip(data["columns"][1:], list(zip(*samples))[1:])
+                              if any(v is not None for v in values)})
+
+
+def native(binary, model, out):
+    bench = binary.with_name("basalt-bench.exe")
+    with (out / "hardware.txt").open("wb") as f:
+        subprocess.run([bench, "--hardware"], stdout=f, check=True)
+    runs = {}
+    for name in ("a1", "b1", "b2", "a2", "profile"):
+        folder = out / name
+        folder.mkdir()
+        args = [bench, "--model", model["model"], "-t", "conv,struct,prose"]
+        if name != "profile":
+            args += ["-p", "2048,16384"]
+        args += ["--seed", "42", "-o", "json", "--max-context", "262144", "--max-running", "8",
+                 "--kv", "nvfp4", "--kv-pool", "on", "--drafter", "mtp", "--spec", "8",
+                 "--expert-cache", "5600", "--prefill", "auto:8192", "--prefill-cpu-share",
+                 "0" if name.startswith("b") else "0.45", "--short-read", "64", "--prompt-cache", "3",
+                 "--prompt-cache-every", "16384", "--prompt-cache-root", "2048", "--checkpoint-pool-mib", "640",
+                 "--pool-workers", "6", "--vram-reserve-mib", "1024", "--ram-reserve-mib", "3072",
+                 "--resident-budget-gib", "9", "--grammar", "on"]
+        if name == "profile":
+            args.extend(["--profile", "--wait-stats"])
+        args.extend(["--logs", folder])
+        print("Running", name, flush=True)
+        with (folder / "results.json").open("wb") as f, (folder / "bench.log").open("wb") as log:
+            subprocess.run(args, stdout=f, stderr=log, check=True)
+        data = json.loads((folder / "results.json").read_bytes())
+        require(data["engine_info"]["expert_slots"] == "5600", "Expert placement changed")
+        runs[name] = rates(data)
+        print(name, runs[name], flush=True)
+    stages = (out / "profile/engine.log").read_text(encoding="utf8", errors="replace")
+    require("stralith GPU stages" in stages and "dm_wait over" in stages, "Missing stage timing, rebuild Stralith")
+    (out / "rates.json").write_text(json.dumps(runs, indent=2), encoding="utf8")
+
+
+@contextmanager
+def telemetry(samples):
+    """NVML reports device-wide rolling utilization. Memory busy is not bandwidth."""
+    lib = c.CDLL("nvml.dll")
+    device = c.c_void_p()
+    require(lib.nvmlInit_v2() == 0, "NVML unavailable")
+    stop = threading.Event()
+
+    def read(fn, *args):
+        val = c.c_uint()
+        return val.value if fn(device, *args, c.byref(val)) == 0 else None
+
+    def collect():
+        while not stop.is_set():
+            rates = (c.c_uint * 2)()
+            if lib.nvmlDeviceGetUtilizationRates(device, c.byref(rates)) == 0:
+                samples.append([perf_counter(), *rates, read(lib.nvmlDeviceGetPowerUsage),
+                                read(lib.nvmlDeviceGetPcieThroughput, 1), read(lib.nvmlDeviceGetClockInfo, 1)])
+            stop.wait(0.05)
+
+    try:
+        require(lib.nvmlDeviceGetHandleByIndex_v2(0, c.byref(device)) == 0, "GPU 0 unavailable")
+        thread = threading.Thread(target=collect, daemon=True)
+        thread.start()
+        try:
+            yield read(lib.nvmlDeviceGetEnforcedPowerLimit)
+        finally:
+            stop.set()
+            thread.join()
+    finally:
+        lib.nvmlShutdown()
+
+
+def stream(url, key, alias, prompt, limit):
+    body = dict(model=alias, messages=[dict(role="user", content=prompt)], max_tokens=limit,
+                temperature=0, enable_thinking=False, stream=True, stream_options={"include_usage": True})
+    req = Request(url + "/v1/chat/completions", json.dumps(body).encode(),
+                  {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    start = perf_counter()
+    first = last = usage = None
+    digest = sha256()
+    with LOCAL.open(req, timeout=300) as response:
+        for line in response:
+            if not line.startswith(b"data:"):
+                continue
+            if line[5:].strip() == b"[DONE]":
+                break
+            item = json.loads(line[5:])
+            usage = item.get("usage") or usage
+            for choice in item.get("choices", []):
+                content = choice.get("delta", {}).get("content")
+                if content:
+                    last = perf_counter()
+                    first = first or last
+                    digest.update(content.encode())
+        else:
+            raise RuntimeError("Missing SSE terminator")
+    end = perf_counter()
+    require(first and usage and last > first, "Incomplete stream")
+    return dict(start=start, first=first, end=end, ttft_ms=1000*(first-start),
+                seconds=end-start, prompt_tokens=usage["prompt_tokens"], tokens=usage["completion_tokens"],
+                sha256=digest.hexdigest())
+
+
+def api(out, url, alias, key, profile, snapshot):
+    secret = key.read_text("ascii").strip()
+    samples, groups = [], []
+    path, offset = snapshot
+
+    def group(name, prompts, limit):
+        with ThreadPoolExecutor(max_workers=len(prompts)) as pool:
+            rows = list(pool.map(lambda p: stream(url, secret, alias, p, limit), prompts))
+        elapsed = max(r["end"] for r in rows) - min(r["start"] for r in rows)
+        rate = sum(r["tokens"] for r in rows) / elapsed
+        groups.append(dict(name=name, requests=rows, aggregate_tps=rate))
+        print(name, "TTFT ms", [round(r["ttft_ms"]) for r in rows], "end-to-end tok/s", round(rate, 1), flush=True)
+
+    prompts = [f"请向初学者解释{t}的原理和使用场景，写一篇约一千字的中文教程。"
+               for t in ("二分查找", "归并排序", "哈希冲突", "深度优先搜索")]
+    with telemetry(samples) as power:
+        group("warmup", ["写一篇介绍中国古代建筑的长文。"], 128)
+        for i, p in enumerate(prompts):
+            group(f"solo{i}", [p], 512)
+        group("parallel4", [p.replace("初学者", "大学生") for p in prompts], 512)
+        for n in (80, 640):
+            data = "".join(f"仓库{i}今天收到{i*17%997}箱苹果，发出{i*11%211}箱梨。\n" for i in range(n))
+            group(f"records{n}", [f"这批数据共有{n}条。\n{data}请根据数据写一篇详细的分析报告。"], 256)
+    with path.open("rb") as f:
+        f.seek(offset)
+        lines = f.read().decode("utf8", "replace").splitlines()
+    evidence = [l for l in lines if re.search(r"experts live in VRAM|resident RAM mode|prompt \d+ tokens =|decode expert cache hit rate", l)]
+    result = dict(profile=profile, power_limit_mw=power, groups=groups, engine=evidence,
+                  columns=["time", "gpu_busy_pct", "memory_busy_pct", "power_mw", "rx_kib_s", "sm_mhz"], samples=samples)
+    result["summary"] = api_summary(result)
+    print(result["summary"], flush=True)
+    (out / "api.json").write_text(json.dumps(result, indent=2), encoding="utf8")
+    print(out / "api.json", flush=True)

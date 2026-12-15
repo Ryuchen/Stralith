@@ -13,7 +13,7 @@ try {
         }
         cmake.exe -S . -B build-local -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release -DCMAKE_CUDA_RUNTIME_LIBRARY=Shared -DBASALT_PYTHON_ENV=OFF -DBUILD_TESTING=OFF -DBASALT_MODELS=qwen4exp -DCMAKE_CUDA_ARCHITECTURES=120 "-DPython3_EXECUTABLE=$PWD/.venv/Scripts/python.exe" -DSTRALITH_LOCAL=ON
         if ($LASTEXITCODE) {throw 'configure failed'}
-        cmake.exe --build build-local --parallel $Jobs --target basalt basalt-vision
+        cmake.exe --build build-local --parallel $Jobs --target basalt basalt-vision basalt-bench
         if ($LASTEXITCODE) {throw 'build failed'}
         foreach ($name in 'cudart64_13.dll','cublas64_13.dll','cublasLt64_13.dll') {
             $dll = Get-Command $name -CommandType Application | Select-Object -First 1

@@ -15,7 +15,7 @@ CONFIG = ROOT / "stralith/qwen4.json"
 BIN = ROOT / "bin/basalt.exe"
 STATE = Path(os.environ["LOCALAPPDATA"]) / "Stralith"
 KEY = STATE / "api-key.txt"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 
 def prepare():
@@ -66,7 +66,8 @@ def prepare_adapter(directory, scale, drafter):
 def main(*, test_runner=None):
     parser = argparse.ArgumentParser(prog="stralith")
     parser.add_argument("action", nargs="?", default="serve",
-                        choices=("serve", "doctor", "status", "bench", "test", "switch"))
+                        choices=("serve", "doctor", "status", "bench", "test", "switch", "baseline"))
+    parser.add_argument("--api-only", action="store_true", help="baseline: skip native ABBA and stage profiling")
     parser.add_argument("--version", action="version", version=f"Stralith {VERSION}")
     parser.add_argument("--lan", action="store_true", help="bind authenticated serve to 0.0.0.0")
     parser.add_argument("--loop", type=int, choices=(1, 2), help="use Loop backend: 1 for control, 2 for recurrent depth")
@@ -77,6 +78,10 @@ def main(*, test_runner=None):
     for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY", "STRALITH_PROFILE", "STRALITH_DRAFTER"):
         os.environ.pop(key, None)
     config = CONFIG
+    if args.api_only and args.action != "baseline":
+        parser.error("--api-only requires baseline")
+    if args.action == "baseline" and (args.lora or args.drafter or args.loop):
+        parser.error("baseline uses the default local model and MTP")
     if args.action == "switch" and (args.drafter or args.loop):
         parser.error("switch keeps the active drafter and backend")
     if args.lora_scale is not None and args.lora == Path("off"):
@@ -144,6 +149,21 @@ def main(*, test_runner=None):
     if args.lan:
         extra.extend(["--host", "0.0.0.0"])
         print(f"LAN enabled on port {port}, API key required", flush=True)
+    if args.action == "baseline":
+        from functools import partial
+        from time import strftime
+        from . import perf
+        from .verify import isolated_test
+        rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
+        if rc:
+            return rc
+        out = ROOT / "logs" / strftime("baseline-%Y%m%d-%H%M%S")
+        out.mkdir()
+        shutil.copyfile(CONFIG, out / CONFIG.name)
+        print(out, flush=True)
+        if not args.api_only:
+            perf.native(binary, model, out)
+        return isolated_test(url, model["alias"], KEY, binary, config, extra, profile, partial(perf.api, out))
     if args.action == "test":
         from .verify import isolated_test, verify
         rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
