@@ -15,7 +15,7 @@ CONFIG = ROOT / "stralith/qwen4.json"
 BIN = ROOT / "bin/basalt.exe"
 STATE = Path(os.environ["LOCALAPPDATA"]) / "Stralith"
 KEY = STATE / "api-key.txt"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 
 def prepare():
@@ -50,10 +50,23 @@ def check(model, binary):
     print("API key file", KEY, flush=True)
 
 
-def main():
+def prepare_adapter(directory, scale, drafter):
+    from .switch import OFF, settings
+    if directory == Path("off"):
+        home, _ = settings(STATE, drafter, OFF)
+        os.environ.update(HOME=str(home), USERPROFILE=str(home))
+        return OFF
+    from .lora import activate
+    from .zhstyle import ADAPTER
+    if str(directory).lower() == "zhstyle":
+        directory = ADAPTER
+    return activate(STATE, directory, 1.0 if scale is None else scale, drafter)
+
+
+def main(*, test_runner=None):
     parser = argparse.ArgumentParser(prog="stralith")
     parser.add_argument("action", nargs="?", default="serve",
-                        choices=("serve", "doctor", "status", "bench", "test"))
+                        choices=("serve", "doctor", "status", "bench", "test", "switch"))
     parser.add_argument("--version", action="version", version=f"Stralith {VERSION}")
     parser.add_argument("--lan", action="store_true", help="bind authenticated serve to 0.0.0.0")
     parser.add_argument("--loop", type=int, choices=(1, 2), help="use Loop backend: 1 for control, 2 for recurrent depth")
@@ -61,9 +74,13 @@ def main():
     parser.add_argument("--lora", type=Path, help="PEFT Qwen4 QSA adapter directory")
     parser.add_argument("--lora-scale", type=float, help="multiply adapter strength (default 1)")
     args = parser.parse_args()
-    for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY"):
+    for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY", "STRALITH_PROFILE", "STRALITH_DRAFTER"):
         os.environ.pop(key, None)
     config = CONFIG
+    if args.action == "switch" and (args.drafter or args.loop):
+        parser.error("switch keeps the active drafter and backend")
+    if args.lora_scale is not None and args.lora == Path("off"):
+        parser.error("off takes no scale")
     if args.lora_scale is not None and not args.lora:
         parser.error("--lora-scale requires --lora")
     if args.lora and args.loop:
@@ -75,6 +92,16 @@ def main():
     model, port = prepare()
     url = f"http://127.0.0.1:{port}"
     print(f"Stralith {VERSION}  |  {url}/v1", flush=True)
+    if args.action == "switch":
+        from .switch import request
+        current = request(url, KEY, {})
+        if not args.lora:
+            print(json.dumps(current, indent=2))
+            return 0
+        profile = prepare_adapter(args.lora, args.lora_scale, current["drafter"])
+        result = request(url, KEY, {"previous": current["profile"]["digest"], "profile": profile})
+        print(json.dumps(result, indent=2))
+        return 0
     if args.action == "status":
         local = build_opener(ProxyHandler({}))
         with local.open(url + "/health", timeout=3) as response:
@@ -89,12 +116,9 @@ def main():
     check(model, binary)
     profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
     if args.lora:
-        from .lora import activate
-        from .zhstyle import ADAPTER, BASE
-        if str(args.lora).lower() == "zhstyle":
-            args.lora = ADAPTER
-        scale = 1.0 if args.lora_scale is None else args.lora_scale
-        profile["lora"] = activate(STATE, args.lora, scale, drafter)
+        from .zhstyle import BASE
+        profile["lora"] = prepare_adapter(args.lora, args.lora_scale, drafter)
+        os.environ.update(STRALITH_PROFILE=json.dumps(profile["lora"]), STRALITH_DRAFTER=drafter)
         cfg = json.loads(CONFIG.read_bytes())
         cfg["models"][0]["model"] = str(BASE)
         config = Path.home() / "qwen4.json"
@@ -121,9 +145,9 @@ def main():
         extra.extend(["--host", "0.0.0.0"])
         print(f"LAN enabled on port {port}, API key required", flush=True)
     if args.action == "test":
-        from .verify import isolated_test
+        from .verify import isolated_test, verify
         rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
-        return rc or isolated_test(url, model["alias"], KEY, binary, config, extra, profile)
+        return rc or isolated_test(url, model["alias"], KEY, binary, config, extra, profile, test_runner or verify)
     if args.loop:
         # The stock launcher selects itself as engine-bin. Keep its machine checks
         # but explicitly bind the current Python API to the recurrent executable.

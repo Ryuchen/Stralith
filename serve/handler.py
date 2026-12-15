@@ -61,6 +61,7 @@ OWN_PAGE_ROUTES = {
     "/api/monitor/clear": "the request monitor can be cleared",
     "/sleep": "the model can be put to sleep or woken",
     "/wake": "the model can be put to sleep or woken",
+    "/stralith/lora": "the active adapter can be changed",
     "/unload": "the model can be loaded or unloaded",
     "/load": "the model can be loaded or unloaded",
     "/v1/load": "the model can be loaded or unloaded",
@@ -140,6 +141,8 @@ def make_handler(target: Service | Router, surface=None, web_port=None, api_scri
     takes `web_port` (the page's, whose origin it lets in), the web one `api_script` (api_origin_script)."""
     router = target if isinstance(target, Router) else Router([target])
     shared = router.shared                                  # the settings every model shares
+
+    adapter_lock = threading.Lock()
 
     class Handler(ChatRoutes, RawRoutes, page_routes(router, shared), body_reading(shared), BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.0"                       # SSE ends by closing the connection
@@ -611,6 +614,22 @@ def make_handler(target: Service | Router, surface=None, web_port=None, api_scri
                 req = json.loads(self._body(body_limit) or b"{}")
                 if not isinstance(req, dict):
                     raise ValueError("send a JSON object")
+                if path == "/stralith/lora":
+                    if (not shared.api_key or self.client_address[0] != "127.0.0.1" or router.multi
+                            or not os.environ.get("STRALITH_PROFILE")):
+                        return self._json(404, {"error": "adapter control unavailable"})
+                    if not adapter_lock.acquire(blocking=False):
+                        return self._json(409, {"error": "switch in progress"})
+                    try:
+                        from stralith.switch import control
+                        code, answer = control(router.shown(), req)
+                    except (ValueError, OverflowError, OSError) as exc:
+                        code, answer = 400, {"error": str(exc)}
+                    except (RuntimeError, EngineStuck, EngineDied) as exc:
+                        code, answer = 503, {"error": str(exc)}
+                    finally:
+                        adapter_lock.release()
+                    return self._json(code, answer)
                 if path in ("/sleep", "/wake"):
                     if req and set(req) != {"model"}:
                         raise ValueError('send an empty JSON object, or {"model": NAME}')
