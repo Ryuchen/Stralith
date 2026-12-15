@@ -55,6 +55,9 @@ int Engine::init_slots() {
     // concur9_logit_hash: a hash of the head logits of every accepted row, on stderr
     logit_hash = basalt::core::exp_flag("concur9_logit_hash", 0) != 0;
     solo_rule_on_ = basalt::core::exp_flag("mtp_rule", 0) != 0;
+    adaptive_mtp_ = mtp_on && !df_on && !dm_on && !solo_rule_on_ &&
+                    basalt::core::exp_flag("stralith_mtp", 0) != 0;
+    if (adaptive_mtp_) basalt::log::info("stralith", "adaptive MTP enabled (solo)");
     solo_skip_on_ = solo_rule_on_ && basalt::core::exp_flag("mtp_skip", 0) != 0;
     solo_rule_.use_top1 = solo_rule_on_ && basalt::core::exp_flag("mtp_top1", 0) != 0;
     // adaptive tier rounds in the batch windows (routing counts from every row of every slot)

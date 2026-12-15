@@ -1,8 +1,8 @@
-"""v0.5 fixed API workloads and the local native benchmark protocol."""
+"""Stralith fixed API workloads and the local native benchmark protocol."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import ctypes as c
-from hashlib import sha256
+from hashlib import file_digest, sha256
 import json
 import re
 from statistics import mean, median
@@ -34,12 +34,56 @@ def api_summary(data):
                               if any(v is not None for v in values)})
 
 
-def native(binary, model, out):
+def compare(runs):
+    """Report each fixture separately. Different token streams preclude a matched speedup."""
+    groups = {}
+    for name in ("a1", "b1", "b2", "a2"):
+        report = runs[name]
+        require(report["power_limit"] == runs["a1"]["power_limit"], "Power limit changed")
+        require(report["model"] == runs["a1"]["model"], "Model changed")
+        require(report["engine_info"]["expert_slots"] == "5600", "Expert placement changed")
+        require(not report["lossy"], "Lossy mode enabled")
+        require([r["test"] for r in report["results"] if r["test"].startswith("tg ")] ==
+                ["tg conv", "tg struct", "tg prose"], "Unexpected fixture order")
+        for r in report["results"]:
+            if not r["test"].startswith("tg "):
+                continue
+            require(r.get("token_ids_sha256") and r["tokens"] > 0, "Rebuild basalt-bench for token hashes")
+            groups.setdefault(r["test"], []).append(r)
+    require(set(groups) == {"tg conv", "tg struct", "tg prose"}, "Missing decode fixture")
+    result = {}
+    for test, rows in groups.items():
+        require(len(rows) == 4, "Expected four runs")
+        same = len({(r["tokens"], r["token_ids_sha256"]) for r in rows}) == 1
+        a, b = (rows[0], rows[3]), (rows[1], rows[2])
+
+        def stats(pair):
+            return dict(tok_s=mean(r["tok_s"] for r in pair),
+                        ms_per_token=mean(r["decode_ms"]/r["tokens"] for r in pair),
+                        ms_per_window=mean(r["ms_per_window"] for r in pair),
+                        tokens_per_window=mean(r["tokens_per_window"] for r in pair))
+
+        base, candidate = stats(a), stats(b)
+        result[test] = dict(base=base, adaptive=candidate, identical_tokens=same,
+                            speedup_pct=100*(candidate["tok_s"]/base["tok_s"]-1) if same else None)
+    return result
+
+
+def native(binary, model, out, *, compare_mtp=False):
     bench = binary.with_name("basalt-bench.exe")
     with (out / "hardware.txt").open("wb") as f:
         subprocess.run([bench, "--hardware"], stdout=f, check=True)
-    runs = {}
-    for name in ("a1", "b1", "b2", "a2", "profile"):
+    runs, reports = {}, {}
+    original = binary.with_name("basalt-v05.exe")
+    if compare_mtp:
+        with original.open("rb") as f:
+            require(file_digest(f, "sha256").hexdigest() ==
+                    "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697",
+                    "Expected the archived v0.5 baseline executable")
+    order = ("a1", "b1", "b2", "a2")
+    if not compare_mtp:
+        order += ("profile",)
+    for name in order:
         folder = out / name
         folder.mkdir()
         args = [bench, "--model", model["model"], "-t", "conv,struct,prose"]
@@ -48,10 +92,14 @@ def native(binary, model, out):
         args += ["--seed", "42", "-o", "json", "--max-context", "262144", "--max-running", "8",
                  "--kv", "nvfp4", "--kv-pool", "on", "--drafter", "mtp", "--spec", "8",
                  "--expert-cache", "5600", "--prefill", "auto:8192", "--prefill-cpu-share",
-                 "0" if name.startswith("b") else "0.45", "--short-read", "64", "--prompt-cache", "3",
+                 "0" if not compare_mtp and name.startswith("b") else "0.45", "--short-read", "64", "--prompt-cache", "3",
                  "--prompt-cache-every", "16384", "--prompt-cache-root", "2048", "--checkpoint-pool-mib", "640",
                  "--pool-workers", "6", "--vram-reserve-mib", "1024", "--ram-reserve-mib", "3072",
                  "--resident-budget-gib", "9", "--grammar", "on"]
+        if compare_mtp:
+            args.extend(["--engine", binary if name.startswith("b") else original])
+            if name.startswith("b"):
+                args.extend(["--exp", "stralith_mtp=1"])
         if name == "profile":
             args.extend(["--profile", "--wait-stats"])
         args.extend(["--logs", folder])
@@ -60,8 +108,18 @@ def native(binary, model, out):
             subprocess.run(args, stdout=f, stderr=log, check=True)
         data = json.loads((folder / "results.json").read_bytes())
         require(data["engine_info"]["expert_slots"] == "5600", "Expert placement changed")
+        if compare_mtp:
+            log = (folder / "engine.log").read_text(encoding="utf8", errors="replace")
+            require(("stralith: adaptive MTP enabled (solo)" in log) == name.startswith("b"),
+                    "Wrong MTP controller")
+            reports[name] = data
         runs[name] = rates(data)
         print(name, runs[name], flush=True)
+    if compare_mtp:
+        summary = json.dumps(compare(reports), indent=2)
+        (out / "comparison.json").write_text(summary, encoding="utf8")
+        print(summary)
+        return
     stages = (out / "profile/engine.log").read_text(encoding="utf8", errors="replace")
     require("stralith GPU stages" in stages and "dm_wait over" in stages, "Missing stage timing, rebuild Stralith")
     (out / "rates.json").write_text(json.dumps(runs, indent=2), encoding="utf8")
@@ -157,7 +215,9 @@ def api(out, url, alias, key, profile, snapshot):
     with path.open("rb") as f:
         f.seek(offset)
         lines = f.read().decode("utf8", "replace").splitlines()
-    evidence = [l for l in lines if re.search(r"experts live in VRAM|resident RAM mode|prompt \d+ tokens =|decode expert cache hit rate", l)]
+    require(any("stralith: adaptive MTP enabled (solo)" in line for line in lines) ==
+            bool(profile.get("adaptive_mtp")), "Unexpected MTP controller")
+    evidence = [l for l in lines if re.search(r"adaptive MTP enabled|experts live in VRAM|resident RAM mode|prompt \d+ tokens =|decode expert cache hit rate", l)]
     result = dict(profile=profile, power_limit_mw=power, groups=groups, engine=evidence,
                   columns=["time", "gpu_busy_pct", "memory_busy_pct", "power_mw", "rx_kib_s", "sm_mhz"], samples=samples)
     result["summary"] = api_summary(result)

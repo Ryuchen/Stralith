@@ -376,6 +376,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
             } else {
                 j.key("tok_s"); j.num(tok_s(r.d));
                 j.key("tokens"); j.integer(r.d.generated);
+                j.key("token_ids_sha256"); j.str(basalt::program::sha256_hex(r.d.token_ids));
                 j.key("decode_ms"); j.num(r.d.decode_ms);
                 j.key("drafted"); j.integer(r.d.offered);
                 j.key("accepted"); j.integer(r.d.accepted);
