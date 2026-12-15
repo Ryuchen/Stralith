@@ -165,8 +165,14 @@ def verify(url, alias, key, profile=None, log_snapshot=None):
     print(target, flush=True)
 
 
+def check_projections(log, enabled):
+    for stage in ("GDN fused output", "paired KV", "QSA direct Q8"):
+        require((f"stralith: {stage} enabled" in log) == enabled, f"Unexpected projection path for {stage}")
+
+
 def confirm_backend(log, profile):
     """Check this process's native log rather than trusting the requested flags."""
+    check_projections(log, bool(profile.get("fused_proj")))
     require(("stralith: selective CPU rows enabled" in log) == bool(profile.get("selective_rows")),
             "Unexpected MoE transfer path")
     require(("stralith: adaptive MTP enabled (solo)" in log) == bool(profile.get("adaptive_mtp")),

@@ -2,6 +2,7 @@
 #include "../../../../../stralith/lora.hpp"
 #endif
 #include "common.hpp"
+#include "basalt/log.hpp"
 #include "basalt/core/diag.hpp"
 #include "record.hpp"
 #include "expert_plan.hpp"
@@ -30,6 +31,8 @@ using namespace verify_detail;
 bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) {
     using namespace basalt::kernels;
     const int n = T;
+    static const bool projection = basalt::core::exp_flag("stralith_proj", 0) != 0;
+    const bool fuse = projection && !v_.batch_rec_ && N == 2048;
     float* xm = v_.mixed_;
     // ======================= QSA =======================
     const int64_t qi = qsa_idx[(size_t) l];
@@ -124,12 +127,15 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
             qsa_dec_q_post(qi2, n, s, rope_scaling(), v_.qs_[1]);
         }
         cudaEventRecord(v_.qev_[4], v_.qs_[1]);
-        {
+        const bool pair_kv = fuse &&
+            wk->native_type == kNativeI8Row && wv->native_type == kNativeI8Row &&
+            dense_sk_supported((int) N, n, (int) (NKV * HD), (int) (NKV * HD), wk->native_data, wv->native_data, v_.xq_);
+        if (!pair_kv) {
             PdlScope pz(pdl, true);
             dense_proj(32, wv->native_type, wv->native_data, v_.xq_, v_.vcur_, (int) N, (int) (NKV * HD),
                        n, v_.qs_[1]);
         }
-        cudaEventRecord(v_.qev_[1], v_.qs_[1]);
+        if (!pair_kv) cudaEventRecord(v_.qev_[1], v_.qs_[1]);
         {
             PdlScope pz(pdl, true);
             bf16_gemv_fp32_mmvf_multi(v_.mixed_, N, (const uint16_t*) wik->data, idx_raw, ID, N, ID,
@@ -156,10 +162,16 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
         cudaEventRecord(v_.qev_[2], v_.qs_[2]);
         {
             PdlScope pz(pdl, true);
-            dense_proj(32, wk->native_type, wk->native_data, v_.xq_, v_.kcur_, (int) N, (int) (NKV * HD),
-                       n, v_.qs_[0]);
+            if (pair_kv) {
+                if (qi == 0 && n == 1) basalt::log::info("stralith", "paired KV enabled");
+                const int rows = (int) (NKV * HD);
+                dense_tc_pair(wk->native_type, wk->native_data, v_.kcur_, rows, wv->native_type, wv->native_data,
+                              v_.vcur_, rows, v_.xq_, (int) N, n, v_.qs_[0]);
+            } else
+                dense_proj(32, wk->native_type, wk->native_data, v_.xq_, v_.kcur_, (int) N, (int) (NKV * HD),
+                           n, v_.qs_[0]);
         }
-        cudaStreamWaitEvent(v_.qs_[0], v_.qev_[1], 0);
+        if (!pair_kv) cudaStreamWaitEvent(v_.qs_[0], v_.qev_[1], 0);
         {
             QsaDecKvPost ka = kv_post_args();
             ka.part = 1;
@@ -349,10 +361,17 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
     chunk_attn = gated_merge || (fused_q4 && qsa_dec_attn_supported(pools, s));
     attn_q8 = gated_merge;
     PdlScope pa(pdl);   // the chunks after the top-k, the merge after them
+    // In the fused merge only the output adapter can consume the gated FP32 values.
+    const bool q8_only = fuse && attn_q8 && wo->native_type == kNativeI8Row;
+    bool keep_gated = !q8_only;
+#ifdef STRALITH_LOCAL
+    keep_gated |= stralith::active(l, stralith::O);
+#endif
+    if (q8_only && qi == 0 && n == 1) basalt::log::info("stralith", "QSA direct Q8 enabled");
     if (chunk_attn)
         qsa_dec_attn(v_.qcur_, pools, v_.sel_, v_.step_, v_.cap_, s,
-                     v_.attn_scratch_, v_.attn_, n, cs,
-                     gated_merge ? v_.qfull_ : nullptr, gated_merge ? v_.attn32_ : nullptr,
+                     v_.attn_scratch_, q8_only ? nullptr : v_.attn_, n, cs,
+                     gated_merge ? v_.qfull_ : nullptr, gated_merge && keep_gated ? v_.attn32_ : nullptr,
                      attn_q8 ? v_.xq_ : nullptr, qhalf ? (void*) v_.qev_[1] : nullptr, st.kv_rot);
     else
     qsa_decode_attn_batch(v_.qcur_, pools, v_.sel_, v_.step_, v_.cap_,
@@ -361,7 +380,7 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
     stamp(l, 13);
     if ((st.kv_rot || st.kv_hybrid) && !chunk_attn && !gated_merge) fwht256_inplace_cuda(v_.attn_, (int64_t) n * NH, cs);   // back: H^-1 = H
     if (qhalf && !chunk_attn) cudaStreamWaitEvent(cs, v_.qev_[1], 0);
-    if (gated_merge) {}   // the merge wrote attn32_
+    if (gated_merge) {}   // the merge supplied the projection input
     else if (qb) native_qsa_gate_apply(v_.attn_, v_.qfull_, v_.attn32_,
                                   (int) (n * NH), (int) HD, cs);
     else

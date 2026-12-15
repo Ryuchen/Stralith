@@ -69,6 +69,8 @@ def main(*, test_runner=None):
                         choices=("serve", "doctor", "status", "bench", "test", "switch", "baseline"))
     parser.add_argument("--api-only", action="store_true", help="baseline: skip native ABBA and stage profiling")
     parser.add_argument("--adaptive-mtp", action="store_true", help="experimental solo MTP tail verification")
+    parser.add_argument("--compare-proj", action="store_true", help="baseline: compare fused projections against v0.5")
+    parser.add_argument("--fused-proj", action="store_true", help="experimental A3B INT8 projections and Q8-only merge")
     parser.add_argument("--compare-moe", action="store_true", help="baseline: compare selective MoE transfers against v0.5")
     parser.add_argument("--selective-rows", action="store_true", help="send only CPU-routed activations to host memory")
     parser.add_argument("--compare-mtp", action="store_true", help="baseline: run an MTP ABBA against v0.5")
@@ -82,16 +84,18 @@ def main(*, test_runner=None):
     for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY", "STRALITH_PROFILE", "STRALITH_DRAFTER"):
         os.environ.pop(key, None)
     config = CONFIG
-    if args.compare_mtp or args.compare_moe:
-        if (args.action != "baseline" or args.api_only or args.adaptive_mtp or args.selective_rows
-                or (args.compare_mtp and args.compare_moe)):
-            parser.error("use baseline with one comparison and no other experiment")
-    if args.selective_rows and (args.action not in ("serve", "test", "baseline") or args.loop
-                                or args.adaptive_mtp or (args.action == "baseline" and not args.api_only)):
-        parser.error("--selective-rows requires the standard backend on serve, test or baseline --api-only")
-    if args.adaptive_mtp and (args.action not in ("serve", "test", "baseline") or args.loop
-                              or args.drafter == "dflash2" or (args.action == "baseline" and not args.api_only)):
-        parser.error("--adaptive-mtp requires MTP on serve, test or baseline --api-only")
+    comparison = args.compare_mtp or args.compare_moe or args.compare_proj
+    if sum((args.compare_mtp, args.compare_moe, args.compare_proj, args.selective_rows, args.adaptive_mtp,
+            args.fused_proj)) > 1:
+        parser.error("choose one experiment or comparison")
+    if comparison and (args.action != "baseline" or args.api_only):
+        parser.error("use baseline with one comparison")
+    if args.selective_rows or args.adaptive_mtp or args.fused_proj:
+        if (args.action not in ("serve", "test", "baseline") or args.loop
+                or (args.action == "baseline" and not args.api_only)):
+            parser.error("use the standard backend on serve, test or baseline --api-only")
+        if (args.adaptive_mtp or args.fused_proj) and args.drafter == "dflash2":
+            parser.error("this experiment requires MTP")
     if args.api_only and args.action != "baseline":
         parser.error("--api-only requires baseline")
     if args.action == "baseline" and (args.lora or args.drafter or args.loop):
@@ -143,6 +147,11 @@ def main(*, test_runner=None):
         config = Path.home() / "qwen4.json"
         config.write_text(json.dumps(cfg), encoding="utf-8")
     extra = ["--drafter", drafter] if args.drafter else []
+    if args.fused_proj:
+        if drafter != "mtp":
+            parser.error("--fused-proj requires MTP")
+        extra.extend(["--exp", "stralith_proj=1"])
+        profile["fused_proj"] = True
     if args.selective_rows:
         extra.extend(["--exp", "stralith_rows=1"])
         profile["selective_rows"] = True
@@ -184,8 +193,9 @@ def main(*, test_runner=None):
         out.mkdir()
         shutil.copyfile(CONFIG, out / CONFIG.name)
         print(out, flush=True)
-        if args.compare_mtp or args.compare_moe:
-            perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe)
+        if comparison:
+            perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe,
+                        compare_proj=args.compare_proj)
             return 0
         if not args.api_only:
             perf.native(binary, model, out)

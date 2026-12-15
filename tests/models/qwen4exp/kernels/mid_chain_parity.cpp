@@ -24,6 +24,7 @@
 #include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
 #include "basalt/models/qwen4exp/shape.hpp"
 #include "basalt/kernels/pdl.hpp"
+#include "basalt/kernels/native_mmvq.hpp"
 #include "basalt/kernels/wait_abort.hpp"
 
 #include <cuda_runtime.h>
@@ -281,11 +282,11 @@ static int a3b_bench() {
 // smaller ones: 2 x the value heads and up take the qkv-first split (the rec CTAs stream no z tiles), fewer deal the tiles
 // round-robin, and fewer than the value heads put several heads on a CTA.  Each grid runs twice in a row (both counter
 // sets); the stamping build runs on the device's grid and the smallest, with its points checked to stay in their CTA's
-// record.  Random inputs; Q6_K and Q8_0 projections.
+// record.  Random inputs; Q6_K, Q8_0 and row-scaled INT8 projections.
 static int a3b_parity() {
     namespace Q = basalt::models::qwen4exp;
     Q::active_shape_index_ref() = Q::kA3bShape;
-    const int N = 2048, HV = 32, HK = 16, S = 128, C = 2 * HK * S + HV * S, ZV = HV * S, NQ = C, NZ = ZV, NO = N, NB = N / 256;
+    const int N = 2048, HV = 32, HK = 16, S = 128, C = 2 * HK * S + HV * S, ZV = HV * S, NQ = C, NZ = ZV, NO = N;
     const int TM = K::kMidChainMaxT;
     K::mid_chain_init();
     std::mt19937 rng(29);
@@ -306,11 +307,23 @@ static int a3b_parity() {
     }
     struct L3 { int ty; uint8_t *wq, *wz, *wo; K::DecRecArgs rec; };
     std::vector<L3> ls;
-    for (const int ty : {14, 8}) {
+    for (const int ty : {14, 8, K::kNativeI8Row}) {
         L3 l{};
         l.ty = ty;
-        l.wq = upload(rand_type_host(ty, (size_t) NQ * NB, rng)); l.wz = upload(rand_type_host(ty, (size_t) NZ * NB, rng));
-        l.wo = upload(rand_type_host(ty, (size_t) NO * (ZV / 256), rng));
+        auto matrix = [&](int rows, int cols) {
+            const size_t bytes = (size_t) rows * cols;
+            if (ty != K::kNativeI8Row) return upload(rand_type_host(ty, bytes / 256, rng));
+            std::vector<uint8_t> data(bytes + rows * sizeof(float));
+            for (size_t i = 0; i < bytes; ++i) data[i] = (uint8_t) (rng() % 255 - 127);
+            for (int i = 0; i < rows; ++i) {
+                const float scale = (1 + rng() % 100) * 1e-5f;
+                std::memcpy(data.data() + bytes + i * sizeof(float), &scale, sizeof(scale));
+            }
+            return upload(data);
+        };
+        l.wq = matrix(NQ, N);
+        l.wz = matrix(NZ, N);
+        l.wo = matrix(NO, ZV);
         K::DecRecArgs& a = l.rec;
         a.state = upload(randn((size_t) S * HV * S + (size_t) C * 3, 0.1f, rng));
         a.conv_w = upload(randn((size_t) C * 4, 0.5f, rng));
@@ -349,7 +362,7 @@ static int a3b_parity() {
             K::MidChainArgs a;
             a.ctas = grid; a.T = T; a.xq = xq; a.wq = l.wq; a.wz = l.wz; a.wo = l.wo; a.type_q = a.type_z = a.type_o = l.ty;
             a.rec = l.rec; a.bo = bo;
-            a.out = K::mid_chain_out_exact(l.ty, l.wo, ZV, NO);
+            a.out = l.ty == K::kNativeI8Row || K::mid_chain_out_exact(l.ty, l.wo, ZV, NO);
             return a;
         };
         const bool out = margs(1, 0).out;

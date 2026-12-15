@@ -454,13 +454,7 @@ __global__ void __launch_bounds__(THREADS) verify_attn_merge(AttnArgs a) {
         basalt::kernels::fwht256_high_bits(reg);
         o = reg[d >> 5];
     }
-    a.attn[((size_t) qi * n_head + h) * HD + d] = o;
-    if (a.attn_gated != nullptr) {
-        const float raw = a.q_full[((size_t) qi * n_head + h) * 2 * HD + HD + d];
-        const float gv = gate_fast(o, raw);
-        a.attn_gated[((size_t) qi * n_head + h) * HD + d] = gv;
-        if (a.xq != nullptr) q8_1_store_fm(gv, static_cast<Q81Fm*>(a.xq), (((size_t) qi * n_head + h) * HD + d) / 32, d & 31);
-    }
+    store_merge(a, (size_t) qi * n_head + h, d, o);
 }
 
 

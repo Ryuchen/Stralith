@@ -269,13 +269,7 @@ __global__ void __launch_bounds__(THREADS) draft_merge(AttnArgs a) {
     const float tot = (sacc[0][t] + sacc[1][t]) + (sacc[2][t] + sacc[3][t]);
     const int n_head = a.n_kv_heads * G;
     const float o = Lt > 0.0f ? tot / Lt : 0.0f;
-    a.attn[((size_t) qi * n_head + h) * HD + t] = o;
-    if (a.attn_gated != nullptr) {
-        const float raw = a.q_full[((size_t) qi * n_head + h) * 2 * HD + HD + t];
-        const float gv = gate_fast(o, raw);
-        a.attn_gated[((size_t) qi * n_head + h) * HD + t] = gv;
-        if (a.xq != nullptr) q8_1_store_fm(gv, static_cast<Q81Fm*>(a.xq), (((size_t) qi * n_head + h) * HD + t) / 32, t & 31);
-    }
+    store_merge(a, (size_t) qi * n_head + h, t, o);
 }
 
 // the int8 rows' block is small enough for two per multiprocessor: a decode window's chunk blocks (3 queries x 2 KV heads x
