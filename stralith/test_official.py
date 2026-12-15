@@ -36,3 +36,38 @@ def test_api_comparison_skips_changed_output(monkeypatch, tmp_path):
     assert metrics["parallel4"]["matched"] == 3
     assert metrics["parallel4"]["speedup_pct"] is None
     assert metrics["copy"]["stock"]["tok_s"] == 50
+
+
+def test_reference_needs_no_external_install(tmp_path, monkeypatch):
+    from zipfile import ZipFile
+
+    archive = tmp_path / "release.zip"
+    target = tmp_path / official.RELEASE
+    monkeypatch.setattr(official, "REFERENCE", tmp_path)
+    monkeypatch.setattr(official, "STOCK", target)
+    monkeypatch.setattr(official, "ZIP", archive)
+    with ZipFile(archive, "w") as z:
+        z.writestr(official.RELEASE + "/bin/basalt.exe", b"reference")
+    with pytest.raises(RuntimeError, match="archive mismatch"):
+        official.verify_release()
+    assert not target.exists()
+    monkeypatch.setattr(official, "SHA", official.digest(archive))
+    official.verify_release()
+    official.engine("stock1").write_bytes(b"changed")
+    with pytest.raises(RuntimeError, match="Changed release file"):
+        official.verify_release()
+
+
+def test_missing_local_blas_cannot_fall_back_to_path(tmp_path, monkeypatch):
+    from stralith.__main__ import check_runtime
+
+    local = tmp_path / "bin"
+    local.mkdir()
+    (local / "cudart64_13.dll").touch()
+    (local / "cublas64_13.dll").touch()
+    (tmp_path / "cublasLt64_13.dll").touch()
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(FileNotFoundError, match="cublasLt64_13"):
+        check_runtime(local)
+    (local / "cublasLt64_13.dll").touch()
+    check_runtime(local)

@@ -11,8 +11,9 @@ from . import __main__ as cli, perf
 from .verify import check_experiments, require
 
 RELEASE = "basalt-v0.7.3-windows-x64"
-ZIP = Path("G:/Basalt/dist/releases") / (RELEASE + ".zip")
-STOCK = Path("G:/Basalt/engines") / RELEASE
+REFERENCE = cli.ROOT / "build-independent/reference"
+ZIP = REFERENCE / (RELEASE + ".zip")
+STOCK = REFERENCE / RELEASE
 SHA = "7da2e73c36262bec8d7d320eea5ac13eb8257989ff031332bd4975535ab11fbb"
 ORDER = ("stock1", "combined1", "default1", "default2", "combined2", "stock2")
 
@@ -25,6 +26,8 @@ def digest(path):
 def verify_release():
     require(digest(ZIP) == SHA, "Official release archive mismatch")
     with ZipFile(ZIP) as archive:
+        if not STOCK.exists():
+            archive.extractall(REFERENCE)
         for name in archive.namelist():
             if name.endswith("/") or not name.startswith(RELEASE + "/"):
                 continue

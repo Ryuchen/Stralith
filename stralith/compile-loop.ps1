@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $rev='8220aeb66458df70e1ebe563a994609d6fd36035'
 Push-Location "$PSScriptRoot/.."
 try {
-    $dir="$PWD/build-loop-8220aeb6"
+    $dir="$PWD/build-independent/loop-8220aeb6"
     $src="$dir/src"
     $out="$dir/out"
     git cat-file -e "$rev^{commit}" 2>$null
@@ -17,7 +17,7 @@ try {
     tar.exe -xf "$dir/loop.tar" -C $src
     if ($LASTEXITCODE) {throw 'source extraction failed'}
     Add-Content "$src/CMakeLists.txt" 'set_property(SOURCE src/kernels/cuda/head_topk.cu src/kernels/cuda/sampler.cu src/models/qwen4exp/kernels/qsa_topk_part.cu APPEND PROPERTY COMPILE_OPTIONS "-I${CMAKE_BINARY_DIR}/../cccl")'
-    & G:/Basalt/experiments/mxfp8/with-dev.ps1 {
+    & "$PSScriptRoot/toolchain.ps1" {
         if (!(Test-Path "$dir/cccl/cub/cub.cuh")) {
             Copy-Item -LiteralPath "$env:CUDA_PATH/include/cccl" -Destination "$dir/cccl" -Recurse -Force
         }
