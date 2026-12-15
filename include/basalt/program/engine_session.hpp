@@ -19,6 +19,7 @@ struct Done {
     long long hits = 0, lookups = 0;            ///< the VRAM tier's lookups and how many of them it served
     double prompt_ms = 0, decode_ms = 0, wall_s = 0, first_token_s = -1;
     std::string finish;
+    std::string token_ids;  // token IDs separated by single spaces, independent of draft boundaries
 };
 
 /// The engine started with `--serve`; stdin / stdout are the protocol, stderr goes to a log file.

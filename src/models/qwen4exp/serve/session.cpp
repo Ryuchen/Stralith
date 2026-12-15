@@ -4,6 +4,7 @@
 #include "basalt/log.hpp"
 #include "basalt/models/qwen4exp/shared_names.hpp"
 #include "session.hpp"
+#include "mtp_window.hpp"
 #include <utility>
 
 namespace basalt::models::qwen4exp::serve {
@@ -476,6 +477,10 @@ int Session::own_window(const float* chance, int n) const {
     constexpr float kBlockKeep = 0.7f;
     const float threshold = (e_.dm_on ? 0.65f : 1.0f) * ((e_.df_on || e_.dm_on) ? kBlockKeep : 1.0f) * cum.th();
     while (T < cap && T - 1 < n && basalt::core::draft_keep(cum.table, chance, T - 1, threshold)) ++T;
+    // Reconsider only the terminal draft. The graph has already computed it,
+    // so including it here adds one verifier row and no MTP step.
+    if (solo_now() && e_.adaptive_mtp_ && T < cap && T == n && n <= 7 &&
+        verify_tail(chance, n)) ++T;
     return T;
 }
 

@@ -34,3 +34,19 @@ def test_summary_excludes_warmup_and_prefill():
     result = perf.api_summary(data)
     assert result["device_means"] == {"busy": 99}
     assert result["solo_e2e_tps"] == 100 and result["parallel4_e2e_tps"] == 300
+
+
+def test_mtp_comparison_rejects_changed_text_even_at_same_length():
+    runs = {}
+    for name in ("a1", "b1", "b2", "a2"):
+        rows = [dict(test="tg " + test, tokens=100, token_ids_sha256="a", ms_per_window=10,
+                     tokens_per_window=2, decode_ms=500, tok_s=200) for test in ("conv", "struct", "prose")]
+        if name.startswith("b"):
+            rows[0].update(token_ids_sha256="b", tok_s=400, decode_ms=250)
+            rows[1].update(tok_s=250, decode_ms=400)
+        runs[name] = dict(power_limit="300 W", model="qwen4", results=rows, lossy=[], engine_info={"expert_slots": "5600"})
+    result = perf.compare(runs)
+    assert result["tg conv"]["speedup_pct"] is None
+    assert result["tg struct"]["speedup_pct"] == 25
+    assert result["tg struct"]["adaptive"]["ms_per_token"] == 4
+    assert result["tg prose"]["speedup_pct"] == 0

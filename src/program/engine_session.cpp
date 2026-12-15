@@ -148,6 +148,8 @@ bool Engine::request(const std::string& keys, long long max_new, const std::vect
     while (read_line(line)) {
         if (line.rfind("T ", 0) == 0) {
             if (d.first_token_s < 0) d.first_token_s = secs(t0, Clock::now());
+            d.token_ids.append(line, line[0] == 'B' ? 4 : 1, std::string::npos);
+            if (d.token_ids.back() == '\r') d.token_ids.pop_back();
         } else if (line.rfind("DONE", 0) == 0) {
             d.wall_s = secs(t0, Clock::now());
             std::istringstream is(line);
@@ -192,6 +194,8 @@ bool Engine::slot_request(const std::string& keys, long long max_new, const std:
     while (read_line(line)) {
         if (line.rfind("BT 0 ", 0) == 0 || line.rfind("T ", 0) == 0) {
             if (d.first_token_s < 0) d.first_token_s = secs(t0, Clock::now());
+            d.token_ids.append(line, line[0] == 'B' ? 4 : 1, std::string::npos);
+            if (d.token_ids.back() == '\r') d.token_ids.pop_back();
         } else if (line.rfind("PP ", 0) == 0) {   // PP <read> <total> <ms> <tok/s>: the read's own time, as DONE gives it
             std::istringstream is(line.substr(3));
             long long read = 0, total = 0;

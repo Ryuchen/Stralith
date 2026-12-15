@@ -1,0 +1,6142 @@
+{
+  "date": "2026-12-15",
+  "seed": 42,
+  "model_meta_sha256": "b80ea1a4f65fd6960566525119783e8913d70eab67173dc930bac2e8cce92627",
+  "sha256": {
+    "basalt-v05": "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697",
+    "mtp-streak": "24ee83e847317deb47bc47ab5edfa0e9bf32657328c9562a6d46f617097531bd",
+    "basalt": "2eb39694097b0ee46da01d356e02abf4b50e6104a51cc5a0b02bff57f032ed52",
+    "bench06": "6ca2fa580280fe7cf7b605d0ffc2fc8388ec0d966bea5c9686b505dbd7122669"
+  },
+  "order": [
+    "a1",
+    "b1",
+    "b2",
+    "a2",
+    "c1",
+    "c2",
+    "a3"
+  ],
+  "runs": {
+    "a1": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2482,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1315584",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9923723264:1324544",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1722"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/06-a1\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5509.14,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12500.7,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 321.131,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 70.187,
+          "draft_len_mean": 2.54622
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 678.135,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 95.3386,
+          "draft_len_mean": 6.90356
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 280.028,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 62.2699,
+          "draft_len_mean": 1.88439
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 321.131,
+          "tokens": 993,
+          "token_ids_sha256": "20fdc6224acddbb9a9f35f3f15a370a8eabac63b02e472414ace21e778a750cf",
+          "decode_ms": 3092.2,
+          "drafted": 909,
+          "accepted": 638,
+          "acceptance_pct": 70.187,
+          "tokens_per_pass": 2.79718,
+          "mean_draft_len": 2.54622,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 357,
+          "mean_t": 3.54622,
+          "tokens_per_window": 2.78711,
+          "ms_per_window": 8.66162,
+          "passes_per_s": 115.452,
+          "mix_verify_ms": 7.05849,
+          "verify_ms_by_t": {
+            "1": 5.66,
+            "2": 6.33,
+            "3": 6.872,
+            "4": 7.071,
+            "5": 7.785,
+            "6": 8.477,
+            "7": 8.65,
+            "8": 9.398
+          },
+          "window_share_by_t": {
+            "1": 0.0428571,
+            "2": 0.357143,
+            "3": 0.231429,
+            "4": 0.131429,
+            "5": 0.0771429,
+            "6": 0.0514286,
+            "7": 0.0285714,
+            "8": 0.08
+          },
+          "sm_mhz_after": 2872,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 678.135,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10661.6,
+          "drafted": 6586,
+          "accepted": 6279,
+          "acceptance_pct": 95.3386,
+          "tokens_per_pass": 7.60252,
+          "mean_draft_len": 6.90356,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 954,
+          "mean_t": 7.90356,
+          "tokens_per_window": 7.58176,
+          "ms_per_window": 11.1757,
+          "passes_per_s": 89.48,
+          "mix_verify_ms": 8.73563,
+          "verify_ms_by_t": {
+            "1": 7.69,
+            "4": 6.753,
+            "5": 7.415,
+            "6": 7.829,
+            "7": 8.4,
+            "8": 8.775
+          },
+          "window_share_by_t": {
+            "1": 0.00209644,
+            "4": 0.00524109,
+            "5": 0.00524109,
+            "6": 0.0125786,
+            "7": 0.0199161,
+            "8": 0.954927
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 280.028,
+          "tokens": 750,
+          "token_ids_sha256": "a7153949f349e316fcb3e49d3d567aa154037a29a2bfeb07934300d8fe80b913",
+          "decode_ms": 2678.3,
+          "drafted": 652,
+          "accepted": 406,
+          "acceptance_pct": 62.2699,
+          "tokens_per_pass": 2.18023,
+          "mean_draft_len": 1.88439,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 346,
+          "mean_t": 2.88439,
+          "tokens_per_window": 2.17341,
+          "ms_per_window": 7.74075,
+          "passes_per_s": 129.186,
+          "mix_verify_ms": 6.38154,
+          "verify_ms_by_t": {
+            "1": 5.492,
+            "2": 6.113,
+            "3": 6.523,
+            "4": 6.586,
+            "5": 7.093,
+            "6": 7.775,
+            "7": 7.829,
+            "8": 8.245
+          },
+          "window_share_by_t": {
+            "1": 0.109827,
+            "2": 0.33815,
+            "3": 0.300578,
+            "4": 0.135838,
+            "5": 0.066474,
+            "6": 0.0260116,
+            "7": 0.0202312,
+            "8": 0.00289017
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 383,
+          "wall_s": 0.404943,
+          "first_token_s": 0.40486,
+          "wall_tok_s": 5211.67,
+          "engine_tok_s": 5509.14,
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1334,
+          "wall_s": 1.50562,
+          "first_token_s": 1.34874,
+          "wall_tok_s": 12364.2,
+          "engine_tok_s": 12500.7,
+          "sm_mhz_after": 2842,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt-v05.exe (log: logs/06-a1\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (9 s)",
+        "basalt-bench: engine ready in 15 s",
+        "  run 1 conv    321.1 tok/s, 993 tokens",
+        "  run 1 struct  678.1 tok/s, 7230 tokens",
+        "  run 1 prose   280.0 tok/s, 750 tokens",
+        "  run 1 pp2048 2110 tokens, 5509 t/s engine, 5212 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12501 t/s engine, 12364 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 90 ms (424.3 tok/s), 993 generated in 3099 ms (320.4 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 134 ms (732.4 tok/s), 7230 generated in 10669 ms (677.7 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 55 ms (346.3 tok/s), 750 generated in 2686 ms (279.2 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 383 ms (5509.8 tok/s), 1 generated in 6 ms (161.1 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.1% (253 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1334 ms (12501.8 tok/s), 32 generated in 162 ms (197.3 tok/s), drafts accepted 18 of 20, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.9% (9347 hits / 11840 lookups)"
+      ]
+    },
+    "b1": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "e6f40c1e27",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1315328",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9921626112:1324032",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1656"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp stralith_mtp=1 --gpu 0 --draft-log logs/06-b1\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5509.14,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12528.9,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 311.882,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 65.7236,
+          "draft_len_mean": 2.55278
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 671.827,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.3442,
+          "draft_len_mean": 6.91779
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 268.218,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 61.0018,
+          "draft_len_mean": 1.75786
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 311.882,
+          "tokens": 962,
+          "token_ids_sha256": "a7841da215a570d6a7355f08bbaca572abdba50cd242ae6cbc9fd7a80d0372ed",
+          "decode_ms": 3084.5,
+          "drafted": 919,
+          "accepted": 604,
+          "acceptance_pct": 65.7236,
+          "tokens_per_pass": 2.68715,
+          "mean_draft_len": 2.55278,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 360,
+          "mean_t": 3.55278,
+          "tokens_per_window": 2.67778,
+          "ms_per_window": 8.56806,
+          "passes_per_s": 116.713,
+          "mix_verify_ms": 7.02053,
+          "verify_ms_by_t": {
+            "1": 5.732,
+            "2": 6.351,
+            "3": 6.848,
+            "4": 6.968,
+            "5": 7.589,
+            "6": 8.187,
+            "7": 9.117,
+            "8": 9.51
+          },
+          "window_share_by_t": {
+            "1": 0.0702247,
+            "2": 0.25,
+            "3": 0.27809,
+            "4": 0.182584,
+            "5": 0.0814607,
+            "6": 0.0505618,
+            "7": 0.0168539,
+            "8": 0.0702247
+          },
+          "sm_mhz_after": 2872,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 671.827,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10761.7,
+          "drafted": 6648,
+          "accepted": 6272,
+          "acceptance_pct": 94.3442,
+          "tokens_per_pass": 7.54697,
+          "mean_draft_len": 6.91779,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 961,
+          "mean_t": 7.91779,
+          "tokens_per_window": 7.52653,
+          "ms_per_window": 11.1984,
+          "passes_per_s": 89.2982,
+          "mix_verify_ms": 8.75287,
+          "verify_ms_by_t": {
+            "1": 7.74,
+            "4": 10.735,
+            "5": 7.606,
+            "6": 7.787,
+            "7": 8.336,
+            "8": 8.777
+          },
+          "window_share_by_t": {
+            "1": 0.00208551,
+            "4": 0.00208551,
+            "5": 0.00312826,
+            "6": 0.0156413,
+            "7": 0.0156413,
+            "8": 0.961418
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 268.218,
+          "tokens": 657,
+          "token_ids_sha256": "28f111f8554135e8fe84b398acf98ab219884c8687115fab73314d5347f1f8e8",
+          "decode_ms": 2449.5,
+          "drafted": 559,
+          "accepted": 341,
+          "acceptance_pct": 61.0018,
+          "tokens_per_pass": 2.07911,
+          "mean_draft_len": 1.75786,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 318,
+          "mean_t": 2.75786,
+          "tokens_per_window": 2.07233,
+          "ms_per_window": 7.70283,
+          "passes_per_s": 129.822,
+          "mix_verify_ms": 6.34115,
+          "verify_ms_by_t": {
+            "1": 5.447,
+            "2": 6.14,
+            "3": 6.534,
+            "4": 6.72,
+            "5": 7.034,
+            "6": 7.443,
+            "7": 7.914,
+            "8": 8.509
+          },
+          "window_share_by_t": {
+            "1": 0.14511,
+            "2": 0.375394,
+            "3": 0.249211,
+            "4": 0.123028,
+            "5": 0.0567823,
+            "6": 0.0252366,
+            "7": 0.0189274,
+            "8": 0.00630915
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 383,
+          "wall_s": 0.400104,
+          "first_token_s": 0.400004,
+          "wall_tok_s": 5274.94,
+          "engine_tok_s": 5509.14,
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1331,
+          "wall_s": 1.50093,
+          "first_token_s": 1.34448,
+          "wall_tok_s": 12403.3,
+          "engine_tok_s": 12528.9,
+          "sm_mhz_after": 2820,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt.exe (log: logs/06-b1\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (9 s)",
+        "basalt-bench: engine ready in 15 s",
+        "  run 1 conv    311.9 tok/s, 962 tokens",
+        "  run 1 struct  671.8 tok/s, 7230 tokens",
+        "  run 1 prose   268.2 tok/s, 657 tokens",
+        "  run 1 pp2048 2110 tokens, 5509 t/s engine, 5275 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12529 t/s engine, 12403 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "stralith: adaptive MTP enabled (solo)",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 88 ms (432.4 tok/s), 962 generated in 3091 ms (311.2 tok/s), drafts accepted 604 of 919, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.4% (394709 hits / 409600 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 137 ms (717.7 tok/s), 7230 generated in 10769 ms (671.4 tok/s), drafts accepted 6272 of 6648, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2416131 hits / 2435200 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 56 ms (338.7 tok/s), 657 generated in 2457 ms (267.4 tok/s), drafts accepted 341 of 559, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.3% (270529 hits / 280960 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 383 ms (5507.9 tok/s), 1 generated in 6 ms (165.0 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 81.6% (261 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1331 ms (12526.0 tok/s), 32 generated in 162 ms (197.8 tok/s), drafts accepted 18 of 21, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.0% (9235 hits / 11840 lookups)"
+      ]
+    },
+    "b2": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "e6f40c1e27",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304320",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9749659648:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1514"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp stralith_mtp=1 --gpu 0 --draft-log logs/06-b2\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5582.01,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12444.8,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 318.796,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 65.7236,
+          "draft_len_mean": 2.55278
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 673.937,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.3442,
+          "draft_len_mean": 6.91779
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 267.334,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 61.0018,
+          "draft_len_mean": 1.75786
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 318.796,
+          "tokens": 962,
+          "token_ids_sha256": "a7841da215a570d6a7355f08bbaca572abdba50cd242ae6cbc9fd7a80d0372ed",
+          "decode_ms": 3017.6,
+          "drafted": 919,
+          "accepted": 604,
+          "acceptance_pct": 65.7236,
+          "tokens_per_pass": 2.68715,
+          "mean_draft_len": 2.55278,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 360,
+          "mean_t": 3.55278,
+          "tokens_per_window": 2.67778,
+          "ms_per_window": 8.38222,
+          "passes_per_s": 119.3,
+          "mix_verify_ms": 6.96537,
+          "verify_ms_by_t": {
+            "1": 5.706,
+            "2": 6.296,
+            "3": 6.767,
+            "4": 7.008,
+            "5": 7.577,
+            "6": 8.107,
+            "7": 8.619,
+            "8": 9.354
+          },
+          "window_share_by_t": {
+            "1": 0.0702247,
+            "2": 0.25,
+            "3": 0.27809,
+            "4": 0.182584,
+            "5": 0.0814607,
+            "6": 0.0505618,
+            "7": 0.0168539,
+            "8": 0.0702247
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 673.937,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10728,
+          "drafted": 6648,
+          "accepted": 6272,
+          "acceptance_pct": 94.3442,
+          "tokens_per_pass": 7.54697,
+          "mean_draft_len": 6.91779,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 961,
+          "mean_t": 7.91779,
+          "tokens_per_window": 7.52653,
+          "ms_per_window": 11.1634,
+          "passes_per_s": 89.5787,
+          "mix_verify_ms": 8.751,
+          "verify_ms_by_t": {
+            "1": 7.753,
+            "4": 11.937,
+            "5": 7.366,
+            "6": 7.821,
+            "7": 8.314,
+            "8": 8.773
+          },
+          "window_share_by_t": {
+            "1": 0.00208551,
+            "4": 0.00208551,
+            "5": 0.00312826,
+            "6": 0.0156413,
+            "7": 0.0156413,
+            "8": 0.961418
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 267.334,
+          "tokens": 657,
+          "token_ids_sha256": "28f111f8554135e8fe84b398acf98ab219884c8687115fab73314d5347f1f8e8",
+          "decode_ms": 2457.6,
+          "drafted": 559,
+          "accepted": 341,
+          "acceptance_pct": 61.0018,
+          "tokens_per_pass": 2.07911,
+          "mean_draft_len": 1.75786,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 318,
+          "mean_t": 2.75786,
+          "tokens_per_window": 2.07233,
+          "ms_per_window": 7.7283,
+          "passes_per_s": 129.395,
+          "mix_verify_ms": 6.34411,
+          "verify_ms_by_t": {
+            "1": 5.428,
+            "2": 6.146,
+            "3": 6.566,
+            "4": 6.698,
+            "5": 7.066,
+            "6": 7.302,
+            "7": 8.004,
+            "8": 8.229
+          },
+          "window_share_by_t": {
+            "1": 0.14511,
+            "2": 0.375394,
+            "3": 0.249211,
+            "4": 0.123028,
+            "5": 0.0567823,
+            "6": 0.0252366,
+            "7": 0.0189274,
+            "8": 0.00630915
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 378,
+          "wall_s": 0.392699,
+          "first_token_s": 0.392598,
+          "wall_tok_s": 5374.45,
+          "engine_tok_s": 5582.01,
+          "sm_mhz_after": 2857,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1340,
+          "wall_s": 1.50918,
+          "first_token_s": 1.35357,
+          "wall_tok_s": 12320,
+          "engine_tok_s": 12444.8,
+          "sm_mhz_after": 2827,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt.exe (log: logs/06-b2\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    318.8 tok/s, 962 tokens",
+        "  run 1 struct  673.9 tok/s, 7230 tokens",
+        "  run 1 prose   267.3 tok/s, 657 tokens",
+        "  run 1 pp2048 2110 tokens, 5582 t/s engine, 5374 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12445 t/s engine, 12320 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "stralith: adaptive MTP enabled (solo)",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 86 ms (442.1 tok/s), 962 generated in 3024 ms (318.1 tok/s), drafts accepted 604 of 919, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.4% (394709 hits / 409600 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 137 ms (717.1 tok/s), 7230 generated in 10735 ms (673.5 tok/s), drafts accepted 6272 of 6648, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2416131 hits / 2435200 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 61 ms (310.6 tok/s), 657 generated in 2466 ms (266.4 tok/s), drafts accepted 341 of 559, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.3% (270529 hits / 280960 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 378 ms (5578.4 tok/s), 1 generated in 6 ms (160.3 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 81.6% (261 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1340 ms (12443.0 tok/s), 32 generated in 161 ms (198.8 tok/s), drafts accepted 18 of 21, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.0% (9235 hits / 11840 lookups)"
+      ]
+    },
+    "a2": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304320",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9749659648:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1514"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/06-a2\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5494.79,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12417,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 324.69,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 70.187,
+          "draft_len_mean": 2.54622
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 681.266,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 95.3386,
+          "draft_len_mean": 6.90356
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 280.636,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 62.2699,
+          "draft_len_mean": 1.88439
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 324.69,
+          "tokens": 993,
+          "token_ids_sha256": "20fdc6224acddbb9a9f35f3f15a370a8eabac63b02e472414ace21e778a750cf",
+          "decode_ms": 3058.3,
+          "drafted": 909,
+          "accepted": 638,
+          "acceptance_pct": 70.187,
+          "tokens_per_pass": 2.79718,
+          "mean_draft_len": 2.54622,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 357,
+          "mean_t": 3.54622,
+          "tokens_per_window": 2.78711,
+          "ms_per_window": 8.56667,
+          "passes_per_s": 116.732,
+          "mix_verify_ms": 7.01759,
+          "verify_ms_by_t": {
+            "1": 5.723,
+            "2": 6.286,
+            "3": 6.819,
+            "4": 7.162,
+            "5": 7.771,
+            "6": 8.002,
+            "7": 8.905,
+            "8": 9.281
+          },
+          "window_share_by_t": {
+            "1": 0.0428571,
+            "2": 0.357143,
+            "3": 0.231429,
+            "4": 0.131429,
+            "5": 0.0771429,
+            "6": 0.0514286,
+            "7": 0.0285714,
+            "8": 0.08
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 681.266,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10612.6,
+          "drafted": 6586,
+          "accepted": 6279,
+          "acceptance_pct": 95.3386,
+          "tokens_per_pass": 7.60252,
+          "mean_draft_len": 6.90356,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 954,
+          "mean_t": 7.90356,
+          "tokens_per_window": 7.58176,
+          "ms_per_window": 11.1243,
+          "passes_per_s": 89.8931,
+          "mix_verify_ms": 8.72347,
+          "verify_ms_by_t": {
+            "1": 7.811,
+            "4": 6.759,
+            "5": 7.429,
+            "6": 7.816,
+            "7": 8.403,
+            "8": 8.762
+          },
+          "window_share_by_t": {
+            "1": 0.00209644,
+            "4": 0.00524109,
+            "5": 0.00524109,
+            "6": 0.0125786,
+            "7": 0.0199161,
+            "8": 0.954927
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 280.636,
+          "tokens": 750,
+          "token_ids_sha256": "a7153949f349e316fcb3e49d3d567aa154037a29a2bfeb07934300d8fe80b913",
+          "decode_ms": 2672.5,
+          "drafted": 652,
+          "accepted": 406,
+          "acceptance_pct": 62.2699,
+          "tokens_per_pass": 2.18023,
+          "mean_draft_len": 1.88439,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 346,
+          "mean_t": 2.88439,
+          "tokens_per_window": 2.17341,
+          "ms_per_window": 7.72399,
+          "passes_per_s": 129.467,
+          "mix_verify_ms": 6.36482,
+          "verify_ms_by_t": {
+            "1": 5.457,
+            "2": 6.131,
+            "3": 6.5,
+            "4": 6.51,
+            "5": 7.162,
+            "6": 7.605,
+            "7": 7.738,
+            "8": 8.229
+          },
+          "window_share_by_t": {
+            "1": 0.109827,
+            "2": 0.33815,
+            "3": 0.300578,
+            "4": 0.135838,
+            "5": 0.066474,
+            "6": 0.0260116,
+            "7": 0.0202312,
+            "8": 0.00289017
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 384,
+          "wall_s": 0.398213,
+          "first_token_s": 0.398127,
+          "wall_tok_s": 5299.81,
+          "engine_tok_s": 5494.79,
+          "sm_mhz_after": 2857,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1343,
+          "wall_s": 1.51499,
+          "first_token_s": 1.35932,
+          "wall_tok_s": 12267.9,
+          "engine_tok_s": 12417,
+          "sm_mhz_after": 2827,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt-v05.exe (log: logs/06-a2\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    324.7 tok/s, 993 tokens",
+        "  run 1 struct  681.3 tok/s, 7230 tokens",
+        "  run 1 prose   280.6 tok/s, 750 tokens",
+        "  run 1 pp2048 2110 tokens, 5495 t/s engine, 5300 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12417 t/s engine, 12268 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 91 ms (419.4 tok/s), 993 generated in 3066 ms (323.9 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 134 ms (732.5 tok/s), 7230 generated in 10619 ms (680.8 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 55 ms (342.7 tok/s), 750 generated in 2680 ms (279.8 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 384 ms (5499.7 tok/s), 1 generated in 6 ms (160.6 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.1% (253 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1344 ms (12411.6 tok/s), 32 generated in 161 ms (198.7 tok/s), drafts accepted 18 of 20, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.9% (9347 hits / 11840 lookups)"
+      ]
+    },
+    "c1": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "69d152c46b-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304064",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9749659648:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1510"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp stralith_mtp=1 --gpu 0 --draft-log logs/06-c1\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5494.79,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12389.3,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 307.603,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 59.4681,
+          "draft_len_mean": 2.72464
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 678.44,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.9743,
+          "draft_len_mean": 6.88843
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 278.011,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 52.7228,
+          "draft_len_mean": 2.40476
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 307.603,
+          "tokens": 901,
+          "token_ids_sha256": "b5c99777112f6f697de06cf811e37e625f7ea05b0b398a6eba303cc62bf98427",
+          "decode_ms": 2929.1,
+          "drafted": 940,
+          "accepted": 559,
+          "acceptance_pct": 59.4681,
+          "tokens_per_pass": 2.6345,
+          "mean_draft_len": 2.72464,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 345,
+          "mean_t": 3.72464,
+          "tokens_per_window": 2.62029,
+          "ms_per_window": 8.49014,
+          "passes_per_s": 117.784,
+          "mix_verify_ms": 7.10345,
+          "verify_ms_by_t": {
+            "1": 6.737,
+            "2": 6.39,
+            "3": 6.868,
+            "4": 6.965,
+            "5": 7.519,
+            "6": 8.188,
+            "7": 9.424,
+            "8": 9.427
+          },
+          "window_share_by_t": {
+            "1": 0.0058651,
+            "2": 0.131965,
+            "3": 0.44868,
+            "4": 0.237537,
+            "5": 0.0645161,
+            "6": 0.0410557,
+            "7": 0.0146628,
+            "8": 0.0557185
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 678.44,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10656.8,
+          "drafted": 6606,
+          "accepted": 6274,
+          "acceptance_pct": 94.9743,
+          "tokens_per_pass": 7.56276,
+          "mean_draft_len": 6.88843,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 959,
+          "mean_t": 7.88843,
+          "tokens_per_window": 7.54223,
+          "ms_per_window": 11.1124,
+          "passes_per_s": 89.9895,
+          "mix_verify_ms": 8.71496,
+          "verify_ms_by_t": {
+            "1": 7.331,
+            "4": 6.8,
+            "5": 7.355,
+            "7": 8.339,
+            "8": 8.752
+          },
+          "window_share_by_t": {
+            "1": 0.00210305,
+            "4": 0.00630915,
+            "5": 0.0084122,
+            "7": 0.0241851,
+            "8": 0.958991
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 278.011,
+          "tokens": 760,
+          "token_ids_sha256": "cb94f64776a434a5ffeaff1538cb4f6c9eee43b74a86207d9f269ac6728aaac9",
+          "decode_ms": 2733.7,
+          "drafted": 808,
+          "accepted": 426,
+          "acceptance_pct": 52.7228,
+          "tokens_per_pass": 2.27545,
+          "mean_draft_len": 2.40476,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 336,
+          "mean_t": 3.40476,
+          "tokens_per_window": 2.26786,
+          "ms_per_window": 8.13601,
+          "passes_per_s": 122.91,
+          "mix_verify_ms": 6.69144,
+          "verify_ms_by_t": {
+            "1": 8.908,
+            "2": 6.186,
+            "3": 6.668,
+            "4": 6.712,
+            "5": 7.06,
+            "6": 7.361,
+            "7": 7.9,
+            "8": 8.212
+          },
+          "window_share_by_t": {
+            "1": 0.00595238,
+            "2": 0.235119,
+            "3": 0.410714,
+            "4": 0.160714,
+            "5": 0.116071,
+            "6": 0.0386905,
+            "7": 0.0208333,
+            "8": 0.0119048
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 384,
+          "wall_s": 0.402409,
+          "first_token_s": 0.40228,
+          "wall_tok_s": 5245.1,
+          "engine_tok_s": 5494.79,
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1346,
+          "wall_s": 1.53294,
+          "first_token_s": 1.36033,
+          "wall_tok_s": 12258.8,
+          "engine_tok_s": 12389.3,
+          "sm_mhz_after": 2812,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt.exe (log: logs/06-c1\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    307.6 tok/s, 901 tokens",
+        "  run 1 struct  678.4 tok/s, 7230 tokens",
+        "  run 1 prose   278.0 tok/s, 760 tokens",
+        "  run 1 pp2048 2110 tokens, 5495 t/s engine, 5245 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12389 t/s engine, 12259 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "stralith: adaptive MTP enabled (solo)",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 87 ms (435.3 tok/s), 901 generated in 2936 ms (306.9 tok/s), drafts accepted 559 of 940, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.3% (396402 hits / 411520 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 134 ms (732.5 tok/s), 7230 generated in 10663 ms (678.0 tok/s), drafts accepted 6274 of 6606, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2402507 hits / 2421120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 58 ms (328.7 tok/s), 760 generated in 2741 ms (277.2 tok/s), drafts accepted 426 of 808, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.7% (354346 hits / 366400 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 384 ms (5496.9 tok/s), 1 generated in 6 ms (161.0 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.8% (252 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1347 ms (12384.0 tok/s), 32 generated in 178 ms (179.7 tok/s), drafts accepted 17 of 34, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 80.3% (13108 hits / 16320 lookups)"
+      ]
+    },
+    "c2": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "69d152c46b-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1315328",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9921626112:1324032",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1656"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp stralith_mtp=1 --gpu 0 --draft-log logs/06-c2\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5509.14,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12444.8,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 304.156,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 59.4681,
+          "draft_len_mean": 2.72464
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 677.525,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.9743,
+          "draft_len_mean": 6.88843
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 275.402,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 52.7228,
+          "draft_len_mean": 2.40476
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 304.156,
+          "tokens": 901,
+          "token_ids_sha256": "b5c99777112f6f697de06cf811e37e625f7ea05b0b398a6eba303cc62bf98427",
+          "decode_ms": 2962.3,
+          "drafted": 940,
+          "accepted": 559,
+          "acceptance_pct": 59.4681,
+          "tokens_per_pass": 2.6345,
+          "mean_draft_len": 2.72464,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 345,
+          "mean_t": 3.72464,
+          "tokens_per_window": 2.62029,
+          "ms_per_window": 8.58638,
+          "passes_per_s": 116.464,
+          "mix_verify_ms": 7.1217,
+          "verify_ms_by_t": {
+            "1": 7.333,
+            "2": 6.405,
+            "3": 6.888,
+            "4": 7.006,
+            "5": 7.501,
+            "6": 8.245,
+            "7": 9.448,
+            "8": 9.293
+          },
+          "window_share_by_t": {
+            "1": 0.0058651,
+            "2": 0.131965,
+            "3": 0.44868,
+            "4": 0.237537,
+            "5": 0.0645161,
+            "6": 0.0410557,
+            "7": 0.0146628,
+            "8": 0.0557185
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 677.525,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10671.2,
+          "drafted": 6606,
+          "accepted": 6274,
+          "acceptance_pct": 94.9743,
+          "tokens_per_pass": 7.56276,
+          "mean_draft_len": 6.88843,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 959,
+          "mean_t": 7.88843,
+          "tokens_per_window": 7.54223,
+          "ms_per_window": 11.1274,
+          "passes_per_s": 89.8681,
+          "mix_verify_ms": 8.7218,
+          "verify_ms_by_t": {
+            "1": 7.867,
+            "4": 6.772,
+            "5": 7.349,
+            "7": 8.347,
+            "8": 8.758
+          },
+          "window_share_by_t": {
+            "1": 0.00210305,
+            "4": 0.00630915,
+            "5": 0.0084122,
+            "7": 0.0241851,
+            "8": 0.958991
+          },
+          "sm_mhz_after": 2857,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 275.402,
+          "tokens": 760,
+          "token_ids_sha256": "cb94f64776a434a5ffeaff1538cb4f6c9eee43b74a86207d9f269ac6728aaac9",
+          "decode_ms": 2759.6,
+          "drafted": 808,
+          "accepted": 426,
+          "acceptance_pct": 52.7228,
+          "tokens_per_pass": 2.27545,
+          "mean_draft_len": 2.40476,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 336,
+          "mean_t": 3.40476,
+          "tokens_per_window": 2.26786,
+          "ms_per_window": 8.2131,
+          "passes_per_s": 121.757,
+          "mix_verify_ms": 6.73139,
+          "verify_ms_by_t": {
+            "1": 9.099,
+            "2": 6.19,
+            "3": 6.711,
+            "4": 6.759,
+            "5": 7.133,
+            "6": 7.421,
+            "7": 7.912,
+            "8": 8.348
+          },
+          "window_share_by_t": {
+            "1": 0.00595238,
+            "2": 0.235119,
+            "3": 0.410714,
+            "4": 0.160714,
+            "5": 0.116071,
+            "6": 0.0386905,
+            "7": 0.0208333,
+            "8": 0.0119048
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 383,
+          "wall_s": 0.395365,
+          "first_token_s": 0.395262,
+          "wall_tok_s": 5338.24,
+          "engine_tok_s": 5509.14,
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1340,
+          "wall_s": 1.52817,
+          "first_token_s": 1.35452,
+          "wall_tok_s": 12311.4,
+          "engine_tok_s": 12444.8,
+          "sm_mhz_after": 2805,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt.exe (log: logs/06-c2\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    304.2 tok/s, 901 tokens",
+        "  run 1 struct  677.5 tok/s, 7230 tokens",
+        "  run 1 prose   275.4 tok/s, 760 tokens",
+        "  run 1 pp2048 2110 tokens, 5509 t/s engine, 5338 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12445 t/s engine, 12311 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "stralith: adaptive MTP enabled (solo)",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 97 ms (390.5 tok/s), 901 generated in 2969 ms (303.4 tok/s), drafts accepted 559 of 940, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.3% (396402 hits / 411520 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 136 ms (718.9 tok/s), 7230 generated in 10678 ms (677.1 tok/s), drafts accepted 6274 of 6606, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2402507 hits / 2421120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 58 ms (328.2 tok/s), 760 generated in 2767 ms (274.6 tok/s), drafts accepted 426 of 808, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.7% (354346 hits / 366400 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 383 ms (5505.4 tok/s), 1 generated in 6 ms (161.5 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.8% (252 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1340 ms (12441.9 tok/s), 32 generated in 179 ms (178.5 tok/s), drafts accepted 17 of 34, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 80.3% (13108 hits / 16320 lookups)"
+      ]
+    },
+    "a3": {
+      "engine_version": "0.7.3",
+      "commit": "9ac686c359",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 14001
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304320",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9709813760:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1518"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/06-a3\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "pp2048",
+          "tok_s_mean": 5396.42,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "pp16384",
+          "tok_s_mean": 12119.2,
+          "tok_s_stddev": 0
+        },
+        {
+          "test": "tg conv",
+          "tok_s_mean": 321.12,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 70.187,
+          "draft_len_mean": 2.54622
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 676.555,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 95.3386,
+          "draft_len_mean": 6.90356
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 276.365,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 62.2699,
+          "draft_len_mean": 1.88439
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 321.12,
+          "tokens": 993,
+          "token_ids_sha256": "20fdc6224acddbb9a9f35f3f15a370a8eabac63b02e472414ace21e778a750cf",
+          "decode_ms": 3092.3,
+          "drafted": 909,
+          "accepted": 638,
+          "acceptance_pct": 70.187,
+          "tokens_per_pass": 2.79718,
+          "mean_draft_len": 2.54622,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 357,
+          "mean_t": 3.54622,
+          "tokens_per_window": 2.78711,
+          "ms_per_window": 8.6619,
+          "passes_per_s": 115.448,
+          "mix_verify_ms": 7.05379,
+          "verify_ms_by_t": {
+            "1": 5.826,
+            "2": 6.392,
+            "3": 6.842,
+            "4": 7.113,
+            "5": 7.755,
+            "6": 7.989,
+            "7": 8.952,
+            "8": 9.226
+          },
+          "window_share_by_t": {
+            "1": 0.0428571,
+            "2": 0.357143,
+            "3": 0.231429,
+            "4": 0.131429,
+            "5": 0.0771429,
+            "6": 0.0514286,
+            "7": 0.0285714,
+            "8": 0.08
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 676.555,
+          "tokens": 7230,
+          "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+          "decode_ms": 10686.5,
+          "drafted": 6586,
+          "accepted": 6279,
+          "acceptance_pct": 95.3386,
+          "tokens_per_pass": 7.60252,
+          "mean_draft_len": 6.90356,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 954,
+          "mean_t": 7.90356,
+          "tokens_per_window": 7.58176,
+          "ms_per_window": 11.2018,
+          "passes_per_s": 89.2715,
+          "mix_verify_ms": 8.74159,
+          "verify_ms_by_t": {
+            "1": 7.686,
+            "4": 6.771,
+            "5": 7.475,
+            "6": 7.833,
+            "7": 8.437,
+            "8": 8.78
+          },
+          "window_share_by_t": {
+            "1": 0.00209644,
+            "4": 0.00524109,
+            "5": 0.00524109,
+            "6": 0.0125786,
+            "7": 0.0199161,
+            "8": 0.954927
+          },
+          "sm_mhz_after": 2850,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 276.365,
+          "tokens": 750,
+          "token_ids_sha256": "a7153949f349e316fcb3e49d3d567aa154037a29a2bfeb07934300d8fe80b913",
+          "decode_ms": 2713.8,
+          "drafted": 652,
+          "accepted": 406,
+          "acceptance_pct": 62.2699,
+          "tokens_per_pass": 2.18023,
+          "mean_draft_len": 1.88439,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 346,
+          "mean_t": 2.88439,
+          "tokens_per_window": 2.17341,
+          "ms_per_window": 7.84335,
+          "passes_per_s": 127.496,
+          "mix_verify_ms": 6.41982,
+          "verify_ms_by_t": {
+            "1": 5.494,
+            "2": 6.158,
+            "3": 6.569,
+            "4": 6.587,
+            "5": 7.243,
+            "6": 7.671,
+            "7": 7.764,
+            "8": 9.258
+          },
+          "window_share_by_t": {
+            "1": 0.109827,
+            "2": 0.33815,
+            "3": 0.300578,
+            "4": 0.135838,
+            "5": 0.066474,
+            "6": 0.0260116,
+            "7": 0.0202312,
+            "8": 0.00289017
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp2048",
+          "depth_tokens": 2048,
+          "prompt_tokens": 2110,
+          "reused_tokens": 0,
+          "prompt_ms": 391,
+          "wall_s": 0.404727,
+          "first_token_s": 0.404641,
+          "wall_tok_s": 5214.5,
+          "engine_tok_s": 5396.42,
+          "sm_mhz_after": 2857,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "pp16384",
+          "depth_tokens": 16384,
+          "prompt_tokens": 16676,
+          "reused_tokens": 0,
+          "prompt_ms": 1376,
+          "wall_s": 1.54552,
+          "first_token_s": 1.39033,
+          "wall_tok_s": 11994.3,
+          "engine_tok_s": 12119.2,
+          "sm_mhz_after": 2812,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt-v05.exe (log: logs/06-a3\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (9 s)",
+        "basalt-bench: engine ready in 15 s",
+        "  run 1 conv    321.1 tok/s, 993 tokens",
+        "  run 1 struct  676.6 tok/s, 7230 tokens",
+        "  run 1 prose   276.4 tok/s, 750 tokens",
+        "  run 1 pp2048 2110 tokens, 5396 t/s engine, 5214 t/s wall",
+        "  run 1 pp16384 16676 tokens, 12119 t/s engine, 11994 t/s wall"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 92 ms (412.5 tok/s), 993 generated in 3099 ms (320.4 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 137 ms (715.9 tok/s), 7230 generated in 10694 ms (676.1 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 57 ms (334.4 tok/s), 750 generated in 2722 ms (275.6 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)",
+        "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 391 ms (5395.2 tok/s), 1 generated in 6 ms (161.4 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 79.1% (253 hits / 320 lookups)",
+        "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1377 ms (12113.6 tok/s), 32 generated in 161 ms (199.2 tok/s), drafts accepted 18 of 20, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 78.9% (9347 hits / 11840 lookups)"
+      ]
+    }
+  },
+  "streak": {
+    "tg conv": {
+      "base": {
+        "tok_s": 322.91049999999996,
+        "ms_per_token": 3.0969284994964754,
+        "ms_per_window": 8.614145,
+        "tokens_per_window": 2.78711
+      },
+      "adaptive": {
+        "tok_s": 315.339,
+        "ms_per_token": 3.1715696465696466,
+        "ms_per_window": 8.47514,
+        "tokens_per_window": 2.67778
+      },
+      "identical_tokens": false,
+      "speedup_pct": null
+    },
+    "tg struct": {
+      "base": {
+        "tok_s": 679.7004999999999,
+        "ms_per_token": 1.4712448132780083,
+        "ms_per_window": 11.15,
+        "tokens_per_window": 7.58176
+      },
+      "adaptive": {
+        "tok_s": 672.8820000000001,
+        "ms_per_token": 1.4861479944674967,
+        "ms_per_window": 11.1809,
+        "tokens_per_window": 7.52653
+      },
+      "identical_tokens": true,
+      "speedup_pct": -1.0031624222727298
+    },
+    "tg prose": {
+      "base": {
+        "tok_s": 280.332,
+        "ms_per_token": 3.5672,
+        "ms_per_window": 7.7323699999999995,
+        "tokens_per_window": 2.17341
+      },
+      "adaptive": {
+        "tok_s": 267.776,
+        "ms_per_token": 3.7344748858447487,
+        "ms_per_window": 7.715565,
+        "tokens_per_window": 2.07233
+      },
+      "identical_tokens": false,
+      "speedup_pct": null
+    }
+  },
+  "tail": {
+    "tg conv": {
+      "base": {
+        "tok_s": 322.905,
+        "ms_per_token": 3.0969788519637467,
+        "ms_per_window": 8.614284999999999,
+        "tokens_per_window": 2.78711
+      },
+      "adaptive": {
+        "tok_s": 305.8795,
+        "ms_per_token": 3.2693673695893453,
+        "ms_per_window": 8.538260000000001,
+        "tokens_per_window": 2.62029
+      },
+      "identical_tokens": false,
+      "speedup_pct": null
+    },
+    "tg struct": {
+      "base": {
+        "tok_s": 678.9105,
+        "ms_per_token": 1.472966804979253,
+        "ms_per_window": 11.16305,
+        "tokens_per_window": 7.58176
+      },
+      "adaptive": {
+        "tok_s": 677.9825000000001,
+        "ms_per_token": 1.4749654218533887,
+        "ms_per_window": 11.1199,
+        "tokens_per_window": 7.54223
+      },
+      "identical_tokens": true,
+      "speedup_pct": -0.13668959310541018
+    },
+    "tg prose": {
+      "base": {
+        "tok_s": 278.5005,
+        "ms_per_token": 3.590866666666667,
+        "ms_per_window": 7.78367,
+        "tokens_per_window": 2.17341
+      },
+      "adaptive": {
+        "tok_s": 276.7065,
+        "ms_per_token": 3.6140131578947368,
+        "ms_per_window": 8.174555000000002,
+        "tokens_per_window": 2.26786
+      },
+      "identical_tokens": false,
+      "speedup_pct": null
+    }
+  },
+  "pilots": {
+    "pilot": {
+      "engine_version": "0.7.3",
+      "commit": "80f6ff9a48",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2482,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304320",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9749659648:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1514"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp mtp_rule=1 --gpu 0 --draft-log logs/06-pilot\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "tg conv",
+          "tok_s_mean": 285.434,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 45.6428,
+          "draft_len_mean": 3.65615
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 678.243,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.4637,
+          "draft_len_mean": 6.96751
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 259.12,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 32.839,
+          "draft_len_mean": 4.18625
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 285.434,
+          "tokens": 843,
+          "decode_ms": 2953.4,
+          "drafted": 1159,
+          "accepted": 529,
+          "acceptance_pct": 45.6428,
+          "tokens_per_pass": 2.68471,
+          "mean_draft_len": 3.65615,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 317,
+          "mean_t": 4.65615,
+          "tokens_per_window": 2.66877,
+          "ms_per_window": 9.31672,
+          "passes_per_s": 107.334,
+          "mix_verify_ms": 7.45377,
+          "verify_ms_by_t": {
+            "1": 6.93,
+            "2": 6.153,
+            "3": 6.809,
+            "4": 6.81,
+            "5": 7.69,
+            "6": 7.989,
+            "7": 8.907,
+            "8": 9.652
+          },
+          "window_share_by_t": {
+            "1": 0.00651466,
+            "2": 0.0260586,
+            "3": 0.270358,
+            "4": 0.247557,
+            "5": 0.198697,
+            "6": 0.107492,
+            "7": 0.0651466,
+            "8": 0.0781759
+          },
+          "sm_mhz_after": 2872,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 678.243,
+          "tokens": 7230,
+          "decode_ms": 10659.9,
+          "drafted": 6647,
+          "accepted": 6279,
+          "acceptance_pct": 94.4637,
+          "tokens_per_pass": 7.60252,
+          "mean_draft_len": 6.96751,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 954,
+          "mean_t": 7.96751,
+          "tokens_per_window": 7.58176,
+          "ms_per_window": 11.1739,
+          "passes_per_s": 89.4943,
+          "mix_verify_ms": 8.76219,
+          "verify_ms_by_t": {
+            "1": 8.255,
+            "5": 14.028,
+            "6": 12,
+            "7": 9.512,
+            "8": 8.741
+          },
+          "window_share_by_t": {
+            "1": 0.00210305,
+            "5": 0.00210305,
+            "6": 0.00315457,
+            "7": 0.00105152,
+            "8": 0.991588
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 259.12,
+          "tokens": 1069,
+          "decode_ms": 4125.5,
+          "drafted": 1888,
+          "accepted": 620,
+          "acceptance_pct": 32.839,
+          "tokens_per_pass": 2.38085,
+          "mean_draft_len": 4.18625,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 451,
+          "mean_t": 5.18625,
+          "tokens_per_window": 2.37472,
+          "ms_per_window": 9.14745,
+          "passes_per_s": 109.32,
+          "mix_verify_ms": 7.10798,
+          "verify_ms_by_t": {
+            "1": 9.09,
+            "2": 6.266,
+            "3": 6.476,
+            "4": 6.441,
+            "5": 6.928,
+            "6": 7.421,
+            "7": 7.926,
+            "8": 8.379
+          },
+          "window_share_by_t": {
+            "1": 0.0044843,
+            "2": 0.0044843,
+            "3": 0.136771,
+            "4": 0.26009,
+            "5": 0.210762,
+            "6": 0.147982,
+            "7": 0.116592,
+            "8": 0.118834
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/06-pilot\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (8 s)",
+        "basalt-bench: engine ready in 14 s",
+        "  run 1 conv    285.4 tok/s, 843 tokens",
+        "  run 1 struct  678.2 tok/s, 7230 tokens",
+        "  run 1 prose   259.1 tok/s, 1069 tokens"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 91 ms (415.5 tok/s), 843 generated in 2960 ms (284.8 tok/s), drafts accepted 529 of 1159, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.3% (454942 hits / 472640 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 144 ms (682.7 tok/s), 7230 generated in 10667 ms (677.8 tok/s), drafts accepted 6279 of 6647, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2413482 hits / 2432640 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 55 ms (342.5 tok/s), 1069 generated in 4133 ms (258.7 tok/s), drafts accepted 620 of 1888, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 97.6% (730767 hits / 748800 lookups)"
+      ]
+    },
+    "low": {
+      "engine_version": "0.7.3",
+      "commit": "80f6ff9a48",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1315072",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9917431808:1323776",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1655"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp cum_scale=0.7 --gpu 0 --draft-log logs/06-low\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "tg conv",
+          "tok_s_mean": 309.191,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 58.7601,
+          "draft_len_mean": 3.0327
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 669.036,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.2625,
+          "draft_len_mean": 6.95716
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 253.575,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 50.1487,
+          "draft_len_mean": 2.27765
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 309.191,
+          "tokens": 1019,
+          "decode_ms": 3295.7,
+          "drafted": 1113,
+          "accepted": 654,
+          "acceptance_pct": 58.7601,
+          "tokens_per_pass": 2.79178,
+          "mean_draft_len": 3.0327,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 367,
+          "mean_t": 4.0327,
+          "tokens_per_window": 2.78202,
+          "ms_per_window": 8.98011,
+          "passes_per_s": 111.357,
+          "mix_verify_ms": 7.2494,
+          "verify_ms_by_t": {
+            "1": 5.492,
+            "2": 6.4,
+            "3": 6.889,
+            "4": 6.941,
+            "5": 7.732,
+            "6": 8.365,
+            "7": 8.855,
+            "8": 9.501
+          },
+          "window_share_by_t": {
+            "1": 0.0310734,
+            "2": 0.223164,
+            "3": 0.234463,
+            "4": 0.20339,
+            "5": 0.121469,
+            "6": 0.0621469,
+            "7": 0.0254237,
+            "8": 0.0988701
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 669.036,
+          "tokens": 7230,
+          "decode_ms": 10806.6,
+          "drafted": 6658,
+          "accepted": 6276,
+          "acceptance_pct": 94.2625,
+          "tokens_per_pass": 7.57862,
+          "mean_draft_len": 6.95716,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 957,
+          "mean_t": 7.95716,
+          "tokens_per_window": 7.55799,
+          "ms_per_window": 11.2922,
+          "passes_per_s": 88.557,
+          "mix_verify_ms": 8.78403,
+          "verify_ms_by_t": {
+            "1": 7.759,
+            "4": 10.398,
+            "6": 7.814,
+            "7": 8.629,
+            "8": 8.791
+          },
+          "window_share_by_t": {
+            "1": 0.00209864,
+            "4": 0.00104932,
+            "6": 0.00524659,
+            "7": 0.00839454,
+            "8": 0.983211
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 253.575,
+          "tokens": 947,
+          "decode_ms": 3734.6,
+          "drafted": 1009,
+          "accepted": 506,
+          "acceptance_pct": 50.1487,
+          "tokens_per_pass": 2.14739,
+          "mean_draft_len": 2.27765,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 443,
+          "mean_t": 3.27765,
+          "tokens_per_window": 2.14221,
+          "ms_per_window": 8.43025,
+          "passes_per_s": 118.62,
+          "mix_verify_ms": 6.58188,
+          "verify_ms_by_t": {
+            "1": 5.588,
+            "2": 6.128,
+            "3": 6.583,
+            "4": 6.623,
+            "5": 7.231,
+            "6": 7.511,
+            "7": 8.076,
+            "8": 8.901
+          },
+          "window_share_by_t": {
+            "1": 0.047619,
+            "2": 0.340136,
+            "3": 0.265306,
+            "4": 0.151927,
+            "5": 0.0975057,
+            "6": 0.047619,
+            "7": 0.0340136,
+            "8": 0.015873
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/06-low\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (10 s)",
+        "basalt-bench: engine ready in 16 s",
+        "  run 1 conv    309.2 tok/s, 1019 tokens",
+        "  run 1 struct  669.0 tok/s, 7230 tokens",
+        "  run 1 prose   253.6 tok/s, 947 tokens"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 88 ms (433.6 tok/s), 1019 generated in 3303 ms (308.5 tok/s), drafts accepted 654 of 1113, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.2% (455899 hits / 473920 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 138 ms (707.6 tok/s), 7230 generated in 10814 ms (668.6 tok/s), drafts accepted 6276 of 6658, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2417529 hits / 2437120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 58 ms (330.4 tok/s), 947 generated in 3742 ms (253.1 tok/s), drafts accepted 506 of 1009, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 97.4% (453026 hits / 464960 lookups)"
+      ]
+    },
+    "h12": {
+      "engine_version": "0.7.3",
+      "commit": "80f6ff9a48",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2535,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304064",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9749659648:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "8",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1575"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp cum_scale=1.2 --gpu 0 --draft-log logs/06-h12\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "tg conv",
+          "tok_s_mean": 295.162,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 68.0247,
+          "draft_len_mean": 2.12042
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 674.296,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 94.7432,
+          "draft_len_mean": 6.88866
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 258.91,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 62.8402,
+          "draft_len_mean": 1.51434
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 295.162,
+          "tokens": 931,
+          "decode_ms": 3154.2,
+          "drafted": 810,
+          "accepted": 551,
+          "acceptance_pct": 68.0247,
+          "tokens_per_pass": 2.45,
+          "mean_draft_len": 2.12042,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 382,
+          "mean_t": 3.12042,
+          "tokens_per_window": 2.44241,
+          "ms_per_window": 8.25707,
+          "passes_per_s": 121.108,
+          "mix_verify_ms": 6.79648,
+          "verify_ms_by_t": {
+            "1": 5.574,
+            "2": 6.275,
+            "3": 6.912,
+            "4": 7.154,
+            "5": 7.629,
+            "6": 8.311,
+            "7": 8.99,
+            "8": 9.537
+          },
+          "window_share_by_t": {
+            "1": 0.18617,
+            "2": 0.292553,
+            "3": 0.215426,
+            "4": 0.12234,
+            "5": 0.0718085,
+            "6": 0.037234,
+            "7": 0.0159574,
+            "8": 0.0585106
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 674.296,
+          "tokens": 7230,
+          "decode_ms": 10722.3,
+          "drafted": 6620,
+          "accepted": 6272,
+          "acceptance_pct": 94.7432,
+          "tokens_per_pass": 7.54697,
+          "mean_draft_len": 6.88866,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 961,
+          "mean_t": 7.88866,
+          "tokens_per_window": 7.52653,
+          "ms_per_window": 11.1574,
+          "passes_per_s": 89.6263,
+          "mix_verify_ms": 8.72343,
+          "verify_ms_by_t": {
+            "1": 8.289,
+            "4": 6.729,
+            "5": 7.403,
+            "6": 7.737,
+            "7": 8.404,
+            "8": 8.767
+          },
+          "window_share_by_t": {
+            "1": 0.00208986,
+            "4": 0.0031348,
+            "5": 0.00731452,
+            "6": 0.0188088,
+            "7": 0.0188088,
+            "8": 0.949843
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 258.91,
+          "tokens": 1089,
+          "decode_ms": 4206.1,
+          "drafted": 845,
+          "accepted": 531,
+          "acceptance_pct": 62.8402,
+          "tokens_per_pass": 1.95161,
+          "mean_draft_len": 1.51434,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 558,
+          "mean_t": 2.51434,
+          "tokens_per_window": 1.95161,
+          "ms_per_window": 7.53781,
+          "passes_per_s": 132.664,
+          "mix_verify_ms": 6.25021,
+          "verify_ms_by_t": {
+            "1": 5.505,
+            "2": 6.126,
+            "3": 6.532,
+            "4": 6.557,
+            "5": 7.021,
+            "6": 8.073,
+            "7": 8.12,
+            "8": 8.069
+          },
+          "window_share_by_t": {
+            "1": 0.149013,
+            "2": 0.464991,
+            "3": 0.224417,
+            "4": 0.0861759,
+            "5": 0.0556553,
+            "6": 0.00897666,
+            "7": 0.005386,
+            "8": 0.005386
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting bin/basalt-v05.exe (log: logs/06-h12\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (9 s)",
+        "basalt-bench: engine ready in 15 s",
+        "  run 1 conv    295.2 tok/s, 931 tokens",
+        "  run 1 struct  674.3 tok/s, 7230 tokens",
+        "  run 1 prose   258.9 tok/s, 1089 tokens"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 88 ms (434.2 tok/s), 931 generated in 3161 ms (294.5 tok/s), drafts accepted 551 of 810, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 95.9% (366225 hits / 381760 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 139 ms (705.6 tok/s), 7230 generated in 10729 ms (673.8 tok/s), drafts accepted 6272 of 6620, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2407526 hits / 2426240 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 55 ms (342.4 tok/s), 1089 generated in 4213 ms (258.5 tok/s), drafts accepted 531 of 845, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 97.6% (438647 hits / 449280 lookups)"
+      ]
+    },
+    "wide": {
+      "engine_version": "0.7.3",
+      "commit": "80f6ff9a48",
+      "build_type": "Release",
+      "cuda_toolkit": "13.0.88",
+      "power_limit": "300 W",
+      "repetitions": 1,
+      "driver": "621.47",
+      "cuda_driver": "13.5",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5070 Ti",
+          "power_limit_w": 300,
+          "power_max_w": 300,
+          "sm_mhz": 2475,
+          "mem_mhz": 13801
+        }
+      ],
+      "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "engine_info": {
+        "arena_mib": "9214",
+        "batch_slots": "8",
+        "commit": "80f6ff9a48-dirty",
+        "context": "262144",
+        "continuous": "1",
+        "conversation_cache_mib": "0",
+        "conversation_cache_min_free_mib": "2560",
+        "conversation_cache_min_tokens": "0",
+        "conversation_cache_slots": "4",
+        "cpu_l3": "0-15",
+        "cvec": "0",
+        "elastic_kv_ceiling": "1304064",
+        "engine": "0.7.3",
+        "eos_ids": "248044,248046",
+        "expert_cache_mib": "9451",
+        "expert_cache_primary_mib": "9451",
+        "expert_slots": "5600",
+        "expert_slots_primary": "5600",
+        "gpus": "0000:01:00.0",
+        "kv": "nvfp4",
+        "kv_resident": "0",
+        "kv_room": "cuda0:9749659648:1310720",
+        "logit_bias": "248320",
+        "lookup": "3",
+        "media_cache": "1",
+        "mtp_max": "12",
+        "pcie_frac": "0.55",
+        "pool_workers": "6",
+        "quant": "NVFP4",
+        "ram_experts_mib": "9214",
+        "resident_budget_requested_bytes": "9663676416",
+        "slot0_solo": "1",
+        "slot_cache": "1",
+        "solo_any_slot": "1",
+        "spec": "8",
+        "spill_bytes": "0",
+        "spill_experts": "0",
+        "spill_total": "10240",
+        "tail_role_token": "-1",
+        "text_prompt": "1",
+        "vram_elastic": "0",
+        "vram_free_mib": "1511"
+      },
+      "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 12 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/06-wide\\draft.log",
+      "lossy": [],
+      "summary": [
+        {
+          "test": "tg conv",
+          "tok_s_mean": 318.004,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 70.187,
+          "draft_len_mean": 2.54622
+        },
+        {
+          "test": "tg struct",
+          "tok_s_mean": 676.403,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 95.3386,
+          "draft_len_mean": 6.90356
+        },
+        {
+          "test": "tg prose",
+          "tok_s_mean": 265.168,
+          "tok_s_stddev": 0,
+          "accept_pct_mean": 62.2699,
+          "draft_len_mean": 1.88439
+        }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 318.004,
+          "tokens": 993,
+          "decode_ms": 3122.6,
+          "drafted": 909,
+          "accepted": 638,
+          "acceptance_pct": 70.187,
+          "tokens_per_pass": 2.79718,
+          "mean_draft_len": 2.54622,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 357,
+          "mean_t": 3.54622,
+          "tokens_per_window": 2.78711,
+          "ms_per_window": 8.74678,
+          "passes_per_s": 114.328,
+          "mix_verify_ms": 7.12509,
+          "verify_ms_by_t": {
+            "1": 5.795,
+            "2": 6.353,
+            "3": 6.884,
+            "4": 7.385,
+            "5": 7.865,
+            "6": 8.246,
+            "7": 8.928,
+            "8": 9.477
+          },
+          "window_share_by_t": {
+            "1": 0.0428571,
+            "2": 0.357143,
+            "3": 0.231429,
+            "4": 0.131429,
+            "5": 0.0771429,
+            "6": 0.0514286,
+            "7": 0.0285714,
+            "8": 0.08
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg struct",
+          "tok_s": 676.403,
+          "tokens": 7230,
+          "decode_ms": 10688.9,
+          "drafted": 6586,
+          "accepted": 6279,
+          "acceptance_pct": 95.3386,
+          "tokens_per_pass": 7.60252,
+          "mean_draft_len": 6.90356,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 954,
+          "mean_t": 7.90356,
+          "tokens_per_window": 7.58176,
+          "ms_per_window": 11.2043,
+          "passes_per_s": 89.2515,
+          "mix_verify_ms": 8.7518,
+          "verify_ms_by_t": {
+            "1": 8.124,
+            "4": 6.766,
+            "5": 7.492,
+            "6": 7.885,
+            "7": 8.436,
+            "8": 8.789
+          },
+          "window_share_by_t": {
+            "1": 0.00209644,
+            "4": 0.00524109,
+            "5": 0.00524109,
+            "6": 0.0125786,
+            "7": 0.0199161,
+            "8": 0.954927
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        },
+        {
+          "repetition": 1,
+          "test": "tg prose",
+          "tok_s": 265.168,
+          "tokens": 750,
+          "decode_ms": 2828.4,
+          "drafted": 652,
+          "accepted": 406,
+          "acceptance_pct": 62.2699,
+          "tokens_per_pass": 2.18023,
+          "mean_draft_len": 1.88439,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 346,
+          "mean_t": 2.88439,
+          "tokens_per_window": 2.17341,
+          "ms_per_window": 8.17457,
+          "passes_per_s": 122.331,
+          "mix_verify_ms": 6.44227,
+          "verify_ms_by_t": {
+            "1": 5.575,
+            "2": 6.183,
+            "3": 6.603,
+            "4": 6.573,
+            "5": 7.198,
+            "6": 7.742,
+            "7": 7.761,
+            "8": 8.563
+          },
+          "window_share_by_t": {
+            "1": 0.109827,
+            "2": 0.33815,
+            "3": 0.300578,
+            "4": 0.135838,
+            "5": 0.066474,
+            "6": 0.0260116,
+            "7": 0.0202312,
+            "8": 0.00289017
+          },
+          "sm_mhz_after": 2865,
+          "mem_mhz_after": 13801
+        }
+      ],
+      "bench_log": [
+        "basalt-bench: starting G:\\Stralith\\bin\\basalt.exe (log: logs/06-wide\\engine.log)",
+        "basalt-bench: loading 19.9 GiB",
+        "basalt-bench: loading weights 19.9 / 19.9 GiB done (9 s)",
+        "basalt-bench: engine ready in 16 s",
+        "  run 1 conv    318.0 tok/s, 993 tokens",
+        "  run 1 struct  676.4 tok/s, 7230 tokens",
+        "  run 1 prose   265.2 tok/s, 750 tokens"
+      ],
+      "native_log": [
+        "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+        "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "basalt serve: prompt 38 tokens = 0 reused + 38 read in 90 ms (421.2 tok/s), 993 generated in 3130 ms (317.3 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+        "basalt serve: prompt 98 tokens = 0 reused + 98 read in 134 ms (732.5 tok/s), 7230 generated in 10696 ms (676.0 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+        "basalt serve: prompt 19 tokens = 0 reused + 19 read in 57 ms (332.3 tok/s), 750 generated in 2836 ms (264.4 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+        "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)"
+      ]
+    }
+  },
+  "default": {
+    "engine_version": "0.7.3",
+    "commit": "9ac686c359",
+    "build_type": "Release",
+    "cuda_toolkit": "13.0.88",
+    "power_limit": "300 W",
+    "repetitions": 1,
+    "driver": "621.47",
+    "cuda_driver": "13.5",
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 5070 Ti",
+        "power_limit_w": 300,
+        "power_max_w": 300,
+        "sm_mhz": 2482,
+        "mem_mhz": 13801
+      }
+    ],
+    "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+    "engine_info": {
+      "arena_mib": "9214",
+      "batch_slots": "8",
+      "commit": "69d152c46b-dirty",
+      "context": "262144",
+      "continuous": "1",
+      "conversation_cache_mib": "0",
+      "conversation_cache_min_free_mib": "2560",
+      "conversation_cache_min_tokens": "0",
+      "conversation_cache_slots": "4",
+      "cpu_l3": "0-15",
+      "cvec": "0",
+      "elastic_kv_ceiling": "1315072",
+      "engine": "0.7.3",
+      "eos_ids": "248044,248046",
+      "expert_cache_mib": "9451",
+      "expert_cache_primary_mib": "9451",
+      "expert_slots": "5600",
+      "expert_slots_primary": "5600",
+      "gpus": "0000:01:00.0",
+      "kv": "nvfp4",
+      "kv_resident": "0",
+      "kv_room": "cuda0:9917431808:1323776",
+      "logit_bias": "248320",
+      "lookup": "3",
+      "media_cache": "1",
+      "mtp_max": "8",
+      "pcie_frac": "0.55",
+      "pool_workers": "6",
+      "quant": "NVFP4",
+      "ram_experts_mib": "9214",
+      "resident_budget_requested_bytes": "9663676416",
+      "slot0_solo": "1",
+      "slot_cache": "1",
+      "solo_any_slot": "1",
+      "spec": "8",
+      "spill_bytes": "0",
+      "spill_experts": "0",
+      "spill_total": "10240",
+      "tail_role_token": "-1",
+      "text_prompt": "1",
+      "vram_elastic": "0",
+      "vram_free_mib": "1655"
+    },
+    "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+    "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log logs/06-default\\draft.log",
+    "lossy": [],
+    "summary": [
+      {
+        "test": "pp2048",
+        "tok_s_mean": 5480.52,
+        "tok_s_stddev": 0
+      },
+      {
+        "test": "pp16384",
+        "tok_s_mean": 12454.1,
+        "tok_s_stddev": 0
+      },
+      {
+        "test": "tg conv",
+        "tok_s_mean": 320.54,
+        "tok_s_stddev": 0,
+        "accept_pct_mean": 70.187,
+        "draft_len_mean": 2.54622
+      },
+      {
+        "test": "tg struct",
+        "tok_s_mean": 675.594,
+        "tok_s_stddev": 0,
+        "accept_pct_mean": 95.3386,
+        "draft_len_mean": 6.90356
+      },
+      {
+        "test": "tg prose",
+        "tok_s_mean": 275.078,
+        "tok_s_stddev": 0,
+        "accept_pct_mean": 62.2699,
+        "draft_len_mean": 1.88439
+      }
+    ],
+    "results": [
+      {
+        "repetition": 1,
+        "test": "tg conv",
+        "tok_s": 320.54,
+        "tokens": 993,
+        "token_ids_sha256": "20fdc6224acddbb9a9f35f3f15a370a8eabac63b02e472414ace21e778a750cf",
+        "decode_ms": 3097.9,
+        "drafted": 909,
+        "accepted": 638,
+        "acceptance_pct": 70.187,
+        "tokens_per_pass": 2.79718,
+        "mean_draft_len": 2.54622,
+        "finish": "stop",
+        "hit_pct": 0,
+        "hits": 0,
+        "lookups": 0,
+        "windows": 357,
+        "mean_t": 3.54622,
+        "tokens_per_window": 2.78711,
+        "ms_per_window": 8.67759,
+        "passes_per_s": 115.239,
+        "mix_verify_ms": 7.06257,
+        "verify_ms_by_t": {
+          "1": 5.725,
+          "2": 6.311,
+          "3": 6.887,
+          "4": 7.105,
+          "5": 7.809,
+          "6": 8.017,
+          "7": 9.32,
+          "8": 9.433
+        },
+        "window_share_by_t": {
+          "1": 0.0428571,
+          "2": 0.357143,
+          "3": 0.231429,
+          "4": 0.131429,
+          "5": 0.0771429,
+          "6": 0.0514286,
+          "7": 0.0285714,
+          "8": 0.08
+        },
+        "sm_mhz_after": 2865,
+        "mem_mhz_after": 13801
+      },
+      {
+        "repetition": 1,
+        "test": "tg struct",
+        "tok_s": 675.594,
+        "tokens": 7230,
+        "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+        "decode_ms": 10701.7,
+        "drafted": 6586,
+        "accepted": 6279,
+        "acceptance_pct": 95.3386,
+        "tokens_per_pass": 7.60252,
+        "mean_draft_len": 6.90356,
+        "finish": "stop",
+        "hit_pct": 0,
+        "hits": 0,
+        "lookups": 0,
+        "windows": 954,
+        "mean_t": 7.90356,
+        "tokens_per_window": 7.58176,
+        "ms_per_window": 11.2177,
+        "passes_per_s": 89.1447,
+        "mix_verify_ms": 8.75598,
+        "verify_ms_by_t": {
+          "1": 7.748,
+          "4": 6.757,
+          "5": 7.447,
+          "6": 7.826,
+          "7": 8.401,
+          "8": 8.796
+        },
+        "window_share_by_t": {
+          "1": 0.00209644,
+          "4": 0.00524109,
+          "5": 0.00524109,
+          "6": 0.0125786,
+          "7": 0.0199161,
+          "8": 0.954927
+        },
+        "sm_mhz_after": 2857,
+        "mem_mhz_after": 13801
+      },
+      {
+        "repetition": 1,
+        "test": "tg prose",
+        "tok_s": 275.078,
+        "tokens": 750,
+        "token_ids_sha256": "a7153949f349e316fcb3e49d3d567aa154037a29a2bfeb07934300d8fe80b913",
+        "decode_ms": 2726.5,
+        "drafted": 652,
+        "accepted": 406,
+        "acceptance_pct": 62.2699,
+        "tokens_per_pass": 2.18023,
+        "mean_draft_len": 1.88439,
+        "finish": "stop",
+        "hit_pct": 0,
+        "hits": 0,
+        "lookups": 0,
+        "windows": 346,
+        "mean_t": 2.88439,
+        "tokens_per_window": 2.17341,
+        "ms_per_window": 7.88006,
+        "passes_per_s": 126.903,
+        "mix_verify_ms": 6.37575,
+        "verify_ms_by_t": {
+          "1": 5.477,
+          "2": 6.143,
+          "3": 6.508,
+          "4": 6.537,
+          "5": 7.126,
+          "6": 7.634,
+          "7": 7.746,
+          "8": 8.254
+        },
+        "window_share_by_t": {
+          "1": 0.109827,
+          "2": 0.33815,
+          "3": 0.300578,
+          "4": 0.135838,
+          "5": 0.066474,
+          "6": 0.0260116,
+          "7": 0.0202312,
+          "8": 0.00289017
+        },
+        "sm_mhz_after": 2865,
+        "mem_mhz_after": 13801
+      },
+      {
+        "repetition": 1,
+        "test": "pp2048",
+        "depth_tokens": 2048,
+        "prompt_tokens": 2110,
+        "reused_tokens": 0,
+        "prompt_ms": 385,
+        "wall_s": 0.408628,
+        "first_token_s": 0.408537,
+        "wall_tok_s": 5164.77,
+        "engine_tok_s": 5480.52,
+        "sm_mhz_after": 2865,
+        "mem_mhz_after": 13801
+      },
+      {
+        "repetition": 1,
+        "test": "pp16384",
+        "depth_tokens": 16384,
+        "prompt_tokens": 16676,
+        "reused_tokens": 0,
+        "prompt_ms": 1339,
+        "wall_s": 1.50897,
+        "first_token_s": 1.35283,
+        "wall_tok_s": 12326.8,
+        "engine_tok_s": 12454.1,
+        "sm_mhz_after": 2797,
+        "mem_mhz_after": 13801
+      }
+    ],
+    "bench_log": [
+      "basalt-bench: starting bin/basalt.exe (log: logs/06-default\\engine.log)",
+      "basalt-bench: loading 19.9 GiB",
+      "basalt-bench: loading weights 19.9 / 19.9 GiB done (10 s)",
+      "basalt-bench: engine ready in 16 s",
+      "  run 1 conv    320.5 tok/s, 993 tokens",
+      "  run 1 struct  675.6 tok/s, 7230 tokens",
+      "  run 1 prose   275.1 tok/s, 750 tokens",
+      "  run 1 pp2048 2110 tokens, 5481 t/s engine, 5165 t/s wall",
+      "  run 1 pp16384 16676 tokens, 12454 t/s engine, 12327 t/s wall"
+    ],
+    "native_log": [
+      "basalt generate: pre-filled 5600 of 5600 slots from the profile (9909 MB, read in the start's pass; slot 0 verified after it)",
+      "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "basalt serve: prompt 38 tokens = 0 reused + 38 read in 93 ms (407.8 tok/s), 993 generated in 3105 ms (319.8 tok/s), drafts accepted 638 of 909, 1 checkpoints",
+      "basalt serve: decode expert cache hit rate: 96.0% (389122 hits / 405440 lookups)",
+      "basalt serve: prompt 98 tokens = 0 reused + 98 read in 133 ms (734.4 tok/s), 7230 generated in 10708 ms (675.2 tok/s), drafts accepted 6279 of 6586, 1 checkpoints",
+      "basalt serve: decode expert cache hit rate: 99.2% (2394341 hits / 2413120 lookups)",
+      "basalt serve: prompt 19 tokens = 0 reused + 19 read in 57 ms (335.7 tok/s), 750 generated in 2734 ms (274.3 tok/s), drafts accepted 406 of 652, 1 checkpoints",
+      "basalt serve: decode expert cache hit rate: 96.9% (309838 hits / 319680 lookups)",
+      "basalt serve: prompt 2110 tokens = 0 reused + 2110 read in 385 ms (5479.2 tok/s), 1 generated in 6 ms (162.2 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+      "basalt serve: decode expert cache hit rate: 79.1% (253 hits / 320 lookups)",
+      "basalt serve: prompt 16676 tokens = 0 reused + 16676 read in 1339 ms (12453.3 tok/s), 32 generated in 161 ms (198.2 tok/s), drafts accepted 18 of 20, 1 checkpoints",
+      "basalt serve: decode expert cache hit rate: 78.9% (9347 hits / 11840 lookups)"
+    ]
+  },
+  "api": {
+    "profile": {
+      "loop": null,
+      "drafter": "mtp",
+      "engine": "basalt.exe",
+      "adaptive_mtp": true,
+      "sha256": "2eb39694097b0ee46da01d356e02abf4b50e6104a51cc5a0b02bff57f032ed52"
+    },
+    "power_limit_mw": 300000,
+    "groups": [
+      {
+        "name": "warmup",
+        "requests": [
+          {
+            "start": 253909.0644574,
+            "first": 253909.6162319,
+            "end": 253910.247434,
+            "ttft_ms": 551.7744999960996,
+            "seconds": 1.1829765999864321,
+            "prompt_tokens": 30,
+            "tokens": 128,
+            "sha256": "cec0c7dafb4526a53276b5424028b3c8451b9ad89199b2f91b1eaf77fac92864"
+          }
+        ],
+        "aggregate_tps": 108.20163306820106
+      },
+      {
+        "name": "solo0",
+        "requests": [
+          {
+            "start": 253910.2480325,
+            "first": 253910.3864401,
+            "end": 253911.8976589,
+            "ttft_ms": 138.40759999584407,
+            "seconds": 1.64962640000158,
+            "prompt_tokens": 40,
+            "tokens": 512,
+            "sha256": "7280a373ab2f684c91218ab6f8be1037ea5ae86a3cebae622ff90fcce52ed81b"
+          }
+        ],
+        "aggregate_tps": 310.37330634349064
+      },
+      {
+        "name": "solo1",
+        "requests": [
+          {
+            "start": 253911.898126,
+            "first": 253912.0538095,
+            "end": 253913.6520533,
+            "ttft_ms": 155.68350002286024,
+            "seconds": 1.753927300014766,
+            "prompt_tokens": 41,
+            "tokens": 512,
+            "sha256": "042511773173639818a3dd74b40d8458f52e55b0a07fbf7e529a1cbd232bfad0"
+          }
+        ],
+        "aggregate_tps": 291.91631830788515
+      },
+      {
+        "name": "solo2",
+        "requests": [
+          {
+            "start": 253913.6525305,
+            "first": 253913.808292,
+            "end": 253915.794496,
+            "ttft_ms": 155.7615000056103,
+            "seconds": 2.141965499991784,
+            "prompt_tokens": 40,
+            "tokens": 512,
+            "sha256": "d5486e810939af910b859623702c68eb856694c65ddb4ebe680dcfbb7f9d4178"
+          }
+        ],
+        "aggregate_tps": 239.03279488019948
+      },
+      {
+        "name": "solo3",
+        "requests": [
+          {
+            "start": 253915.794989,
+            "first": 253915.9300083,
+            "end": 253917.7079431,
+            "ttft_ms": 135.0193000107538,
+            "seconds": 1.9129541000002064,
+            "prompt_tokens": 41,
+            "tokens": 512,
+            "sha256": "f0253f30fca475d8d3f403fa15a94d819f480f1e2d7d39cb603b1d8e83d73109"
+          }
+        ],
+        "aggregate_tps": 267.64886831312094
+      },
+      {
+        "name": "parallel4",
+        "requests": [
+          {
+            "start": 253917.7084428,
+            "first": 253917.8384582,
+            "end": 253922.3114833,
+            "ttft_ms": 130.0154000055045,
+            "seconds": 4.603040499991039,
+            "prompt_tokens": 40,
+            "tokens": 512,
+            "sha256": "3bcda0fd4bae05641901fb1bfcd025d64c41d66e589803ae4b6a137875f03289"
+          },
+          {
+            "start": 253917.7086999,
+            "first": 253918.2452626,
+            "end": 253922.0640977,
+            "ttft_ms": 536.5626999991946,
+            "seconds": 4.3553978000127245,
+            "prompt_tokens": 41,
+            "tokens": 512,
+            "sha256": "35b9e331ab2302443f064cc1fe0709c73091f68491ae322ba91f2b2a9dc1abbd"
+          },
+          {
+            "start": 253917.7088866,
+            "first": 253918.2453277,
+            "end": 253922.7286391,
+            "ttft_ms": 536.4410999754909,
+            "seconds": 5.0197524999966845,
+            "prompt_tokens": 40,
+            "tokens": 512,
+            "sha256": "53e74ebdbb1bb4d73d540932d7cd6d645233ff98ebc6805da494292433534ecb"
+          },
+          {
+            "start": 253917.7092359,
+            "first": 253918.2153639,
+            "end": 253922.7056161,
+            "ttft_ms": 506.12800000817515,
+            "seconds": 4.996380199998384,
+            "prompt_tokens": 41,
+            "tokens": 512,
+            "sha256": "0603e3f6601a4687ba3c9ece1763a7d1ec2b0609a20f7447a491e198fe85a663"
+          }
+        ],
+        "aggregate_tps": 407.9521750972207
+      },
+      {
+        "name": "records80",
+        "requests": [
+          {
+            "start": 253922.7293873,
+            "first": 253923.0742741,
+            "end": 253924.0067404,
+            "ttft_ms": 344.8868000123184,
+            "seconds": 1.277353099983884,
+            "prompt_tokens": 1489,
+            "tokens": 256,
+            "sha256": "8e68a353ef3b625e093741688aed78a63e00f7362858ab4d43dd71555179952c"
+          }
+        ],
+        "aggregate_tps": 200.41443513405173
+      },
+      {
+        "name": "records640",
+        "requests": [
+          {
+            "start": 253924.0074111,
+            "first": 253925.1601229,
+            "end": 253925.9614178,
+            "ttft_ms": 1152.7118000085466,
+            "seconds": 1.954006699990714,
+            "prompt_tokens": 12317,
+            "tokens": 256,
+            "sha256": "1b188ba6bf6c5f48bc034cf547c6135240d12e9f2aa377fd9d8ee9fb23382e1b"
+          }
+        ],
+        "aggregate_tps": 131.0128568142661
+      }
+    ],
+    "engine": [
+      "12-15 11:34:03 basalt generate: resident RAM mode: 9.00 GiB of experts in RAM (page-locked), 5957 in the GPU cache; adaptive swaps on",
+      "12-15 11:34:03 basalt generate: experts live in VRAM 9.8 GiB (58%), peer GPU 0.0 GiB (0%), RAM 7.1 GiB (42%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+      "12-15 11:34:04 stralith: adaptive MTP enabled (solo)",
+      "12-15 11:34:07 basalt serve: prompt 30 tokens = 0 reused + 30 read in 108 ms (278.9 tok/s), 128 generated in 638 ms (200.7 tok/s), drafts accepted 55 of 137, 1 checkpoints",
+      "12-15 11:34:07 basalt serve: decode expert cache hit rate: 94.1% (64441 hits / 68480 lookups)",
+      "12-15 11:34:09 basalt serve: prompt 40 tokens = 0 reused + 40 read in 120 ms (333.0 tok/s), 512 generated in 1516 ms (337.7 tok/s), drafts accepted 379 of 547, 1 checkpoints",
+      "12-15 11:34:09 basalt serve: decode expert cache hit rate: 92.8% (203198 hits / 218880 lookups)",
+      "12-15 11:34:11 basalt serve: prompt 41 tokens = 0 reused + 41 read in 134 ms (305.8 tok/s), 512 generated in 1604 ms (319.2 tok/s), drafts accepted 360 of 576, 1 checkpoints",
+      "12-15 11:34:11 basalt serve: decode expert cache hit rate: 94.8% (221765 hits / 233920 lookups)",
+      "12-15 11:34:13 basalt serve: prompt 40 tokens = 0 reused + 40 read in 141 ms (283.0 tok/s), 512 generated in 1992 ms (257.0 tok/s), drafts accepted 282 of 533, 1 checkpoints",
+      "12-15 11:34:13 basalt serve: decode expert cache hit rate: 96.5% (236221 hits / 244800 lookups)",
+      "12-15 11:34:15 basalt serve: prompt 41 tokens = 0 reused + 41 read in 103 ms (397.3 tok/s), 512 generated in 1784 ms (287.0 tok/s), drafts accepted 320 of 581, 1 checkpoints",
+      "12-15 11:34:15 basalt serve: decode expert cache hit rate: 96.1% (237772 hits / 247360 lookups)",
+      "12-15 11:34:19 basalt serve: prompt 41 tokens = 0 reused + 41 read in 126 ms (325.5 tok/s), 512 generated in 4079 ms (125.5 tok/s), drafts accepted 353 of 512, 1 checkpoints",
+      "12-15 11:34:19 basalt serve: decode expert cache hit rate: 95.1% (700189 hits / 736000 lookups)",
+      "12-15 11:34:19 basalt serve: prompt 40 tokens = 0 reused + 40 read in 110 ms (362.1 tok/s), 512 generated in 4479 ms (114.3 tok/s), drafts accepted 332 of 450, 1 checkpoints",
+      "12-15 11:34:19 basalt serve: decode expert cache hit rate: 95.2% (746839 hits / 784320 lookups)",
+      "12-15 11:34:20 basalt serve: prompt 41 tokens = 0 reused + 41 read in 89 ms (460.7 tok/s), 512 generated in 4505 ms (113.7 tok/s), drafts accepted 304 of 454, 1 checkpoints",
+      "12-15 11:34:20 basalt serve: decode expert cache hit rate: 95.3% (804041 hits / 843840 lookups)",
+      "12-15 11:34:20 basalt serve: prompt 40 tokens = 0 reused + 40 read in 114 ms (350.1 tok/s), 512 generated in 4619 ms (110.8 tok/s), drafts accepted 306 of 473, 1 checkpoints",
+      "12-15 11:34:20 basalt serve: decode expert cache hit rate: 95.3% (805907 hits / 845760 lookups)",
+      "12-15 11:34:21 basalt serve: prompt 1489 tokens = 0 reused + 1489 read in 316 ms (4717.5 tok/s), 256 generated in 940 ms (272.3 tok/s), drafts accepted 158 of 269, 1 checkpoints",
+      "12-15 11:34:21 basalt serve: decode expert cache hit rate: 94.1% (110540 hits / 117440 lookups)",
+      "12-15 11:34:23 basalt serve: prompt 12317 tokens = 0 reused + 12317 read in 1130 ms (10899.4 tok/s), 256 generated in 807 ms (317.4 tok/s), drafts accepted 173 of 272, 1 checkpoints",
+      "12-15 11:34:23 basalt serve: decode expert cache hit rate: 97.6% (112431 hits / 115200 lookups)"
+    ],
+    "columns": [
+      "time",
+      "gpu_busy_pct",
+      "memory_busy_pct",
+      "power_mw",
+      "rx_kib_s",
+      "sm_mhz"
+    ],
+    "samples": [
+      [
+        253909.0643545,
+        0,
+        0,
+        58177,
+        1849,
+        2872
+      ],
+      [
+        253909.2028117,
+        0,
+        0,
+        58177,
+        1849,
+        2872
+      ],
+      [
+        253909.3139432,
+        0,
+        0,
+        53602,
+        1786,
+        2872
+      ],
+      [
+        253909.4569129,
+        0,
+        0,
+        53602,
+        11950,
+        2872
+      ],
+      [
+        253909.5537128,
+        2,
+        0,
+        53678,
+        675453,
+        2872
+      ],
+      [
+        253909.6479715,
+        2,
+        0,
+        53678,
+        21255546,
+        2872
+      ],
+      [
+        253909.7432121,
+        2,
+        0,
+        53678,
+        6406630,
+        2872
+      ],
+      [
+        253909.8367635,
+        98,
+        54,
+        70922,
+        7017469,
+        2872
+      ],
+      [
+        253909.9338497,
+        98,
+        54,
+        70922,
+        2292686,
+        2872
+      ],
+      [
+        253910.0283307,
+        97,
+        76,
+        96557,
+        2109646,
+        2872
+      ],
+      [
+        253910.1225651,
+        97,
+        76,
+        96557,
+        995725,
+        2872
+      ],
+      [
+        253910.2173102,
+        97,
+        76,
+        96557,
+        1815918,
+        2872
+      ],
+      [
+        253910.3128448,
+        96,
+        75,
+        137609,
+        484182,
+        2865
+      ],
+      [
+        253910.4097608,
+        96,
+        75,
+        137609,
+        21011732,
+        2865
+      ],
+      [
+        253910.5076469,
+        96,
+        75,
+        137609,
+        5950876,
+        2865
+      ],
+      [
+        253910.6027517,
+        97,
+        55,
+        151863,
+        5329148,
+        2865
+      ],
+      [
+        253910.7005301,
+        97,
+        55,
+        151863,
+        14034452,
+        2865
+      ],
+      [
+        253910.7961079,
+        98,
+        70,
+        184261,
+        5358160,
+        2865
+      ],
+      [
+        253910.8913309,
+        98,
+        70,
+        184261,
+        5743695,
+        2865
+      ],
+      [
+        253910.9847222,
+        98,
+        70,
+        184261,
+        18721741,
+        2865
+      ],
+      [
+        253911.0790004,
+        99,
+        46,
+        179823,
+        1413524,
+        2865
+      ],
+      [
+        253911.1752485,
+        99,
+        46,
+        179823,
+        5305938,
+        2865
+      ],
+      [
+        253911.2713729,
+        98,
+        67,
+        175293,
+        5326973,
+        2865
+      ],
+      [
+        253911.3648734,
+        98,
+        67,
+        175293,
+        5368631,
+        2865
+      ],
+      [
+        253911.4610557,
+        98,
+        67,
+        175293,
+        5368385,
+        2865
+      ],
+      [
+        253911.557181,
+        98,
+        73,
+        190681,
+        7151642,
+        2865
+      ],
+      [
+        253911.6519551,
+        98,
+        73,
+        190681,
+        5507408,
+        2865
+      ],
+      [
+        253911.7481063,
+        98,
+        73,
+        190681,
+        19805915,
+        2865
+      ],
+      [
+        253911.8427035,
+        98,
+        59,
+        192595,
+        5368246,
+        2865
+      ],
+      [
+        253911.9372055,
+        98,
+        59,
+        192595,
+        792923,
+        2865
+      ],
+      [
+        253912.0333096,
+        51,
+        38,
+        191732,
+        5447445,
+        2865
+      ],
+      [
+        253912.127251,
+        51,
+        38,
+        191732,
+        16851066,
+        2865
+      ],
+      [
+        253912.2227908,
+        51,
+        38,
+        191732,
+        5351487,
+        2865
+      ],
+      [
+        253912.3194077,
+        97,
+        68,
+        184294,
+        4635879,
+        2865
+      ],
+      [
+        253912.4154926,
+        97,
+        68,
+        184294,
+        7717041,
+        2865
+      ],
+      [
+        253912.5126765,
+        97,
+        68,
+        184294,
+        2153388,
+        2865
+      ],
+      [
+        253912.6086667,
+        98,
+        68,
+        180950,
+        1896609,
+        2865
+      ],
+      [
+        253912.7062548,
+        98,
+        68,
+        180950,
+        3208848,
+        2865
+      ],
+      [
+        253912.8023812,
+        98,
+        74,
+        182275,
+        2958592,
+        2865
+      ],
+      [
+        253912.8975288,
+        98,
+        74,
+        182275,
+        2067022,
+        2865
+      ],
+      [
+        253912.9942395,
+        98,
+        74,
+        182275,
+        18812669,
+        2865
+      ],
+      [
+        253913.0898817,
+        98,
+        70,
+        188551,
+        5273194,
+        2865
+      ],
+      [
+        253913.1855555,
+        98,
+        70,
+        188551,
+        5320581,
+        2865
+      ],
+      [
+        253913.2809475,
+        98,
+        77,
+        199090,
+        5390898,
+        2865
+      ],
+      [
+        253913.3760527,
+        98,
+        77,
+        199090,
+        298250,
+        2865
+      ],
+      [
+        253913.4698073,
+        98,
+        77,
+        199090,
+        5330608,
+        2865
+      ],
+      [
+        253913.566429,
+        98,
+        61,
+        198841,
+        144027,
+        2865
+      ],
+      [
+        253913.662561,
+        98,
+        61,
+        198841,
+        248774,
+        2865
+      ],
+      [
+        253913.7564277,
+        98,
+        61,
+        198841,
+        561484,
+        2865
+      ],
+      [
+        253913.8534921,
+        37,
+        11,
+        189612,
+        13278096,
+        2865
+      ],
+      [
+        253913.9506937,
+        37,
+        11,
+        189612,
+        5395708,
+        2865
+      ],
+      [
+        253914.0478944,
+        98,
+        61,
+        183892,
+        5311027,
+        2865
+      ],
+      [
+        253914.14379,
+        98,
+        61,
+        183892,
+        5178994,
+        2865
+      ],
+      [
+        253914.2417976,
+        98,
+        61,
+        183892,
+        2676204,
+        2865
+      ],
+      [
+        253914.3389387,
+        97,
+        72,
+        182962,
+        3581929,
+        2865
+      ],
+      [
+        253914.4357543,
+        97,
+        72,
+        182962,
+        5643316,
+        2865
+      ],
+      [
+        253914.5318192,
+        97,
+        69,
+        180974,
+        1955663,
+        2865
+      ],
+      [
+        253914.6287858,
+        97,
+        69,
+        180974,
+        2102474,
+        2865
+      ],
+      [
+        253914.7241226,
+        97,
+        69,
+        180974,
+        5379742,
+        2865
+      ],
+      [
+        253914.8194482,
+        98,
+        72,
+        191919,
+        3592382,
+        2865
+      ],
+      [
+        253914.9145164,
+        98,
+        72,
+        191919,
+        3316295,
+        2865
+      ],
+      [
+        253915.0105938,
+        98,
+        72,
+        191919,
+        1817412,
+        2865
+      ],
+      [
+        253915.1058791,
+        97,
+        77,
+        197502,
+        1858530,
+        2865
+      ],
+      [
+        253915.2017889,
+        97,
+        77,
+        197502,
+        2671773,
+        2865
+      ],
+      [
+        253915.2994869,
+        98,
+        76,
+        204322,
+        6138330,
+        2865
+      ],
+      [
+        253915.3954392,
+        98,
+        76,
+        204322,
+        1682708,
+        2865
+      ],
+      [
+        253915.4920992,
+        98,
+        76,
+        204322,
+        1451727,
+        2865
+      ],
+      [
+        253915.5862456,
+        98,
+        78,
+        206261,
+        1849054,
+        2865
+      ],
+      [
+        253915.681247,
+        98,
+        78,
+        206261,
+        1533851,
+        2865
+      ],
+      [
+        253915.7763055,
+        98,
+        74,
+        206732,
+        26870,
+        2865
+      ],
+      [
+        253915.8732035,
+        98,
+        74,
+        206732,
+        563521,
+        2865
+      ],
+      [
+        253915.9690316,
+        98,
+        74,
+        206732,
+        18901000,
+        2865
+      ],
+      [
+        253916.0657294,
+        97,
+        48,
+        195175,
+        1177789,
+        2865
+      ],
+      [
+        253916.1627335,
+        97,
+        48,
+        195175,
+        1275097,
+        2865
+      ],
+      [
+        253916.2586314,
+        97,
+        48,
+        195175,
+        3868233,
+        2865
+      ],
+      [
+        253916.3542361,
+        98,
+        77,
+        193028,
+        1638093,
+        2865
+      ],
+      [
+        253916.4501183,
+        98,
+        77,
+        193028,
+        1339981,
+        2865
+      ],
+      [
+        253916.5474886,
+        98,
+        74,
+        190717,
+        2887323,
+        2865
+      ],
+      [
+        253916.6398095,
+        98,
+        74,
+        190717,
+        3042439,
+        2865
+      ],
+      [
+        253916.7356802,
+        98,
+        74,
+        190717,
+        990315,
+        2865
+      ],
+      [
+        253916.8331596,
+        98,
+        75,
+        191677,
+        1178379,
+        2865
+      ],
+      [
+        253916.9263231,
+        98,
+        75,
+        191677,
+        981266,
+        2865
+      ],
+      [
+        253917.0242955,
+        98,
+        78,
+        200184,
+        1088772,
+        2865
+      ],
+      [
+        253917.1195155,
+        98,
+        78,
+        200184,
+        5681937,
+        2865
+      ],
+      [
+        253917.2169661,
+        98,
+        78,
+        200184,
+        8657138,
+        2865
+      ],
+      [
+        253917.313254,
+        98,
+        62,
+        200920,
+        1867339,
+        2865
+      ],
+      [
+        253917.4101097,
+        98,
+        62,
+        200920,
+        3816833,
+        2865
+      ],
+      [
+        253917.5075802,
+        98,
+        62,
+        200920,
+        5387120,
+        2865
+      ],
+      [
+        253917.6037548,
+        98,
+        75,
+        201841,
+        5291859,
+        2865
+      ],
+      [
+        253917.7012004,
+        98,
+        75,
+        201841,
+        24032,
+        2865
+      ],
+      [
+        253917.7984994,
+        62,
+        48,
+        196778,
+        468901,
+        2865
+      ],
+      [
+        253917.8956007,
+        62,
+        48,
+        196778,
+        626145,
+        2865
+      ],
+      [
+        253917.990228,
+        62,
+        48,
+        196778,
+        344979,
+        2865
+      ],
+      [
+        253918.0868887,
+        60,
+        22,
+        178626,
+        286614,
+        2865
+      ],
+      [
+        253918.1826346,
+        60,
+        22,
+        178626,
+        164019,
+        2865
+      ],
+      [
+        253918.2780543,
+        82,
+        39,
+        163539,
+        283036,
+        2857
+      ],
+      [
+        253918.3739932,
+        82,
+        39,
+        163539,
+        118811,
+        2857
+      ],
+      [
+        253918.468773,
+        82,
+        39,
+        163539,
+        184571,
+        2857
+      ],
+      [
+        253918.5626926,
+        97,
+        56,
+        153109,
+        10641500,
+        2857
+      ],
+      [
+        253918.6584498,
+        97,
+        56,
+        153109,
+        378530,
+        2857
+      ],
+      [
+        253918.7555832,
+        97,
+        56,
+        153109,
+        1766112,
+        2865
+      ],
+      [
+        253918.8524729,
+        92,
+        53,
+        149516,
+        9810366,
+        2865
+      ],
+      [
+        253918.9498698,
+        92,
+        53,
+        149516,
+        8763274,
+        2865
+      ],
+      [
+        253919.0460982,
+        90,
+        60,
+        158646,
+        5384337,
+        2865
+      ],
+      [
+        253919.1424632,
+        90,
+        60,
+        158646,
+        9599248,
+        2865
+      ],
+      [
+        253919.2382842,
+        90,
+        60,
+        158646,
+        152635,
+        2865
+      ],
+      [
+        253919.3346855,
+        94,
+        66,
+        171864,
+        8847406,
+        2865
+      ],
+      [
+        253919.4313597,
+        94,
+        66,
+        171864,
+        13622175,
+        2865
+      ],
+      [
+        253919.5291973,
+        96,
+        67,
+        182467,
+        3359578,
+        2865
+      ],
+      [
+        253919.6228489,
+        96,
+        67,
+        182467,
+        51945,
+        2865
+      ],
+      [
+        253919.7206366,
+        96,
+        67,
+        182467,
+        2632843,
+        2865
+      ],
+      [
+        253919.8183741,
+        82,
+        58,
+        191317,
+        95585,
+        2865
+      ],
+      [
+        253919.9132984,
+        82,
+        58,
+        191317,
+        4339546,
+        2865
+      ],
+      [
+        253920.0086401,
+        82,
+        58,
+        191317,
+        4691855,
+        2865
+      ],
+      [
+        253920.1012677,
+        96,
+        64,
+        194717,
+        4390146,
+        2865
+      ],
+      [
+        253920.1945234,
+        96,
+        64,
+        194717,
+        222302,
+        2865
+      ],
+      [
+        253920.2880208,
+        91,
+        63,
+        199325,
+        8744504,
+        2865
+      ],
+      [
+        253920.3847258,
+        91,
+        63,
+        199325,
+        239250,
+        2865
+      ],
+      [
+        253920.4791953,
+        91,
+        63,
+        199325,
+        20198135,
+        2865
+      ],
+      [
+        253920.5746046,
+        94,
+        58,
+        199708,
+        14715418,
+        2865
+      ],
+      [
+        253920.6696411,
+        94,
+        58,
+        199708,
+        2762754,
+        2865
+      ],
+      [
+        253920.7651246,
+        94,
+        58,
+        199708,
+        12963017,
+        2865
+      ],
+      [
+        253920.8609753,
+        85,
+        41,
+        189298,
+        11961994,
+        2865
+      ],
+      [
+        253920.9562159,
+        85,
+        41,
+        189298,
+        247458,
+        2865
+      ],
+      [
+        253921.0522417,
+        97,
+        64,
+        188341,
+        169958,
+        2865
+      ],
+      [
+        253921.1473456,
+        97,
+        64,
+        188341,
+        5162877,
+        2865
+      ],
+      [
+        253921.2420678,
+        97,
+        64,
+        188341,
+        323533,
+        2865
+      ],
+      [
+        253921.3381218,
+        90,
+        61,
+        188986,
+        285579,
+        2865
+      ],
+      [
+        253921.4335936,
+        90,
+        61,
+        188986,
+        1044447,
+        2865
+      ],
+      [
+        253921.5288551,
+        98,
+        64,
+        188194,
+        7392225,
+        2865
+      ],
+      [
+        253921.6243467,
+        98,
+        64,
+        188194,
+        251626,
+        2865
+      ],
+      [
+        253921.7198688,
+        98,
+        64,
+        188194,
+        1576211,
+        2865
+      ],
+      [
+        253921.8159519,
+        97,
+        65,
+        193944,
+        11761246,
+        2865
+      ],
+      [
+        253921.9119634,
+        97,
+        65,
+        193944,
+        683230,
+        2865
+      ],
+      [
+        253922.0061748,
+        97,
+        65,
+        193944,
+        137362,
+        2865
+      ],
+      [
+        253922.1003842,
+        96,
+        68,
+        200124,
+        5346670,
+        2865
+      ],
+      [
+        253922.1974473,
+        96,
+        68,
+        200124,
+        5333282,
+        2865
+      ],
+      [
+        253922.2931042,
+        96,
+        67,
+        200241,
+        4663627,
+        2865
+      ],
+      [
+        253922.3902427,
+        96,
+        67,
+        200241,
+        4508158,
+        2865
+      ],
+      [
+        253922.4861896,
+        96,
+        67,
+        200241,
+        2225414,
+        2865
+      ],
+      [
+        253922.5824534,
+        93,
+        60,
+        197991,
+        2976298,
+        2865
+      ],
+      [
+        253922.6775865,
+        93,
+        60,
+        197991,
+        4573365,
+        2865
+      ],
+      [
+        253922.7733743,
+        71,
+        48,
+        196580,
+        20331043,
+        2865
+      ],
+      [
+        253922.867894,
+        71,
+        48,
+        196580,
+        40993758,
+        2865
+      ],
+      [
+        253922.9623767,
+        71,
+        48,
+        196580,
+        41873478,
+        2865
+      ],
+      [
+        253923.0581093,
+        99,
+        31,
+        185628,
+        5582082,
+        2865
+      ],
+      [
+        253923.1541606,
+        99,
+        31,
+        185628,
+        21157847,
+        2865
+      ],
+      [
+        253923.2499111,
+        99,
+        31,
+        185628,
+        5331883,
+        2857
+      ],
+      [
+        253923.3474686,
+        98,
+        55,
+        165528,
+        3783398,
+        2857
+      ],
+      [
+        253923.443659,
+        98,
+        55,
+        165528,
+        5325212,
+        2857
+      ],
+      [
+        253923.5403054,
+        97,
+        70,
+        167531,
+        2400612,
+        2865
+      ],
+      [
+        253923.6364606,
+        97,
+        70,
+        167531,
+        3075471,
+        2865
+      ],
+      [
+        253923.7336357,
+        97,
+        70,
+        167531,
+        4189595,
+        2865
+      ],
+      [
+        253923.8290547,
+        98,
+        73,
+        171231,
+        2866603,
+        2865
+      ],
+      [
+        253923.9258585,
+        98,
+        73,
+        171231,
+        4547102,
+        2865
+      ],
+      [
+        253924.0230181,
+        98,
+        78,
+        183161,
+        19763120,
+        2865
+      ],
+      [
+        253924.1187038,
+        98,
+        78,
+        183161,
+        45120055,
+        2865
+      ],
+      [
+        253924.2112826,
+        98,
+        78,
+        183161,
+        45433921,
+        2865
+      ],
+      [
+        253924.3066538,
+        100,
+        59,
+        204060,
+        46637917,
+        2865
+      ],
+      [
+        253924.4008068,
+        100,
+        59,
+        204060,
+        45983765,
+        2865
+      ],
+      [
+        253924.494689,
+        100,
+        59,
+        204060,
+        50380326,
+        2812
+      ],
+      [
+        253924.5939187,
+        100,
+        47,
+        217632,
+        37623763,
+        2812
+      ],
+      [
+        253924.6813751,
+        100,
+        47,
+        217632,
+        56950242,
+        2812
+      ],
+      [
+        253924.7811156,
+        100,
+        49,
+        235419,
+        39212275,
+        2820
+      ],
+      [
+        253924.8715938,
+        100,
+        49,
+        235419,
+        8578314,
+        2820
+      ],
+      [
+        253924.9652618,
+        100,
+        49,
+        235419,
+        7591077,
+        2820
+      ],
+      [
+        253925.0603047,
+        18,
+        1,
+        220761,
+        9175973,
+        2812
+      ],
+      [
+        253925.1562534,
+        18,
+        1,
+        220761,
+        7746017,
+        2812
+      ],
+      [
+        253925.2516574,
+        18,
+        1,
+        220761,
+        2016952,
+        2865
+      ],
+      [
+        253925.3475054,
+        94,
+        72,
+        197223,
+        632697,
+        2865
+      ],
+      [
+        253925.4454226,
+        94,
+        72,
+        197223,
+        1688429,
+        2865
+      ],
+      [
+        253925.5418862,
+        98,
+        78,
+        179406,
+        3927254,
+        2865
+      ],
+      [
+        253925.6380993,
+        98,
+        78,
+        179406,
+        4005425,
+        2865
+      ],
+      [
+        253925.7341692,
+        98,
+        78,
+        179406,
+        260660,
+        2865
+      ],
+      [
+        253925.8306529,
+        98,
+        76,
+        162329,
+        1927614,
+        2865
+      ],
+      [
+        253925.9280232,
+        98,
+        76,
+        162329,
+        1573721,
+        2865
+      ]
+    ],
+    "summary": {
+      "solo_ttft_ms": 147.04555000935216,
+      "solo_e2e_tps": 279.78259331050305,
+      "parallel4_e2e_tps": 407.9521750972207,
+      "parallel4_ttft_ms": 521.284549991833,
+      "decode_samples": 72,
+      "device_means": {
+        "gpu_busy_pct": 94.76388888888889,
+        "memory_busy_pct": 66.79166666666667,
+        "power_mw": 188662.68055555556,
+        "rx_kib_s": 5134911.875,
+        "sm_mhz": 2865
+      }
+    }
+  },
+  "acceptance": {
+    "profile": {
+      "loop": null,
+      "drafter": "mtp",
+      "engine": "basalt.exe",
+      "adaptive_mtp": true,
+      "sha256": "2eb39694097b0ee46da01d356e02abf4b50e6104a51cc5a0b02bff57f032ed52"
+    },
+    "model": "Qwen4-35B-A3B",
+    "/v1/responses": true,
+    "/v1/messages": true,
+    "tool_call": true,
+    "image_url": {
+      "answer": "green",
+      "seconds": 0.518
+    },
+    "video_url": {
+      "answer": "Red, blue",
+      "seconds": 1.626
+    },
+    "warm_chat": [
+      {
+        "topic": "二分查找",
+        "sha256": "eae69253203f79f688a2df2a858ffdb2fb08e853a9c8e353722c0283e74108b3",
+        "completion_tokens": 128,
+        "first_text_s": 0.156,
+        "elapsed_s": 0.718,
+        "approx_tokens_s": 226.36
+      },
+      {
+        "topic": "归并排序",
+        "sha256": "f331dedfd768c40e9fa17aa1f7e9cabed6195093735e017eb0b263fcdf79f52b",
+        "completion_tokens": 128,
+        "first_text_s": 0.098,
+        "elapsed_s": 0.517,
+        "approx_tokens_s": 303.68
+      },
+      {
+        "topic": "哈希冲突",
+        "sha256": "cdd1fcb17ee7c3e9e7a58abe64ddb8c66e4af0120cac63036e9c4c0431293601",
+        "completion_tokens": 128,
+        "first_text_s": 0.076,
+        "elapsed_s": 0.557,
+        "approx_tokens_s": 264.76
+      }
+    ],
+    "concurrent_requests": 8,
+    "multi_turn": true,
+    "native": {
+      "adapter": "",
+      "accepted": 241,
+      "proposed": 417
+    }
+  },
+  "cli_replay": {
+    "bench_sha256": "10ae8eafeee6b5403339f40ef3ac83b15c249866cd1353f3ddc00468b2438a29",
+    "runs": {
+      "a1": {
+        "engine_version": "0.7.3",
+        "commit": "69d152c46b",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2482,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "80f6ff9a48-dirty",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1304064",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9749659648:1310720",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1510"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log G:\\Stralith\\logs\\baseline-20261215-113529\\a1\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5509.14,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12547.8,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 326.709,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 678.224,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.3386,
+            "draft_len_mean": 6.90356
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 279.673,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.2699,
+            "draft_len_mean": 1.88439
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 326.709,
+            "tokens": 993,
+            "token_ids_sha256": "20fdc6224acddbb9a9f35f3f15a370a8eabac63b02e472414ace21e778a750cf",
+            "decode_ms": 3039.4,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 8.51373,
+            "passes_per_s": 117.457,
+            "mix_verify_ms": 7.00907,
+            "verify_ms_by_t": {
+              "1": 5.613,
+              "2": 6.29,
+              "3": 6.822,
+              "4": 7.082,
+              "5": 7.767,
+              "6": 8.225,
+              "7": 8.689,
+              "8": 9.276
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 678.224,
+            "tokens": 7230,
+            "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+            "decode_ms": 10660.2,
+            "drafted": 6586,
+            "accepted": 6279,
+            "acceptance_pct": 95.3386,
+            "tokens_per_pass": 7.60252,
+            "mean_draft_len": 6.90356,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 954,
+            "mean_t": 7.90356,
+            "tokens_per_window": 7.58176,
+            "ms_per_window": 11.1742,
+            "passes_per_s": 89.4918,
+            "mix_verify_ms": 8.73308,
+            "verify_ms_by_t": {
+              "1": 7.759,
+              "4": 6.757,
+              "5": 7.414,
+              "6": 7.838,
+              "7": 8.402,
+              "8": 8.772
+            },
+            "window_share_by_t": {
+              "1": 0.00209644,
+              "4": 0.00524109,
+              "5": 0.00524109,
+              "6": 0.0125786,
+              "7": 0.0199161,
+              "8": 0.954927
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 279.673,
+            "tokens": 750,
+            "token_ids_sha256": "a7153949f349e316fcb3e49d3d567aa154037a29a2bfeb07934300d8fe80b913",
+            "decode_ms": 2681.7,
+            "drafted": 652,
+            "accepted": 406,
+            "acceptance_pct": 62.2699,
+            "tokens_per_pass": 2.18023,
+            "mean_draft_len": 1.88439,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 346,
+            "mean_t": 2.88439,
+            "tokens_per_window": 2.17341,
+            "ms_per_window": 7.75058,
+            "passes_per_s": 129.023,
+            "mix_verify_ms": 6.36704,
+            "verify_ms_by_t": {
+              "1": 5.461,
+              "2": 6.114,
+              "3": 6.52,
+              "4": 6.529,
+              "5": 7.068,
+              "6": 7.694,
+              "7": 7.891,
+              "8": 8.151
+            },
+            "window_share_by_t": {
+              "1": 0.109827,
+              "2": 0.33815,
+              "3": 0.300578,
+              "4": 0.135838,
+              "5": 0.066474,
+              "6": 0.0260116,
+              "7": 0.0202312,
+              "8": 0.00289017
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 383,
+            "wall_s": 0.395124,
+            "first_token_s": 0.395032,
+            "wall_tok_s": 5341.34,
+            "engine_tok_s": 5509.14,
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1329,
+            "wall_s": 1.49963,
+            "first_token_s": 1.34237,
+            "wall_tok_s": 12422.8,
+            "engine_tok_s": 12547.8,
+            "sm_mhz_after": 2812,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "b1": {
+        "engine_version": "0.7.3",
+        "commit": "69d152c46b",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2475,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "69d152c46b-dirty",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1304064",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9749659648:1310720",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1512"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp stralith_mtp=1 --gpu 0 --draft-log G:\\Stralith\\logs\\baseline-20261215-113529\\b1\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5466.32,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12463.4,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 301.318,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 59.4681,
+            "draft_len_mean": 2.72464
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 675.777,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 94.9743,
+            "draft_len_mean": 6.88843
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 272.48,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 52.7228,
+            "draft_len_mean": 2.40476
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 301.318,
+            "tokens": 901,
+            "token_ids_sha256": "b5c99777112f6f697de06cf811e37e625f7ea05b0b398a6eba303cc62bf98427",
+            "decode_ms": 2990.2,
+            "drafted": 940,
+            "accepted": 559,
+            "acceptance_pct": 59.4681,
+            "tokens_per_pass": 2.6345,
+            "mean_draft_len": 2.72464,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 345,
+            "mean_t": 3.72464,
+            "tokens_per_window": 2.62029,
+            "ms_per_window": 8.66725,
+            "passes_per_s": 115.377,
+            "mix_verify_ms": 7.18464,
+            "verify_ms_by_t": {
+              "1": 7.019,
+              "2": 6.429,
+              "3": 6.928,
+              "4": 7.075,
+              "5": 7.671,
+              "6": 8.348,
+              "7": 9.55,
+              "8": 9.483
+            },
+            "window_share_by_t": {
+              "1": 0.0058651,
+              "2": 0.131965,
+              "3": 0.44868,
+              "4": 0.237537,
+              "5": 0.0645161,
+              "6": 0.0410557,
+              "7": 0.0146628,
+              "8": 0.0557185
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 675.777,
+            "tokens": 7230,
+            "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+            "decode_ms": 10698.8,
+            "drafted": 6606,
+            "accepted": 6274,
+            "acceptance_pct": 94.9743,
+            "tokens_per_pass": 7.56276,
+            "mean_draft_len": 6.88843,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 959,
+            "mean_t": 7.88843,
+            "tokens_per_window": 7.54223,
+            "ms_per_window": 11.1562,
+            "passes_per_s": 89.6362,
+            "mix_verify_ms": 8.71832,
+            "verify_ms_by_t": {
+              "1": 7.369,
+              "4": 6.794,
+              "5": 7.363,
+              "7": 8.315,
+              "8": 8.756
+            },
+            "window_share_by_t": {
+              "1": 0.00210305,
+              "4": 0.00630915,
+              "5": 0.0084122,
+              "7": 0.0241851,
+              "8": 0.958991
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 272.48,
+            "tokens": 760,
+            "token_ids_sha256": "cb94f64776a434a5ffeaff1538cb4f6c9eee43b74a86207d9f269ac6728aaac9",
+            "decode_ms": 2789.2,
+            "drafted": 808,
+            "accepted": 426,
+            "acceptance_pct": 52.7228,
+            "tokens_per_pass": 2.27545,
+            "mean_draft_len": 2.40476,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 336,
+            "mean_t": 3.40476,
+            "tokens_per_window": 2.26786,
+            "ms_per_window": 8.30119,
+            "passes_per_s": 120.465,
+            "mix_verify_ms": 6.76857,
+            "verify_ms_by_t": {
+              "1": 8.785,
+              "2": 6.223,
+              "3": 6.721,
+              "4": 6.854,
+              "5": 7.231,
+              "6": 7.325,
+              "7": 7.902,
+              "8": 8.723
+            },
+            "window_share_by_t": {
+              "1": 0.00595238,
+              "2": 0.235119,
+              "3": 0.410714,
+              "4": 0.160714,
+              "5": 0.116071,
+              "6": 0.0386905,
+              "7": 0.0208333,
+              "8": 0.0119048
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 386,
+            "wall_s": 0.39645,
+            "first_token_s": 0.396358,
+            "wall_tok_s": 5323.48,
+            "engine_tok_s": 5466.32,
+            "sm_mhz_after": 2857,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1338,
+            "wall_s": 1.52776,
+            "first_token_s": 1.3524,
+            "wall_tok_s": 12330.7,
+            "engine_tok_s": 12463.4,
+            "sm_mhz_after": 2820,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "b2": {
+        "engine_version": "0.7.3",
+        "commit": "69d152c46b",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2505,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "69d152c46b-dirty",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1304064",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9701425152:1310720",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1513"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --exp stralith_mtp=1 --gpu 0 --draft-log G:\\Stralith\\logs\\baseline-20261215-113529\\b2\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5396.42,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12417,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 304.186,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 59.4681,
+            "draft_len_mean": 2.72464
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 676.447,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 94.9743,
+            "draft_len_mean": 6.88843
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 272.528,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 52.7228,
+            "draft_len_mean": 2.40476
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 304.186,
+            "tokens": 901,
+            "token_ids_sha256": "b5c99777112f6f697de06cf811e37e625f7ea05b0b398a6eba303cc62bf98427",
+            "decode_ms": 2962,
+            "drafted": 940,
+            "accepted": 559,
+            "acceptance_pct": 59.4681,
+            "tokens_per_pass": 2.6345,
+            "mean_draft_len": 2.72464,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 345,
+            "mean_t": 3.72464,
+            "tokens_per_window": 2.62029,
+            "ms_per_window": 8.58551,
+            "passes_per_s": 116.475,
+            "mix_verify_ms": 7.12911,
+            "verify_ms_by_t": {
+              "1": 6.843,
+              "2": 6.447,
+              "3": 6.913,
+              "4": 6.971,
+              "5": 7.554,
+              "6": 8.192,
+              "7": 9.359,
+              "8": 9.327
+            },
+            "window_share_by_t": {
+              "1": 0.0058651,
+              "2": 0.131965,
+              "3": 0.44868,
+              "4": 0.237537,
+              "5": 0.0645161,
+              "6": 0.0410557,
+              "7": 0.0146628,
+              "8": 0.0557185
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 676.447,
+            "tokens": 7230,
+            "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+            "decode_ms": 10688.2,
+            "drafted": 6606,
+            "accepted": 6274,
+            "acceptance_pct": 94.9743,
+            "tokens_per_pass": 7.56276,
+            "mean_draft_len": 6.88843,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 959,
+            "mean_t": 7.88843,
+            "tokens_per_window": 7.54223,
+            "ms_per_window": 11.1452,
+            "passes_per_s": 89.7251,
+            "mix_verify_ms": 8.72229,
+            "verify_ms_by_t": {
+              "1": 7.276,
+              "4": 6.809,
+              "5": 7.365,
+              "7": 8.324,
+              "8": 8.76
+            },
+            "window_share_by_t": {
+              "1": 0.00210305,
+              "4": 0.00630915,
+              "5": 0.0084122,
+              "7": 0.0241851,
+              "8": 0.958991
+            },
+            "sm_mhz_after": 2850,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 272.528,
+            "tokens": 760,
+            "token_ids_sha256": "cb94f64776a434a5ffeaff1538cb4f6c9eee43b74a86207d9f269ac6728aaac9",
+            "decode_ms": 2788.7,
+            "drafted": 808,
+            "accepted": 426,
+            "acceptance_pct": 52.7228,
+            "tokens_per_pass": 2.27545,
+            "mean_draft_len": 2.40476,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 336,
+            "mean_t": 3.40476,
+            "tokens_per_window": 2.26786,
+            "ms_per_window": 8.2997,
+            "passes_per_s": 120.486,
+            "mix_verify_ms": 6.7846,
+            "verify_ms_by_t": {
+              "1": 8.831,
+              "2": 6.26,
+              "3": 6.737,
+              "4": 6.887,
+              "5": 7.18,
+              "6": 7.333,
+              "7": 7.933,
+              "8": 8.735
+            },
+            "window_share_by_t": {
+              "1": 0.00595238,
+              "2": 0.235119,
+              "3": 0.410714,
+              "4": 0.160714,
+              "5": 0.116071,
+              "6": 0.0386905,
+              "7": 0.0208333,
+              "8": 0.0119048
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 391,
+            "wall_s": 0.409251,
+            "first_token_s": 0.409151,
+            "wall_tok_s": 5157.02,
+            "engine_tok_s": 5396.42,
+            "sm_mhz_after": 2850,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1343,
+            "wall_s": 1.53283,
+            "first_token_s": 1.35788,
+            "wall_tok_s": 12280.9,
+            "engine_tok_s": 12417,
+            "sm_mhz_after": 2857,
+            "mem_mhz_after": 13801
+          }
+        ]
+      },
+      "a2": {
+        "engine_version": "0.7.3",
+        "commit": "69d152c46b",
+        "build_type": "Release",
+        "cuda_toolkit": "13.0.88",
+        "power_limit": "300 W",
+        "repetitions": 1,
+        "driver": "621.47",
+        "cuda_driver": "13.5",
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 5070 Ti",
+            "power_limit_w": 300,
+            "power_max_w": 300,
+            "sm_mhz": 2475,
+            "mem_mhz": 13801
+          }
+        ],
+        "model": "G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+        "engine_info": {
+          "arena_mib": "9214",
+          "batch_slots": "8",
+          "commit": "80f6ff9a48-dirty",
+          "context": "262144",
+          "continuous": "1",
+          "conversation_cache_mib": "0",
+          "conversation_cache_min_free_mib": "2560",
+          "conversation_cache_min_tokens": "0",
+          "conversation_cache_slots": "4",
+          "cpu_l3": "0-15",
+          "cvec": "0",
+          "elastic_kv_ceiling": "1315584",
+          "engine": "0.7.3",
+          "eos_ids": "248044,248046",
+          "expert_cache_mib": "9451",
+          "expert_cache_primary_mib": "9451",
+          "expert_slots": "5600",
+          "expert_slots_primary": "5600",
+          "gpus": "0000:01:00.0",
+          "kv": "nvfp4",
+          "kv_resident": "0",
+          "kv_room": "cuda0:9923723264:1324544",
+          "logit_bias": "248320",
+          "lookup": "3",
+          "media_cache": "1",
+          "mtp_max": "8",
+          "pcie_frac": "0.55",
+          "pool_workers": "6",
+          "quant": "NVFP4",
+          "ram_experts_mib": "9214",
+          "resident_budget_requested_bytes": "9663676416",
+          "slot0_solo": "1",
+          "slot_cache": "1",
+          "solo_any_slot": "1",
+          "spec": "8",
+          "spill_bytes": "0",
+          "spill_experts": "0",
+          "spill_total": "10240",
+          "tail_role_token": "-1",
+          "text_prompt": "1",
+          "vram_elastic": "0",
+          "vram_free_mib": "1658"
+        },
+        "peer_tier": "basalt generate: experts live in VRAM 9.2 GiB (55%), peer GPU 0.0 GiB (0%), RAM 7.6 GiB (45%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all",
+        "engine_args": "--model G:\\Basalt\\models\\Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt --spec 8 --max-context 262144 --max-running 8 --kv nvfp4 --kv-pool on --drafter mtp --expert-cache 5600 --prefill auto:8192 --prefill-cpu-share 0.45 --short-read 64 --prompt-cache 3 --prompt-cache-every 16384 --prompt-cache-root 2048 --checkpoint-pool-mib 640 --pool-workers 6 --vram-reserve-mib 1024 --ram-reserve-mib 3072 --resident-budget-gib 9 --grammar on --gpu 0 --draft-log G:\\Stralith\\logs\\baseline-20261215-113529\\a2\\draft.log",
+        "lossy": [],
+        "summary": [
+          {
+            "test": "pp2048",
+            "tok_s_mean": 5538.06,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "pp16384",
+            "tok_s_mean": 12482,
+            "tok_s_stddev": 0
+          },
+          {
+            "test": "tg conv",
+            "tok_s_mean": 325.916,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 70.187,
+            "draft_len_mean": 2.54622
+          },
+          {
+            "test": "tg struct",
+            "tok_s_mean": 679.799,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 95.3386,
+            "draft_len_mean": 6.90356
+          },
+          {
+            "test": "tg prose",
+            "tok_s_mean": 280.332,
+            "tok_s_stddev": 0,
+            "accept_pct_mean": 62.2699,
+            "draft_len_mean": 1.88439
+          }
+        ],
+        "results": [
+          {
+            "repetition": 1,
+            "test": "tg conv",
+            "tok_s": 325.916,
+            "tokens": 993,
+            "token_ids_sha256": "20fdc6224acddbb9a9f35f3f15a370a8eabac63b02e472414ace21e778a750cf",
+            "decode_ms": 3046.8,
+            "drafted": 909,
+            "accepted": 638,
+            "acceptance_pct": 70.187,
+            "tokens_per_pass": 2.79718,
+            "mean_draft_len": 2.54622,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 357,
+            "mean_t": 3.54622,
+            "tokens_per_window": 2.78711,
+            "ms_per_window": 8.53445,
+            "passes_per_s": 117.172,
+            "mix_verify_ms": 6.99107,
+            "verify_ms_by_t": {
+              "1": 5.739,
+              "2": 6.278,
+              "3": 6.817,
+              "4": 7.074,
+              "5": 7.743,
+              "6": 8.095,
+              "7": 8.648,
+              "8": 9.186
+            },
+            "window_share_by_t": {
+              "1": 0.0428571,
+              "2": 0.357143,
+              "3": 0.231429,
+              "4": 0.131429,
+              "5": 0.0771429,
+              "6": 0.0514286,
+              "7": 0.0285714,
+              "8": 0.08
+            },
+            "sm_mhz_after": 2865,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg struct",
+            "tok_s": 679.799,
+            "tokens": 7230,
+            "token_ids_sha256": "c61ddce78d676a337d2cc6b2ede5689bbc75314c22269bfc226eac8cb8f94d14",
+            "decode_ms": 10635.5,
+            "drafted": 6586,
+            "accepted": 6279,
+            "acceptance_pct": 95.3386,
+            "tokens_per_pass": 7.60252,
+            "mean_draft_len": 6.90356,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 954,
+            "mean_t": 7.90356,
+            "tokens_per_window": 7.58176,
+            "ms_per_window": 11.1483,
+            "passes_per_s": 89.6996,
+            "mix_verify_ms": 8.73599,
+            "verify_ms_by_t": {
+              "1": 7.761,
+              "4": 6.808,
+              "5": 7.542,
+              "6": 7.839,
+              "7": 8.404,
+              "8": 8.774
+            },
+            "window_share_by_t": {
+              "1": 0.00209644,
+              "4": 0.00524109,
+              "5": 0.00524109,
+              "6": 0.0125786,
+              "7": 0.0199161,
+              "8": 0.954927
+            },
+            "sm_mhz_after": 2850,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "tg prose",
+            "tok_s": 280.332,
+            "tokens": 750,
+            "token_ids_sha256": "a7153949f349e316fcb3e49d3d567aa154037a29a2bfeb07934300d8fe80b913",
+            "decode_ms": 2675.4,
+            "drafted": 652,
+            "accepted": 406,
+            "acceptance_pct": 62.2699,
+            "tokens_per_pass": 2.18023,
+            "mean_draft_len": 1.88439,
+            "finish": "stop",
+            "hit_pct": 0,
+            "hits": 0,
+            "lookups": 0,
+            "windows": 346,
+            "mean_t": 2.88439,
+            "tokens_per_window": 2.17341,
+            "ms_per_window": 7.73237,
+            "passes_per_s": 129.326,
+            "mix_verify_ms": 6.36014,
+            "verify_ms_by_t": {
+              "1": 5.422,
+              "2": 6.129,
+              "3": 6.501,
+              "4": 6.544,
+              "5": 7.028,
+              "6": 7.691,
+              "7": 7.831,
+              "8": 8.126
+            },
+            "window_share_by_t": {
+              "1": 0.109827,
+              "2": 0.33815,
+              "3": 0.300578,
+              "4": 0.135838,
+              "5": 0.066474,
+              "6": 0.0260116,
+              "7": 0.0202312,
+              "8": 0.00289017
+            },
+            "sm_mhz_after": 2857,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp2048",
+            "depth_tokens": 2048,
+            "prompt_tokens": 2110,
+            "reused_tokens": 0,
+            "prompt_ms": 381,
+            "wall_s": 0.390269,
+            "first_token_s": 0.390182,
+            "wall_tok_s": 5407.73,
+            "engine_tok_s": 5538.06,
+            "sm_mhz_after": 2857,
+            "mem_mhz_after": 13801
+          },
+          {
+            "repetition": 1,
+            "test": "pp16384",
+            "depth_tokens": 16384,
+            "prompt_tokens": 16676,
+            "reused_tokens": 0,
+            "prompt_ms": 1336,
+            "wall_s": 1.50523,
+            "first_token_s": 1.34928,
+            "wall_tok_s": 12359.2,
+            "engine_tok_s": 12482,
+            "sm_mhz_after": 2842,
+            "mem_mhz_after": 13801
+          }
+        ]
+      }
+    },
+    "comparison": {
+      "tg conv": {
+        "base": {
+          "tok_s": 326.3125,
+          "ms_per_token": 3.064551863041289,
+          "ms_per_window": 8.524090000000001,
+          "tokens_per_window": 2.78711
+        },
+        "adaptive": {
+          "tok_s": 302.75199999999995,
+          "ms_per_token": 3.303107658157603,
+          "ms_per_window": 8.62638,
+          "tokens_per_window": 2.62029
+        },
+        "identical_tokens": false,
+        "speedup_pct": null
+      },
+      "tg struct": {
+        "base": {
+          "tok_s": 679.0115000000001,
+          "ms_per_token": 1.4727316735822962,
+          "ms_per_window": 11.16125,
+          "tokens_per_window": 7.58176
+        },
+        "adaptive": {
+          "tok_s": 676.1120000000001,
+          "ms_per_token": 1.479045643153527,
+          "ms_per_window": 11.1507,
+          "tokens_per_window": 7.54223
+        },
+        "identical_tokens": true,
+        "speedup_pct": -0.4270178045585382
+      },
+      "tg prose": {
+        "base": {
+          "tok_s": 280.0025,
+          "ms_per_token": 3.5713999999999997,
+          "ms_per_window": 7.741475,
+          "tokens_per_window": 2.17341
+        },
+        "adaptive": {
+          "tok_s": 272.504,
+          "ms_per_token": 3.669671052631579,
+          "ms_per_window": 8.300445,
+          "tokens_per_window": 2.26786
+        },
+        "identical_tokens": false,
+        "speedup_pct": null
+      }
+    }
+  }
+}
