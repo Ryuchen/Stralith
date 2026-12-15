@@ -56,6 +56,7 @@ struct DmRouteArgs {
     DmRing* ring_m = nullptr;        ///< mapped: this ring's header
     float* x_m = nullptr;            ///< mapped: this ring's FFN input (written when the CPU has entries)
     void* xq_m = nullptr;            ///< mapped: this ring's q8_1 rows (written when the peer has entries, or `rows`)
+    bool cpu_rows_only = false;     ///< only publish float activations routed to the CPU
     bool rows = false;               ///< publish the rows in every ring (the peer's warm-up predicts from them)
     /// the peers' rows are f16 (the tensor-core experts' activations, DmPeerArgs::xh_m) instead of q8_1: the ring's rows go
     /// to xh_m as the pairs xt::xh_pos names, rounded to nearest from the FFN input `x`

@@ -1,4 +1,5 @@
 #include "common.hpp"
+#include "basalt/log.hpp"
 #include "record.hpp"
 #include "expert_plan.hpp"
 #include "basalt/core/load_progress.hpp"
@@ -429,6 +430,15 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
         }
         ra.ring = (uint32_t) (r + 1); ra.ctr = v_.dm_->ctr;
         ra.stats = v_.dm_->wstat;
+        // dm_route_kernel owns one aligned 256-float chunk per block. The 512-expert
+        // fused router publishes before the routing decision and retains its full rows.
+        static const bool sparse = basalt::core::exp_flag("stralith_rows", 0) != 0;
+        ra.cpu_rows_only = sparse && !glue_on && !ra.res1 && !ra.n_x && ra.k <= 32 &&
+                           ra.n_embd % 256 == 0 && g.n_layers <= 64;
+        if (ra.cpu_rows_only) {
+            if (!v_.dm_->sparse_layers) basalt::log::info("stralith", "selective CPU rows enabled");
+            v_.dm_->sparse_layers |= uint64_t(1) << l;
+        }
         ra.peer_cap = 0;
         ra.rows = v_.dm_->rq != nullptr || v_.dm_->warm != nullptr;
         PdlScope pr(false);   // after the router's kernel: a plain launch

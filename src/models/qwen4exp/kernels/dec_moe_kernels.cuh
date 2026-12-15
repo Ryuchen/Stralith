@@ -118,7 +118,17 @@ __global__ void __launch_bounds__(kDmThreads) dm_route_kernel(DmRouteArgs a) {
         if (i < nv) {   // n_embd is a multiple of 256: whole warps
             const float xi = a.x[i];
             if (plan || ((npeers > 0 || a.rows) && !a.xh)) q8_1_store(xi, (block_q8_1*) xq, i);
-            if (pub && s_ncpu > 0) a.x_m[i] = xi;
+            if (pub && s_ncpu > 0) {
+                // A warp stays within a single token. Match the host activation guard
+                // without changing offsets, Q8 predictor rows, or the publication fence.
+                bool send = true;
+                if (a.cpu_rows_only) {
+                    const int t = ((int) blockIdx.x - 1) * kDmThreads / a.n_embd;
+                    const int lane = tid & 31;
+                    send = __any_sync(0xffffffffu, lane < a.k && s_kind[t * a.k + lane] < 0);
+                }
+                if (send) a.x_m[i] = xi;
+            }
             // the peers' f16 rows: the first eight values of a 16-value group write its pairs (v_j, v_{j+8})
             if (pub && a.xh && (npeers > 0 || a.rows) && (i & 15) < 8)
                 ((uint32_t*) a.xh_m)[(i >> 4) * 8 + (i & 7)] =
