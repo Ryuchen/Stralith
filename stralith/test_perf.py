@@ -51,6 +51,7 @@ def test_abba(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("experiment,flag,key", [
+    ("profile_combined", "stralith_proj=1,stralith_nvfp4=1", "both"),
     ("compare_combined", "stralith_proj=1,stralith_nvfp4=1", "both"),
     ("compare_moe", "stralith_rows=1", "selective_rows"),
     ("compare_nvfp4", "stralith_nvfp4=1", "nvfp4_tiles"),
@@ -70,9 +71,21 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         commands.append(args)
         rows = [dict(test="tg " + t, tokens=50, token_ids_sha256="abc", ms_per_window=8,
                      tokens_per_window=2, decode_ms=200, tok_s=250) for t in ("conv", "struct", "prose")]
+        if experiment == "profile_combined":
+            archive = json.loads(Path(__file__).with_name("baseline-v0.5.json").read_bytes())
+            run_data = archive["native"]["final"]
+            windows = []
+            for row, original in zip(rows, run_data["results"]["results"]):
+                row.update(windows=original["windows"], acceptance_pct=50)
+                windows.append("R temp=0\n" + "W 2 1 0 0 0.1 0\n" * row["windows"])
+            (args[-1] / "draft.log").write_text("".join(windows))
         stdout.write(json.dumps(dict(power_limit="300 W", model="qwen4", lossy=[],
                                      engine_info=RESIDENT, results=rows)).encode())
         log = "5600 in the GPU cache, file (SSD) 0.0 GiB"
+        if "--profile" in args:
+            log += "\n" + "\n".join(run_data["engine"])
+            if "--exp" in args:
+                log = log.replace("q8+qkv/q-idx gemv", "GDN-chain")
         if "stralith_rows=1" in args:
             log += "\nstralith: selective CPU rows enabled"
         flags = args[args.index("--exp")+1].split(",") if "--exp" in args else []
@@ -88,15 +101,26 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     binary = tmp_path / "basalt.exe"
     perf.native(binary, {"model": "fixture"}, tmp_path, **{experiment: True})
     assert all(a[a.index("--prefill-cpu-share")+1] == "0.45" for a in commands)
-    if experiment == "compare_combined":
+    if experiment == "profile_combined":
+        assert [("--profile" in a and "--wait-stats" in a) for a in commands] == [False]*4 + [True]*4
+        assert all("-p" not in a for a in commands)
+        expected = ["", flag, flag, ""] * 2
+    elif experiment == "compare_combined":
         first = ["", flag, "", "stralith_proj=1", "stralith_nvfp4=1"]
         expected = first + first[::-1]
     else:
         expected = ["", flag, flag, ""]
     assert [a[a.index("--exp")+1] if "--exp" in a else "" for a in commands] == expected
-    assert [a[a.index("--engine")+1].name for a in commands] == (
-        ["basalt-v05.exe"] + ["basalt.exe"] * (len(expected)-2) + ["basalt-v05.exe"])
+    engines = [a[a.index("--engine")+1].name for a in commands]
+    if experiment == "profile_combined":
+        assert engines == ["basalt-v05.exe", "basalt.exe", "basalt.exe", "basalt-v05.exe"] * 2
+    else:
+        assert engines == (
+            ["basalt-v05.exe"] + ["basalt.exe"] * (len(expected)-2) + ["basalt-v05.exe"])
     report = json.loads((tmp_path / "comparison.json").read_text())
+    if experiment == "profile_combined":
+        report = report["comparison"]
+        assert report["tg conv"][key]["gpu_ms"]["cpu_late"] == .773
     assert report["tg conv"][key]["tok_s"] == 250
     with pytest.raises(RuntimeError, match="Choose one experiment"):
         perf.native(binary, {}, tmp_path, compare_moe=True, compare_mtp=True)
@@ -137,6 +161,8 @@ def test_summary_excludes_warmup_and_prefill():
                 columns=["time", "busy", "missing"], samples=[[1, 11, None], [2.5, 99, None], [4, 4, None]])
     result = perf.api_summary(data)
     assert result["device_means"] == {"busy": 99}
+    data["columns"][1] = "gpu_busy_pct"
+    assert perf.api_summary(data)["solo_device_idle_ms_estimate"] == pytest.approx(10)
     assert result["solo_e2e_tps"] == 100 and result["parallel4_e2e_tps"] == 300
 
 
