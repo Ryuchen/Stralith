@@ -150,6 +150,7 @@ __device__ __forceinline__ Bf16x8Pack normalize8(const float (&v)[8], const floa
 struct UpOutput {
     const Bf* z;     // the normalized rows, BF16 [m][4H]
     float* x;        // the mixed rows, FP32 [m][H]
+    const char* router;
     int columns;
 };
 

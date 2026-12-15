@@ -11,7 +11,7 @@ RESIDENT = dict(expert_slots="5600", spill_experts="0", pool_workers="6", spec="
                 expert_cache_mib="9451", ram_experts_mib="9214")
 
 
-@pytest.mark.parametrize("flags", [["--combined"], ["--fused-proj", "--nvfp4-tiles"]])
+@pytest.mark.parametrize("flags", [["--combined"], ["--fused-proj", "--nvfp4-tiles"], ["--hc-router"]])
 def test_combined_launch(monkeypatch, tmp_path, flags):
     from stralith import __main__ as cli, verify
 
@@ -25,7 +25,9 @@ def test_combined_launch(monkeypatch, tmp_path, flags):
     monkeypatch.setattr(verify, "isolated_test", run)
     assert cli.main() == 0
     extra, profile = run.call_args.args[5:7]
-    assert extra == ["--exp", "stralith_proj=1,stralith_nvfp4=1"]
+    hc = "--hc-router" in flags
+    assert extra == ["--exp", "stralith_proj=1,stralith_nvfp4=1" + (",stralith_hc=1" if hc else "")]
+    assert bool(profile.get("hc_router")) == hc
     assert profile["nvfp4_tiles"] and profile["fused_proj"]
 
 
@@ -52,6 +54,7 @@ def test_abba(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("experiment,flag,key", [
     ("profile_combined", "stralith_proj=1,stralith_nvfp4=1", "both"),
+    ("compare_hc", "stralith_proj=1,stralith_nvfp4=1,stralith_hc=1", "hc"),
     ("compare_combined", "stralith_proj=1,stralith_nvfp4=1", "both"),
     ("compare_moe", "stralith_rows=1", "selective_rows"),
     ("compare_nvfp4", "stralith_nvfp4=1", "nvfp4_tiles"),
@@ -71,7 +74,7 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         commands.append(args)
         rows = [dict(test="tg " + t, tokens=50, token_ids_sha256="abc", ms_per_window=8,
                      tokens_per_window=2, decode_ms=200, tok_s=250) for t in ("conv", "struct", "prose")]
-        if experiment == "profile_combined":
+        if experiment in ("profile_combined", "compare_hc"):
             archive = json.loads(Path(__file__).with_name("baseline-v0.5.json").read_bytes())
             run_data = archive["native"]["final"]
             windows = []
@@ -91,6 +94,8 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         flags = args[args.index("--exp")+1].split(",") if "--exp" in args else []
         if "stralith_nvfp4=1" in flags:
             log += "\nstralith: NVFP4 short tiles enabled"
+        if "stralith_hc=1" in flags:
+            log += "\nstralith: HC router Q8 enabled"
         if "stralith_proj=1" in flags:
             log += "\nstralith: GDN fused output enabled\nstralith: paired KV enabled\nstralith: QSA direct Q8 enabled"
         if "stralith_mtp=1" in args:
@@ -105,6 +110,9 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         assert [("--profile" in a and "--wait-stats" in a) for a in commands] == [False]*4 + [True]*4
         assert all("-p" not in a for a in commands)
         expected = ["", flag, flag, ""] * 2
+    elif experiment == "compare_hc":
+        assert [("--profile" in a and "--wait-stats" in a) for a in commands] == [True]*2 + [False]*6
+        expected = [flag, perf.COMBINED, "", perf.COMBINED, flag, flag, perf.COMBINED, ""]
     elif experiment == "compare_combined":
         first = ["", flag, "", "stralith_proj=1", "stralith_nvfp4=1"]
         expected = first + first[::-1]
@@ -114,6 +122,8 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     engines = [a[a.index("--engine")+1].name for a in commands]
     if experiment == "profile_combined":
         assert engines == ["basalt-v05.exe", "basalt.exe", "basalt.exe", "basalt-v05.exe"] * 2
+    elif experiment == "compare_hc":
+        assert [i for i, e in enumerate(engines) if e == "basalt-v05.exe"] == [2, 7]
     else:
         assert engines == (
             ["basalt-v05.exe"] + ["basalt.exe"] * (len(expected)-2) + ["basalt-v05.exe"])
@@ -121,6 +131,18 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     if experiment == "profile_combined":
         report = report["comparison"]
         assert report["tg conv"][key]["gpu_ms"]["cpu_late"] == .773
+    if experiment == "compare_hc":
+        assert report["tg conv"]["vs_both_pct"] == report["tg prose"]["vs_v05_pct"] == 0
+        assert report["tg conv"]["hc"]["gpu_ms"]["cpu_late"] == .773
+        with pytest.raises(RuntimeError, match="HC router"):
+            perf.check_experiments("stralith: HC router Q8 enabled", {})
+        runs = {path.parent.name: json.loads(path.read_bytes()) for path in tmp_path.glob("*/results.json")}
+        runs["hc_profile"]["results"][0]["token_ids_sha256"] = "wrong"
+        with pytest.raises(RuntimeError, match="Profile output mismatch"):
+            perf.hc_comparison(tmp_path, runs)
+        runs["hc_1"]["results"][2]["token_ids_sha256"] = "wrong"
+        with pytest.raises(RuntimeError, match="Output mismatch"):
+            perf.hc_comparison(tmp_path, runs)
     assert report["tg conv"][key]["tok_s"] == 250
     with pytest.raises(RuntimeError, match="Choose one experiment"):
         perf.native(binary, {}, tmp_path, compare_moe=True, compare_mtp=True)

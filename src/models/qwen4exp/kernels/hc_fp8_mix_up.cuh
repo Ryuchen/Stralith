@@ -93,6 +93,11 @@ __global__ __launch_bounds__(128, 2) void grouped_up_kernel(const std::uint8_t* 
         stage_input(slot, group);
         cp_commit();
     };
+    // A3B: stream the 1 MiB router into L2 while fetching the four normalized HC streams.
+    // Every CTA covers one 4 KiB expert row. The router still sees the rounded FP32 mix.
+    static_assert(G::kTotal / Rows == 256);
+    if (output.router && tid < 32)
+        asm volatile("prefetch.global.L2 [%0];" :: "l"(output.router + row_begin * 128 + tid * 128));
     // Weight reads are independent of the preceding down projection.
     stage_weight(0, 0);
     if constexpr (Groups > 1) stage_weight(1, 1);
@@ -219,7 +224,7 @@ __global__ __launch_bounds__(128, 4) void grouped_up_wide_kernel(const std::uint
         const int cols = min(Tokens, total_columns - c0);
         const std::uint8_t* const inp = input + (std::size_t) c0 * Sg::kRank;
         const float* const isc = input_scales + (std::size_t) c0;
-        UpOutput sub_out{output.z + (std::int64_t) c0 * Sg::kTotal, output.x + (std::int64_t) c0 * Sg::kWidth, cols};
+        UpOutput sub_out{output.z + (std::int64_t) c0 * Sg::kTotal, output.x + (std::int64_t) c0 * Sg::kWidth, nullptr, cols};
         if (ch > 0) __syncthreads();
 #pragma unroll
         for (int i = 0; i < Tokens * (Group / 16) / Threads; ++i) {

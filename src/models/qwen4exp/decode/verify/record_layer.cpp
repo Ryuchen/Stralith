@@ -15,6 +15,7 @@
 #include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
 #include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
 #include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
+#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
 #include "basalt/core/diag.hpp"
 #include "basalt/models/qwen4exp/kernels/cvec.hpp"
 #include "basalt/kernels/gdn_window.hpp"
@@ -302,6 +303,9 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     if (ple_side && l == 0 && !ple_fork()) return false;   // after layer 0's middle: no mid chain before layer 1's join
     // A persistent chain has no internal stamps. Do not bill it all to out-proj.
     stamp(l, mid_ok ? 15 : 16);
+    static const bool hc_route = basalt::core::exp_flag("stralith_hc", 0) != 0;
+    const bool a3b = hc_route && dm && dec_hc && !v_.batch_rec_ && n <= 8 && N == 2048 &&
+                     NE == 256 && K == 8 && router_multi && hc_fp8_mix_has(wd[1]->data);
     bool routed = false;   // the fused read ran the router too
     const bool sh_fork = !v_.prof_on_ && v_.sh_cs_ != nullptr && v_.ev_fork_ != nullptr &&
                          v_.ev_join_ != nullptr;
@@ -325,6 +329,10 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
         PdlScope ps(pdl);   // after the out projection's kernel
         if (dec_hc) {
             HcFusedArgs h = hc_args(1, true, v_.inj_, v_.inj2_);
+            if (a3b) {
+                h.pf[3] = w_router->data;
+                h.pf_bytes[3] = NE * N * sizeof(uint16_t);
+            }
             // the router's launch follows (PDL, its blocks wait for the read): its blocks start with the read
             if (pdl && !router_hc && router_multi && !g.dense()) h.next_early = true;
             if (router_hc) {
@@ -374,11 +382,16 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
                          ((uintptr_t) w_gi->data & 3u) == 0 && w_sg && w_su && w_sd &&
                          !(n == 1 && native_shexp_q6k_ok(w_sg->native_type, w_su->native_type, w_sd->native_type,
                                                          (int) N, (int) g.n_ff));
+    const bool router_q8 = a3b && sh_pair;
     if (routed) {
     } else if (router_multi) {
         try {
             PdlScope ps(pdl);   // after the hc read's last kernel (the fork adds no node on this stream)
-            if (sh_pair) {
+            if (router_q8) {
+                if (l == 0 && n == 1) basalt::log::info("stralith", "HC router Q8 enabled");
+                a3b_router_q8(v_.mixed_, (const uint16_t*) w_router->data, v_.logits_,
+                              (const uint16_t*) w_gi->data, v_.sh_g_, sh_fork ? v_.sh_xq_ : v_.xq_, n, cs, sh_stream);
+            } else if (sh_pair) {
                 bf16_gemv_fp32_mmvf_pair(v_.mixed_, N, (const uint16_t*) w_router->data, v_.logits_, NE, NE,
                                          (const uint16_t*) w_gi->data, v_.sh_g_, 1, 1, N, n, cs);
                 if (sh_fork) cudaEventRecord(v_.ev_rg_, cs);
@@ -499,6 +512,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
         nsw.gate_type = wsg->native_type; nsw.gate_data = wsg->native_data;
         nsw.up_type = wsu->native_type; nsw.up_data = wsu->native_data;
         nsw.down_type = wsd->native_type; nsw.down_data = wsd->native_data;
+        nsw.router_q8 = router_q8;
         nsw.q8_1 = sh_fork ? v_.sh_xq_ : v_.xq_;
         {
         try {
@@ -509,7 +523,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
             else
                 shared_expert_multi(n, xm, nsw, sh_pair ? nullptr : (const uint16_t*) wgi->data, v_.sh_gate_,
                                     v_.sh_up_, v_.sh_g_, v_.shared_, N, g.n_ff, sh_stream,
-                                    sh_pair && sh_fork ? (void*) v_.ev_rg_ : nullptr);
+                                    sh_pair && sh_fork && !router_q8 ? (void*) v_.ev_rg_ : nullptr);
         } catch (const std::exception& e) {
             err = std::string("verify shared expert: ") + e.what();
             return false;

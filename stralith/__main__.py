@@ -69,6 +69,8 @@ def main(*, test_runner=None):
                         choices=("serve", "doctor", "status", "bench", "test", "switch", "baseline"))
     parser.add_argument("--api-only", action="store_true", help="baseline: skip native ABBA and stage profiling")
     parser.add_argument("--adaptive-mtp", action="store_true", help="experimental solo MTP tail verification")
+    parser.add_argument("--compare-hc", action="store_true", help="baseline: compare v0.5, combined and HC router")
+    parser.add_argument("--hc-router", action="store_true", help="combined plus experimental HC prefetch and router Q8")
     parser.add_argument("--profile-combined", action="store_true", help="baseline: paired v0.5 and combined stage profiles")
     parser.add_argument("--compare-combined", action="store_true", help="benchmark v0.5 and all four projection/NVFP4 combinations")
     parser.add_argument("--combined", action="store_true", help="enable both fused projections and short NVFP4 tiles")
@@ -89,12 +91,12 @@ def main(*, test_runner=None):
     for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY", "STRALITH_PROFILE", "STRALITH_DRAFTER"):
         os.environ.pop(key, None)
     config = CONFIG
-    if args.combined:
+    if args.combined or args.hc_router:
         args.fused_proj = args.nvfp4_tiles = True
     comparison = (args.compare_mtp or args.compare_moe or args.compare_proj or args.compare_nvfp4
-                  or args.compare_combined or args.profile_combined)
+                  or args.compare_combined or args.profile_combined or args.compare_hc)
     if sum((args.compare_mtp, args.compare_moe, args.compare_proj, args.selective_rows, args.adaptive_mtp,
-            args.fused_proj or args.nvfp4_tiles, args.compare_nvfp4, args.compare_combined, args.profile_combined)) > 1:
+            args.fused_proj or args.nvfp4_tiles, args.compare_nvfp4, args.compare_combined, args.profile_combined, args.compare_hc)) > 1:
         parser.error("choose one experiment or comparison")
     if comparison and (args.action != "baseline" or args.api_only):
         parser.error("use baseline with one comparison")
@@ -156,10 +158,12 @@ def main(*, test_runner=None):
         config.write_text(json.dumps(cfg), encoding="utf-8")
     extra = ["--drafter", drafter] if args.drafter else []
     if args.nvfp4_tiles and args.fused_proj:
-        from .perf import COMBINED
+        from .perf import COMBINED, HC
         if drafter != "mtp":
             parser.error("--combined requires MTP")
-        extra.extend(["--exp", COMBINED])
+        extra.extend(["--exp", HC if args.hc_router else COMBINED])
+        if args.hc_router:
+            profile["hc_router"] = True
         profile.update(nvfp4_tiles=True, fused_proj=True)
     elif args.nvfp4_tiles:
         if drafter != "mtp":
@@ -215,7 +219,7 @@ def main(*, test_runner=None):
         if comparison:
             perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe,
                         compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4, compare_combined=args.compare_combined,
-                        profile_combined=args.profile_combined)
+                        profile_combined=args.profile_combined, compare_hc=args.compare_hc)
             return 0
         if not args.api_only:
             perf.native(binary, model, out)

@@ -137,7 +137,7 @@ void shared_expert_multi(int n_tok, const float* x, const NativeSharedWeights& n
                          (int) n_ff, stream);
         return;
     }
-    native_quantize_q8_1(x, nw.q8_1, (int) n_embd, n_tok, stream);
+    if (!nw.router_q8) native_quantize_q8_1(x, nw.q8_1, (int) n_embd, n_tok, stream);
     const void* x_q8_1 = nw.q8_1;
     if (nw.gate_type == kNativeI8Row && nw.up_type == kNativeI8Row) {   // gate and up in one launch
         const I8RowMat m[2] = {{nw.gate_data, gate, (int) n_ff}, {nw.up_data, up, (int) n_ff}};

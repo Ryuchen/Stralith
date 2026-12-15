@@ -87,6 +87,7 @@ def compare(runs, candidate_key="adaptive"):
 
 
 COMBINED = "stralith_proj=1,stralith_nvfp4=1"
+HC = COMBINED + ",stralith_hc=1"
 VARIANTS = {
     "v05": ("", {}),
     "both": (COMBINED, {"fused_proj": True, "nvfp4_tiles": True}),
@@ -94,6 +95,43 @@ VARIANTS = {
     "proj": ("stralith_proj=1", {"fused_proj": True}),
     "nvfp4": ("stralith_nvfp4=1", {"nvfp4_tiles": True}),
 }
+
+
+HC_VARIANTS = {k: VARIANTS[k] for k in ("v05", "both")}
+HC_VARIANTS["hc"] = (HC, dict(VARIANTS["both"][1], hc_router=True))
+
+
+def hc_comparison(out, reports):
+    from .stages import averages, map_blocks, stage_blocks
+
+    pairs = {}
+    for control in ("v05", "both"):
+        pairs[control] = compare(dict(a1=reports[control+"_1"], a2=reports[control+"_2"],
+                                      b1=reports["hc_1"], b2=reports["hc_2"]), "hc")
+    metrics = {}
+    for test, row in pairs["v05"].items():
+        other = pairs["both"][test]
+        require(row["identical_tokens"] and other["identical_tokens"], "Output mismatch: " + test)
+        metrics[test] = dict(v05=row["base"], both=other["base"], hc=row["hc"],
+                             vs_v05_pct=row["speedup_pct"], vs_both_pct=other["speedup_pct"])
+    # Validate the diagnostic runs against each other and the unprofiled controls.
+    # Their throughput is never included in the paired speed comparisons.
+    profiles = compare(dict(a1=reports["both_1"], a2=reports["hc_1"],
+                            b1=reports["both_profile"], b2=reports["hc_profile"]), "profile")
+    for test, profile in profiles.items():
+        require(profile["identical_tokens"], "Profile output mismatch: " + test)
+    for variant in ("both", "hc"):
+        name = variant + "_profile"
+        log = (out / name / "engine.log").read_text(encoding="utf8", errors="replace")
+        blocks = stage_blocks(log)
+        require(all(b["gdn_chain"] > 0 for b in blocks), "Missing GDN chain")
+        rows = reports[name]["results"]
+        indices = map_blocks(blocks, rows)
+        require([r["windows"] for r in rows] == [r["windows"] for r in reports[variant + "_1"]["results"]],
+                "Profile window count changed")
+        for test, idx in indices.items():
+            metrics[test][variant]["gpu_ms"] = averages([blocks[i] for i in idx])
+    return metrics
 
 
 def joint_comparison(reports):
@@ -120,15 +158,15 @@ def joint_comparison(reports):
 
 
 def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False, compare_nvfp4=False,
-           compare_combined=False, profile_combined=False):
+           compare_combined=False, profile_combined=False, compare_hc=False):
     experiments = [(flag, key) for active, flag, key in (
         (compare_mtp, "stralith_mtp=1", "adaptive_mtp"),
         (compare_moe, "stralith_rows=1", "selective_rows"),
         (compare_proj, "stralith_proj=1", "fused_proj"),
         (compare_nvfp4, "stralith_nvfp4=1", "nvfp4_tiles"),
     ) if active]
-    require(len(experiments) + compare_combined + profile_combined <= 1, "Choose one experiment")
-    comparison = bool(experiments) or compare_combined or profile_combined
+    require(len(experiments) + compare_combined + profile_combined + compare_hc <= 1, "Choose one experiment")
+    comparison = bool(experiments) or compare_combined or profile_combined or compare_hc
     if experiments:
         flag, key = experiments[0]
     bench = binary.with_name("basalt-bench.exe")
@@ -142,8 +180,11 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
                     "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697",
                     "Expected the archived v0.5 baseline executable")
     order = ("a1", "b1", "b2", "a2")
-    if compare_combined:
-        order = tuple(k+"_1" for k in VARIANTS) + tuple(k+"_2" for k in reversed(VARIANTS))
+    if compare_combined or compare_hc:
+        variants = HC_VARIANTS if compare_hc else VARIANTS
+        order = tuple(k+"_1" for k in variants) + tuple(k+"_2" for k in reversed(variants))
+        if compare_hc:
+            order = ("hc_profile", "both_profile") + order
     if profile_combined:
         flag, key = COMBINED, "both"
         order += tuple(name + "_profile" for name in reversed(order))
@@ -154,7 +195,7 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
         folder.mkdir()
         args = [bench, "--model", model["model"], "-t", "conv,struct,prose"]
         profiling = name.endswith("profile")
-        if not profiling and not profile_combined:
+        if not profiling and not profile_combined and not compare_hc:
             args += ["-p", "2048,16384"]
         args += ["--seed", "42", "-o", "json", "--max-context", "262144", "--max-running", "8",
                  "--kv", "nvfp4", "--kv-pool", "on", "--drafter", "mtp", "--spec", "8",
@@ -164,9 +205,10 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
                  "--pool-workers", "6", "--vram-reserve-mib", "1024", "--ram-reserve-mib", "3072",
                  "--resident-budget-gib", "9", "--grammar", "on"]
         if comparison:
-            if compare_combined:
-                option, expected = VARIANTS[name[:-2]]
-                engine = original if name[:-2] == "v05" else binary
+            if compare_combined or compare_hc:
+                variant = name.split("_")[0]
+                option, expected = variants[variant]
+                engine = original if variant == "v05" else binary
             else:
                 candidate = name.startswith("b")
                 option, expected = (flag, {key: True}) if candidate else ("", {})
@@ -191,7 +233,12 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
         runs[name] = rates(data)
         print(name, runs[name], flush=True)
     if comparison:
-        result = joint_comparison(reports) if compare_combined else compare(reports, "adaptive" if compare_mtp else key)
+        if compare_hc:
+            result = hc_comparison(out, reports)
+        elif compare_combined:
+            result = joint_comparison(reports)
+        else:
+            result = compare(reports, "adaptive" if compare_mtp else key)
         if profile_combined:
             from .stages import analyze
             result = analyze(out, reports, result)

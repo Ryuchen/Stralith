@@ -172,6 +172,7 @@ def check_projections(log, enabled):
 
 def check_experiments(log, profile):
     check_projections(log, bool(profile.get("fused_proj")))
+    require(("stralith: HC router Q8 enabled" in log) == bool(profile.get("hc_router")), "Unexpected HC router Q8 path")
     for key, marker in (("nvfp4_tiles", "NVFP4 short tiles"), ("selective_rows", "selective CPU rows"),
                         ("adaptive_mtp", "adaptive MTP")):
         require((f"stralith: {marker} enabled" in log) == bool(profile.get(key)), f"Unexpected {marker} path")
