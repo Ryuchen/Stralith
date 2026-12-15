@@ -94,7 +94,8 @@ class RequestLines(unittest.TestCase):
     DONE = "DONE 20 3000 1500.0 500.0 length 0 0 1000 0 0 0 0 0.0 2000 0"
 
     def run_one(self, on, done=DONE):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(process, "REQUEST_LINES", on):
+        d = self.enterContext(tempfile.TemporaryDirectory())
+        with mock.patch.object(process, "REQUEST_LINES", on):
             script = Path(d) / "fake_engine.py"
             script.write_text(FAKE, encoding="utf-8")
             real = subprocess.Popen

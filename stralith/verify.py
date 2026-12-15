@@ -1,0 +1,176 @@
+"""Loopback-only acceptance checks for the personal Qwen4 profile."""
+import _thread
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.error import HTTPError
+from urllib.request import Request, build_opener, ProxyHandler
+
+LOCAL = build_opener(ProxyHandler({}))
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def fixtures():
+    # Simple solid-color signals with known labels, independent of external media.
+    with tempfile.TemporaryDirectory() as tmp:
+        image = Path(tmp) / "green.png"
+        video = Path(tmp) / "red-blue.mp4"
+        ff = ["ffmpeg", "-loglevel", "error", "-nostdin", "-f", "lavfi", "-i"]
+        subprocess.run([*ff, "color=lime:s=256x256", "-frames:v", "1", image], check=True)
+        subprocess.run([*ff, "color=red:s=256x256:r=4:d=2", "-f", "lavfi", "-i",
+                        "color=blue:s=256x256:r=4:d=2", "-filter_complex",
+                        "[0:v][1:v]concat=n=2:v=1:a=0", "-c:v", "libx264", video], check=True)
+        for path, mime in [(image, "image/png"), (video, "video/mp4")]:
+            yield f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def verify(url, alias, key):
+    secret = key.read_text(encoding="ascii").strip()
+    headers = {"Authorization": "Bearer " + secret, "Content-Type": "application/json"}
+    results = {}
+
+    def call(route, payload=None):
+        data = None if payload is None else json.dumps(payload).encode()
+        request = Request(url + route, data, headers)
+        try:
+            return LOCAL.open(request, timeout=180)
+        except HTTPError as exc:
+            raise RuntimeError(f"{route} HTTP {exc.code}: {exc.read(500)!r}") from exc
+
+    def api(route, payload=None):
+        with call(route, payload) as response:
+            return json.load(response)
+
+    try:
+        with LOCAL.open(url + "/v1/models", timeout=5):
+            raise RuntimeError("Expected authenticated service")
+    except HTTPError as e:
+        require(e.code in (401, 403), f"Unexpected auth status {e.code}")
+    with call("/") as page:
+        require("text/html" in page.headers.get("Content-Type", ""), "Management page unavailable")
+    require("paths" in api("/openapi.json"), "Missing API documentation")
+    ids = [m["id"] for m in api("/v1/models")["data"]]
+    require(alias in ids, f"Unexpected models {ids}")
+    results["model"] = alias
+    print("PASS authentication and model list", flush=True)
+    chat = "/v1/chat/completions"
+    base = dict(model=alias, temperature=0, max_tokens=32, enable_thinking=False)
+
+    def answer(content):
+        data = api(chat, dict(base, messages=[dict(role="user", content=content)]))
+        return data["choices"][0]["message"]["content"].strip()
+
+    require("42" in answer("只输出 19 加 23 的结果。"), "chat failed")
+    print("PASS chat", flush=True)
+    for route, params, field in [
+        ("/v1/responses", dict(input="Reply with OK only.", max_output_tokens=64), "output"),
+        ("/v1/messages", dict(messages=[dict(role="user", content="Reply with OK only.")],
+                              max_tokens=64, thinking={"type": "disabled"}), "content"),
+    ]:
+        result = api(route, dict(model=alias, **params))
+        require(bool(result.get(field)), f"{route} returned no {field}")
+        results[route] = True
+        print("PASS", route, flush=True)
+
+    fn = {"name": "lookup", "parameters": {"type": "object", "properties": {
+        "city": {"type": "string", "enum": ["Shanghai"]}}, "required": ["city"]}}
+    data = api(chat, dict(base, max_tokens=96,
+                         messages=[dict(role="user", content="Call lookup for Shanghai.")],
+                         tools=[dict(type="function", function=fn)],
+                         tool_choice={"type": "function", "function": {"name": "lookup"}}))
+    tool = data["choices"][0]["message"]["tool_calls"][0]["function"]
+    require(tool["name"] == "lookup" and json.loads(tool["arguments"])["city"] == "Shanghai",
+            "Tool-call payload mismatch")
+    results["tool_call"] = True
+    print("PASS tool-call JSON (no tool executed)", flush=True)
+
+    green, clip = fixtures()
+    for kind, media, prompt, expected in [
+        ("image_url", green, "What color fills the picture? Answer one English word.", ["green"]),
+        ("video_url", clip, "Name the two colors shown in chronological order. Use only English color names.", ["red", "blue"]),
+    ]:
+        start = time.perf_counter()
+        reply = answer([{"type": kind, kind: {"url": media}}, {"type": "text", "text": prompt}])
+        lower = reply.lower()
+        indices = [lower.find(name) for name in expected]
+        require(min(indices) >= 0 and indices == sorted(indices), f"{kind}: {reply}")
+        results[kind] = {"answer": reply, "seconds": round(time.perf_counter() - start, 3)}
+        print("PASS", kind, results[kind], flush=True)
+
+    rows = []
+    for topic in ["二分查找", "归并排序", "哈希冲突"]:
+        prompt = f"请向初学者解释{topic}的原理和使用场景，写一篇约五百字的中文教程。"
+        body = dict(base, messages=[dict(role="user", content=prompt)], max_tokens=128,
+                    stream=True, stream_options={"include_usage": True})
+        first = last = count = None
+        done = False
+        start = time.perf_counter()
+        with call(chat, body) as stream:
+            for line in stream:
+                if not line.startswith(b"data:"):
+                    continue
+                if line[5:].strip() == b"[DONE]":
+                    done = True
+                    break
+                item = json.loads(line[5:])
+                if item.get("usage"):
+                    count = item["usage"]["completion_tokens"]
+                for choice in item.get("choices", []):
+                    if choice.get("delta", {}).get("content"):
+                        last = time.perf_counter()
+                        first = first or last
+        require(done and first and last > first and count and count > 1, "Incomplete SSE stream")
+        row = dict(topic=topic, completion_tokens=count, first_text_s=round(first-start, 3),
+                   elapsed_s=round(time.perf_counter()-start, 3),
+                   approx_tokens_s=round((count-1)/(last-first), 2))
+        rows.append(row)
+        print("PASS SSE", row, flush=True)
+    results["warm_chat"] = rows
+    prompts = [f"Only output the number resulting from 50 plus {i}." for i in range(8)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        answers = list(pool.map(answer, prompts))
+    require(all(str(50 + i) in text for i, text in enumerate(answers)), f"Batch replies: {answers}")
+    results["concurrent_requests"] = len(answers)
+    print("PASS 8 concurrent clients", flush=True)
+    target = Path("logs") / time.strftime("acceptance-%Y%m%d-%H%M%S.json")
+    target.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(target, flush=True)
+
+
+def isolated_test(url, alias, key, binary, config):
+    """Run the unmodified server in this console and use its normal Ctrl+C cleanup."""
+    from serve import server
+    passed = threading.Event()
+
+    def client():
+        try:
+            for _ in range(180):
+                time.sleep(1)
+                try:
+                    with LOCAL.open(url + "/health", timeout=2) as resp:
+                        if json.load(resp).get("loaded"):
+                            break
+                except OSError:
+                    continue
+            else:
+                raise RuntimeError("Timeout waiting for Qwen4")
+            verify(url, alias, key)
+            passed.set()
+        finally:
+            _thread.interrupt_main()
+
+    sys.argv = ["serve.server", "--engine-bin", str(binary), "--config", str(config),
+                "--api-key-file", str(key)]
+    threading.Thread(target=client, daemon=True).start()
+    rc = server.main()
+    return rc or int(not passed.is_set())

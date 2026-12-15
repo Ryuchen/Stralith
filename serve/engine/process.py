@@ -291,7 +291,8 @@ class ProcessEngine(EngineControl, EngineSlots, EngineBatch, EngineSolo):
                 except OSError:
                     pass
                 self.log = None
-            raise EngineStartError(f"the engine could not be started: {e}", log) from e
+            detail = str(e) if e.filename else f"{os.path.basename(engine_bin)}: {e}"
+            raise EngineStartError(f"the engine could not be started: {detail}", log) from e
         frame_pipes(self.proc, sink is not None or bool(stamped))
         proc = self.proc
         self.err_pump = None
