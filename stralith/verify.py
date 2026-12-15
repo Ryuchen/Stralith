@@ -3,6 +3,8 @@ import _thread
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
+import hashlib
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -34,10 +36,10 @@ def fixtures():
             yield f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
-def verify(url, alias, key):
+def verify(url, alias, key, profile=None, log_snapshot=None):
     secret = key.read_text(encoding="ascii").strip()
     headers = {"Authorization": "Bearer " + secret, "Content-Type": "application/json"}
-    results = {}
+    results = {"profile": profile or "running server"}
 
     def call(route, payload=None):
         data = None if payload is None else json.dumps(payload).encode()
@@ -113,6 +115,7 @@ def verify(url, alias, key):
         body = dict(base, messages=[dict(role="user", content=prompt)], max_tokens=128,
                     stream=True, stream_options={"include_usage": True})
         first = last = count = None
+        digest = hashlib.sha256()
         done = False
         start = time.perf_counter()
         with call(chat, body) as stream:
@@ -127,10 +130,11 @@ def verify(url, alias, key):
                     count = item["usage"]["completion_tokens"]
                 for choice in item.get("choices", []):
                     if choice.get("delta", {}).get("content"):
+                        digest.update(choice["delta"]["content"].encode("utf-8"))
                         last = time.perf_counter()
                         first = first or last
         require(done and first and last > first and count and count > 1, "Incomplete SSE stream")
-        row = dict(topic=topic, completion_tokens=count, first_text_s=round(first-start, 3),
+        row = dict(topic=topic, sha256=digest.hexdigest(), completion_tokens=count, first_text_s=round(first-start, 3),
                    elapsed_s=round(time.perf_counter()-start, 3),
                    approx_tokens_s=round((count-1)/(last-first), 2))
         rows.append(row)
@@ -142,14 +146,53 @@ def verify(url, alias, key):
     require(all(str(50 + i) in text for i, text in enumerate(answers)), f"Batch replies: {answers}")
     results["concurrent_requests"] = len(answers)
     print("PASS 8 concurrent clients", flush=True)
+    history = [dict(role="user", content="Remember this identifier: KITE-739. Only reply OK.")]
+    ack = api(chat, dict(base, messages=history))["choices"][0]["message"]["content"]
+    history.extend([dict(role="assistant", content=ack),
+                    dict(role="user", content="Only return the identifier I asked you to remember.")])
+    recall = api(chat, dict(base, messages=history))["choices"][0]["message"]["content"]
+    require("KITE-739" in recall, f"Multi-turn recall failed: {recall}")
+    results["multi_turn"] = True
+    print("PASS multi-turn recall", flush=True)
+    if log_snapshot is not None:
+        path, start = log_snapshot
+        with path.open("rb") as stream:
+            stream.seek(start)
+            log = stream.read().decode("utf-8", errors="replace")
+        results["native"] = confirm_backend(log, profile)
     target = Path("logs") / time.strftime("acceptance-%Y%m%d-%H%M%S.json")
     target.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
     print(target, flush=True)
 
 
-def isolated_test(url, alias, key, binary, config):
+def confirm_backend(log, profile):
+    """Check this process's native log rather than trusting the requested flags."""
+    passes = profile["loop"]
+    header = next((line for line in log.splitlines() if "loop adapter " in line), "")
+    if passes:
+        require(re.search(rf"T={passes}\b", header), f"Loop pass count not confirmed: {header}")
+    else:
+        require(not header, f"Unexpected adapter loaded: {header}")
+    marker = {"mtp": "basalt mtp: draft layer loaded", "dflash2": "basalt dflash2: lane 0:"}
+    require(marker[profile["drafter"]] in log, "Drafter was not loaded")
+    samples = re.findall(r"128 generated in .*?drafts accepted (\d+) of (\d+)", log)
+    require(len(samples) == 3, f"Expected 3 draft counters: {samples}")
+    accepted, proposed = (sum(map(int, xs)) for xs in zip(*samples))
+    require(0 < accepted <= proposed, "No accepted drafts")
+    print(f"PASS native {profile} accepted {accepted}/{proposed}", flush=True)
+    return dict(adapter=header.partition("loop adapter ")[2], accepted=accepted, proposed=proposed)
+
+
+def isolated_test(url, alias, key, binary, config, extra, profile):
     """Run the unmodified server in this console and use its normal Ctrl+C cleanup."""
     from serve import server
+    from serve.engine.modelfile import cache_dir
+    from tools.model_file import ModelFile
+    model = json.loads(config.read_text("utf-8"))["models"][0]["model"]
+    path = cache_dir(ModelFile(model)) / "engine.log"
+    snapshot = (path, path.stat().st_size if path.exists() else 0)
+    with binary.open("rb") as f:
+        profile["sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
     passed = threading.Event()
 
     def client():
@@ -164,13 +207,13 @@ def isolated_test(url, alias, key, binary, config):
                     continue
             else:
                 raise RuntimeError("Timeout waiting for Qwen4")
-            verify(url, alias, key)
+            verify(url, alias, key, profile, snapshot)
             passed.set()
         finally:
             _thread.interrupt_main()
 
     sys.argv = ["serve.server", "--engine-bin", str(binary), "--config", str(config),
-                "--api-key-file", str(key)]
+                "--api-key-file", str(key), *extra]
     threading.Thread(target=client, daemon=True).start()
     rc = server.main()
     return rc or int(not passed.is_set())
