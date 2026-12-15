@@ -1,3 +1,6 @@
+#ifdef STRALITH_LOCAL
+#include "../../../../stralith/lora.hpp"
+#endif
 #include "run.hpp"
 #include "basalt/models/qwen4exp/prefill/prefill.hpp"
 #include "basalt/models/qwen4exp/decode/mtp.hpp"
@@ -54,6 +57,11 @@ bool Prefill::Run::Chunk::qsa(const core::LayerView& v) {
                                                                  {"indexer.k_proj.weight", wik, m.idx_raw}}, err)
                      : indexer_bf16()))
             return false;
+#ifdef STRALITH_LOCAL
+        stralith::add(v.layer(), stralith::Q, m.mixed_h, m.Qfb, T, m.cs);
+        stralith::add(v.layer(), stralith::K, m.mixed_h, m.Kb, T, m.cs);
+        stralith::add(v.layer(), stralith::V, m.mixed_h, m.Vb, T, m.cs);
+#endif
         norm_rope(m.Kb, 512, 256, m.Kb, 512, 256, (const float*) wkn->data, T, 2, 256, EPS, p0,
                   basalt::kernels::rope_scaling(), m.cs);
     } else {
@@ -69,6 +77,11 @@ bool Prefill::Run::Chunk::qsa(const core::LayerView& v) {
                             : indexer_bf16())) {
             return false;
         }
+#ifdef STRALITH_LOCAL
+        stralith::add(v.layer(), stralith::Q, m.mixed_h, m.Qf, T, m.cs);
+        stralith::add(v.layer(), stralith::K, m.mixed_h, m.Kc, T, m.cs);
+        stralith::add(v.layer(), stralith::V, m.mixed_h, m.Vc, T, m.cs);
+#endif
         norm_rope(m.Kc, 512, 256, m.Kc, 512, 256, (const float*) wkn->data, T, 2, 256, EPS, p0,
                   basalt::kernels::rope_scaling(), m.cs);
     }
@@ -266,6 +279,9 @@ bool Prefill::Run::Chunk::qsa(const core::LayerView& v) {
     // 16 query heads (Qwen4-35B-A3B, Qwen4-MoE): the block-union kernel, its unions in m.attn (free on the gated path)
     // the union path's epilogue also writes the o-projection's int8 activations into the bound plane
     void* plane = !g.native_dense ? m.gemm.i8_plane() : nullptr;
+#ifdef STRALITH_LOCAL
+    if (stralith::active(v.layer(), stralith::O)) plane = nullptr;
+#endif
     if (m.qsa_bf16 && (!basalt::kernels::qsa_prompt_attn_union_bf16(
                                                m.qb, pools, m.sel_ids, m.steps_dev, m.cap, s, m.Qfb, m.attn_h, T, m.attn,
                                                tp_bytes, m.cs, (int8_t*) plane,
@@ -301,6 +317,9 @@ bool Prefill::Run::Chunk::qsa(const core::LayerView& v) {
     if (!dense_proj(m.gemm, g.native_dense, v, rows_i8 ? nullptr : m.attn_h, T, {{"attn_output.weight", wo, m.bo}}, err,
                     i8::Epilogue::StoreBF16))
         return false;
+#ifdef STRALITH_LOCAL
+    stralith::add(v.layer(), stralith::O, m.attn_h, m.bo, T, m.cs);
+#endif
     ++qsa_index;
     return true;
 }

@@ -1,4 +1,4 @@
-# Stralith 岩核 v0.2.0
+# Stralith 岩核 v0.3.0
 
 这份 Windows 本机版以 Basalt `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认运行 Qwen4-35B-A3B Official ZhStyle NVFP4，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，默认使用 v0.1 推理核心。
 
@@ -19,6 +19,22 @@ Set-Location G:\Stralith
 - 首次启动生成独立密钥，保存在 `%LOCALAPPDATA%\Stralith\api-key.txt`。用 `Get-Content "$env:LOCALAPPDATA\Stralith\api-key.txt" | Set-Clipboard` 复制给客户端。密钥不提交到仓库。
 - 默认仅本机访问。只有明确需要局域网时才运行 `.\stralith.cmd serve --lan`，它会监听所有 IPv4 网卡并要求密钥。没有自动添加防火墙例外。
 - 另开终端运行 `.\stralith.cmd status` 查询服务。运行 `.\stralith.cmd bench` 会在当前实例上发出测试请求，空闲时再执行。
+
+## LoRA
+
+默认命令继续使用已合并的 Official ZhStyle。要调整强度，先按 Ctrl+C 停止服务，再启动以下命令。模型别名、端口和密钥不变。
+
+~~~powershell
+.\stralith.cmd serve --lora zhstyle --lora-scale 0.8
+~~~
+
+省略强度时为 1，设为 0 可使用官方原始权重。切换适配器需要重启。一次只加载一个，不能和 --loop 同用。自定义 PEFT 目录可替换命令中的 zhstyle，目录内需要 adapter_config.json 和 adapter_model.safetensors。通用路径仅支持第 3、7、…、39 层 self_attn 的 q/k/v/o_proj，统一 rank 1–64，支持 FP16、BF16、FP32，拒绝不支持的层和不完整的矩阵对。
+
+所有显式 LoRA 启动都读取 G:\Basalt\dist\zhstyle-official-e45bb952-0cc522d 下的未合并官方模型。ZhStyle 原始适配器来自 G:\Basalt\dist\zhstyle-merge-850b985-0cc522d。请保留这两个目录及其 BF16 分片缓存。
+
+- ZhStyle 的 40 组 QSA 在预填充和解码阶段通过 CUDA 计算增量。QSA 没有再次量化，因此强度 1 也可能与离线合并版输出不同。
+- 其余 190 组按本机 ZhStyle 校验值启用。首次启动从 BF16 分片生成 30 组 GDN、120 组共享专家和 40 组路由器的权重缓存。原模型文件保持不变。每个强度和草稿器组合在 %LOCALAPPDATA%\Stralith 下约占 1.5 GiB，另计提示缓存。
+- 运行 .\stralith.cmd test --lora zhstyle 验证加载记录及 API。运行 .\stralith.cmd test 验证默认服务。两条命令都在测试结束后退出。
 
 ## Loop 2 与草稿器
 

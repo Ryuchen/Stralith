@@ -171,6 +171,12 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/cpu_prefill_libs.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/tests_prefill_cpu.cmake)
 
 if(STRALITH_LOCAL)
+  target_sources(model_qwen4exp_kernels PRIVATE stralith/lora.cu)
+  set_property(SOURCE src/core/model_file.cpp
+                      src/models/qwen4exp/load/dense_i8.cpp
+                      src/models/qwen4exp/prefill/qsa.cpp
+                      src/models/qwen4exp/decode/verify/record_qsa.cpp
+               APPEND PROPERTY COMPILE_DEFINITIONS STRALITH_LOCAL)
   # Portable MSVC and CUDA share a root. Keep CUB outside MSVC's system headers for nvcc.
   set_property(SOURCE src/kernels/cuda/head_topk.cu src/kernels/cuda/sampler.cu
                       src/models/qwen4exp/kernels/qsa_topk_part.cu

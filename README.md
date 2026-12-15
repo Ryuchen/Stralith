@@ -1,4 +1,4 @@
-# Stralith · 岩核 v0.2.0
+# Stralith · 岩核 v0.3.0
 
 [Windows 本机版启动、配置与实测](stralith/README.md) · Qwen4-35B-A3B · RTX 5070 Ti · Ryzen 7 9700X。以下保留上游文档。
 

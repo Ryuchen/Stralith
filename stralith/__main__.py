@@ -15,7 +15,7 @@ CONFIG = ROOT / "stralith/qwen4.json"
 BIN = ROOT / "bin/basalt.exe"
 STATE = Path(os.environ["LOCALAPPDATA"]) / "Stralith"
 KEY = STATE / "api-key.txt"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 def prepare():
@@ -58,8 +58,17 @@ def main():
     parser.add_argument("--lan", action="store_true", help="bind authenticated serve to 0.0.0.0")
     parser.add_argument("--loop", type=int, choices=(1, 2), help="use Loop backend: 1 for control, 2 for recurrent depth")
     parser.add_argument("--drafter", choices=("mtp", "dflash2"), help="override the configured drafter at startup")
+    parser.add_argument("--lora", type=Path, help="PEFT Qwen4 QSA adapter directory")
+    parser.add_argument("--lora-scale", type=float, help="multiply adapter strength (default 1)")
     args = parser.parse_args()
-    if args.action in ("bench", "status") and (args.loop or args.drafter):
+    for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY"):
+        os.environ.pop(key, None)
+    config = CONFIG
+    if args.lora_scale is not None and not args.lora:
+        parser.error("--lora-scale requires --lora")
+    if args.lora and args.loop:
+        parser.error("--lora cannot be combined with --loop")
+    if args.action in ("bench", "status") and (args.loop or args.drafter or args.lora):
         parser.error("Select the backend on serve or test, not on a running server")
     if args.lan and args.action != "serve":
         parser.error("--lan requires serve")
@@ -79,13 +88,24 @@ def main():
     binary = BIN if not args.loop else BIN.with_name("basalt-loop.exe")
     check(model, binary)
     profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
+    if args.lora:
+        from .lora import activate
+        from .zhstyle import ADAPTER, BASE
+        if str(args.lora).lower() == "zhstyle":
+            args.lora = ADAPTER
+        scale = 1.0 if args.lora_scale is None else args.lora_scale
+        profile["lora"] = activate(STATE, args.lora, scale, drafter)
+        cfg = json.loads(CONFIG.read_bytes())
+        cfg["models"][0]["model"] = str(BASE)
+        config = Path.home() / "qwen4.json"
+        config.write_text(json.dumps(cfg), encoding="utf-8")
     extra = ["--drafter", drafter] if args.drafter else []
     if args.loop:
         from .loop import options, validate
         extra = options(STATE, args.loop, drafter)
         validate(binary, CONFIG, extra)
     print(f"Backend {binary.name} | passes {args.loop or 1} | {drafter}", flush=True)
-    engine_args = ["--config", str(CONFIG), "--python", sys.executable]
+    engine_args = ["--config", str(config), "--python", sys.executable]
     if args.action == "doctor":
         return subprocess.call([BIN, "doctor", *engine_args])
     with socket.socket() as probe:
@@ -103,7 +123,7 @@ def main():
     if args.action == "test":
         from .verify import isolated_test
         rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
-        return rc or isolated_test(url, model["alias"], KEY, binary, CONFIG, extra, profile)
+        return rc or isolated_test(url, model["alias"], KEY, binary, config, extra, profile)
     if args.loop:
         # The stock launcher selects itself as engine-bin. Keep its machine checks
         # but explicitly bind the current Python API to the recurrent executable.
