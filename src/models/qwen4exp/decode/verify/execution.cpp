@@ -317,6 +317,13 @@ int Verifier::serve_poll(PoolMultiFn pool, void* user, std::string& err) {
         progress_at("verify window: the CPU experts of layer", l);
         if (tail_on()) {   // the ring's own rows and tiers: the pool computes the CPU's entries only
             const basalt::kernels::DmRing& R = dm_->h_ring[k];
+            if (dm_->wstat && l < 64 && (dm_->sparse_layers & (uint64_t(1) << l))) {
+                // The original route copies all token rows only when the layer has CPU work.
+                if (R.n_cpu > 0) dm_->total_rows += n;
+                for (int t = 0; t < n; ++t)
+                    dm_->cpu_rows += std::any_of(R.kind + t * ss.k, R.kind + (t + 1) * ss.k,
+                                                 [](int kind) { return kind < 0; });
+            }
             sink_.ext_kind = R.kind;
             if (pool != nullptr)
                 pool(user, dm_->h_x + (size_t) k * dm_->x_stride, R.ids, n, ss.k, h_ymiss_, l);
@@ -446,6 +453,11 @@ bool Verifier::run_end(int32_t* out, std::string& err) {
         const double nw = (double) dm_->wstat_windows;
         basalt::log::raw("basalt verify: dm_wait over %lld windows (avg T %.2f):\n%s", (long long) dm_->wstat_windows,
                      dm_->wstat_t / nw, basalt::kernels::dec_moe_stats_text(w.data(), nw).c_str());
+        if (dm_->total_rows) {
+            basalt::log::info("stralith", "CPU activation rows %llu of %llu",
+                              (unsigned long long) dm_->cpu_rows, (unsigned long long) dm_->total_rows);
+            dm_->cpu_rows = dm_->total_rows = 0;
+        }
         dm_->wstat_windows = 0;
         dm_->wstat_t = 0;
     }

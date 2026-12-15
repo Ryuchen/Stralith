@@ -167,6 +167,8 @@ def verify(url, alias, key, profile=None, log_snapshot=None):
 
 def confirm_backend(log, profile):
     """Check this process's native log rather than trusting the requested flags."""
+    require(("stralith: selective CPU rows enabled" in log) == bool(profile.get("selective_rows")),
+            "Unexpected MoE transfer path")
     require(("stralith: adaptive MTP enabled (solo)" in log) == bool(profile.get("adaptive_mtp")),
             "Unexpected MTP controller")
     counts = re.findall(r"LoRA loaded: (\d+) projections", log)

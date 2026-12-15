@@ -36,6 +36,7 @@ struct DecMoe {
     unsigned int* landed = nullptr;
     uint32_t* landed_pin = nullptr;        // pinned: the need copies' sources, a ring of kPinSlots
     int landed_i = 0;
+    uint64_t sparse_layers = 0, cpu_rows = 0, total_rows = 0;
     int64_t wstat_windows = 0, wstat_t = 0;
     // mapped: per ring header, FFN input and q8_1 rows; [0] the peer's ring, [16] its done ring, [32] its abort
     // record (kDmDiagWords); the peer's rows

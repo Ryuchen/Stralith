@@ -69,6 +69,8 @@ def main(*, test_runner=None):
                         choices=("serve", "doctor", "status", "bench", "test", "switch", "baseline"))
     parser.add_argument("--api-only", action="store_true", help="baseline: skip native ABBA and stage profiling")
     parser.add_argument("--adaptive-mtp", action="store_true", help="experimental solo MTP tail verification")
+    parser.add_argument("--compare-moe", action="store_true", help="baseline: compare selective MoE transfers against v0.5")
+    parser.add_argument("--selective-rows", action="store_true", help="send only CPU-routed activations to host memory")
     parser.add_argument("--compare-mtp", action="store_true", help="baseline: run an MTP ABBA against v0.5")
     parser.add_argument("--version", action="version", version=f"Stralith {VERSION}")
     parser.add_argument("--lan", action="store_true", help="bind authenticated serve to 0.0.0.0")
@@ -80,8 +82,13 @@ def main(*, test_runner=None):
     for key in ("STRALITH_LORA", "STRALITH_BASE", "STRALITH_OVERLAY", "STRALITH_PROFILE", "STRALITH_DRAFTER"):
         os.environ.pop(key, None)
     config = CONFIG
-    if args.compare_mtp and (args.action != "baseline" or args.api_only or args.adaptive_mtp):
-        parser.error("use baseline --compare-mtp alone")
+    if args.compare_mtp or args.compare_moe:
+        if (args.action != "baseline" or args.api_only or args.adaptive_mtp or args.selective_rows
+                or (args.compare_mtp and args.compare_moe)):
+            parser.error("use baseline with one comparison and no other experiment")
+    if args.selective_rows and (args.action not in ("serve", "test", "baseline") or args.loop
+                                or args.adaptive_mtp or (args.action == "baseline" and not args.api_only)):
+        parser.error("--selective-rows requires the standard backend on serve, test or baseline --api-only")
     if args.adaptive_mtp and (args.action not in ("serve", "test", "baseline") or args.loop
                               or args.drafter == "dflash2" or (args.action == "baseline" and not args.api_only)):
         parser.error("--adaptive-mtp requires MTP on serve, test or baseline --api-only")
@@ -136,6 +143,9 @@ def main(*, test_runner=None):
         config = Path.home() / "qwen4.json"
         config.write_text(json.dumps(cfg), encoding="utf-8")
     extra = ["--drafter", drafter] if args.drafter else []
+    if args.selective_rows:
+        extra.extend(["--exp", "stralith_rows=1"])
+        profile["selective_rows"] = True
     if args.adaptive_mtp:
         if drafter != "mtp":
             parser.error("--adaptive-mtp requires MTP")
@@ -174,8 +184,8 @@ def main(*, test_runner=None):
         out.mkdir()
         shutil.copyfile(CONFIG, out / CONFIG.name)
         print(out, flush=True)
-        if args.compare_mtp:
-            perf.native(binary, model, out, compare_mtp=True)
+        if args.compare_mtp or args.compare_moe:
+            perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe)
             return 0
         if not args.api_only:
             perf.native(binary, model, out)

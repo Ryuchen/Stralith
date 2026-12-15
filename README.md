@@ -1,6 +1,6 @@
 # Stralith · 岩核 v0.6.0
 
-[v0.6 MTP 窗口实测](stralith/results-v0.6.md) · [Windows 本机版启动、配置与实测](stralith/README.md) · Qwen4-35B-A3B · RTX 5070 Ti · Ryzen 7 9700X。以下保留上游文档。
+[v0.6 MoE 调度与回传](stralith/results-v0.6-moe.md) · [v0.6 MTP 窗口实测](stralith/results-v0.6.md) · [Windows 本机版启动、配置与实测](stralith/README.md) · Qwen4-35B-A3B · RTX 5070 Ti · Ryzen 7 9700X。以下保留上游文档。
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/basalt-lockup-dark.png"><img src="assets/basalt-lockup-light.png" alt="Basalt" width="480"></picture></p>
 
