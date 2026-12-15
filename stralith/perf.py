@@ -73,16 +73,50 @@ def compare(runs, candidate_key="adaptive"):
     return result
 
 
-def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False, compare_nvfp4=False):
+COMBINED = "stralith_proj=1,stralith_nvfp4=1"
+VARIANTS = {
+    "v05": ("", {}),
+    "both": (COMBINED, {"fused_proj": True, "nvfp4_tiles": True}),
+    "default": ("", {}),
+    "proj": ("stralith_proj=1", {"fused_proj": True}),
+    "nvfp4": ("stralith_nvfp4=1", {"nvfp4_tiles": True}),
+}
+
+
+def joint_comparison(reports):
+    """Compare every variant to v0.5 and report marginal gains on the same v0.6 build."""
+    metrics = {}
+    for variant in ("both", "default", "proj", "nvfp4"):
+        comparisons = compare(dict(a1=reports["v05_1"], b1=reports[variant+"_1"],
+                                   b2=reports[variant+"_2"], a2=reports["v05_2"]), variant)
+        for test, row in comparisons.items():
+            entry = metrics.setdefault(test, dict(v05=row["base"], identical_tokens=True))
+            entry[variant] = row[variant]
+            entry["identical_tokens"] &= row["identical_tokens"]
+    for entry in metrics.values():
+        entry["both_gain_pct"] = {
+            k: 100 * (entry["both"]["tok_s"] / entry[k]["tok_s"] - 1) if entry["identical_tokens"] else None
+            for k in ("v05", "default", "proj", "nvfp4")
+        }
+        # Negative when some of the two individual time savings overlap.
+        entry["extra_saved_ms_per_token"] = (
+            entry["proj"]["ms_per_token"] + entry["nvfp4"]["ms_per_token"]
+            - entry["default"]["ms_per_token"] - entry["both"]["ms_per_token"]
+            if entry["identical_tokens"] else None)
+    return metrics
+
+
+def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_proj=False, compare_nvfp4=False,
+           compare_combined=False):
     experiments = [(flag, key) for active, flag, key in (
         (compare_mtp, "stralith_mtp=1", "adaptive_mtp"),
         (compare_moe, "stralith_rows=1", "selective_rows"),
         (compare_proj, "stralith_proj=1", "fused_proj"),
         (compare_nvfp4, "stralith_nvfp4=1", "nvfp4_tiles"),
     ) if active]
-    require(len(experiments) <= 1, "Choose one experiment")
-    comparison = bool(experiments)
-    if comparison:
+    require(len(experiments) + compare_combined <= 1, "Choose one experiment")
+    comparison = bool(experiments) or compare_combined
+    if experiments:
         flag, key = experiments[0]
     bench = binary.with_name("basalt-bench.exe")
     with (out / "hardware.txt").open("wb") as f:
@@ -95,6 +129,8 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
                     "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697",
                     "Expected the archived v0.5 baseline executable")
     order = ("a1", "b1", "b2", "a2")
+    if compare_combined:
+        order = tuple(k+"_1" for k in VARIANTS) + tuple(k+"_2" for k in reversed(VARIANTS))
     if not comparison:
         order += ("profile",)
     for name in order:
@@ -111,9 +147,16 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
                  "--pool-workers", "6", "--vram-reserve-mib", "1024", "--ram-reserve-mib", "3072",
                  "--resident-budget-gib", "9", "--grammar", "on"]
         if comparison:
-            args.extend(["--engine", binary if name.startswith("b") else original])
-            if name.startswith("b"):
-                args.extend(["--exp", flag])
+            if compare_combined:
+                option, expected = VARIANTS[name[:-2]]
+                engine = original if name[:-2] == "v05" else binary
+            else:
+                candidate = name.startswith("b")
+                option, expected = (flag, {key: True}) if candidate else ("", {})
+                engine = binary if candidate else original
+            args.extend(["--engine", engine])
+            if option:
+                args.extend(["--exp", option])
         if name == "profile":
             args.extend(["--profile", "--wait-stats"])
         args.extend(["--logs", folder])
@@ -124,12 +167,13 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
         require(data["engine_info"]["expert_slots"] == "5600", "Expert placement changed")
         if comparison:
             log = (folder / "engine.log").read_text(encoding="utf8", errors="replace")
-            check_experiments(log, {key: name.startswith("b")})
+            check_experiments(log, expected)
             reports[name] = data
         runs[name] = rates(data)
         print(name, runs[name], flush=True)
     if comparison:
-        summary = json.dumps(compare(reports, "adaptive" if compare_mtp else key), indent=2)
+        result = joint_comparison(reports) if compare_combined else compare(reports, "adaptive" if compare_mtp else key)
+        summary = json.dumps(result, indent=2)
         (out / "comparison.json").write_text(summary, encoding="utf8")
         print(summary)
         return
