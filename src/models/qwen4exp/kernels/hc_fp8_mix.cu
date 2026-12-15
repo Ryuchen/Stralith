@@ -124,6 +124,7 @@ struct Read {
     const Bf* inject;    // [4][4H] or null
     float* inject_out;   // [m][4] raw dots
     float* mixed;        // [m][H]
+    const char* router;
 };
 
 // whether the stream route stages R' for the up kernel to copy to R_out
@@ -166,7 +167,7 @@ void launch_stream_up(const Read& r, Mode mode, Scratch s, cudaStream_t stream, 
     constexpr auto kernel = grouped_up_kernel<Sg, 16, true>;
     const int bytes = prepare_shared<S::kSharedBytes, kernel>();
     const dim3 grid(G::kTotal / S::kBlockRows);
-    const UpOutput output{s.normalized, r.mixed, m};
+    const UpOutput output{s.normalized, r.mixed, r.router, m};
     const float* staged = stage ? s.staged : nullptr;
     if (plain)
         kernel<<<grid, S::kThreads, bytes, stream>>>((const std::uint8_t*) nullptr, (const float*) nullptr, r.up.codes,
@@ -229,7 +230,7 @@ void launch_encoded(const Read& r, Mode mode, Scratch s, cudaStream_t stream, bo
     const int controls = with_segments(m, [&]<class Sg, int, int>() { return down_control_elements<Sg>(m, inject); });
     const std::uint8_t* ucodes = s.codes;
     const float* uscales = s.controls + controls;
-    const UpOutput output{s.normalized, r.mixed, m};
+    const UpOutput output{s.normalized, r.mixed, r.router, m};
     // the up product in tiles of 16 columns (or 4x16 weight-cached for m > 16), for every window width the same bits a column
     using Sg = Segment<16, 16>;
     using S = GroupedUpSchedule<Sg, 16>;
@@ -274,6 +275,7 @@ bool prepare_read(const HcFusedArgs& a, Read& r, Mode& mode) {
     r.inject = reinterpret_cast<const Bf*>(a.w_inject);
     r.inject_out = a.w_inject != nullptr ? a.inject_out : nullptr;
     r.mixed = a.mixed;
+    r.router = !a.xq && a.pf_bytes[3] == 256 * 2048 * 2 ? (const char*) a.pf[3] : nullptr;
     mode = !a.apply ? Mode::None : a.c_parts != nullptr ? Mode::Parts : Mode::Block;
     return true;
 }

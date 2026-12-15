@@ -1,5 +1,6 @@
 #include "basalt/kernels/bf16_gemv.hpp"
 #include "basalt/kernels/bf16_bits.hpp"
+#include "basalt/kernels/q8_1_fm.cuh"
 #include "basalt/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
@@ -316,11 +317,26 @@ __global__ void __launch_bounds__(256, 2) bf16_f32_mmvf_pair_x2048_kernel(const 
 // bf16_f32_mmvf_multi_kernel over two matrices of the same input width as one: rows [0, n0) are w0's into y0, rows
 // [n0, n0 + n1) w1's into y1, R rows a block.  Each (row, token) keeps the single-row kernel's order exactly, so every
 // output is bit-identical to its own bf16_f32_mmvf_kernel launch.
-template <int BLOCK_SIZE, int NT, int R>
+template <int BLOCK_SIZE, int NT, int R, bool Router = false>
 __global__ void bf16_f32_mmvf_pair_kernel(const float* __restrict__ x, int64_t ldx, const uint16_t* __restrict__ w0,
                                          float* __restrict__ y0, int64_t ldy0, int n0, const uint16_t* __restrict__ w1,
-                                         float* __restrict__ y1, int64_t ldy1, int n1, int n_in, int n_tok) {
+                                         float* __restrict__ y1, int64_t ldy1, int n1, int n_in, int n_tok, void* q8) {
     const int t = threadIdx.x;
+    if constexpr (Router) {
+        // The shared stream launches one gate block and eight Q8 blocks per token.
+        // The router stream launches only the 64 logit blocks.
+        constexpr int gate_blocks = R == 1 ? 1 : 64;
+        if (blockIdx.x >= gate_blocks) {
+            pdl_wait();
+            const int i = blockIdx.y * 2048 + (blockIdx.x - gate_blocks) * 256 + t;
+            q8_1_store_fm(x[i], static_cast<Q81Fm*>(q8), i / 32, t & 31);
+            return;
+        }
+        n_in = 2048;
+        ldx = 2048;
+        n0 = ldy0 = R == 1 ? 1 : 256;
+        n1 = 0;
+    }
     const int r0 = blockIdx.x * R, k0 = blockIdx.y * NT;
     x += (size_t) k0 * ldx;
     n_tok = min(n_tok - k0, NT);
@@ -397,6 +413,12 @@ __global__ void bf16_f32_mmvf_pair_kernel(const float* __restrict__ x, int64_t l
     }
 }
 
+template<int NT>
+void launch_router(const float* x, const uint16_t* router, float* logits, int tokens, cudaStream_t stream) {
+    launch_pdl(bf16_f32_mmvf_pair_kernel<256, NT, 4, true>, dim3(64), dim3(256), 0, stream,
+               x, int64_t(2048), router, logits, int64_t(256), 256, router, logits, int64_t(1), 0, 2048, tokens, (void*) nullptr);
+}
+
 int sm_count() {
     static int sms[64] = {};
     int dev = 0;
@@ -411,6 +433,19 @@ int sm_count() {
 }
 
 }  // namespace
+
+void a3b_router_q8(const float* x, const uint16_t* router, float* logits, const uint16_t* gate,
+                   float* gate_out, void* q8, int tokens, void* stream, void* shared_stream) {
+    if (tokens < 1 || tokens > 8 || !q8) throw std::invalid_argument("invalid A3B router window");
+    auto launch = tokens == 1 ? launch_router<1> : tokens <= 2 ? launch_router<2> :
+                  tokens <= 4 ? launch_router<4> : launch_router<8>;
+    launch(x, router, logits, tokens, (cudaStream_t) stream);
+    // The fork already follows HC. Do not serialize shared projection behind the router.
+    bf16_f32_mmvf_pair_kernel<256, 1, 1, true><<<dim3(9, tokens), 256, 0, (cudaStream_t) shared_stream>>>(
+        x, 2048, gate, gate_out, 1, 1, gate, gate_out, 1, 0, 2048, tokens, q8);
+    const auto error = cudaGetLastError();
+    if (error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+}
 
 void bf16_gemv_fp32_mmvf_multi(const float* x, int64_t ldx, const uint16_t* w, float* y, int64_t ldy,
                                int64_t n_in, int64_t n_out, int n_tok, void* stream) {
@@ -541,7 +576,7 @@ void bf16_gemv_fp32_mmvf_pair(const float* x, int64_t ldx, const uint16_t* w0, f
     const dim3 grid((unsigned) ((n_out + rows - 1) / rows), tiles);
     const int ni = (int) n_in, n0i = (int) n0, n1i = (int) n1;
 #define MMVF_P(N, NT, R) launch_pdl(bf16_f32_mmvf_pair_kernel<N, NT, R>, grid, dim3(N), 0, st, x, ldx, w0, y0, ldy0, n0i, \
-                                    w1, y1, ldy1, n1i, ni, n_tok)
+                                    w1, y1, ldy1, n1i, ni, n_tok, (void*) nullptr)
 #define MMVF_PR(N, NT) \
     if (rows == 4) MMVF_P(N, NT, 4); \
     else if (rows == 2) MMVF_P(N, NT, 2); \
