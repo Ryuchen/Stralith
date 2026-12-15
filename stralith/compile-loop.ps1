@@ -8,7 +8,7 @@ try {
     $out="$dir/out"
     git cat-file -e "$rev^{commit}" 2>$null
     if ($LASTEXITCODE) {
-        git fetch --no-tags https://github.com/Ryuchen/basalt.git integration/official-prs-20261211
+        git fetch --no-tags https://github.com/Ryuchen/Stralith.git integration/official-prs-20261211
         if ($LASTEXITCODE) {throw 'Loop source unavailable'}
     }
     New-Item -ItemType Directory -Force $src | Out-Null
