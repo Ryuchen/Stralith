@@ -34,6 +34,7 @@ def test_abba(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("experiment,flag,key", [
     ("compare_moe", "stralith_rows=1", "selective_rows"),
+    ("compare_nvfp4", "stralith_nvfp4=1", "nvfp4_tiles"),
     ("compare_proj", "stralith_proj=1", "fused_proj"),
     ("compare_mtp", "stralith_mtp=1", "adaptive"),
 ])
@@ -55,6 +56,8 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         log = "5600 in the GPU cache, file (SSD) 0.0 GiB"
         if "stralith_rows=1" in args:
             log += "\nstralith: selective CPU rows enabled"
+        if "stralith_nvfp4=1" in args:
+            log += "\nstralith: NVFP4 short tiles enabled"
         if "stralith_proj=1" in args:
             log += "\nstralith: GDN fused output enabled\nstralith: paired KV enabled\nstralith: QSA direct Q8 enabled"
         if "stralith_mtp=1" in args:
@@ -75,10 +78,12 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
 
 def test_projection_comparison_requires_all_stages():
     log = "stralith: GDN fused output enabled\nstralith: paired KV enabled"
+    with pytest.raises(RuntimeError, match="NVFP4 short tiles"):
+        perf.check_experiments("", {"nvfp4_tiles": True})
     with pytest.raises(RuntimeError, match="QSA direct Q8"):
-        perf.check_projections(log, True)
+        perf.check_experiments(log, {"fused_proj": True})
     with pytest.raises(RuntimeError, match="GDN fused output"):
-        perf.check_projections(log, False)
+        perf.check_experiments(log, {})
 
 
 def test_summary_excludes_warmup_and_prefill():

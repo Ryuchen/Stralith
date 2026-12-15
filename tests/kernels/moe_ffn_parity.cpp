@@ -325,6 +325,42 @@ int main() {
             }
             return gi;
         };
+        // Device-planned decode groups have at most one entry per token. Cover full
+        // reuse, sparse routing and an empty GPU plan, including untouched rows.
+        int short_bad = 0, short_cases = 0;
+        for (int n = 1; n <= 8; ++n) {
+            for (int spread : {K, 12, E}) {
+                int32_t* ids = up(choices(n, spread));
+                basalt::kernels::moe_plan(ids, n, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
+                const moe::TilePlan tp{tptr, tst, tng, tdst, ttok, n * K};
+                const int groups = down_(tng, 1)[0];
+                const size_t hn = (size_t) n * K * F, yn = (size_t) n * K * H;
+                for (int active : {groups, groups / 2, 0}) {
+                    CK(cudaMemcpy(tng, &active, sizeof(active), cudaMemcpyHostToDevice));
+                    auto clear = [&] {
+                        CK(cudaMemset(th, 0x55, hn * sizeof(*th)));
+                        CK(cudaMemset(ty, 0x55, yn * sizeof(*ty)));
+                    };
+                    clear();
+                    moe::gate_up_tile(ex, tp, dgx, n, xh, th, nullptr);
+                    moe::down_tile(ex, tp, th, ty, nullptr);
+                    const auto ref_h = down_(th, hn);
+                    const auto ref_y = down_(ty, yn);
+                    clear();
+                    moe::nvfp4_short_tiles(ex, tp, dgx, th, ty, nullptr);
+                    const auto got_h = down_(th, hn);
+                    const auto got_y = down_(ty, yn);
+                    ++short_cases;
+                    if (got_h != ref_h || std::memcmp(got_y.data(), ref_y.data(), yn * sizeof(*ty))) {
+                        std::printf("short tile mismatch: n=%d spread=%d groups=%d\n", n, spread, active);
+                        ++short_bad;
+                    }
+                }
+                CK(cudaFree(ids));
+            }
+        }
+        fails += short_bad != 0;
+        std::printf("  NVFP4 short tiles: %d cases, %d bitwise mismatches\n", short_cases, short_bad);
         // accuracy: 12 rows, against double with the activations rounded to f16 as the kernel reads them
         {
             const int n = 12;
@@ -411,6 +447,14 @@ int main() {
             std::printf("  %3d rows, experts from %3d: %8.1f us  %7.1f GB/s of expert weights (gate_up %.1f us %.0f GB/s, down %.1f us %.0f GB/s)\n",
                         rows, spread, 10.0 * ms, distinct * 3 * mat_bytes / (10.0 * ms) * 1e-3, tg, distinct * 2 * mat_bytes / tg * 1e-3, td,
                         distinct * mat_bytes / td * 1e-3);
+            if (rows <= 8) {
+                const double short_us = time1([&] {
+                    basalt::kernels::moe_plan(dgi, rows, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
+                    moe::nvfp4_short_tiles(ex, tp, dgx, th, ty, nullptr);
+                });
+                std::printf("  NVFP4 short tiles %d rows with plan: %.2f us (standard %.2f us)\n",
+                            rows, short_us, 10.0 * ms);
+            }
             cudaFree(dgi);
         }
         cudaFree(dtb); cudaFree(dgx); cudaFree(xh); cudaFree(th); cudaFree(ty); cudaFree(tptr); cudaFree(tst); cudaFree(tng);

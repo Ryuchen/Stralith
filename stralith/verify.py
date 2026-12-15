@@ -170,13 +170,16 @@ def check_projections(log, enabled):
         require((f"stralith: {stage} enabled" in log) == enabled, f"Unexpected projection path for {stage}")
 
 
+def check_experiments(log, profile):
+    check_projections(log, bool(profile.get("fused_proj")))
+    for key, marker in (("nvfp4_tiles", "NVFP4 short tiles"), ("selective_rows", "selective CPU rows"),
+                        ("adaptive_mtp", "adaptive MTP")):
+        require((f"stralith: {marker} enabled" in log) == bool(profile.get(key)), f"Unexpected {marker} path")
+
+
 def confirm_backend(log, profile):
     """Check this process's native log rather than trusting the requested flags."""
-    check_projections(log, bool(profile.get("fused_proj")))
-    require(("stralith: selective CPU rows enabled" in log) == bool(profile.get("selective_rows")),
-            "Unexpected MoE transfer path")
-    require(("stralith: adaptive MTP enabled (solo)" in log) == bool(profile.get("adaptive_mtp")),
-            "Unexpected MTP controller")
+    check_experiments(log, profile)
     counts = re.findall(r"LoRA loaded: (\d+) projections", log)
     expected = [str(profile["lora"]["count"])] if profile.get("lora", {}).get("count") else []
     require(counts == expected, f"LoRA load mismatch: {counts} vs {expected}")

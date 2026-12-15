@@ -63,6 +63,10 @@ struct TilePlan {
 void gate_up_tile(const Experts& e, const TilePlan& p, const float* x, int rows, uint16_t* xh, uint16_t* h, void* stream);
 void down_tile(const Experts& e, const TilePlan& p, const uint16_t* h, float* y, void* stream);
 
+/// NVFP4 2048 x 512, device-planned groups of at most eight entries each.
+/// The caller must ensure each expert occurs at most once per token.
+void nvfp4_short_tiles(const Experts& e, const TilePlan& p, const float* x, uint16_t* h, float* y, void* stream);
+
 
 /// The peer tier's tile products: a layer whose layout is NVFP4 or MXFP8 (gate, up and down one type, the SwiGLU as the
 /// layout names it) at a width the launcher is built for takes them in place of native_expert_grouped. The activations

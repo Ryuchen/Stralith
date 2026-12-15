@@ -1,4 +1,6 @@
 #include "common.hpp"
+#include "basalt/core/diag.hpp"
+#include "basalt/log.hpp"
 #include "record.hpp"
 #include "expert_plan.hpp"
 #include "basalt/models/qwen4exp/decode/verify.hpp"
@@ -80,6 +82,14 @@ bool Verifier::WindowRecorder::post(int64_t l) {
         ex.type = tty;
         const basalt::kernels::moe::TilePlan tp{gp, gs, gn, gd, gt, n * (int) K};
         uint16_t* h16 = static_cast<uint16_t*>(v_.hit_scratch_);
+        // dm_route_kernel excludes duplicate expert IDs within a token, so each
+        // device group fits one eight-entry tile. Other planners retain the scan.
+        static const bool direct = basalt::core::exp_flag("stralith_nvfp4", 0) != 0;
+        if (direct && dm && tty == 40 && !v_.batch_rec_ && n <= 8) {
+            if (l == 0 && n == 1) basalt::log::info("stralith", "NVFP4 short tiles enabled");
+            basalt::kernels::moe::nvfp4_short_tiles(ex, tp, v_.mixed_, h16, dst_buf, cs);
+            return;
+        }
         basalt::kernels::moe::gate_up_tile(ex, tp, v_.mixed_, n, v_.xh16_, h16, cs);
         basalt::kernels::moe::down_tile(ex, tp, h16, dst_buf, cs);
     };
