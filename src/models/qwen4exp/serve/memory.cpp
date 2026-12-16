@@ -2,6 +2,7 @@
 #include "basalt/core/gpu_mem_info.hpp"
 #include "basalt/models/qwen4exp/shared_names.hpp"
 #include "engine.hpp"
+#include "regrow_refill.hpp"
 
 #include "basalt/core/host_plan.hpp"
 
@@ -156,9 +157,9 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
             }
         res_upload();
         if (!shrunk) return false;
-    } else if (mapped < xcache.full_bytes()) {
+    } else if (mapped < xcache.full_bytes() || regrow_refill_due(vram_evicted, before)) {
         std::string gerr;
-        if (!xcache.grow(mapped + ((int64_t) free_b - want_free), gerr)) note = " (" + gerr + ")";
+        if (mapped < xcache.full_bytes() && !xcache.grow(mapped + ((int64_t) free_b - want_free), gerr)) note = " (" + gerr + ")";
         const int64_t live = xcache.slots();
         const auto& lay = basalt::kernels::cpu::expert_layout();
         const uint64_t* soff = xcache.slot_offsets();
@@ -169,17 +170,18 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
         };
         std::string ferr;
         std::vector<std::pair<int32_t, int32_t>> keep_out;
-        struct Fill { int32_t slot; const uint8_t* b; int64_t bytes; };
+        struct Fill { int32_t slot; const uint8_t* b; int64_t bytes; int64_t pick; };
         std::vector<Fill> fills;
+        std::vector<char> filled(host_res.size(), 0);
         for (const auto& [i, slot] : vram_evicted) {
             if (slot >= live) { keep_out.emplace_back(i, slot); continue; }
             const int64_t layer = i / g.n_expert;
-            int64_t pick = (host_res[(size_t) i] < 0 && fits_slot(slot, layer, i % g.n_expert)) ? i : -1;
+            int64_t pick = (host_res[(size_t) i] < 0 && !filled[(size_t) i] && fits_slot(slot, layer, i % g.n_expert)) ? i : -1;
             if (pick < 0) {   // back already (the adaptive tier): the layer's most-routed miss that fits the slot
                 float best = -1.0f;
                 for (int64_t ex = 0; ex < g.n_expert; ++ex) {
                     const size_t j = (size_t) (layer * g.n_expert + ex);
-                    if (host_res[j] >= 0 || (src.complement_ready() && !src.has_resident(layer, ex)) ||
+                    if (host_res[j] >= 0 || filled[j] || (src.complement_ready() && !src.has_resident(layer, ex)) ||
                         !fits_slot(slot, layer, ex)) continue;
                     const float u = drive.d.usage.empty() ? 0.0f : drive.d.usage[j];
                     if (u > best) { best = u; pick = (int64_t) j; }
@@ -191,8 +193,8 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
                 e = "VRAM: refilling the cache failed: an expert has no RAM copy";
                 return false;
             }
-            fills.push_back({slot, b, (int64_t) lay.blob_size(layer, pick % g.n_expert)});
-            host_res[(size_t) pick] = slot;
+            fills.push_back({slot, b, (int64_t) lay.blob_size(layer, pick % g.n_expert), pick});
+            filled[(size_t) pick] = 1;
         }
         // after a SLEEP the RAM copy is registered again in address order (WAKE): the copies follow it
         const bool repinning = src.complement_unpinned();
@@ -209,8 +211,12 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
                 return false;
             }
         }
-        vram_evicted.swap(keep_out);
         if (!xcache.sync_queued(ferr)) { e = "VRAM: " + ferr; return false; }
+        for (const Fill& f : fills) {
+            host_res[(size_t) f.pick] = f.slot;
+            xcache.restore(f.pick / g.n_expert, f.pick % g.n_expert, f.slot);
+        }
+        vram_evicted.swap(keep_out);
         res_upload();
         relend();
         // the slots hold the experts again: every expert in a slot below the loan has its RAM home freed (the

@@ -3,6 +3,7 @@
 #include "basalt/core/model_file.hpp"
 
 #include "basalt/artifact/gguf_reader.hpp"
+#include "basalt/log.hpp"
 #include "basalt/platform/file.hpp"
 #include "basalt/platform/memory.hpp"
 
@@ -419,7 +420,7 @@ bool ModelFile::open(const std::string& path, std::string& err, bool allow_parts
                 return false;
             }
             s.offset = 0;
-            std::fprintf(stderr, "[stralith] mapped %s overlay\n", s.name.c_str());
+            basalt::log::info("stralith", "mapped %s overlay", s.name.c_str());
         }
 #endif
         sections_.push_back(std::move(s));

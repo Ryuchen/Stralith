@@ -1,17 +1,11 @@
 """Router: up to `max_loaded` models loaded at once (one by default), each with one or more Services.
 
-A swap ends the engine processes of the models that must make room and starts the next model's. A model makes room when
-the newcomer needs one of its cards (two models never share a card), or when the count is full: then the least recently
-used idle one goes. A request holds a turn from before its model is used until its reply ends. Turns follow one rule, so
-mixed traffic cannot starve or thrash:
-  * A request for a loaded model goes at once while no waiting request needs that model gone. Once one does, later
-    arrivals for it queue behind that request.
-  * The first queued request whose model is not loaded decides the next swap. It starts when the models it ends have
-    finished their running requests.
-  * A loaded model takes all the requests queued for it at that moment, in one batch.
-  * A failed load fails that batch with the load's error and the queue moves on; the next request for it tries again.
-With one model loaded at a time, every waiting request for another model needs the loaded one gone, so a request waits
-whenever another does.
+A swap releases cards needed by the incoming model. At capacity, it also evicts the least recently used idle
+model if needed. A request holds its turn until the reply ends. To prevent starvation and repeated swaps:
+  * Requests for loaded models run immediately until a queued request needs that model gone.
+  * The first queued request for an unloaded model decides the next swap, which waits for active requests to finish.
+  * A loaded model takes its entire waiting batch. A failed load fails that batch and the next request retries.
+With one model slot, a queued request for another model blocks new arrivals for the current model.
 
 `max_queue` caps the requests waiting (QueueFull, a 429) and `queue_timeout` how long one waits (QueueTimeout, a 503).
 
@@ -31,9 +25,8 @@ from serve.engine.errors import (EngineDied, EngineStartError, EngineStuck, GpuB
 from serve.live import LiveRequests
 from serve.parking import ModelCache
 from serve.prometheus import Peaks, note_peaks
-from serve.service_core import Outcome
+from serve.service_core import REQUESTS_SHOWN, Outcome
 from serve.service_sleep import available_ram_mib
-from serve.service_core import REQUESTS_SHOWN
 from serve.service_status import pool_kv
 from serve.startup import FAILED, READY, REGISTER_WAIT_S, STARTING
 from serve.util.console import tagged
