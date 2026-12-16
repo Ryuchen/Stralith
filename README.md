@@ -79,6 +79,24 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -H
 
 本机已用 NVIDIA 官方 cuBLAS 独立构建。与旧岩核相比，三项生成任务的 token 序列一致，五项吞吐变化为 −0.01% 至 +0.68%。[运行库回归报告](stralith/results-runtime.md) · [逐轮数据](stralith/runtime-regression.json)
 
+### Basalt v0.8.0 对照 · 2026-12-16
+
+在 RTX 5070 Ti 16 GiB 和 Ryzen 7 9700X 上，使用同一份 Qwen4-35B-A3B NVIDIA NVFP4 权重（PLE 转为 IQ4_NL）。固定 MTP 8、NVFP4 KV、262144 上下文和 5600 个专家缓存槽。四组各启动两次，第二轮倒序执行。下表为原生引擎平均吞吐，单位 tok/s。
+
+| 任务 | Basalt v0.8.0 | 岩核同参数 | 岩核联合优化 | 同参数相对官方 | 联合优化相对官方 |
+|---|---:|---:|---:|---:|---:|
+| 对话生成 | 274.26 | 275.64 | 281.00 | +0.50% | +2.45% |
+| 结构化生成 | 375.78 | 377.50 | 387.27 | +0.46% | +3.06% |
+| 散文生成 | 253.71 | 252.51 | 262.44 | −0.47% | +3.44% |
+| 2,110 token 预填充 | 5362.84 | 5403.34 | 5417.28 | +0.76% | +1.02% |
+| 16,676 token 预填充 | 12366.70 | 12389.65 | 12384.80 | +0.19% | +0.15% |
+
+对话和结构化生成的 token 序列在八轮中分别一致。散文输出有差异，速度仅供参考。联合优化开启投影融合和 NVFP4 专家内核。与同样开启联合优化的旧版岩核相比，本次五批更新后对话吞吐提高 0.21%，结构化吞吐提高 0.66%。每组只有两次测量，小幅变化可能来自运行波动。
+
+[四组完整对比与测试限制](stralith/results-upstream-nv4.md) · [逐轮参数、吞吐与哈希](stralith/results-upstream-nv4.json)
+
+### 历史对照与复测
+
 [与 Basalt v0.7.3 的本机对照](stralith/results-v0.6-official.md) 使用同一份 ZhStyle NVFP4 权重、300 W 功率上限和 MTP 8。以下为两次启动的均值，单位 tok/s。
 
 | 任务 | 官方 | 岩核联合 | 变化 |
@@ -91,7 +109,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -H
 
 抄录含大量重复片段，不能据此推断自由写作速度。四路中文的输出不同，首字中位数从 491.9 ms 升到 557.6 ms。小幅变化可能受机器负载影响。[原始结果与程序哈希](stralith/baseline-v0.6-official.json)
 
-停掉服务后按需运行。基线对照需要保留历史二进制，官方对照单独使用 `build-independent/reference/basalt-v0.7.3-windows-x64.zip`，校验后解压，无需安装。
+停掉服务后按需运行。基线对照需要保留历史二进制，下方的 v0.7.3 官方对照单独使用 `build-independent/reference/basalt-v0.7.3-windows-x64.zip`，校验后解压，无需安装。
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m pytest stralith serve/tests -q
