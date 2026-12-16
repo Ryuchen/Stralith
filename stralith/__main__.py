@@ -37,7 +37,7 @@ def check_runtime(directory):
             raise FileNotFoundError(f"Missing local runtime {directory / name}. Run stralith/compile.ps1")
 
 
-def check(model, binary):
+def check(model, binary, drafter=None):
     from tools.model_file import ModelFile
     from serve.config_check import problems
     check_runtime(binary.parent)
@@ -45,14 +45,18 @@ def check(model, binary):
         if not path.is_file():
             raise FileNotFoundError(path)
     pack = ModelFile(model["model"])
-    required = {"vision/mmproj", "mtp/dense", "experts", "dense", "dflash2"}
+    required = {"vision/mmproj", "experts", "dense"}
+    if (drafter or model["drafter"]) == "dflash2":
+        required.add("dflash2")
+    else:
+        required.update(("mtp/dense", "mtp/experts"))
     missing = required.difference(pack.names())
     if missing:
         raise ValueError(f"Missing model sections: {sorted(missing)}")
     errors = problems(str(CONFIG), str(binary))
     if errors:
         raise ValueError(json.dumps(errors, ensure_ascii=False))
-    print("Qwen4 • NVFP4 • MTP / DFlash 2 • vision", model["vision"])
+    print("Qwen4 • NVFP4 •", drafter or model["drafter"], "• vision", model["vision"])
     print("FFmpeg", shutil.which("ffmpeg") or "check shared libraries")
     print("API key file", KEY, flush=True)
 
@@ -153,7 +157,7 @@ def main(*, test_runner=None):
         return 0
     drafter = args.drafter or model["drafter"]
     binary = BIN if not args.loop else BIN.with_name("basalt-loop.exe")
-    check(model, binary)
+    check(model, binary, drafter=drafter)
     profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
     if args.lora:
         from .zhstyle import BASE
