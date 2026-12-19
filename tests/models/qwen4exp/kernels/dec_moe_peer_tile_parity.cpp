@@ -10,12 +10,12 @@
 //   peer    every entry's row from the persistent kernel (device 1 when there is one) is bitwise the row of
 //           moe::gate_up_tile + moe::down_tile on device 0, and on the peer's own device, for every window width
 // A device pair is not required: with one device the kernel runs on it beside the tile calls.
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/moe_ffn.hpp"
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -31,8 +31,8 @@
 #include <random>
 #include <vector>
 
-namespace K = basalt::kernels;
-namespace moe = basalt::kernels::moe;
+namespace K = stralith::kernels;
+namespace moe = stralith::kernels::moe;
 
 namespace {
 

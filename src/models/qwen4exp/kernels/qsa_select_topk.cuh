@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 // ---- the same top-k with each query's keys read once: 1,024 threads hold up to TK_PER consecutive blocks' keys in
 // registers (contexts up to 4 * 1024 * TK_PER cells), per-warp histograms, block-wide scans. The selection rule is
@@ -281,4 +281,4 @@ constexpr int MQ = 8;
 // Block scores over rows of different sequences: row qi reads its slot's pooled / dead. The queries and the per-row
 // counts are staged once; per (block, row) the arithmetic and its order are block_scores_kernel's.
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

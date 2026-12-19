@@ -1,5 +1,5 @@
-window.BASALT_LOCALES = window.BASALT_LOCALES || {};
-window.BASALT_LOCALES.zh = {
+window.STRALITH_LOCALES = window.STRALITH_LOCALES || {};
+window.STRALITH_LOCALES.zh = {
   name: "中文",
   strings: {
   "totals.pricingAndTotals": "定价与总计",
@@ -209,8 +209,8 @@ window.BASALT_LOCALES.zh = {
   "static.main.logLevel": "日志级别",
   "static.main.openLogsTitle": "打开日志（L）",
   "static.main.pricingAndTotals": "定价与总计",
-  "static.main.supportBasalt": "支持 Basalt",
-  "static.monitor.basaltRequests": "Basalt 请求",
+  "static.main.supportStralith": "支持 Stralith",
+  "static.monitor.stralithRequests": "Stralith 请求",
   "static.monitor.requests": "请求",
   "static.monitor.clearAll": "全部清除",
   "topbar.chat": "聊天",
@@ -455,9 +455,9 @@ window.BASALT_LOCALES.zh = {
   "support.altBefore": "帮忙不必花钱：用你的硬件跑一次",
   "support.altLinkText": "社区基准测试",
   "support.close": "关闭",
-  "support.ledeFree": "Basalt 免费且采用 MIT 许可。",
+  "support.ledeFree": "Stralith 免费且采用 MIT 许可。",
   "support.ledeSponsorship": "赞助用于支付开发所需的 token 费用，以及在更多硬件上进行测试的成本。",
-  "support.title": "支持 Basalt",
+  "support.title": "支持 Stralith",
   "tabs.activeOf": "{active}/{total}",
   "tabs.gpuOne": "{n} GPU",
   "tabs.gpus": "{n} GPU",

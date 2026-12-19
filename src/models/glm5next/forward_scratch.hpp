@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string>
 
-namespace basalt::models::glm5next {
+namespace stralith::models::glm5next {
 
 inline bool ck(cudaError_t e, const char* what, std::string& err) {
     if (e == cudaSuccess) return true;
@@ -95,4 +95,4 @@ constexpr uint64_t kFp32SlotValues = 4ull << 20;
 
 size_t kda_first_floats(const Geometry& g);
 
-}  // namespace basalt::models::glm5next
+}  // namespace stralith::models::glm5next

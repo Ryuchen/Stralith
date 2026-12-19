@@ -11,7 +11,7 @@
 //   - the same experts as two batches (3 + 2, the flat path's batch edges) give bitwise the same Dm rows.
 //   - --bench: a chunk of 8192 tokens x 8 over 256 experts in two batches of 128, TOP/s.
 // Exit 77 without a GPU.
-#include "basalt/prefill/moe_mxfp8.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
 
 #include <cuda_runtime.h>
 
@@ -24,7 +24,7 @@
 #include <random>
 #include <vector>
 
-namespace mx = basalt::prefill::mxfp8;
+namespace mx = stralith::prefill::mxfp8;
 
 namespace {
 constexpr int H = 2048, F = 512;

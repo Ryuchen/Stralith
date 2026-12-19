@@ -86,7 +86,7 @@ def engine_parser_flags() -> dict:
 
 
 def engine_flags_for_models(models: set[str]) -> set[str]:
-    """The long flags `basalt --list-flags` emits when built with `models`."""
+    """The long flags `stralith --list-flags` emits when built with `models`."""
     out = set()
     for key, entry in flag_table.load()["engine"].items():
         facts = flag_table.facts(entry)
@@ -248,7 +248,7 @@ class ConfigFile(unittest.TestCase):
         load_config_file(conf({"version": 2, "models": entry}), ap)
         for old in ({"server": {"model": "m.basalt"}, "engine": {"kv": "int8"}}, {"v": 1, "models": entry},
                     {"version": 1, "models": entry}, {}):
-            with self.assertRaisesRegex(ValueError, "Basalt requires v2 config, please upgrade", msg=str(old)):
+            with self.assertRaisesRegex(ValueError, "Stralith requires v2 config, please upgrade", msg=str(old)):
                 load_config_file(conf(old), ap)
         p = conf({"server": {"model": "m.basalt"}})
         with self.assertRaises(ValueError) as cm:
@@ -257,7 +257,7 @@ class ConfigFile(unittest.TestCase):
         self.assertEqual((words[0], words[2], words[3]), ("python3", str(Path(os.path.abspath(p))), "-o"))
         self.assertTrue(Path(words[1]).is_file())
         self.assertTrue(words[4].endswith(".v2.json"))
-        with self.assertRaisesRegex(ValueError, "this is a v3 config; this Basalt reads v2"):
+        with self.assertRaisesRegex(ValueError, "this is a v3 config; this Stralith reads v2"):
             load_config_file(conf({"version": 3, "models": entry}), ap)
         for bad in ("2", True, 2.5):
             with self.assertRaisesRegex(ValueError, "whole number"):
@@ -308,7 +308,7 @@ class ConfigFile(unittest.TestCase):
                          ({"models": [{"model": "b", "fit-max-tokens": 1}]}, "true or false"),
                          ({"models": [entry], "server": {"nope": 1}}, "not a server option"),
                          ({"models": [entry], "server": {"spec": 7}}, "not a server option \\(engine flags go under"),
-                         ({"models": [entry], "server": {"engine-bin": "/x/basalt"}}, "engine-bin is set by basalt serve"),
+                         ({"models": [entry], "server": {"engine-bin": "/x/stralith"}}, "engine-bin is set by stralith serve"),
                          ({"models": [entry], "server": {"max-running": 2}}, "a model setting"),
                          ({"models": [entry], "server": {"model": "m"}}, "a model setting"),
                          ({"models": [entry], "server": {"port": [1]}}, "one value"),
@@ -708,7 +708,7 @@ class EveryOption(unittest.TestCase):
         self.assertIn("--help", flags)
         self.assertTrue(any(f[2:] not in server for f in flags), "no engine-only flags parsed")
         with mock.patch("serve.config.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "\n".join(flags) + "\n", "")):
-            known = engine_flags_of("/e/basalt")
+            known = engine_flags_of("/e/stralith")
         self.assertEqual(known, set(flags))
         for flag, takes_value in flags.items():
             if flag == "--help":                           # the server answers its own help
@@ -730,9 +730,9 @@ class EveryOption(unittest.TestCase):
             check_engine_flags(file_words, known, "config")
 
     def test_the_built_engine_accepts_every_flag(self):
-        engine_bin = ROOT / "bin/basalt"
+        engine_bin = ROOT / "bin/stralith"
         if not engine_bin.exists():
-            self.skipTest("no built bin/basalt")
+            self.skipTest("no built bin/stralith")
         listed = engine_flags_of(str(engine_bin)) or set()
         self.assertIsNone(built_flag_mismatch(listed))
 
@@ -783,7 +783,7 @@ class Startup(unittest.TestCase):
         entry = {"model": "m.basalt"}
         code, err = self.run_server({})
         self.assertEqual(code, 2)
-        self.assertIn("Basalt requires v2 config", err)
+        self.assertIn("Stralith requires v2 config", err)
         code, err = self.run_server({"models": [entry]})
         self.assertIn("the server needs --model and the engine binary", err)
         code, err = self.run_server({"models": [{**entry, "gpu": "a,b"}], "server": {"mock-engine": True}})

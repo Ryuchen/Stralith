@@ -4,10 +4,10 @@
 
 #include "attn_common.cuh"
 
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 #include "prep.cuh"
 
 #include <cooperative_groups.h>
@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 // ---- the fused window attention ----------------------------------------------------------------------------------------
@@ -371,4 +371,4 @@ int launch_splits(int64_t max_keys, int slices) {
 
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

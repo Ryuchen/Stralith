@@ -1,7 +1,7 @@
 // src/models/inkling2/session_state.cpp - a session's cache state: positions, trims, copies, saved cells, KV room and the experts' counts.
 #include "models/inkling2/session_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 // False once a cache's backing could not be confirmed (a clear or a release): the model stops then.
 bool Session::caches_usable() {
@@ -9,7 +9,7 @@ bool Session::caches_usable() {
     for (const core::PooledKv& p : pooled_) ok = ok && p.usable();
     if (!ok && !m_.wedged()) {
         m_.wedge();
-        basalt::log::error("basalt inkling2", "a cache's device memory could not be confirmed: every later request is refused");
+        stralith::log::error("stralith inkling2", "a cache's device memory could not be confirmed: every later request is refused");
     }
     return ok;
 }
@@ -117,7 +117,7 @@ bool Session::ensure_positions(int64_t positions, std::string& err) {
         // took it). As without the count: read the card again, send copies back for the grow and try once more. From
         // here placement depends on that reading, which the line says once for each episode of refusals.
         if (m_.grow_short())
-            basalt::log::warn("basalt inkling2", "elastic spill: placement changed by a memory shortage at position %lld (%s)",
+            stralith::log::warn("stralith inkling2", "elastic spill: placement changed by a memory shortage at position %lld (%s)",
                               (long long) at, err.c_str());
         m_.sync_room();
         backing0 = backing_bytes();   // the reading includes what the first try mapped
@@ -198,9 +198,9 @@ bool Session::feed_heat() {
         Session& o = *owners[i];
         samples[i].resize((size_t) expert_pairs());
         if (core::window_sync::host_sync(o.stream_) != cudaSuccess ||
-            basalt::core::device_copy(samples[i].data(), o.heat_tally_, samples[i].size() * 4, cudaMemcpyDeviceToHost) != cudaSuccess) {
+            stralith::core::device_copy(samples[i].data(), o.heat_tally_, samples[i].size() * 4, cudaMemcpyDeviceToHost) != cudaSuccess) {
             m_.wedge();   // no ranking from a partial sample
-            basalt::log::error("basalt inkling2", "expert lookup counters could not be read; restart the engine");
+            stralith::log::error("stralith inkling2", "expert lookup counters could not be read; restart the engine");
             return false;
         }
     }
@@ -255,7 +255,7 @@ bool Session::settle_hits() {
     tally_dirty_ = true;
     if (!refresh_tally()) {
         m_.wedge();
-        basalt::log::error("basalt inkling2", "expert lookup counters could not be read; restart the engine");
+        stralith::log::error("stralith inkling2", "expert lookup counters could not be read; restart the engine");
         return false;
     }
     hits_.settle(tally_h_, g_.n_expert, [&](int l, int e) { return served(l, e); });
@@ -356,7 +356,7 @@ model::Result Session::save_cells(std::vector<core::ConversationKv>& kv, int64_t
         k.v.resize_for_overwrite(run);
         const auto down = [](const void* dev, core::ConversationBuffer& to) {
             return to.visit(0, to.size(), [&](uint8_t* p, size_t n, size_t at) {
-                return basalt::core::device_copy(p, (const uint8_t*) dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
+                return stralith::core::device_copy(p, (const uint8_t*) dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
             });
         };
         if (!down(c.k, k.k) || !down(c.v, k.v)) return {model::Status::Error, "inkling2: reading a cache back failed"};
@@ -383,7 +383,7 @@ model::Result Session::restore_cells(const std::vector<core::ConversationKv>& kv
             return {model::Status::Error, "inkling2: a parked conversation has other caches"};
         const auto up = [&](void* dev, const core::ConversationBuffer& from) {
             return from.visit(0, run, [&](const uint8_t* p, size_t n, size_t at) {
-                return basalt::core::device_copy((uint8_t*) dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
+                return stralith::core::device_copy((uint8_t*) dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
             });
         };
         if (!up(c.k, kv[i].k) || !up(c.v, kv[i].v)) return {model::Status::Error, "inkling2: writing a cache back failed"};
@@ -476,4 +476,4 @@ std::string Session::info_words() const {
            program::spill_words({0, expert_pairs(), 0});
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

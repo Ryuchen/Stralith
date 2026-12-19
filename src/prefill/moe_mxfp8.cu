@@ -1,5 +1,5 @@
-// src/prefill/moe_mxfp8.cu - see include/basalt/prefill/moe_mxfp8.hpp.
-#include "basalt/prefill/moe_mxfp8.hpp"
+// src/prefill/moe_mxfp8.cu - see include/stralith/prefill/moe_mxfp8.hpp.
+#include "stralith/prefill/moe_mxfp8.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -8,9 +8,9 @@
 #include <atomic>
 #include <cstdlib>
 
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::prefill::mxfp8 {
+namespace stralith::prefill::mxfp8 {
 namespace {
 
 constexpr int kTileTokens = 64;
@@ -31,7 +31,7 @@ constexpr int kSmemBytes = kNS * (kAStage + kBStage);   // 70656 B (< 99 KiB)
 void ck(const char* what) {
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "prefill mxfp8: %s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "prefill mxfp8: %s: %s", what, cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -415,7 +415,7 @@ size_t act_bytes(int64_t rows, int64_t cols) { return scale_off(rows, cols) + (s
 
 void plan_blocks(const int32_t* bounds, int n, int32_t* blk_off, void* stream) {
     if (n <= 0 || n > 1024) {
-        basalt::log::error("basalt", "prefill mxfp8: plan_blocks n=%d", n);
+        stralith::log::error("stralith", "prefill mxfp8: plan_blocks n=%d", n);
         std::exit(1);
     }
     int p2 = 1;
@@ -427,7 +427,7 @@ void plan_blocks(const int32_t* bounds, int n, int32_t* blk_off, void* stream) {
 void quantize_tokens(const float* x, int64_t rows, int64_t cols, int64_t ld, void* act, void* stream) {
     if (rows <= 0) return;
     if (cols % 128 != 0) {
-        basalt::log::error("basalt", "prefill mxfp8: quantize_tokens cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill mxfp8: quantize_tokens cols %lld", (long long) cols);
         std::exit(1);
     }
     const int gpr = (int) (cols >> 7);
@@ -442,7 +442,7 @@ void quantize_tokens(const float* x, int64_t rows, int64_t cols, int64_t ld, voi
 void quantize_f16(const uint16_t* x, int64_t rows, int64_t cols, int64_t ld, void* act, void* stream) {
     if (rows <= 0) return;
     if (cols % 128 != 0) {
-        basalt::log::error("basalt", "prefill mxfp8: quantize_f16 cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill mxfp8: quantize_f16 cols %lld", (long long) cols);
         std::exit(1);
     }
     const int gpr = (int) (cols >> 7);
@@ -458,7 +458,7 @@ void quantize_range(const float* x, int64_t cols, int64_t ld, void* act, int64_t
                     const int32_t* end, int64_t max_rows, void* stream) {
     if (max_rows <= 0) return;
     if (cols % 128 != 0) {
-        basalt::log::error("basalt", "prefill mxfp8: quantize_range cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill mxfp8: quantize_range cols %lld", (long long) cols);
         std::exit(1);
     }
     const int gpr = (int) (cols >> 7);
@@ -473,7 +473,7 @@ void quantize_range(const float* x, int64_t cols, int64_t ld, void* act, int64_t
 void quantize_rows(const float* x, const int32_t* ids, int64_t rows, int64_t cols, int64_t ld, void* act, void* stream) {
     if (rows <= 0) return;
     if (cols % 128 != 0) {
-        basalt::log::error("basalt", "prefill mxfp8: quantize_rows cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill mxfp8: quantize_rows cols %lld", (long long) cols);
         std::exit(1);
     }
     const int gpr = (int) (cols >> 7);
@@ -489,7 +489,7 @@ void swiglu_clamped_quantize(const float* gate, const float* up, int64_t rows, i
                              void* stream) {
     if (rows <= 0) return;
     if (n_ff % 128 != 0) {
-        basalt::log::error("basalt", "prefill mxfp8: swiglu_clamped_quantize n_ff %lld", (long long) n_ff);
+        stralith::log::error("stralith", "prefill mxfp8: swiglu_clamped_quantize n_ff %lld", (long long) n_ff);
         std::exit(1);
     }
     const int gpr = (int) (n_ff >> 7);
@@ -510,7 +510,7 @@ __global__ void write_table_kernel(const BlobTable t, unsigned long long* __rest
 void write_table(const BlobTable& t, unsigned long long* dst, void* stream) {
     if (t.n <= 0) return;
     if (t.n > kTableMax) {
-        basalt::log::error("basalt", "prefill mxfp8: write_table n=%d", t.n);
+        stralith::log::error("stralith", "prefill mxfp8: write_table n=%d", t.n);
         std::exit(1);
     }
     write_table_kernel<<<1, kTableMax, 0, (cudaStream_t) stream>>>(t, dst);
@@ -520,7 +520,7 @@ void write_table(const BlobTable& t, unsigned long long* dst, void* stream) {
 void run(const Product& p, void* stream) {
     if (p.blocks <= 0 || p.n <= 0) return;
     if (p.w_rows % kBR != 0 || p.w_cols % kBK != 0 || p.n > 1024) {
-        basalt::log::error("basalt", "prefill mxfp8: bad shape [%lld x %lld] n=%d",
+        stralith::log::error("stralith", "prefill mxfp8: bad shape [%lld x %lld] n=%d",
                            (long long) p.w_rows, (long long) p.w_cols, p.n);
         std::exit(1);
     }
@@ -530,7 +530,7 @@ void run(const Product& p, void* stream) {
     if (!raised[dev].load(std::memory_order_acquire)) {
         auto opt = [](auto fn) {
             if (cudaFuncSetAttribute(fn, cudaFuncAttributeMaxDynamicSharedMemorySize, kSmemBytes) != cudaSuccess) {
-                basalt::log::error("basalt", "prefill mxfp8: shared-memory opt-in failed");
+                stralith::log::error("stralith", "prefill mxfp8: shared-memory opt-in failed");
                 std::exit(1);
             }
         };
@@ -569,4 +569,4 @@ void run(const Product& p, void* stream) {
     ck("run");
 }
 
-}  // namespace basalt::prefill::mxfp8
+}  // namespace stralith::prefill::mxfp8

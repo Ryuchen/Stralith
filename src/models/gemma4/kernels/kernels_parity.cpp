@@ -5,7 +5,7 @@
 // MXFP8 expert layer, decode and prompt; and microbench lines of the decode and prompt attention and the glue.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/models/gemma4/kernels.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -18,7 +18,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::gemma4;
+using namespace stralith::models::gemma4;
 
 namespace {
 

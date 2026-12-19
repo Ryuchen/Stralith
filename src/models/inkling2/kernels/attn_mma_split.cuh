@@ -4,16 +4,16 @@
 
 #include "attn_common.cuh"
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 // A split streams one tile of keys at a time. Q and the running numerator stay live across tiles.
@@ -540,4 +540,4 @@ __global__ void __launch_bounds__(32) attn_combine_kernel(AttnArgs a, int z, int
 }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

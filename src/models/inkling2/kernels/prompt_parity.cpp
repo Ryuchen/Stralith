@@ -6,20 +6,20 @@
 // against a CPU reference that rounds the activations the same way. Rows are checked for not depending on the chunk's width or their place in it, and timed.
 // Exit 77 without a GPU.
 #include "prompt_parity_common.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/models/inkling2/prompt_kernels.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/prompt_kernels.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -36,10 +36,10 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::inkling2;
-namespace bk = basalt::kernels;
-namespace mmq = basalt::prefill::mmq;
-namespace fp4 = basalt::prefill::fp4;
+using namespace stralith::models::inkling2;
+namespace bk = stralith::kernels;
+namespace mmq = stralith::prefill::mmq;
+namespace fp4 = stralith::prefill::fp4;
 
 namespace {
 
@@ -150,7 +150,7 @@ void test_dense() {
             cudaFree(h3);
         }
         {   // fused rms_norm_q8_planes_prompt and attn_gate_q8_planes_prompt vs unfused through prefill::q8
-            namespace q8 = basalt::prefill::q8;
+            namespace q8 = stralith::prefill::q8;
             const int Rq = 2048;
             constexpr int OCols = kHeads * kHeadDim;
             const std::vector<float> hx = randn((size_t) Rq * E, 1.0f), hw = randn(E, 0.2f, 1.0f);

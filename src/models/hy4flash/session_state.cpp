@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_state.cpp - Session state: KV back, trim and pool, expert counts and map, info words, memory limits, running state and cell save and restore.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // ---- the KV pool (model/adapter.hpp): each card's latent caches, pooled keys and slot state back from that card's pool
 model::Result Session::kv_back(int64_t positions) {
@@ -45,7 +45,7 @@ uint64_t Session::kv_room_wanted(int64_t) {
         cudaGetDevice(&was);
         cudaSetDevice(m_.card_device(c));
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) want += t->closed_wanted(free_b);
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) want += t->closed_wanted(free_b);
         cudaSetDevice(was);
     }
     return want;
@@ -60,7 +60,7 @@ void Session::kv_room_take() {
         ToCard tc(*this, c);
         cudaDeviceSynchronize();
         std::string e;
-        if (!t->reclaim(e, /*restore=*/true)) basalt::log::warn("basalt hy4flash", "the expert tier stays small: %s", e.c_str());
+        if (!t->reclaim(e, /*restore=*/true)) stralith::log::warn("stralith hy4flash", "the expert tier stays small: %s", e.c_str());
         t->grow();
     }
 }
@@ -209,7 +209,7 @@ model::Result Session::save_cells(std::vector<core::ConversationKv>& kv, int64_t
                 if (at >= bytes) { std::memset(p, 0, n); return true; }
                 const size_t c = std::min(n, bytes - at);
                 if (c < n) std::memset(p + c, 0, n - c);
-                return basalt::core::device_copy(p, dev + at, c, cudaMemcpyDeviceToHost) == cudaSuccess;
+                return stralith::core::device_copy(p, dev + at, c, cudaMemcpyDeviceToHost) == cudaSuccess;
             });
         };
         if (!down(cache_[(size_t) l], k.k, k.k.size()) || !down((const uint8_t*) ipool_[(size_t) l], k.pooled, pooled_backed))
@@ -239,7 +239,7 @@ model::Result Session::restore_cells(const std::vector<core::ConversationKv>& kv
             kv[i].k.size() < k_bytes || kv[i].pooled.size() < p_bytes)
             return {model::Status::Error, "hy4flash: a parked conversation has other caches"};
         const auto up = [&](uint8_t* dev, const core::ConversationBuffer& from, size_t bytes) {
-            return from.visit(0, bytes, [&](const uint8_t* p, size_t n, size_t at) { return basalt::core::device_copy(dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess; });
+            return from.visit(0, bytes, [&](const uint8_t* p, size_t n, size_t at) { return stralith::core::device_copy(dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess; });
         };
         if (!up(cache_[(size_t) l], kv[i].k, k_bytes) ||
             !up((uint8_t*) ipool_[(size_t) l], kv[i].pooled, std::min(p_bytes, pool_backed_bytes(backed_))))
@@ -253,4 +253,4 @@ model::Result Session::restore_cells(const std::vector<core::ConversationKv>& kv
     return {};
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

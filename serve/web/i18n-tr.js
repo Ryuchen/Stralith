@@ -1,5 +1,5 @@
-window.BASALT_LOCALES = window.BASALT_LOCALES || {};
-window.BASALT_LOCALES.tr = {
+window.STRALITH_LOCALES = window.STRALITH_LOCALES || {};
+window.STRALITH_LOCALES.tr = {
   name: "Türkçe",
   strings: {
   "totals.pricingAndTotals": "Fiyatlandırma ve toplamlar",
@@ -209,8 +209,8 @@ window.BASALT_LOCALES.tr = {
   "static.main.logLevel": "Log düzeyi",
   "static.main.openLogsTitle": "Logları aç (L)",
   "static.main.pricingAndTotals": "Fiyatlandırma ve toplamlar",
-  "static.main.supportBasalt": "Basalt'ı destekle",
-  "static.monitor.basaltRequests": "Basalt istekleri",
+  "static.main.supportStralith": "Stralith'ı destekle",
+  "static.monitor.stralithRequests": "Stralith istekleri",
   "static.monitor.requests": "İstekler",
   "static.monitor.clearAll": "Tümünü temizle",
   "topbar.chat": "Sohbet",
@@ -455,9 +455,9 @@ window.BASALT_LOCALES.tr = {
   "support.altBefore": "Yardım için para gerekmez: bir",
   "support.altLinkText": "topluluk kıyaslama koşusu",
   "support.close": "Kapat",
-  "support.ledeFree": "Basalt ücretsiz ve MIT lisanslı.",
+  "support.ledeFree": "Stralith ücretsiz ve MIT lisanslı.",
   "support.ledeSponsorship": "Sponsorluk, geliştirmesinin arkasındaki token'ları ve daha çok donanımda test süresini karşılar.",
-  "support.title": "Basalt'ı destekle",
+  "support.title": "Stralith'ı destekle",
   "tabs.activeOf": "{active} / {total}",
   "tabs.gpuOne": "{n} GPU",
   "tabs.gpus": "{n} GPU",

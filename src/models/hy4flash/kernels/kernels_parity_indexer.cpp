@@ -2,8 +2,8 @@
 // scores and the selection against the CPU, the selection at long range, and the indexer batch's microbench.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/hy4flash/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/hy4flash/kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -15,7 +15,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::hy4flash;
+using namespace stralith::models::hy4flash;
 
 namespace hy4flash_kernels_parity_detail {
 
@@ -221,7 +221,7 @@ void test_select_long() {
             for (int r = 0; r < 8; ++r) m8.insert(m8.end(), {NP, NP * P, tail_n});
             int32_t* dm8 = dev(m8);
             float* ds8 = devf((size_t) 8 * NP);
-            for (int r = 0; r < 8; ++r) basalt::core::device_copy(ds8 + (size_t) r * NP, ds, (size_t) NP * 4, cudaMemcpyDeviceToDevice);
+            for (int r = 0; r < 8; ++r) stralith::core::device_copy(ds8 + (size_t) r * NP, ds, (size_t) NP * 4, cudaMemcpyDeviceToDevice);
             int32_t* dc8 = nullptr;
             cudaMalloc(&dc8, (size_t) 8 * cs * 4);
             idx_select(ds, NP, K, P, NP * P, tail_n, d1, nullptr);

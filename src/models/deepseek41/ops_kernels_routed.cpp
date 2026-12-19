@@ -1,7 +1,7 @@
 // src/models/deepseek41/ops_kernels_routed.cpp - KernelOps routed and shared experts: window lookup, id waits and the shared-expert graphs.
 #include "models/deepseek41/ops_kernels_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // The routed experts of a window. The tier is asked once per distinct expert of the window; each card runs what it holds
 // over every row that routed to it, the CPU does the same for the rest.
@@ -625,4 +625,4 @@ bool KernelOps::oom(std::string& err) {
     return false;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

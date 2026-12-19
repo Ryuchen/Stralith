@@ -1,12 +1,12 @@
 // src/models/qwen4exp/serve/memory.cpp - memory operations for the persistent engine.
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "engine.hpp"
 #include "regrow_refill.hpp"
 
-#include "basalt/core/host_plan.hpp"
+#include "stralith/core/host_plan.hpp"
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 // the prompt path's loan with `live` slots: its chunk as large as fits, and the first slot it covers
 int32_t Engine::loan_plan(const PfPart& p, int64_t live, int64_t& chunk) {
@@ -34,14 +34,14 @@ void Engine::relend() {   // the prompt path's loans: each part's end of the slo
     int64_t shared = INT64_MAX;
     for (const PfPart& p : pf_parts) {
         if (p.first < 0) continue;
-        const basalt::core::OnDevice on(p.dev);   // a stage's card (CUDA0: no switch)
+        const stralith::core::OnDevice on(p.dev);   // a stage's card (CUDA0: no switch)
         int64_t c = 0;
         loan_plan(p, p.cache->slots(), c);
         shared = std::min<int64_t>(shared, c);
     }
     for (PfPart& p : pf_parts) {
         if (p.first < 0) continue;
-        const basalt::core::OnDevice on(p.dev);
+        const stralith::core::OnDevice on(p.dev);
         p.first = (int32_t) std::max<int64_t>(0, p.cache->slots() - part_slots(p, shared));
         p.first_now = -1;   // laid out again at the next loan
     }
@@ -72,7 +72,7 @@ bool Engine::home_given_up(int64_t live, std::string& e) {
     std::vector<uint8_t*> dst;
     if (!src.homes_take(give, e, dst)) return false;
     for (size_t k = 0; k < give.size(); ++k) {
-        const size_t bytes = (size_t) basalt::kernels::cpu::expert_layout().blob_size(give[k].first, give[k].second);
+        const size_t bytes = (size_t) stralith::kernels::cpu::expert_layout().blob_size(give[k].first, give[k].second);
         if (cudaMemcpyAsync(dst[k], xcache.device_slot(slots[k]), bytes, cudaMemcpyDeviceToHost, 0) != cudaSuccess) {
             e = std::string("copying an expert to RAM failed: ") + cudaGetErrorString(cudaGetLastError());
             (void) cudaDeviceSynchronize();   // queued copies stop writing before their regions are freed
@@ -89,7 +89,7 @@ bool Engine::home_given_up(int64_t live, std::string& e) {
         return false;
     }
     src.homes_commit();
-    basalt::log::info("basalt serve", "VRAM: %zu experts moved from the cache to RAM (%.0f MiB held)", give.size(),
+    stralith::log::info("stralith serve", "VRAM: %zu experts moved from the cache to RAM (%.0f MiB held)", give.size(),
                  (double) src.homes_bytes() / 1048576.0);
     return true;
 }
@@ -132,7 +132,7 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
     }
     const auto t0 = Clock::now();
     size_t free_b = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free_b, &total_b);
+    stralith::core::gpu_mem_info(&free_b, &total_b);
     const int64_t want_free = (int64_t) reserve << 20, mapped = xcache.mapped_bytes();
     const int64_t before = xcache.slots();
     // what stays at least: the prompt path's smallest loan (256 tokens) and the 128 slots it must leave
@@ -153,7 +153,7 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
         for (size_t i = 0; i < host_res.size(); ++i)
             if (host_res[i] >= live) {
                 vram_evicted.emplace_back((int32_t) i, host_res[i]);
-                host_res[i] = basalt::core::kNotResident;
+                host_res[i] = stralith::core::kNotResident;
             }
         res_upload();
         if (!shrunk) return false;
@@ -161,7 +161,7 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
         std::string gerr;
         if (mapped < xcache.full_bytes() && !xcache.grow(mapped + ((int64_t) free_b - want_free), gerr)) note = " (" + gerr + ")";
         const int64_t live = xcache.slots();
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         const uint64_t* soff = xcache.slot_offsets();
         auto fits_slot = [&](int32_t sl, int64_t l, int64_t ex) {
             if (soff == nullptr) return true;
@@ -230,17 +230,17 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
                     src.home_release((int64_t) j / g.n_expert, (int64_t) j % g.n_expert))
                     ++released;
             const uint64_t freed = src.homes_reclaim() + src.homes_compact();
-            basalt::log::info("basalt serve", "VRAM: %zu RAM homes released, %.0f MiB freed, %.0f MiB kept for the "
+            stralith::log::info("stralith serve", "VRAM: %zu RAM homes released, %.0f MiB freed, %.0f MiB kept for the "
                               "prompt loan (slots from %lld)", released, (double) freed / 1048576.0,
                               (double) src.homes_bytes() / 1048576.0, (long long) std::min<int64_t>(loan_from, live));
         }
     }
     relend();
-    basalt::core::gpu_mem_info(&free_b, &total_b);
+    stralith::core::gpu_mem_info(&free_b, &total_b);
     // a SLEEP asks for all the cache can give: the reserve it passes for that is no figure to print
     const std::string asked = for_sleep && !bare ? std::string("VRAM given back for the sleep")
                                                  : "VRAM " + std::to_string(reserve) + " MiB kept free";
-    basalt::log::info("basalt serve", "%s: the expert cache %lld -> %lld of %lld slots "
+    stralith::log::info("stralith serve", "%s: the expert cache %lld -> %lld of %lld slots "
                          "(%.2f of %.2f GiB), %lld MiB free now, prompt chunk %lld, in %.0f ms%s",
                  asked.c_str(), (long long) before, (long long) xcache.slots(), (long long) xcache.full_slots(),
                  (double) xcache.mapped_bytes() / 1073741824.0, (double) xcache.full_bytes() / 1073741824.0,
@@ -260,8 +260,8 @@ bool Engine::vram_command(const std::string& cmd, std::string& e, bool for_sleep
 int Engine::init_memory() {
     // the load's own buffers and the RAM held for buffers nothing made are gone: RAM still free keeps the next-hottest
     // experts the copy left out
-    if (const uint64_t held = basalt::core::host_plan_release(); held > 0)
-        basalt::log::info("basalt serve", "RAM: %.2f GiB held for host buffers not made, given back",
+    if (const uint64_t held = stralith::core::host_plan_release(); held > 0)
+        stralith::log::info("stralith serve", "RAM: %.2f GiB held for host buffers not made, given back",
                           (double) held / 1073741824.0);
     if (g.dense()) return 0;   // no experts: no RAM copy to top up, no tiers to report
     if (srcp == &src && src.complement_ready() && o.resident_budget == 0) {
@@ -270,8 +270,8 @@ int Engine::init_memory() {
             return host_res[(size_t) l * g.n_expert + (size_t) e] >= 0 || (peer.valid() && peer.has(l, e));
         }, o.resident_pin, n_top);
         if (add > 0) {
-            basalt::platform::watch_resident_ram(true, src.resident_bytes() + add);
-            basalt::log::info("basalt generate", "RAM top-up: +%.2f GiB, %lld experts (total %.2f GiB)",
+            stralith::platform::watch_resident_ram(true, src.resident_bytes() + add);
+            stralith::log::info("stralith generate", "RAM top-up: +%.2f GiB, %lld experts (total %.2f GiB)",
                          (double) add / 1073741824.0, (long long) n_top,
                          (double) (src.resident_bytes() + add) / 1073741824.0);
         }
@@ -279,9 +279,9 @@ int Engine::init_memory() {
     report_expert_tiers();
     // a VRAM shrink's RAM homes stop 256 MiB above the reserve
     src.set_homes_reserve(256ull << 20);
-    if (const uint64_t avail = basalt::platform::available_memory(); avail > 0)
-        basalt::log::info("basalt serve", "RAM %.2f GiB free", (double) avail / 1073741824.0);
+    if (const uint64_t avail = stralith::platform::available_memory(); avail > 0)
+        stralith::log::info("stralith serve", "RAM %.2f GiB free", (double) avail / 1073741824.0);
     return 0;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

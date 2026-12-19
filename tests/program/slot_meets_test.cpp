@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::program::serve;
+using namespace stralith::program::serve;
 
 namespace {
 
@@ -17,17 +17,17 @@ int g_fail = 0;
         if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++g_fail; } \
     } while (0)
 
-struct FakeSession final : basalt::model::ModelSession {
-    basalt::model::Result decode_window(const basalt::model::DecodeRequest&) override { return {}; }
-    basalt::model::Result prefill_chunk(const basalt::model::PrefillRequest&) override { return {}; }
+struct FakeSession final : stralith::model::ModelSession {
+    stralith::model::Result decode_window(const stralith::model::DecodeRequest&) override { return {}; }
+    stralith::model::Result prefill_chunk(const stralith::model::PrefillRequest&) override { return {}; }
 };
 
 struct TestRuntime final : Runtime {
     FakeSession sess{};
 
-    TestRuntime(basalt::program::CommonOptions& opts, basalt::core::ModelFile& mf,
+    TestRuntime(stralith::program::CommonOptions& opts, stralith::core::ModelFile& mf,
                 std::string& err_s, const int64_t& nv,
-                std::optional<basalt::program::grammar::PackVocab>& pv)
+                std::optional<stralith::program::grammar::PackVocab>& pv)
         : Runtime(opts, mf, err_s, nv, pv) {}
     int init_before_input() override { return 0; }
     int init_after_input() override { return 0; }
@@ -46,7 +46,7 @@ struct TestRuntime final : Runtime {
     size_t spill_to_disk(bool, size_t) override { return 0; }
     bool park_idle_engine(std::string&) override { return false; }
     int64_t disk_min_tokens() const override { return 0; }
-    basalt::model::ModelSession& slot_session(int) override { return sess; }
+    stralith::model::ModelSession& slot_session(int) override { return sess; }
 };
 
 ConvCheckpoint make_cp(ConvCheckpoint::Source src, std::vector<int32_t> ids) {
@@ -57,11 +57,11 @@ ConvCheckpoint make_cp(ConvCheckpoint::Source src, std::vector<int32_t> ids) {
 }
 
 void test_slot_meets_turn() {
-    basalt::program::CommonOptions opts{};
-    basalt::core::ModelFile model_file{};
+    stralith::program::CommonOptions opts{};
+    stralith::core::ModelFile model_file{};
     std::string err_s{};
     int64_t nv = 0;
-    std::optional<basalt::program::grammar::PackVocab> pv{};
+    std::optional<stralith::program::grammar::PackVocab> pv{};
     TestRuntime rt(opts, model_file, err_s, nv, pv);
     rt.bs.resize(3);
 

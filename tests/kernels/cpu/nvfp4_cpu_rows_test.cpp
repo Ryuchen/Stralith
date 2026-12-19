@@ -1,8 +1,8 @@
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/nvfp4_avx2.hpp"
-#include "basalt/kernels/cpu/nvfp4_avx512.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/nvfp4_avx2.hpp"
+#include "stralith/kernels/cpu/nvfp4_avx512.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace cpu = basalt::kernels::cpu;
+namespace cpu = stralith::kernels::cpu;
 
 namespace {
 enum class Mode { Avx2Base, Avx2Dpbusd, Avx2Vnni, Avx2Disp, Avx512 };

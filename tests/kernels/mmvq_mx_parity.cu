@@ -9,9 +9,9 @@
 //                         against the SwiGLU of the rows, within E4M3's rounding
 //
 //     build/mmvq_mx_parity [--bench]    --bench: decode GB/s (one and eight columns) and prompt TFLOPS at the model's shapes
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/moe_mxfp8.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -28,9 +28,9 @@
 
 namespace {
 
-namespace mmq = basalt::prefill::mmq;
-using basalt::kernels::native_mmvq;
-using basalt::kernels::native_quantize_q8_1;
+namespace mmq = stralith::prefill::mmq;
+using stralith::kernels::native_mmvq;
+using stralith::kernels::native_quantize_q8_1;
 
 int failures = 0;
 
@@ -168,7 +168,7 @@ void native_case(const Matrix& m, int max_cols, bool bench) {
     for (float& f : x) f = nd(rng);
     uint8_t* d_w = dev(m.bytes);
     float* d_x = dev(x);
-    const size_t qrow = basalt::kernels::native_q8_1_bytes(n_in, 1);
+    const size_t qrow = stralith::kernels::native_q8_1_bytes(n_in, 1);
     void* d_q = nullptr;
     ck(cudaMalloc(&d_q, qrow * max_cols), "malloc q");
     float *d_y = nullptr, *d_y1 = nullptr;
@@ -256,13 +256,13 @@ void mmq_case(int rows, int cols, int T, bool bench) {
     cudaStream_t s;
     ck(cudaStreamCreate(&s), "stream");
     char what[160];
-    check(mmq::supported(46) && mmq::fits(46, rows) && qb >= basalt::prefill::mxfp8::act_bytes(T, cols),
+    check(mmq::supported(46) && mmq::fits(46, rows) && qb >= stralith::prefill::mxfp8::act_bytes(T, cols),
           "mmq: MXFP8 supported, fits, q8 buffers hold its planes");
     mmq::quantize(d_x, nullptr, d_q, 46, cols, cols, T, s);
     mmq::quantize(d_x, d_rev, d_q2, 46, cols, cols, T, s);
     ck(cudaStreamSynchronize(s), "quantize");
-    const std::vector<uint8_t> act = host((const uint8_t*) d_q, basalt::prefill::mxfp8::act_bytes(T, cols));
-    const std::vector<uint8_t> act2 = host((const uint8_t*) d_q2, basalt::prefill::mxfp8::act_bytes(T, cols));
+    const std::vector<uint8_t> act = host((const uint8_t*) d_q, stralith::prefill::mxfp8::act_bytes(T, cols));
+    const std::vector<uint8_t> act2 = host((const uint8_t*) d_q2, stralith::prefill::mxfp8::act_bytes(T, cols));
     const uint8_t* sc = act.data() + scale_off(T, cols);
     const uint8_t* sc2 = act2.data() + scale_off(T, cols);
     bool mapped = true;
@@ -313,7 +313,7 @@ void mmq_case(int rows, int cols, int T, bool bench) {
     const float limit = 10.0f;
     mmq::swiglu_clamped_quantize(d_gu, nullptr, d_q, 46, T, cols, limit, s);
     ck(cudaStreamSynchronize(s), "swiglu");
-    const std::vector<uint8_t> hs = host((const uint8_t*) d_q, basalt::prefill::mxfp8::act_bytes(T, cols));
+    const std::vector<uint8_t> hs = host((const uint8_t*) d_q, stralith::prefill::mxfp8::act_bytes(T, cols));
     double hw = 0.0;
     for (int t = 0; t < T; ++t)
         for (int k = 0; k < cols; ++k) {

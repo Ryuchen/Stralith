@@ -61,14 +61,14 @@ class Limit(unittest.TestCase):
 
     def test_vendored_code_is_exempt(self):
         files = [self.write(p, cfl.LIMIT * 3) for p in ("src/prefill/mmq/mmq.cuh", "src/vision/stb_image.h",
-                                                        "tools/ggufq.py", "include/basalt/ggml/deep/er.h")]
+                                                        "tools/ggufq.py", "include/stralith/ggml/deep/er.h")]
         self.assertEqual(cfl.problems(self.root, files + PRESENT, LICENSES), [])
 
     def test_a_vendored_file_name_is_exempt_only_at_its_path(self):
         found = self.found(self.write("src/other/stb_image.h", cfl.LIMIT + 1), self.write("xtools/ggufq.py", cfl.LIMIT + 1))
         self.assertEqual(len(found), 2)
 
-    def test_basalt_files_in_a_vendored_directory_keep_the_limit(self):
+    def test_stralith_files_in_a_vendored_directory_keep_the_limit(self):
         own = sorted(cfl.OWN)[0]
         self.write(own, cfl.LIMIT + 1)
         self.assertEqual(self.found(), [f"{own}: {cfl.LIMIT + 1} lines (the limit is {cfl.LIMIT})"])

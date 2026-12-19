@@ -1,7 +1,7 @@
 // src/models/inkling2/session_prompt.cpp - a session's reads: prefill chunks, windows, images and embeddings.
 #include "models/inkling2/session_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
     std::optional<core::OnDevice> on;
@@ -156,4 +156,4 @@ model::Result Session::set_logit_bias(const float* bias) {
     return {};
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

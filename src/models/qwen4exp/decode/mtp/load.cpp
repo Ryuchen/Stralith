@@ -1,8 +1,8 @@
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "common.hpp"
 
-namespace basalt::core {
+namespace stralith::core {
 
 using namespace mtp_detail;
 
@@ -60,7 +60,7 @@ int64_t MtpDrafter::state_ring(const ModelGeometry& g, int64_t max_cells, int ma
 void MtpDrafter::size_buffers(const ModelGeometry& g, int64_t max_cells, int64_t window) {
     window_ = (window > 0 && window < max_cells) ? window : 0;
     cap_ = (((window_ > 0 ? window_ : max_cells) + 63) / 64) * 64;
-    attn_scratch_floats_ = (int64_t) basalt::kernels::qsa_decode_attn_scratch_floats(cap_, shapes_of(g));
+    attn_scratch_floats_ = (int64_t) stralith::kernels::qsa_decode_attn_scratch_floats(cap_, shapes_of(g));
 }
 
 uint64_t MtpDrafter::carve_buffers(uint8_t* base, const ModelGeometry& g, uint64_t T, uint64_t K) {
@@ -78,9 +78,9 @@ uint64_t MtpDrafter::carve_buffers(uint8_t* base, const ModelGeometry& g, uint64
         mixed_ = b.take<float>(T * N); inj_ = b.take<float>(T * HC); inj2_ = b.take<float>(T * HC);
         lo_ = b.take<float>(T * (uint64_t) g.hc_lr); rs_ = b.take<float>(T * HC); bo_ = b.take<float>(T * N);
         xn_ = b.take<float>(T * HC * N);
-        xq_ = b.take<uint8_t>(basalt::kernels::native_q8_1_bytes((int) (NH * HD), 8));
-        xq2_ = b.take<uint8_t>(basalt::kernels::native_q8_1_bytes((int) (NH * HD), 8));
-        xqr_ = b.take<uint8_t>(basalt::kernels::native_q8_1_bytes((int) N, 1));
+        xq_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) (NH * HD), 8));
+        xq2_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) (NH * HD), 8));
+        xqr_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) N, 1));
         qfull_ = b.take<float>(T * NH * 2 * HD); qcur_ = b.take<float>(T * NH * HD);
         kcur_ = b.take<float>(T * NKV * HD); vcur_ = b.take<float>(T * NKV * HD);
         attn_ = b.take<float>(T * NH * HD); attn32_ = b.take<float>(T * NH * HD);
@@ -93,8 +93,8 @@ uint64_t MtpDrafter::carve_buffers(uint8_t* base, const ModelGeometry& g, uint64
         grp_ptr_ = b.take<unsigned long long>(T * K); grp_start_ = b.take<int32_t>(T * K + 1);
         grp_counts_ = b.take<int32_t>(4);
         hit_xq_ = b.take<uint8_t>(T * (N / 32) * 34); hit_xs_ = b.take<float>(T * (N / 32));
-        hit_scratch_ = b.take<uint8_t>(basalt::kernels::moe_hit_grouped_scratch_bytes((int64_t) (T * K), g.n_embd, g.n_ff));
-        sh_scratch_ = (float*) b.take<uint8_t>(basalt::kernels::shared_expert_scratch_bytes(g.n_ff));
+        hit_scratch_ = b.take<uint8_t>(stralith::kernels::moe_hit_grouped_scratch_bytes((int64_t) (T * K), g.n_embd, g.n_ff));
+        sh_scratch_ = (float*) b.take<uint8_t>(stralith::kernels::shared_expert_scratch_bytes(g.n_ff));
         out_ids_ = b.take<int32_t>(T + 4);
         probs_ = b.take<float>(T + 4);
         dummy_inj_ = b.take<float>(HC);
@@ -112,7 +112,7 @@ uint64_t MtpDrafter::working_bytes(const ModelGeometry& g, int64_t k, int64_t ma
     n += d.carve_buffers(nullptr, g, (uint64_t) max_t, (uint64_t) k);
     if (stores > 0) {   // the row staging, the row copy and each store's pending rows
         const uint64_t row = (uint64_t) g.hc * (uint64_t) g.n_embd * sizeof(float);
-        n += ((uint64_t) max_t + (uint64_t) basalt::kernels::kVerifyMaxT + (uint64_t) (stores + 1) * kPendRows) * row;
+        n += ((uint64_t) max_t + (uint64_t) stralith::kernels::kVerifyMaxT + (uint64_t) (stores + 1) * kPendRows) * row;
     }
     return n;
 }
@@ -137,7 +137,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
         const uint64_t dense_in = files.dense.size();
         uint64_t dense_size = dense_in;
         std::vector<uint64_t> from;   // each tensor's offset in the file's dense section, before it is re-placed
-        const bool hc8_out = basalt::kernels::hc8_only() && !hc_fp8_loaded();
+        const bool hc8_out = stralith::kernels::hc8_only() && !hc_fp8_loaded();
         if (hc8_out) {   // the hyper-connection matrices as 8-bit copies only: out of the blob
             uint64_t kept = 0, staged = 0;
             for (Tensor& t : tensors_) {
@@ -155,13 +155,13 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
                 t.off = off;
             }
             dense_size = kept;
-            basalt::log::info("basalt hc8", "the draft layer's hyper-connection matrices as 8-bit copies only (%.1f MiB "
+            stralith::log::info("stralith hc8", "the draft layer's hyper-connection matrices as 8-bit copies only (%.1f MiB "
                                  "of bf16 left out)", (double) staged / 1048576.0);
         }
         const cudaError_t alloc = cudaMalloc((void**) &dense_, dense_size);
         if (alloc != cudaSuccess) {
             size_t free_bytes = 0, total_bytes = 0;
-            const cudaError_t info = basalt::core::gpu_mem_info(&free_bytes, &total_bytes);
+            const cudaError_t info = stralith::core::gpu_mem_info(&free_bytes, &total_bytes);
             err = "mtp: dense weights allocation failed (" + std::string(cudaGetErrorString(alloc)) +
                   "), requested " + std::to_string(dense_size >> 20) + " MiB, CUDA0 free " +
                   (info == cudaSuccess ? std::to_string(free_bytes >> 20) + " MiB" : "unknown");
@@ -193,7 +193,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
     }
     // ---- the routed experts, one Q2_0 blob each
     {
-        const uint64_t bytes = (uint64_t) g.n_expert * basalt::kernels::cpu::q2_blob_bytes(g.n_embd, g.n_ff);
+        const uint64_t bytes = (uint64_t) g.n_expert * stralith::kernels::cpu::q2_blob_bytes(g.n_embd, g.n_ff);
         if (files.experts.empty() || !files.experts.exists() || files.experts.size() < bytes) {
             err = "mtp: " + files.experts.path + " is missing or shorter than the draft layer's experts";
             return false;
@@ -233,7 +233,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
         }
         if (qsa_state_init(g, max_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], ring) == 0) {
             if (st_.kv_mode == 0) { err = "mtp: state init failed"; return false; }
-            basalt::log::warn("basalt mtp", "no pinned RAM left for the draft layer's K/V copy; keeping it in VRAM");
+            stralith::log::warn("stralith mtp", "no pinned RAM left for the draft layer's K/V copy; keeping it in VRAM");
             cudaGetLastError();
             qsa_state_release(st_);
             cudaFree(state_arena_);
@@ -262,7 +262,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
         KvArr lay[4];
         const int na = kv_layout(lay);
         if ((st_.kv_mode != 0 && st_.kv_mode != 2) || na == 0) {
-            basalt::log::warn("basalt mtp", "batch windows need the draft layer's K/V whole or a ring; no drafts there");
+            stralith::log::warn("stralith mtp", "batch windows need the draft layer's K/V whole or a ring; no drafts there");
             n_stores_ = cur_ = 0;
         } else {
             store_arena_.assign((size_t) n_stores_ + 1, nullptr);
@@ -319,8 +319,8 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
     if (n_stores_ > 0) {   // (staging_bytes counts these)
         if (cudaMalloc((void**) &rstage_, T * HC * N * sizeof(float)) != cudaSuccess) { err = "mtp: row staging"; return false; }
         vram_ += T * HC * N * sizeof(float);
-        if (cudaMalloc((void**) &rkeep_, basalt::kernels::kVerifyMaxT * HC * N * sizeof(float)) != cudaSuccess) { err = "mtp: row copy"; return false; }
-        vram_ += basalt::kernels::kVerifyMaxT * HC * N * sizeof(float);
+        if (cudaMalloc((void**) &rkeep_, stralith::kernels::kVerifyMaxT * HC * N * sizeof(float)) != cudaSuccess) { err = "mtp: row copy"; return false; }
+        vram_ += stralith::kernels::kVerifyMaxT * HC * N * sizeof(float);
         pend_R_.assign((size_t) n_stores_ + 1, nullptr);
         pend_tok_.assign((size_t) n_stores_ + 1, std::vector<int32_t>{});
         pend_cell0_.assign((size_t) n_stores_ + 1, 0);
@@ -333,7 +333,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
         std::vector<int32_t> id((size_t) (T * (uint64_t) cap_));
         for (uint64_t t = 0; t < T; ++t)
             for (int64_t i = 0; i < cap_; ++i) id[(size_t) (t * (uint64_t) cap_ + (uint64_t) i)] = (int32_t) i;
-        basalt::core::device_copy(ident_, id.data(), id.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(ident_, id.data(), id.size() * 4, cudaMemcpyHostToDevice);
     }
     const int prio = 0;
     if (cudaStreamCreateWithPriority(&cs_, cudaStreamNonBlocking, prio) != cudaSuccess) { err = "mtp: stream"; return false; }
@@ -343,7 +343,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
         err = "mtp: second stream";
         return false;
     }
-    basalt::kernels::hc_fused_init();
+    stralith::kernels::hc_fused_init();
     if (cudaStreamCreateWithPriority(&cs3_, cudaStreamNonBlocking, prio) != cudaSuccess ||
         cudaEventCreateWithFlags(&ev_pf_, cudaEventDisableTiming) != cudaSuccess ||
         cudaEventCreateWithFlags(&ev_pfj_, cudaEventDisableTiming) != cudaSuccess) {
@@ -365,7 +365,7 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
                     if (t.dev == nullptr) { err = "mtp: no FP8 copy of " + t.name + " (the pack's hc_fp8 section)"; return false; }
                     tensors_.push_back(t);
                 }
-        } else if (basalt::kernels::hc8_enabled()) {   // the draft layer's reads on 8-bit copies too
+        } else if (stralith::kernels::hc8_enabled()) {   // the draft layer's reads on 8-bit copies too
             const int LR = (int) g.hc_lr, D = (int) (g.hc * g.n_embd), HCn = (int) g.hc;
             for (const char* p : {"attn_hyper_connection.", "mlp_hyper_connection.", "hyper_connection_mixer."}) {
                 const std::string s(p);
@@ -385,13 +385,13 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
             }
         }
     }
-    if (basalt::core::diagnostics().profile && cudaMalloc((void**) &gstamp_, 16) == cudaSuccess)
+    if (stralith::core::diagnostics().profile && cudaMalloc((void**) &gstamp_, 16) == cudaSuccess)
         cudaMemset(gstamp_, 0, 16);
     const double files_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_files).count();
-    basalt::log::info("basalt mtp", "draft layer loaded, %.0f MiB of VRAM (experts %.0f, dense %.0f), files read in %.2f s (%.0f MiB/s)",
-                 (double) vram_ / 1048576.0, (double) g.n_expert * basalt::kernels::cpu::q2_blob_bytes(g.n_embd, g.n_ff) / 1048576.0,
+    stralith::log::info("stralith mtp", "draft layer loaded, %.0f MiB of VRAM (experts %.0f, dense %.0f), files read in %.2f s (%.0f MiB/s)",
+                 (double) vram_ / 1048576.0, (double) g.n_expert * stralith::kernels::cpu::q2_blob_bytes(g.n_embd, g.n_ff) / 1048576.0,
                  (double) tensors_.back().off / 1048576.0, files_s,
-                 files_s > 0 ? ((double) g.n_expert * basalt::kernels::cpu::q2_blob_bytes(g.n_embd, g.n_ff) + (double) tensors_.back().off) /
+                 files_s > 0 ? ((double) g.n_expert * stralith::kernels::cpu::q2_blob_bytes(g.n_embd, g.n_ff) + (double) tensors_.back().off) /
                                    1048576.0 / files_s : 0.0);
     return true;
 }

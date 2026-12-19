@@ -8,15 +8,15 @@
 // experts (more than the pool's buffers too), 1 to 8 tokens per expert, at several active worker counts, with a
 // pause longer than the workers' spin in the middle, and fails on the first differing word or untouched output.
 // `--bench` prints the time and rate of one layer of 15 experts.
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/cpu/expert.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/cpu/swiglu.hpp"
-#include "basalt/kernels/f16_bits.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/cpu/expert.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/cpu/swiglu.hpp"
+#include "stralith/kernels/f16_bits.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -29,7 +29,7 @@
 #include <thread>
 #include <vector>
 
-namespace cpu = basalt::kernels::cpu;
+namespace cpu = stralith::kernels::cpu;
 
 namespace {
 
@@ -370,7 +370,7 @@ int main(int argc, char** argv) {
                 const size_t n_vec = base_f.tail / 2;
                 uint8_t* tail = eblob.data() + base_f.bytes - base_f.tail;
                 for (size_t i = 0; i < n_vec; ++i) {
-                    const uint16_t h16 = basalt::kernels::f16_from_f32(vecd(exrng));
+                    const uint16_t h16 = stralith::kernels::f16_from_f32(vecd(exrng));
                     std::memcpy(tail + 2 * i, &h16, 2);
                 }
                 std::vector<uint8_t> aq0(base_f.act_bytes), aq1(base_f.act_bytes);

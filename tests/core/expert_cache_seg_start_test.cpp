@@ -4,8 +4,8 @@
 // including the keep-past-the-last-start case the retry exists for, and that the segments the open maps are
 // ExpertCache::segments' (the ones --gpu-plan cuts along).  Needs a CUDA device with virtual memory
 // management (exits 77 without one).
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/vmm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -28,7 +28,7 @@ int main() {
     }
     constexpr int64_t kBlob = 1 << 20, kSlots = 96, kSeg = 8ll << 20;
     // 96 x 1 MiB slots in 8 MiB segments: 12 segments, starts at 0, 8 MiB, ..., 88 MiB; all mapped by open
-    basalt::core::ExpertCache c;
+    stralith::core::ExpertCache c;
     c.set_segment_bytes(kSeg);
     std::string err;
     if (!c.open(kSlots, 4, 64, kBlob, err)) {
@@ -40,14 +40,14 @@ int main() {
     }
     if (!c.segmented() || c.mapped_bytes() != kSlots * kBlob) return fail("open sizes");
     const int64_t mapped = c.mapped_bytes();   // 96 MiB
-    const basalt::core::ExpertCache::Segments sg =
-        basalt::core::ExpertCache::segments((uint64_t) (kSlots * kBlob), kSeg, 0, basalt::core::vmm::granularity());
+    const stralith::core::ExpertCache::Segments sg =
+        stralith::core::ExpertCache::segments((uint64_t) (kSlots * kBlob), kSeg, 0, stralith::core::vmm::granularity());
     for (int64_t pos = 1; pos <= mapped + kSeg; pos += 499 * 1024)
         if (c.seg_start_below(pos) != sg.start_below(pos, (int64_t) sg.off.size())) return fail("the open's segments are segments()'");
 
     // no candidates: pos at or below zero, and an unsegmented cache
     if (c.seg_start_below(0) != -1 || c.seg_start_below(-1) != -1) return fail("pos <= 0");
-    basalt::core::ExpertCache d;
+    stralith::core::ExpertCache d;
     std::string derr;
     if (!d.open(8, 2, 4, kBlob, derr) || d.segmented()) return fail("unsegmented open", derr);
     if (d.seg_start_below(mapped) != -1 || d.seg_start_below(1) != -1) return fail("unsegmented");

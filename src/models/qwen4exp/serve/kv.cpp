@@ -1,7 +1,7 @@
 // src/models/qwen4exp/serve/kv.cpp - kv operations.
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "../load/split_budget.hpp"
 #include "admission.hpp"
 #include "engine.hpp"
@@ -10,7 +10,7 @@
 #include <optional>
 #include <thread>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 std::optional<int64_t> Engine::repro_budget(int side) const {
     if (side <= 0) return repro_kv_budget_;
@@ -18,7 +18,7 @@ std::optional<int64_t> Engine::repro_budget(int side) const {
 }
 
 // a prompt part's own scratch, counted in the plan of the card whose cache the part reads beside
-void Engine::repro_prompt_note(const basalt::core::ExpertCache* cache, uint64_t bytes) {
+void Engine::repro_prompt_note(const stralith::core::ExpertCache* cache, uint64_t bytes) {
     if (cache == &xcache) {
         if (repro_kv_budget_) repro_prompt_bytes_.store(bytes);
         return;
@@ -31,22 +31,22 @@ int64_t Engine::tracked_kv_vram(int side) const {
     if (side > 0) {   // a layer split's stage: what its own card maps after the start (no solo sets or drafter rings there)
         const size_t k = (size_t) side;
         const auto& st = *stages[k - 1];
-        uint64_t bytes = (uint64_t) st.cache.mapped_bytes() + basalt::core::session_kv_mapped_bytes(st.ss);
+        uint64_t bytes = (uint64_t) st.cache.mapped_bytes() + stralith::core::session_kv_mapped_bytes(st.ss);
         if (k < bslot_ss.size())
             for (const auto& slot : bslot_ss[k])
-                if (slot.get() != &st.ss) bytes += basalt::core::session_kv_mapped_bytes(*slot);
+                if (slot.get() != &st.ss) bytes += stralith::core::session_kv_mapped_bytes(*slot);
         bytes += st.ver.batch_graph_charge() + st.ver_b.batch_graph_charge();
         if (stage_repro_prompt_bytes_) bytes += stage_repro_prompt_bytes_[k - 1].load();
         return (int64_t) bytes + pool_floor_free(side);   // (a held floor's free pages are device memory too)
     }
-    uint64_t bytes = (uint64_t) xcache.mapped_bytes() + basalt::core::session_kv_mapped_bytes(ss);
+    uint64_t bytes = (uint64_t) xcache.mapped_bytes() + stralith::core::session_kv_mapped_bytes(ss);
     if (!bslot_ss.empty())
         for (const auto& slot : bslot_ss[0])
-            if (slot.get() != &ss) bytes += basalt::core::session_kv_mapped_bytes(*slot);
+            if (slot.get() != &ss) bytes += stralith::core::session_kv_mapped_bytes(*slot);
     bytes += (uint64_t) ver.solo_set_count() * kSoloGraphBytes + ver.batch_graph_charge();
     bytes += repro_prompt_bytes_.load();
     if (df_on) {
-        const uint64_t gran = std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
+        const uint64_t gran = std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
         const uint64_t ring_charge = (dflash2.ring_set_bytes() + gran - 1) / gran * gran;
         for (int b = 0; b < std::max(o.batch, 1); ++b)
             if (dflash2.has_rings(b)) bytes += ring_charge;
@@ -58,9 +58,9 @@ int64_t Engine::kv_vram_room(int side, int64_t live_free, int64_t reserve) const
     if (!o.reproducible) return live_free - reserve;
     const std::optional<int64_t> budget = repro_budget(side);
     const int64_t tracked = budget ? tracked_kv_vram(side) : 0;
-    const auto room = basalt::program::kv_budget_room(budget, tracked, reserve, live_free);
+    const auto room = stralith::program::kv_budget_room(budget, tracked, reserve, live_free);
     if (room.usable < room.planned && !repro_kv_pressure_noted_.exchange(true, std::memory_order_relaxed)) {
-        basalt::log::warn("basalt serve", "reproducible elastic KV: live room %lld bytes below plan (usable %lld bytes after reserve)",
+        stralith::log::warn("stralith serve", "reproducible elastic KV: live room %lld bytes below plan (usable %lld bytes after reserve)",
                           (long long) (room.planned - room.usable), (long long) room.usable);
     }
     return room.usable;
@@ -69,9 +69,9 @@ int64_t Engine::kv_vram_room(int side, int64_t live_free, int64_t reserve) const
 int64_t Engine::read_kv_vram_room(int side, int64_t reserve) const {
     // a stage's side reads its own card; side 0 reads CUDA0 even when the caller is on a stage's device
     // (kv_ceiling_note runs inside a stage's kv_fit_side / kv_release_side). One card: -1, no switch.
-    const basalt::core::OnDevice on(side > 0 ? stages[(size_t) side - 1]->dev : (stages.empty() ? -1 : 0));
+    const stralith::core::OnDevice on(side > 0 ? stages[(size_t) side - 1]->dev : (stages.empty() ? -1 : 0));
     size_t free_b = 0, total_b = 0;
-    if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess && repro_budget(side)) {
+    if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess && repro_budget(side)) {
         (void) cudaGetLastError();
         free_b = 0;
     }
@@ -92,7 +92,7 @@ int64_t Engine::cache_floor_slots() {
 
 // the slots `cache` keeps for a prompt part `p` lending for a chunk of `chunk` tokens: the slots the chunk's buffers
 // need and the 128 a loan leaves (with --prefill auto, also few enough for the lend's own share)
-int64_t Engine::lend_floor_slots(const PfPart& p, int64_t chunk, const basalt::core::ExpertCache& cache) {
+int64_t Engine::lend_floor_slots(const PfPart& p, int64_t chunk, const stralith::core::ExpertCache& cache) {
     const int64_t k = part_slots(p, chunk);
     int64_t f = k + 128;
     if (o.prefill_auto) f = std::max<int64_t>(f, (k * 100 + auto_lend_pct - 1) / auto_lend_pct);
@@ -115,7 +115,7 @@ int64_t Engine::cache_floor_slots_side(const KvSide& sd) {
         if (p.cache == sd.cache) part = &p;
     if (!part) return cache_floor_slots();
     if (part->first < 0) return 0;
-    const basalt::core::OnDevice on(part->dev);
+    const stralith::core::OnDevice on(part->dev);
     return lend_floor_slots(*part, min_loan_chunk(), *sd.cache);
 }
 
@@ -127,7 +127,7 @@ Engine::KvSide Engine::kv_side(int k) {
     if (k < 0 || (size_t) k > stages.size()) return KvSide{};
     GpuStage& st = *stages[(size_t) (k - 1)];
     if ((size_t) (k - 1) >= stage_evicted.size()) {   // init_verify sizes it; a caller before that is a bug, so say so and repair
-        basalt::log::error("basalt serve", "elastic KV: stage %d's eviction list was not sized", k);
+        stralith::log::error("stralith serve", "elastic KV: stage %d's eviction list was not sized", k);
         stage_evicted.resize(stages.size());
     }
     return KvSide{&st.cache, st.dev, st.lb, st.le, &stage_evicted[(size_t) (k - 1)], k};
@@ -138,42 +138,42 @@ Engine::KvSide Engine::kv_side(int k) {
 // cache's tail down to the floor pay for (kv_fit's test; past it a request is refused) - and the VRAM backing them
 // adds.  -1 cells without an elastic KV.  On a layer split each side has its own figure and the ceiling is the least:
 // a conversation holds the same cells on every card.
-basalt::program::KvCeiling Engine::kv_ceiling_side(const KvSide& sd, int64_t cap) {
+stralith::program::KvCeiling Engine::kv_ceiling_side(const KvSide& sd, int64_t cap) {
     if (kv_floor <= 0) return {-1, 0};
-    const basalt::core::OnDevice on(sd.dev);
+    const stralith::core::OnDevice on(sd.dev);
     // signed, as kv_fit reads it: VRAM short of the reserve and the headroom comes back out of the cache's tail before
     // the tail pays for any cell
     int64_t spare = read_kv_vram_room(sd.idx, ((int64_t) o.vram_reserve_mib << 20) + pool_headroom());
     if (sd.cache->segmented()) {
-        const int64_t gran = (int64_t) std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
-        spare += gran * basalt::program::kv_cache_spare_granules(
+        const int64_t gran = (int64_t) std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
+        spare += gran * stralith::program::kv_cache_spare_granules(
                             sd.cache->mapped_bytes(), gran, std::min<int64_t>(cache_floor_slots_side(sd), sd.cache->full_slots()),
                             [&](int64_t keep) { return sd.cache->slots_after_shrink(keep); });
     }
     spare = std::max<int64_t>(0, spare) + pool_floor_free(sd.idx);   // (a held KV floor's free pages back cells too)
     // the side's sessions: its solo state, and in a pool every slot's state on that side
-    basalt::core::SessionState* solo = sd.idx == 0 ? &ss : &stages[(size_t) (sd.idx - 1)]->ss;
-    std::vector<basalt::core::SessionState*> sess = {solo};
+    stralith::core::SessionState* solo = sd.idx == 0 ? &ss : &stages[(size_t) (sd.idx - 1)]->ss;
+    std::vector<stralith::core::SessionState*> sess = {solo};
     const size_t sk = (size_t) sd.idx;
     for (size_t b = 0; sk < bslot_ss.size() && b < bslot_ss[sk].size(); ++b)
         if (bslot_ss[sk][b].get() != solo) sess.push_back(bslot_ss[sk][b].get());
     std::vector<int64_t> backed, max_cells;
-    for (const basalt::core::SessionState* s : sess) {
-        backed.push_back(basalt::core::session_kv_cells(*s));
+    for (const stralith::core::SessionState* s : sess) {
+        backed.push_back(stralith::core::session_kv_cells(*s));
         max_cells.push_back(s->max_cells);
     }
-    return basalt::program::kv_ceiling(backed, max_cells, spare, [&](size_t i, int64_t cells) {
-        return (int64_t) basalt::core::session_kv_grow_bytes(*sess[i], cells);
+    return stralith::program::kv_ceiling(backed, max_cells, spare, [&](size_t i, int64_t cells) {
+        return (int64_t) stralith::core::session_kv_grow_bytes(*sess[i], cells);
     }, cap);
 }
 
 // cells: the least over the sides; grow_bytes: side 0's (the whole figure without a split)
-basalt::program::KvCeiling Engine::kv_ceiling_fit() {
+stralith::program::KvCeiling Engine::kv_ceiling_fit() {
     if (kv_floor <= 0) return {-1, 0};
     int64_t c = -1;
-    basalt::program::KvCeiling side0;
+    stralith::program::KvCeiling side0;
     for (int k = 0; k <= (int) stages.size(); ++k) {
-        const basalt::program::KvCeiling ck = kv_ceiling_side(kv_side(k));
+        const stralith::program::KvCeiling ck = kv_ceiling_side(kv_side(k));
         if (k == 0) side0 = ck;
         if (ck.cells >= 0) c = c < 0 ? ck.cells : std::min(c, ck.cells);
     }
@@ -204,7 +204,7 @@ bool Engine::move_routed_below(int64_t first, const char* why, std::string& e,
         first >= xcache.slots())
         return true;
     const auto t0 = Clock::now();
-    const auto& lay = basalt::kernels::cpu::expert_layout();
+    const auto& lay = stralith::kernels::cpu::expert_layout();
     int64_t moved = 0, routed = 0, from_ram = 0;
     std::vector<uint8_t> out_of;
     if (lent_out != nullptr && !lent_out->empty()) {
@@ -247,12 +247,12 @@ bool Engine::move_routed_below(int64_t first, const char* why, std::string& e,
         e = std::string("moving experts out of the cache's tail: ") + cudaGetErrorString(cudaGetLastError());
         return false;
     }
-    if (!basalt::core::cuda_checkpoint("moving experts out of the cache's tail")) {
+    if (!stralith::core::cuda_checkpoint("moving experts out of the cache's tail")) {
         e = "moving experts out of the cache's tail: the device reported an error";
         return false;
     }
     const std::string ram_note = from_ram > 0 ? std::to_string(from_ram) + " from RAM, " : std::string();
-    basalt::log::info("basalt batch", "%s: %lld of the %lld routed experts in the cache's last %lld slots moved "
+    stralith::log::info("stralith batch", "%s: %lld of the %lld routed experts in the cache's last %lld slots moved "
                          "below them (%s%.1f ms)", why, (long long) moved, (long long) routed,
                  (long long) (xcache.slots() - first), ram_note.c_str(),
                  std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
@@ -262,7 +262,7 @@ bool Engine::move_routed_below(int64_t first, const char* why, std::string& e,
 bool Engine::pipe_land(std::string& e) {
     if (!pipe_batch_on || o.diag_batch_check) return true;
     if (pipe_gate_.entered_here()) {   // a staged window's own stage 1 cannot land: it gives up a batch graph instead
-        basalt::log::warn("basalt serve", "pipe batch: a staged window asked for room");
+        stralith::log::warn("stralith serve", "pipe batch: a staged window asked for room");
         e = "elastic KV: a staged window asked for room";
         return false;
     }
@@ -273,7 +273,7 @@ bool Engine::pipe_land(std::string& e) {
 }
 
 bool Engine::kv_drain(std::string& e) {
-    const basalt::core::OnDevice on0(home_dev());   // (the callers may be on a stage's device: this drain is CUDA0's)
+    const stralith::core::OnDevice on0(home_dev());   // (the callers may be on a stage's device: this drain is CUDA0's)
     // the last window's batch commit lands before the cells move (its later stages launch at the settle)
     if (!pipe_land(e) || !commit_settle(e) || !ver.wait_commit(e) || (pipe_batch_on && !ver_b.wait_commit(e)) || !finish_loan_return(true, e))
         return false;
@@ -287,7 +287,7 @@ bool Engine::kv_drain(std::string& e) {
     }
     // the stages' work in flight (their cache's tail and sessions) lands before the KV moves
     for (auto& st : stages) {
-        const basalt::core::OnDevice on(st->dev);
+        const stralith::core::OnDevice on(st->dev);
         if (!st->ver.wait_commit(e)) return false;
         if (cudaDeviceSynchronize() != cudaSuccess) {
             e = std::string("elastic KV: ") + cudaGetErrorString(cudaGetLastError());
@@ -304,9 +304,9 @@ bool Engine::pipe_give_back(std::string& e) {
     if (!kv_drain(e)) return false;
     // the free MiB of a card, read on that card (0 when the query fails)
     auto free_mib = [](int dev) {
-        const basalt::core::OnDevice on(dev);
+        const stralith::core::OnDevice on(dev);
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) {
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) {
             (void) cudaGetLastError();
             return 0.0;
         }
@@ -322,7 +322,7 @@ bool Engine::pipe_give_back(std::string& e) {
     chains_[1] = Chain{};
     o.vram_reserve_mib -= kPipeReserveMib;
     regrow_due_ = true;
-    basalt::log::info("basalt batch", "pipe batch: off: chain B gave its VRAM to the KV (%.0f MiB cuda0, %.0f MiB cuda1, %d MiB of reserve), until a restart",
+    stralith::log::info("stralith batch", "pipe batch: off: chain B gave its VRAM to the KV (%.0f MiB cuda0, %.0f MiB cuda1, %d MiB of reserve), until a restart",
                       after0 - before0, after1 - before1, kPipeReserveMib);
     return true;
 }
@@ -333,19 +333,19 @@ bool Engine::pipe_give_back(std::string& e) {
 bool Engine::cache_regrow(std::string& e) { return cache_regrow_side(kv_side(0), e); }
 
 bool Engine::cache_regrow_side(const KvSide& sd, std::string& e) {
-    basalt::core::ExpertCache& xc = *sd.cache;
+    stralith::core::ExpertCache& xc = *sd.cache;
     if (!xc.segmented()) return true;
     // a full-size cache may still owe slots their experts: an earlier refill whose copies failed left its entries listed
     const bool owed = regrow_refill_due(*sd.evicted, xc.slots());
     if (xc.mapped_bytes() >= xc.full_bytes() && !owed) return true;
-    std::optional<basalt::core::OnDevice> dev_on;   // the side's own card (side 0 is CUDA0, sd.dev < 0)
+    std::optional<stralith::core::OnDevice> dev_on;   // the side's own card (side 0 is CUDA0, sd.dev < 0)
     if (sd.dev >= 0) dev_on.emplace(sd.dev);
     // Wait briefly if session_kv_map just ran on a paged driver so free-VRAM telemetry includes those new KV mappings.
-    if (basalt::platform::gpu_memory_pages() && kv_mapped_at != decltype(kv_mapped_at){} &&
+    if (stralith::platform::gpu_memory_pages() && kv_mapped_at != decltype(kv_mapped_at){} &&
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - kv_mapped_at).count() < 15.0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
-    const int64_t cushion = basalt::platform::gpu_memory_pages() ? (64LL << 20) : 0;   // absorb paged-driver jitter without thrashing
+    const int64_t cushion = stralith::platform::gpu_memory_pages() ? (64LL << 20) : 0;   // absorb paged-driver jitter without thrashing
     const int64_t room = xc.mapped_bytes() >= xc.full_bytes() ? 0 :
         read_kv_vram_room(sd.idx, ((int64_t) o.vram_reserve_mib << 20) + pool_headroom() + cushion);
     if (room <= 0 && !owed) return true;
@@ -355,12 +355,12 @@ bool Engine::cache_regrow_side(const KvSide& sd, std::string& e) {
     if (room > 0 && !xc.grow(xc.mapped_bytes() + room, gerr) && repro_budget(sd.idx)) {
         static std::atomic<bool> noted{false};
         if (!noted.exchange(true, std::memory_order_relaxed))
-            basalt::log::warn("basalt serve", "reproducible elastic KV: expert-cache regrow limited by driver: %s", gerr.c_str());
+            stralith::log::warn("stralith serve", "reproducible elastic KV: expert-cache regrow limited by driver: %s", gerr.c_str());
     }
     const int64_t live = xc.slots();
     // an expert a peer also holds is as good a refill as any: the main card beats a peer's hop, and the peer's copy
     // becomes the first thing its adaptive rounds replace
-    const auto& lay = basalt::kernels::cpu::expert_layout();
+    const auto& lay = stralith::kernels::cpu::expert_layout();
     const uint64_t* soff = xc.slot_offsets();
     auto fits_slot = [&](int32_t sl, int64_t l, int64_t ex) {
         if (soff == nullptr) return true;
@@ -405,7 +405,7 @@ bool Engine::cache_regrow_side(const KvSide& sd, std::string& e) {
     // the copies are in: the cache's own table names the refilled experts again (the shrink retired their entries)
     for (const RegrowFill& f : refilled) xc.restore(f.pick / g.n_expert, f.pick % g.n_expert, f.slot);
     {   // res_upload() and relend() work on CUDA0
-        const basalt::core::OnDevice on0(home_dev());
+        const stralith::core::OnDevice on0(home_dev());
         res_upload();
         relend();
     }
@@ -465,7 +465,7 @@ bool Engine::peer_take(const std::vector<int32_t>& off, std::string& e) {
         for (size_t k = 0; k < n && outranks(a[k], b[k]); ++k) due.push_back({pres[(size_t) b[k]], b[k], a[k]});
     }
     if (due.empty()) {
-        basalt::log::info("basalt serve", "elastic KV: the peer holds %lld of the %zu experts the KV moved off CUDA0",
+        stralith::log::info("stralith serve", "elastic KV: the peer holds %lld of the %zu experts the KV moved off CUDA0",
                           (long long) held, off.size());
         return true;
     }
@@ -478,7 +478,7 @@ bool Engine::peer_take(const std::vector<int32_t>& off, std::string& e) {
     for (const auto& d : due) want.emplace_back(d[0], d[2]);
     int64_t moved = 0;
     if (!peer.place(want, moved, e)) { e = "elastic KV: " + e; return false; }
-    basalt::log::info("basalt serve", "elastic KV: the peer held %lld and took %lld of the %zu experts the KV moved off CUDA0 (%.1f ms)",
+    stralith::log::info("stralith serve", "elastic KV: the peer held %lld and took %lld of the %zu experts the KV moved off CUDA0 (%.1f ms)",
                       (long long) held, (long long) moved, off.size(),
                       std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
     return true;
@@ -516,7 +516,7 @@ bool Engine::peer_due_apply(std::string& e) {
     peer_due.clear();
     int64_t moved = 0;
     if (!want.empty() && !peer.place(want, moved, e)) { e = "elastic KV: " + e; return false; }
-    basalt::log::info("basalt serve", "elastic KV: the peer took %lld of the %lld experts the KV moved off CUDA0 (%lld "
+    stralith::log::info("stralith serve", "elastic KV: the peer took %lld of the %lld experts the KV moved off CUDA0 (%lld "
                       "with the prompt's loan, the rest in %.1f ms)", (long long) (moved + peer_due_lent_n), (long long) peer_due_off,
                       (long long) peer_due_lent_n,
                       std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
@@ -528,26 +528,26 @@ bool Engine::peer_due_apply(std::string& e) {
 // `shrink` false: only VRAM that is free now (a prompt read is running beside the windows, its loan in the
 // cache's last slots) - false with `e` empty when that is not enough
 // `min_cells`: when `cells` would take the cache below its floor, as many as leave it, down to these
-bool Engine::kv_fit(basalt::core::SessionState& s, int64_t cells, std::string& e, bool shrink, int64_t min_cells) {
+bool Engine::kv_fit(stralith::core::SessionState& s, int64_t cells, std::string& e, bool shrink, int64_t min_cells) {
     return kv_fit_side(kv_side(0), s, cells, e, shrink, min_cells);
 }
 
-bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_t cells, std::string& e, bool shrink, int64_t min_cells) {
-    basalt::core::ExpertCache& xc = *sd.cache;
+bool Engine::kv_fit_side(const KvSide& sd, stralith::core::SessionState& s, int64_t cells, std::string& e, bool shrink, int64_t min_cells) {
+    stralith::core::ExpertCache& xc = *sd.cache;
     kv_short = false;
     if (kv_floor <= 0) return true;
     cells = std::min<int64_t>(o.batch > 0 ? cells : std::max<int64_t>(cells, kv_floor), s.max_cells);   // (a pool slot: what it asks)
-    if (basalt::core::session_kv_grow_bytes(s, cells) == 0) return true;
+    if (stralith::core::session_kv_grow_bytes(s, cells) == 0) return true;
     // `add` is the device memory a grow takes: with a KV floor held (--kv-pool full|N) its free pages back the cells
     // first and need none, so a grow inside the floor fits whatever the card has free
     const auto fresh = [&](int64_t c) { return kv_fresh_bytes(sd, s, c); };
     int64_t add = fresh(cells);
-    std::optional<basalt::core::OnDevice> dev_on;   // the side's own card (side 0 is CUDA0, sd.dev < 0)
+    std::optional<stralith::core::OnDevice> dev_on;   // the side's own card (side 0 is CUDA0, sd.dev < 0)
     if (sd.dev >= 0) dev_on.emplace(sd.dev);
     const auto t0 = Clock::now();
-    const int64_t had = basalt::core::session_kv_cells(s);
+    const int64_t had = stralith::core::session_kv_cells(s);
     const int64_t before = xc.slots();
-    const uint64_t kv_before = basalt::core::session_kv_mapped_bytes(s);
+    const uint64_t kv_before = stralith::core::session_kv_mapped_bytes(s);
     // a pool of slots needs window graphs (up to a few row counts at once) beyond the reserve: a slot is admitted only with
     // room left for them, so the requests past what memory admits wait instead of starving the windows
     const int64_t headroom = pool_headroom();
@@ -585,7 +585,7 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
             for (int b = 0; b < o.batch; ++b)
                 if (&stage_state((size_t) sd.idx, b) == &s) { who = b; break; }
             const std::string who_s = who >= 0 ? "slot " + std::to_string(who) : std::string("a session");
-            basalt::log::info("basalt serve",
+            stralith::log::info("stralith serve",
                               "elastic KV: %s grows +%lld MiB past %lld MiB free beside %d other slots' cells; "
                               "taking the cache's tail toward its %lld-slot floor",
                               who_s.c_str(), (long long) (add >> 20), (long long) std::max<int64_t>(0, room) >> 20,
@@ -604,7 +604,7 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
     const int64_t read_new = (min_cells > 0 ? min_cells : cells) - had;
     const int peers = sd.idx == 0 && o.batch > 1 ? peers_with_cells(sd, s) : 0;
     for (int shrink_pass = 0;; ++shrink_pass) {
-        if (basalt::core::session_kv_grow_bytes(s, cells) == 0) break;
+        if (stralith::core::session_kv_grow_bytes(s, cells) == 0) break;
         add = fresh(cells);
         const std::string card = !stages.empty() ? " on CUDA" + std::to_string(sd.idx > 0 ? sd.dev : home_dev()) : std::string();   // a split names the card
         auto fail_room = [&] {
@@ -615,20 +615,20 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
             return false;
         };
         if (add <= std::max<int64_t>(0, room) && !driver_oom) {
-            if (basalt::core::session_kv_map(s, cells, e)) {
+            if (stralith::core::session_kv_map(s, cells, e)) {
                 kv_mapped_at = std::chrono::steady_clock::now();
                 break;
             }
-            if (!shrink || !xc.segmented() || e.rfind(basalt::core::kKvNoVram, 0) != 0) {
-                kv_short = e.rfind(basalt::core::kKvNoVram, 0) == 0;   // no VRAM beyond the prediction: the request waits for room, as a refused fit
+            if (!shrink || !xc.segmented() || e.rfind(stralith::core::kKvNoVram, 0) != 0) {
+                kv_short = e.rfind(stralith::core::kKvNoVram, 0) == 0;   // no VRAM beyond the prediction: the request waits for room, as a refused fit
                 e = "elastic KV: " + e;
                 return false;
             }
-            if (basalt::core::session_kv_grow_bytes(s, cells) == 0) break;
+            if (stralith::core::session_kv_grow_bytes(s, cells) == 0) break;
             add = fresh(cells);
             // telemetry on a paged driver can overestimate usable VRAM: force a shrink from xcache
             if (repro_budget(sd.idx))
-                basalt::log::warn("basalt serve", "reproducible elastic KV: driver refused a planned grow, reclaiming more cache");
+                stralith::log::warn("stralith serve", "reproducible elastic KV: driver refused a planned grow, reclaiming more cache");
             driver_oom = true;
             room = std::min<int64_t>(room, 0);
         }
@@ -645,7 +645,7 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
                 continue;
             }
         }
-        const int64_t gran = (int64_t) std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
+        const int64_t gran = (int64_t) std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
         auto keep_for = [&](int64_t a) {
             return std::max<int64_t>(0, (xc.mapped_bytes() - (a - room)) / gran * gran);
         };
@@ -704,11 +704,11 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
         for (size_t i = (size_t) (sd.lb * g.n_expert), hi = std::min<size_t>((size_t) (sd.le * g.n_expert), host_res.size()); i < hi; ++i)
             if (host_res[i] >= live) {
                 sd.evicted->emplace_back((int32_t) i, host_res[i]);
-                host_res[i] = basalt::core::kNotResident;
+                host_res[i] = stralith::core::kNotResident;
                 off.push_back((int32_t) i);
             }
         {   // res_upload() and relend() work on CUDA0
-            const basalt::core::OnDevice on0(home_dev());
+            const stralith::core::OnDevice on0(home_dev());
             res_upload();
             relend();
         }
@@ -718,15 +718,15 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
         driver_oom = false;
         room = read_kv_vram_room(sd.idx, reserve_b);
         // On paged drivers, allow a brief settle read if telemetry still appears short right after unmapping.
-        if (add > std::max<int64_t>(0, room) && basalt::platform::gpu_memory_pages()) {
+        if (add > std::max<int64_t>(0, room) && stralith::platform::gpu_memory_pages()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             room = read_kv_vram_room(sd.idx, reserve_b);
         }
     }
-    const int64_t mapped_delta = (int64_t) (basalt::core::session_kv_mapped_bytes(s) - kv_before);
+    const int64_t mapped_delta = (int64_t) (stralith::core::session_kv_mapped_bytes(s) - kv_before);
     ++kv_moves;
-    basalt::log::info("basalt serve", "elastic KV: %lld cells backed (+%.0f MiB), the expert cache %lld -> %lld "
-                         "slots, in %.1f ms", (long long) basalt::core::session_kv_cells(s),
+    stralith::log::info("stralith serve", "elastic KV: %lld cells backed (+%.0f MiB), the expert cache %lld -> %lld "
+                         "slots, in %.1f ms", (long long) stralith::core::session_kv_cells(s),
                  (double) mapped_delta / 1048576.0, (long long) before, (long long) xc.slots(),
                  std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
     kv_ceiling_note();
@@ -735,7 +735,7 @@ bool Engine::kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_
 
 // every expert of the side's layers has a slot in the side's cache, and the side's verifier runs the zero-doorbell windows
 bool Engine::side_all_resident(const KvSide& sd) {
-    basalt::core::Verifier& v = sd.idx == 0 ? ver : stages[(size_t) (sd.idx - 1)]->ver;
+    stralith::core::Verifier& v = sd.idx == 0 ? ver : stages[(size_t) (sd.idx - 1)]->ver;
     return v.zero_doorbell() && sd.cache->segmented() && sd.cache->slots() >= (sd.le - sd.lb) * g.n_expert;
 }
 
@@ -748,39 +748,39 @@ bool Engine::pipe_experts_home() {
     return true;
 }
 
-int Engine::peers_with_cells(const KvSide& sd, const basalt::core::SessionState& self) {
+int Engine::peers_with_cells(const KvSide& sd, const stralith::core::SessionState& self) {
     int others = 0;
     for (int b = 0; b < o.batch; ++b) {
-        const basalt::core::SessionState& u = stage_state((size_t) sd.idx, b);
-        if (&u != &self && basalt::core::session_kv_cells(u) > 0) ++others;
+        const stralith::core::SessionState& u = stage_state((size_t) sd.idx, b);
+        if (&u != &self && stralith::core::session_kv_cells(u) > 0) ++others;
     }
     return others;
 }
 
-int Engine::resident_peers_side(const KvSide& sd, const basalt::core::SessionState& self) {
+int Engine::resident_peers_side(const KvSide& sd, const stralith::core::SessionState& self) {
     if (o.batch <= 1 || !side_all_resident(sd)) return 0;
     return peers_with_cells(sd, self);
 }
 
-int Engine::resident_peers(const basalt::core::SessionState& self) { return resident_peers_side(kv_side(0), self); }
+int Engine::resident_peers(const stralith::core::SessionState& self) { return resident_peers_side(kv_side(0), self); }
 
 // A batch window's graphs take `bytes` of device memory: with less than that above the reserve the cache's tail segments go,
 // as for a KV grow, so the graphs are counted in the same budget
-bool Engine::graph_room(uint64_t bytes, std::string& e, const char* what, const basalt::core::SessionState* self) {
+bool Engine::graph_room(uint64_t bytes, std::string& e, const char* what, const stralith::core::SessionState* self) {
     return graph_room_side(kv_side(0), bytes, e, what, self);
 }
 
 bool Engine::graph_room_side(const KvSide& sd, uint64_t bytes, std::string& e, const char* what,
-                                const basalt::core::SessionState* self, int64_t keep_free, int64_t cut) {
-    basalt::core::ExpertCache& xc = *sd.cache;
+                                const stralith::core::SessionState* self, int64_t keep_free, int64_t cut) {
+    stralith::core::ExpertCache& xc = *sd.cache;
     kv_short = false;
     if (kv_floor <= 0) return true;
     // the side's own card, so the free memory read is that card's (side 0 is CUDA0)
-    std::optional<basalt::core::OnDevice> dev_on;
+    std::optional<stralith::core::OnDevice> dev_on;
     if (sd.dev >= 0) dev_on.emplace(sd.dev);
     size_t free_b = 0, total_b = 0;
     // a failed query is an error, not a measurement of no room
-    if (const cudaError_t me = basalt::core::gpu_mem_info(&free_b, &total_b); me != cudaSuccess) {
+    if (const cudaError_t me = stralith::core::gpu_mem_info(&free_b, &total_b); me != cudaSuccess) {
         (void) cudaGetLastError();
         e = std::string(what) + ": the free VRAM query failed (" + cudaGetErrorString(me) + ")";
         return false;
@@ -802,7 +802,7 @@ bool Engine::graph_room_side(const KvSide& sd, uint64_t bytes, std::string& e, c
     if (!kv_drain(e)) return false;
     std::string ge;
     if (pipe_give_back(ge)) {   // chain B's memory is free now: the room is read again
-        if (const cudaError_t me = basalt::core::gpu_mem_info(&free_b, &total_b); me != cudaSuccess) {
+        if (const cudaError_t me = stralith::core::gpu_mem_info(&free_b, &total_b); me != cudaSuccess) {
             (void) cudaGetLastError();
             e = std::string(what) + ": the free VRAM recheck failed (" + cudaGetErrorString(me) + ")";
             return false;
@@ -814,7 +814,7 @@ bool Engine::graph_room_side(const KvSide& sd, uint64_t bytes, std::string& e, c
     }
     const auto t0 = Clock::now();
     const int64_t before = xc.slots();
-    const int64_t gran = (int64_t) std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
+    const int64_t gran = (int64_t) std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
     const int64_t keep = cut >= 0 ? cut : std::max<int64_t>(0, (xc.mapped_bytes() - (add - room)) / gran * gran);
     if (xc.slots_after_shrink(keep) < cache_floor_slots_side(sd)) {
         e = std::string(what) + " would take the expert cache" + card + " below the slots the next prompt chunk needs";
@@ -829,20 +829,20 @@ bool Engine::graph_room_side(const KvSide& sd, uint64_t bytes, std::string& e, c
     for (size_t i = (size_t) (sd.lb * g.n_expert), hi = std::min<size_t>((size_t) (sd.le * g.n_expert), host_res.size()); i < hi; ++i)
         if (host_res[i] >= live) {
             sd.evicted->emplace_back((int32_t) i, host_res[i]);
-            host_res[i] = basalt::core::kNotResident;
+            host_res[i] = stralith::core::kNotResident;
             off.push_back((int32_t) i);
         }
     {   // res_upload() and relend() work on CUDA0
-        const basalt::core::OnDevice on0(home_dev());
+        const stralith::core::OnDevice on0(home_dev());
         res_upload();
         relend();
     }
     if (sd.idx == 0 && !peer_take(off, e)) return false;
-    basalt::log::info("basalt serve", "%s: +%.0f MiB, the expert cache %lld -> %lld slots, in %.1f ms", what,
+    stralith::log::info("stralith serve", "%s: +%.0f MiB, the expert cache %lld -> %lld slots, in %.1f ms", what,
                       (double) add / 1048576.0, (long long) before, (long long) xc.slots(),
                       std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
     if (planned) {
-        if (const cudaError_t me = basalt::core::gpu_mem_info(&free_b, &total_b); me != cudaSuccess) {
+        if (const cudaError_t me = stralith::core::gpu_mem_info(&free_b, &total_b); me != cudaSuccess) {
             (void) cudaGetLastError();
             e = std::string(what) + ": the free VRAM recheck failed (" + cudaGetErrorString(me) + ")";
             return false;
@@ -859,44 +859,44 @@ bool Engine::graph_room_side(const KvSide& sd, uint64_t bytes, std::string& e, c
 bool Engine::df_rings(int b, std::string& e) {
     kv_short = false;
     if (!df_on || dflash2.has_rings(b)) return true;
-    const uint64_t gran = std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
+    const uint64_t gran = std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
     const uint64_t charge = (dflash2.ring_set_bytes() + gran - 1) / gran * gran;
     if (graph_room(charge, e, "a slot's drafter rings", &slot_state(b)) && dflash2.rings_for(b, e)) return true;
     // the KV pool's answer to the request (wait or refusal) does not carry this reason
-    if (kv_short) basalt::log::info("basalt serve", "slot %d's request: %s", b, e.c_str());
+    if (kv_short) stralith::log::info("stralith serve", "slot %d's request: %s", b, e.c_str());
     return false;
 }
 
-bool Engine::kv_release(basalt::core::SessionState& s, int64_t cells, std::string& e, bool regrow, bool to_zero) {
+bool Engine::kv_release(stralith::core::SessionState& s, int64_t cells, std::string& e, bool regrow, bool to_zero) {
     return kv_release_side(kv_side(0), s, cells, e, regrow, to_zero);
 }
 
-bool Engine::kv_release_side(const KvSide& sd, basalt::core::SessionState& s, int64_t cells, std::string& e, bool regrow, bool to_zero) {
-    basalt::core::ExpertCache& xc = *sd.cache;
+bool Engine::kv_release_side(const KvSide& sd, stralith::core::SessionState& s, int64_t cells, std::string& e, bool regrow, bool to_zero) {
+    stralith::core::ExpertCache& xc = *sd.cache;
     if (kv_floor <= 0) return true;
     // a slot past the first gives everything back, its state too, when its conversation leaves; a pool slot keeps what it
     // holds, the solo session at least its base
     cells = to_zero ? 0 : std::min<int64_t>(o.batch > 0 ? cells : std::max<int64_t>(cells, kv_floor), s.max_cells);
-    if (basalt::core::session_kv_bytes_for(s, basalt::core::session_kv_cells(s)) <=
-        basalt::core::session_kv_bytes_for(s, cells)) return true;
+    if (stralith::core::session_kv_bytes_for(s, stralith::core::session_kv_cells(s)) <=
+        stralith::core::session_kv_bytes_for(s, cells)) return true;
     // a release that unmaps nothing (and no regrow) changes nothing: no wait on the pipeline
-    if (!regrow && basalt::core::session_kv_unmap_bytes(s, cells) == 0) return true;
-    std::optional<basalt::core::OnDevice> dev_on;   // the side's own card (side 0 is CUDA0, sd.dev < 0)
+    if (!regrow && stralith::core::session_kv_unmap_bytes(s, cells) == 0) return true;
+    std::optional<stralith::core::OnDevice> dev_on;   // the side's own card (side 0 is CUDA0, sd.dev < 0)
     if (sd.dev >= 0) dev_on.emplace(sd.dev);
     const auto t0 = Clock::now();
     if (!kv_drain(e)) return false;
-    const int64_t before = xc.slots(), had = basalt::core::session_kv_cells(s);
-    if (!basalt::core::session_kv_unmap(s, cells, e)) { e = "elastic KV: " + e; return false; }
+    const int64_t before = xc.slots(), had = stralith::core::session_kv_cells(s);
+    if (!stralith::core::session_kv_unmap(s, cells, e)) { e = "elastic KV: " + e; return false; }
     if (regrow && !cache_regrow_side(sd, e)) return false;
     ++kv_moves;
     // a pool slot's turn often gives back nothing a page holds: said only when something moved
-    if (had != basalt::core::session_kv_cells(s) || before != xc.slots())
-    basalt::log::info("basalt serve", "elastic KV: %lld -> %lld cells backed, the expert cache %lld -> %lld "
-                         "slots, in %.1f ms", (long long) had, (long long) basalt::core::session_kv_cells(s),
+    if (had != stralith::core::session_kv_cells(s) || before != xc.slots())
+    stralith::log::info("stralith serve", "elastic KV: %lld -> %lld cells backed, the expert cache %lld -> %lld "
+                         "slots, in %.1f ms", (long long) had, (long long) stralith::core::session_kv_cells(s),
                  (long long) before, (long long) xc.slots(),
                  std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
     kv_ceiling_note();
     return true;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

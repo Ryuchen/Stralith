@@ -18,9 +18,9 @@ void check(bool cond, const char* msg) {
 }  // namespace
 
 int main() {
-    using namespace basalt::models::ernie55::ctxp;
-    using basalt::core::kElasticKvBase;
-    using basalt::core::kElasticKvBaseBatch;
+    using namespace stralith::models::ernie55::ctxp;
+    using stralith::core::kElasticKvBase;
+    using stralith::core::kElasticKvBaseBatch;
 
     // ERNIE-5.5-Flash geometry: 37 HCA (ratio 128, head_dim 512) + 6 MLA-DSA (kv_lora 512, rope 64, idx 128).
     constexpr int n_hca = 37, n_dsa = 6, hca_ratio = 128, hca_dim = 512, kv_lora = 512, rope = 64, idx = 128;
@@ -63,7 +63,7 @@ int main() {
     // 6. The MLA-DSA positions a start backs or holds (startup_positions): the sessions' bases with --kv-pool on, every
     // session's whole context with full, N tokens model-wide (at most full), never below the bases.
     check(startup_positions(kMax, 1, 0) == kElasticKvBase && startup_positions(kMax, 2, 0) == 2 * kElasticKvBaseBatch, "on: the bases");
-    check(startup_positions(kMax, 2, basalt::core::kKvFloorFull) == 2 * kMax, "full: every session at the whole context");
+    check(startup_positions(kMax, 2, stralith::core::kKvFloorFull) == 2 * kMax, "full: every session at the whole context");
     check(startup_positions(kMax, 2, 300000) == 300000 && startup_positions(kMax, 2, 1000000) == 2 * kMax, "N: model-wide, at most full");
     check(startup_positions(kMax, 2, 100) == 2 * kElasticKvBaseBatch, "N below the bases holds the bases");
 

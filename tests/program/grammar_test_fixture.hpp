@@ -2,8 +2,8 @@
 #pragma once
 
 #include "tool_form_fixture.hpp"
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/grammar/schema.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/schema.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -13,7 +13,7 @@
 #include <vector>
 
 namespace grammar_test {
-using namespace basalt::program::grammar;
+using namespace stralith::program::grammar;
 
 inline int g_fail = 0;
 #define CHECK(c)                                                              \

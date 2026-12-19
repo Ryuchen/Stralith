@@ -2,7 +2,7 @@
 // depths, the MMA plans' names, the CUDA error line, and the timing paths that have a file of their own.
 #pragma once
 
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -10,7 +10,7 @@
 
 namespace inkling2_kv_int8_parity_detail {
 
-namespace ink = basalt::models::inkling2;
+namespace ink = stralith::models::inkling2;
 constexpr int kKeys100Ki = 100 * 1024;
 // Rows near this depth take all 64 slices, so any smaller slice count slices them differently.
 constexpr int kKeysAllSlices = 130000;

@@ -1,13 +1,13 @@
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/program/image_loan.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/program/image_loan.hpp"
 #include "models/qwen4exp/cli/kv_batch.hpp"
-#include "basalt/core/ram_load.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/core/ram_load.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
 #include "window_rows.hpp"
 #include "late_bytes.hpp"
 #include "context.hpp"
@@ -16,13 +16,13 @@
 #include <chrono>
 #include <thread>
 
-namespace basalt::models::qwen4exp::generate {
+namespace stralith::models::qwen4exp::generate {
 
 void chain_b_off(Context& context, int dev) {
     auto& o = *context.o;
     *context.pipe_batch_want = false;
     o.vram_reserve_mib -= *context.kPairMib0;
-    basalt::log::info("basalt generate", "pipe batch: off: experts would leave VRAM (CUDA%d)", dev);
+    stralith::log::info("stralith generate", "pipe batch: off: experts would leave VRAM (CUDA%d)", dev);
 }
 
 int cache_size(Context& context) {
@@ -48,11 +48,11 @@ int cache_size(Context& context) {
     if (g.dense()) {
         // A dense model has no expert cache, and so none of what lives in its tail (elastic KV, the prompt path's and the image
         // encoder's loans): they have VRAM of their own.  Only the hyper-connection copies are made before the late allocations.
-        if (!basalt::core::Verifier::prepare_hc8(wt, g, *context.reads, err)) {
-            basalt::log::error("basalt generate", "%s", err.c_str());
+        if (!stralith::core::Verifier::prepare_hc8(wt, g, *context.reads, err)) {
+            stralith::log::error("stralith generate", "%s", err.c_str());
             return 1;
         }
-        basalt::core::ExpertCache no_cache;
+        stralith::core::ExpertCache no_cache;
         const int64_t no_tail = 0;
         context.peer_prompt_bytes = []() -> uint64_t { return 0; };
         context.xcache = &no_cache;
@@ -62,15 +62,15 @@ int cache_size(Context& context) {
     // ---- R4's slot storage.  Allocated AFTER the weights and the session, so `cudaMemGetInfo` inside `open`
     // sees the memory this process actually has left rather than the card's idle figure - and refuses with both
     // numbers if the slots do not fit, instead of handing back a cache smaller than it was asked for.
-    if (!basalt::core::Verifier::prepare_hc8(wt, g, *context.reads, err)) {   // before the cache sizes itself
-        basalt::log::error("basalt generate", "%s", err.c_str());
+    if (!stralith::core::Verifier::prepare_hc8(wt, g, *context.reads, err)) {   // before the cache sizes itself
+        stralith::log::error("stralith generate", "%s", err.c_str());
         return 1;
     }
     // what the peer's prompt buffers take on its card: they are allocated after its tier is filled, so the tier leaves them
     // free.  A peer takes the rows of the routed-only chunks up to kPeerSlowRows (kPeerNoFp4Rows for an NVFP4 pack on a
     // card without FP4 tensor cores), no streamed chunk.
     auto peer_prompt_bytes = [&]() -> uint64_t {
-        return o.serve && o.peer_device >= 1 ? basalt::prefill::Prefill::peer_bytes(o.prefill_chunk, o.peer_device) : 0;
+        return o.serve && o.peer_device >= 1 ? stralith::prefill::Prefill::peer_bytes(o.prefill_chunk, o.peer_device) : 0;
     };
     // the GDN mixer split is priced once, before either card sizes its experts: its peer reserve displaces experts
     // only when the cards cannot hold them all
@@ -79,32 +79,32 @@ int cache_size(Context& context) {
         int d0 = 0, count = 0;
         size_t f0 = 0, t0 = 0, f1 = 0, t1 = 0;
         cudaGetDevice(&d0);
-        basalt::core::gpu_mem_info(&f0, &t0);
+        stralith::core::gpu_mem_info(&f0, &t0);
         if (cudaGetDeviceCount(&count) == cudaSuccess && o.peer_device < count && cudaSetDevice(o.peer_device) == cudaSuccess) {
-            basalt::core::gpu_mem_info(&f1, &t1);
+            stralith::core::gpu_mem_info(&f1, &t1);
             (void) cudaSetDevice(d0);
         }
         (void) cudaGetLastError();
-        const int max_t = basalt::kernels::verify_window_rows(o.batch, o.spec);
+        const int max_t = stralith::kernels::verify_window_rows(o.batch, o.spec);
         const int64_t hs = native_head.loaded()
-            ? basalt::core::Verifier::hs_peer_bytes(native_head.row_bytes(), native_head.type(), n_vocab, g.n_embd, max_t,
+            ? stralith::core::Verifier::hs_peer_bytes(native_head.row_bytes(), native_head.type(), n_vocab, g.n_embd, max_t,
                                                     d0, o.peer_device) : 0;
         const int64_t peer_room = (int64_t) f1 - (((int64_t) std::max(o.peer_reserve_mib, 128) << 20) +
-                                                  (int64_t) basalt::core::PeerExperts::device_overhead_bytes(g.n_embd, g.n_ff) + hs +
+                                                  (int64_t) stralith::core::PeerExperts::device_overhead_bytes(g.n_embd, g.n_ff) + hs +
                                                   (int64_t) peer_prompt_bytes());
         // CUDA0's cache: its free memory less the reserve and what loads after the cache
         const int64_t cache0 = std::max<int64_t>(0, (int64_t) f0 - (((int64_t) o.vram_reserve_mib + 1024) << 20));
         const int64_t outside = std::max<int64_t>(0, (int64_t) expert_total_bytes - cache0 - std::max<int64_t>(peer_room, 0));
         peer_room_bytes = std::max<int64_t>(peer_room, 0);
-        const int64_t split = basalt::core::Verifier::gs_peer_bytes(wt, g, d0, o.peer_device);
-        basalt::core::Verifier::gs_decide(wt, g, d0, o.peer_device, max_t, std::min(split, outside));
+        const int64_t split = stralith::core::Verifier::gs_peer_bytes(wt, g, d0, o.peer_device);
+        stralith::core::Verifier::gs_decide(wt, g, d0, o.peer_device, max_t, std::min(split, outside));
     }
-    basalt::core::ExpertCache xcache;
+    stralith::core::ExpertCache xcache;
     // the sessions' unbacked KV, what their cells beyond the floor would take: the KV's part of the cache's elastic tail
     uint64_t kv_unbacked = 0;
     if (kv_floor > 0) {
-        auto add = [&](const basalt::core::SessionState& s) {
-            kv_unbacked += basalt::core::session_kv_bytes_for(s, s.max_cells) - basalt::core::session_kv_bytes_for(s, kv_floor);
+        auto add = [&](const stralith::core::SessionState& s) {
+            kv_unbacked += stralith::core::session_kv_bytes_for(s, s.max_cells) - stralith::core::session_kv_bytes_for(s, kv_floor);
         };
         add(ss);
         if (!bslot_ss.empty())
@@ -113,15 +113,15 @@ int cache_size(Context& context) {
     }
     // THE HEAD BEFORE THE CACHE: the native head and the logits are allocated above, before the expert arena
     // Profiled slots are padded; sizing and allocation must charge the same stride.
-    const uint64_t max_cache_blob = basalt::kernels::cpu::expert_layout().max_blob;
+    const uint64_t max_cache_blob = stralith::kernels::cpu::expert_layout().max_blob;
     const uint64_t cache_slot_bytes = profile.empty() ? max_cache_blob : (max_cache_blob + 255) / 256 * 256;
     const bool auto_cache = o.expert_cache < 0;
     if (o.expert_cache < 0) {
         // the prompt path's cuBLAS handle is made now, so the free figure below already has its device memory out
-        if (o.serve && o.prefill_chunk > 0 && !basalt::prefill::Gemm::prepare_handle(err)) return fatal_start_error(err);
-        if (o.serve) basalt::core::Verifier::prepare_device();   // and the verify windows' kernel tables on this card
+        if (o.serve && o.prefill_chunk > 0 && !stralith::prefill::Gemm::prepare_handle(err)) return fatal_start_error(err);
+        if (o.serve) stralith::core::Verifier::prepare_device();   // and the verify windows' kernel tables on this card
         size_t free_b = 0, total_b = 0;
-        basalt::core::gpu_mem_info(&free_b, &total_b);
+        stralith::core::gpu_mem_info(&free_b, &total_b);
         // The batched prompt path's chunk buffers are allocated later, so they are reserved here - an over-subscribed
         // allocation can page to system memory and crawl.  With borrowing - the default with a profile - the prompt
         // path lends cache slots instead (`pf_borrow`, hoisted above so both cache-size branches read the same one).
@@ -129,20 +129,20 @@ int cache_size(Context& context) {
         // What loads after the cache is sized (late_bytes.hpp), from the pack's geometry and the flags: the reserve is the
         // VRAM this card keeps free while the engine serves, so everything the card still allocates is counted here,
         // beside the reserve: what the rest of the start allocates, and what the first requests add (`first_b` of it).
-        const basalt::core::NativeHead::Form head_form = native_head.loaded() ? native_head.form() : basalt::core::NativeHead::Form{};
-        const basalt::core::NativeHead::Form draft_form =
-            multi_gpu ? (mtp_head.loaded() ? mtp_head.form() : basalt::core::NativeHead::Form{}) : head_form;
+        const stralith::core::NativeHead::Form head_form = native_head.loaded() ? native_head.form() : stralith::core::NativeHead::Form{};
+        const stralith::core::NativeHead::Form draft_form =
+            multi_gpu ? (mtp_head.loaded() ? mtp_head.form() : stralith::core::NativeHead::Form{}) : head_form;
         // the draft layer's head and logits, and the block drafter's head buffers, are allocated when they bind, after
         // this
         const int64_t draft_bind =
             ((!o.mtp.empty() && (multi_gpu ? mtp_head : native_head).loaded())
-                 ? (int64_t) basalt::core::MtpDrafter::bind_bytes(basalt::core::MtpFiles::from(*context.srcs), g.n_embd, o.spec,
+                 ? (int64_t) stralith::core::MtpDrafter::bind_bytes(stralith::core::MtpFiles::from(*context.srcs), g.n_embd, o.spec,
                                                                   draft_form, n_vocab) : 0) +
             ((o.serve && *context.df_on && native_head.loaded())
-                 ? (int64_t) basalt::core::Dflash2Drafter::bind_bytes(context.dflash2->config(), context.srcs->mtp_draft_vocab,
+                 ? (int64_t) stralith::core::Dflash2Drafter::bind_bytes(context.dflash2->config(), context.srcs->mtp_draft_vocab,
                                                                       g.n_embd, std::max(o.batch, 1), head_form, n_vocab) : 0) +
             ((o.serve && *context.dm_on && native_head.loaded())
-                 ? (int64_t) basalt::core::DmtpDrafter::bind_bytes(context.dmtp->config(), context.srcs->mtp_draft_vocab, g.n_embd,
+                 ? (int64_t) stralith::core::DmtpDrafter::bind_bytes(context.dmtp->config(), context.srcs->mtp_draft_vocab, g.n_embd,
                                                                    head_form, n_vocab) : 0);
         const bool batch_windows = o.serve && o.batch >= 2 && slot0_is_solo;
         const bool slot_windows = !bslot_ss.empty() && cli::kv_has_batch_kernels(o.kv, (int) o.kv_resident);
@@ -168,19 +168,19 @@ int cache_size(Context& context) {
         if (o.peer_device >= 1) {
             int d0 = 0;
             cudaGetDevice(&d0);
-            gs_b = basalt::core::Verifier::gs_cuda0_bytes(wt, g, d0, o.peer_device);
+            gs_b = stralith::core::Verifier::gs_cuda0_bytes(wt, g, d0, o.peer_device);
         }
         // the batch windows' rows: every slot's whole draft window when every expert still fits beside them, else the
         // most rows that leave them all resident, else up to the device-planned MoE tail's cap on partial-resident cards
         const auto window_b = [&](int rows) -> int64_t { return (int64_t) window_bytes(la, rows); };
         const LateBytes bare = late_bytes(la, 0, 0, false);   // all but the windows and their graphs
         const int64_t fixed = reserve_b + ((int64_t) prefill_mib << 20) + (int64_t) (bare.held() + bare.first) + gs_b;
-        const int want = basalt::kernels::verify_window_rows(o.batch, o.spec);
+        const int want = stralith::kernels::verify_window_rows(o.batch, o.spec);
         const int rows = auto_window_rows(o.batch, o.spec, K, batch_windows, multi_gpu, (int64_t) free_b - fixed,
                                           (int64_t) expert_total_bytes, window_b);
         o.window_rows = rows;
         context.window_arena_planned =
-            o.serve ? basalt::core::Verifier::arena_bytes(g, la.head, n_vocab, la.k, la.max_cells, rows) : 0;
+            o.serve ? stralith::core::Verifier::arena_bytes(g, la.head, n_vocab, la.k, la.max_cells, rows) : 0;
         // the start's graphs of the batch windows' bucketed row counts: what is left beside every expert, never a slot of
         // the expert cache
         o.window_graph_bytes =
@@ -191,15 +191,15 @@ int cache_size(Context& context) {
         // shrink, so the room is left now for what the slots' first use allocates: the graphs of the row counts the start
         // did not capture, and the other slots' drafter rings
         if (o.serve && o.batch >= 2 && kv_floor <= 0) {
-            const int64_t reserve = basalt::core::Verifier::batch_graph_count(rows) * kBatchGraphReservePerCount;
+            const int64_t reserve = stralith::core::Verifier::batch_graph_count(rows) * kBatchGraphReservePerCount;
             if (slot_windows && reserve > o.window_graph_bytes) first_b += reserve - o.window_graph_bytes;
             if (batch_windows && *context.df_on) {
-                const uint64_t gran = std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
+                const uint64_t gran = std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
                 first_b += (int64_t) ((context.dflash2->ring_set_bytes() + gran - 1) / gran * gran) * (o.batch - 1);
             }
         }
         if (rows < want)
-            basalt::log::info("basalt generate", "batch windows: %d rows (%d would leave experts out of VRAM)", rows, want);
+            stralith::log::info("stralith generate", "batch windows: %d rows (%d would leave experts out of VRAM)", rows, want);
         const int64_t base_b = reserve_b + ((int64_t) prefill_mib << 20) + (int64_t) lb.held() + gs_b + first_b;
         // page-locked host memory takes device memory for its mapping (pin_mapping_bytes), for what a server locks after
         // this (pin_plan.hpp): the RAM copy of the experts and the checkpoint pool
@@ -211,17 +211,17 @@ int cache_size(Context& context) {
             pf.cache_room = (uint64_t) std::max<int64_t>((int64_t) free_b - base_b, 0);
             pf.profile_blobs.reserve(profile.size());
             for (const auto& pr : profile)
-                pf.profile_blobs.push_back((int64_t) basalt::kernels::cpu::expert_layout().blob_size(pr.first, pr.second));
+                pf.profile_blobs.push_back((int64_t) stralith::kernels::cpu::expert_layout().blob_size(pr.first, pr.second));
             pf.prompt_lends = o.prefill_chunk > 0 && pf_borrow;
             pf.lend_auto = o.prefill_auto;
             pf.kv_tail_bytes = kv_unbacked;
             pf.peer_exclusive = o.peer_exclusive;
             pf.peer_room = (uint64_t) peer_room_bytes;
             pf.resident_budget = o.resident_budget;
-            basalt::platform::HostMemory hm;
-            pf.ram_known = basalt::platform::host_available_memory(hm);
+            stralith::platform::HostMemory hm;
+            pf.ram_known = stralith::platform::host_available_memory(hm);
             pf.pinnable = hm.pinnable;
-            pf.ram_reserve = basalt::core::plan_reserve(basalt::platform::ram_reserve());
+            pf.ram_reserve = stralith::core::plan_reserve(stralith::platform::ram_reserve());
             if (o.prompt_cache > 0) {
                 uint64_t bytes = 0;
                 std::vector<uint64_t> parts;
@@ -251,7 +251,7 @@ int cache_size(Context& context) {
         }
         if (!profile.empty()) slots = std::min<int64_t>(slots, (int64_t) profile.size());
         o.expert_cache = (int) std::max<int64_t>(slots, 0);
-        basalt::log::info("basalt generate", "expert cache auto: %.2f GiB free, %d MiB reserved (+%lld MiB for the "
+        stralith::log::info("stralith generate", "expert cache auto: %.2f GiB free, %d MiB reserved (+%lld MiB for the "
                              "draft head, +%lld MiB for what the start loads after, +%lld MiB for the first requests) -> "
                              "%d slots",
                      (double) free_b / 1073741824.0, o.vram_reserve_mib, (long long) (draft_bind >> 20),
@@ -263,7 +263,7 @@ int cache_size(Context& context) {
             if (!profile.empty()) without = std::min<int64_t>(without, (int64_t) profile.size());
             const bool swaps = !profile.empty() && o.expert_cache < (int64_t) profile.size() && without >= (int64_t) profile.size();
             if (without > 0 && (swaps || o.expert_cache * 2 < without))
-                basalt::log::warn("basalt", "the %d batch slots' sessions (the first is the solo one) take %.1f GiB of CUDA0 beyond it, leaving an "
+                stralith::log::warn("stralith", "the %d batch slots' sessions (the first is the solo one) take %.1f GiB of CUDA0 beyond it, leaving an "
                                      "expert cache of %d slots (%.1f GiB) where %lld would fit without them%s. Lower "
                                      "--max-context or --max-running",
                              o.batch, (double) slot_kv_cuda0 / 1073741824.0, o.expert_cache,
@@ -276,10 +276,10 @@ int cache_size(Context& context) {
         // shrinks to what leaves exactly that cache, down to kSmallReserveMib, so the cache gets no more than it needs.
         // A reserve given on the command line is kept.  No slot at all: the start stops, saying what is short and what
         // makes room.  A card the default reserve leaves that much is sized as before.
-        constexpr int kSmallReserveMib = basalt::models::kQwen4expSmallCardReserveMib;
+        constexpr int kSmallReserveMib = stralith::models::kQwen4expSmallCardReserveMib;
         const int64_t min_chunk = o.prefill_auto ? 256 : explicit_loan_floor(o.prefill_chunk);
         const int64_t min_slots = (o.prefill_chunk > 0 && pf_borrow)
-            ? ((int64_t) basalt::prefill::Prefill::bytes_needed(g, ss, min_chunk) + blob - 1) / blob + 128 : 1;
+            ? ((int64_t) stralith::prefill::Prefill::bytes_needed(g, ss, min_chunk) + blob - 1) / blob + 128 : 1;
         if (o.expert_cache < min_slots && !o.vram_reserve_given && o.vram_reserve_mib > kSmallReserveMib) {
             // the largest reserve (in MiB) that still leaves min_slots
             const int64_t fit_mib = ((int64_t) free_b - draft_bind - late_b - min_slots * blob) / (1 << 20) - prefill_mib;
@@ -287,7 +287,7 @@ int cache_size(Context& context) {
                 const int r = (int) std::min<int64_t>(fit_mib, o.vram_reserve_mib);
                 int64_t s2 = ((int64_t) free_b - (((int64_t) (r + prefill_mib) << 20) + draft_bind + late_b)) / blob;
                 if (!profile.empty()) s2 = std::min<int64_t>(s2, (int64_t) profile.size());
-                basalt::log::warn("basalt generate", "expert cache auto: the %d MiB reserve leaves too few slots on "
+                stralith::log::warn("stralith generate", "expert cache auto: the %d MiB reserve leaves too few slots on "
                                      "this card (a working cache needs %lld): a %d MiB reserve instead -> %lld slots",
                              o.vram_reserve_mib, (long long) min_slots, r, (long long) s2);
                 o.vram_reserve_mib = r;
@@ -301,13 +301,13 @@ int cache_size(Context& context) {
             const int64_t need_b = ((at_reserve + prefill_mib) << 20) + draft_bind + late_b + min_slots * blob;
             const int64_t short_mib = std::max<int64_t>(1, (need_b - (int64_t) free_b + (1 << 20) - 1) >> 20);
             const int64_t session_mib =
-                (int64_t) (basalt::core::session_bytes(g, o.max_context, K, 0, multi_gpu ? (*context.split_at)[0] : g.n_layers) >> 20);
+                (int64_t) (stralith::core::session_bytes(g, o.max_context, K, 0, multi_gpu ? (*context.split_at)[0] : g.n_layers) >> 20);
             const std::string reserve_tip =
                 o.vram_reserve_given && o.vram_reserve_mib > kSmallReserveMib
                     ? ", a smaller --vram-reserve-mib (" + std::to_string(o.vram_reserve_mib) + " now; " +
                           std::to_string(kSmallReserveMib) + " is enough on a small card)"
                     : std::string();
-            basalt::log::error("basalt generate", "no VRAM is left for the expert cache: it needs at least %lld slots "
+            stralith::log::error("stralith generate", "no VRAM is left for the expert cache: it needs at least %lld slots "
                                  "(%lld MiB), about %lld MiB more than this card has free. To make room: a smaller "
                                  "--max-context (the session, mostly its KV cache, takes %lld MiB at %lld tokens), "
                                  "--kv nvfp4, a smaller draft vocabulary (the draft head takes "
@@ -324,7 +324,7 @@ int cache_size(Context& context) {
         // fails with "device buffers ... do not fit" (with borrowing - the default with a profile - the path lends
         // slots instead and `prefill_mib` is 0, so only the reserve is checked)
         size_t free_b = 0, total_b = 0;
-        basalt::core::gpu_mem_info(&free_b, &total_b);
+        stralith::core::gpu_mem_info(&free_b, &total_b);
         const int64_t prefill_mib = (o.prefill_chunk > 0 && !pf_borrow) ? 160 + (o.prefill_chunk * 680) / 1024 : 0;
         int64_t reserve = ((int64_t) o.vram_reserve_mib + prefill_mib) << 20;
         int64_t fit = std::max<int64_t>(((int64_t) free_b - reserve) / (int64_t) cache_slot_bytes, 0);
@@ -335,7 +335,7 @@ int cache_size(Context& context) {
         }
         if (o.expert_cache > fit) {
             // a WARNING that names the knob: the user asked for this size, and gets fewer slots
-            basalt::log::warn("basalt generate", "layer split: --expert-cache %d leaves no room for the "
+            stralith::log::warn("stralith generate", "layer split: --expert-cache %d leaves no room for the "
                                  "prompt path's buffers (%lld MiB) and the %d MiB reserve on CUDA0: %lld slots instead "
                                  "(a smaller --vram-reserve-mib leaves more of them)", o.expert_cache,
                          (long long) prefill_mib, o.vram_reserve_mib, (long long) fit);
@@ -347,20 +347,20 @@ int cache_size(Context& context) {
     std::vector<int64_t> sized_slots;
     if (o.expert_cache > 0 && !profile.empty()) {
         size_t free_b = 0, total_b = 0;
-        basalt::core::gpu_mem_info(&free_b, &total_b);
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        stralith::core::gpu_mem_info(&free_b, &total_b);
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         const uint64_t budget = (uint64_t) o.expert_cache * cache_slot_bytes;   // what the uniform sizing granted
         const size_t free_room = free_b > ((size_t) o.vram_reserve_mib << 20) ? free_b - ((size_t) o.vram_reserve_mib << 20) : 0;
         std::vector<int64_t> blobs;
         blobs.reserve(profile.size());
         for (const auto& pr : profile) blobs.push_back((int64_t) lay.blob_size(pr.first, pr.second));
-        const int64_t n_sized = basalt::core::blobs_within(blobs, std::min<uint64_t>(budget, (uint64_t) free_room));
+        const int64_t n_sized = stralith::core::blobs_within(blobs, std::min<uint64_t>(budget, (uint64_t) free_room));
         // An exact count is never trimmed to the room: it is honoured, or the start stops. (A count above the
         // profile's size is clamped to it.)
         const int64_t asked = std::min<int64_t>(o.expert_cache, (int64_t) profile.size());
         if (!auto_cache && n_sized < asked) {
-            return fatal_start_error(basalt::core::exact_slots_refusal(
-                o.expert_cache, basalt::core::blobs_within(blobs, (uint64_t) free_room), "", free_b, o.vram_reserve_mib));
+            return fatal_start_error(stralith::core::exact_slots_refusal(
+                o.expert_cache, stralith::core::blobs_within(blobs, (uint64_t) free_room), "", free_b, o.vram_reserve_mib));
         }
         sized_slots.assign(blobs.begin(), blobs.begin() + n_sized);
         o.expert_cache = (int) sized_slots.size();
@@ -372,7 +372,7 @@ int cache_size(Context& context) {
                         : multi_gpu ? "a layer split has a cache per GPU"
                         : o.vram_segment_mib < 64 ? "--vram-segment-mib is below 64" : nullptr;
         if (why != nullptr) {
-            basalt::log::warn("basalt generate", "--vram-elastic is off: %s", why);
+            stralith::log::warn("stralith generate", "--vram-elastic is off: %s", why);
             o.vram_elastic = false;
         } else {
             xcache.set_segment_bytes(o.vram_segment_mib << 20);
@@ -382,9 +382,9 @@ int cache_size(Context& context) {
     // with the reserve and the window graphs' headroom a grow keeps free (what loads after the cache may take them)
     if (kv_floor > 0) {
         const bool windows = !bslot_ss.empty() && cli::kv_has_batch_kernels(o.kv, (int) o.kv_resident);
-        xcache.set_elastic_tail(basalt::program::kv_tail_bytes(
+        xcache.set_elastic_tail(stralith::program::kv_tail_bytes(
             (int64_t) kv_unbacked, (int64_t) o.vram_reserve_mib << 20, windows ? (int64_t) serve::kGraphHeadroom : 0,
-            (int64_t) std::max<uint64_t>(basalt::core::vmm::granularity(), 1)));
+            (int64_t) std::max<uint64_t>(stralith::core::vmm::granularity(), 1)));
     }
     if (o.expert_cache > 0) {
         // keep the first `keep_bytes` of the cache (the profile's hottest experts first); false when nothing is left
@@ -420,7 +420,7 @@ int cache_size(Context& context) {
             bool ok = false;
             {
                 ok = sized_slots.empty()
-                    ? xcache.open(o.expert_cache, g.n_layers, g.n_expert, (int64_t) basalt::kernels::cpu::expert_layout().max_blob, err)
+                    ? xcache.open(o.expert_cache, g.n_layers, g.n_expert, (int64_t) stralith::kernels::cpu::expert_layout().max_blob, err)
                     : xcache.open_sized(sized_slots, g.n_layers, g.n_expert, err);
             }
             if (!ok) {
@@ -430,7 +430,7 @@ int cache_size(Context& context) {
                 char commit[96] = "";
                 if (auto_cache && failed < 8 && shrink_to(cache_bytes() / 4 * 3)) {
                     ++failed;
-                    basalt::log::warn("basalt generate", "%s%s; trying a smaller expert cache: %d slots", err.c_str(),
+                    stralith::log::warn("stralith generate", "%s%s; trying a smaller expert cache: %d slots", err.c_str(),
                                  commit, o.expert_cache);
                     continue;
                 }
@@ -440,13 +440,13 @@ int cache_size(Context& context) {
             cudaMemset(xcache.device_slot(0), 0, (size_t) xcache.bytes());
             cudaDeviceSynchronize();
             size_t free_b = 0, total_b = 0;
-            basalt::core::gpu_mem_info(&free_b, &total_b);
+            stralith::core::gpu_mem_info(&free_b, &total_b);
             const int64_t want = (int64_t) o.vram_reserve_mib << 20;
             // Give free-memory accounting time to settle before giving back resident expert slots.
             for (int settle = 0; settle < 3 && (int64_t) free_b < want - (64ll << 20); ++settle) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(150));
                 size_t fb2 = 0, tb2 = 0;
-                basalt::core::gpu_mem_info(&fb2, &tb2);
+                stralith::core::gpu_mem_info(&fb2, &tb2);
                 if (fb2 > free_b) free_b = fb2;
                 else if (settle > 0) break;
             }
@@ -457,7 +457,7 @@ int cache_size(Context& context) {
             if (free_b < ((size_t) 16 << 20))
                 give = std::max<int64_t>(give, ++zero_reads <= 2 ? 1ll << 30 : xcache.bytes() / 4);
             const int64_t keep_bytes = xcache.bytes() - give;
-            basalt::log::warn("basalt generate", "only %lld MiB free once the slots are written (reserve %d MiB); "
+            stralith::log::warn("stralith generate", "only %lld MiB free once the slots are written (reserve %d MiB); "
                                  "shrinking the expert cache", (long long) (free_b >> 20), o.vram_reserve_mib);
             xcache.close();
             cudaDeviceSynchronize();
@@ -465,33 +465,33 @@ int cache_size(Context& context) {
             if (!shrink_to(keep_bytes)) break;
         }
         if (failed > 0 && o.expert_cache > 0)
-            basalt::log::warn("basalt generate", "expert cache: %d slots (%.2f GiB) after %d smaller tries - a bigger "
+            stralith::log::warn("stralith generate", "expert cache: %d slots (%.2f GiB) after %d smaller tries - a bigger "
                                  "page file lets it use more of the free VRAM",
                          o.expert_cache, (double) xcache.bytes() / 1073741824.0, failed);
     }
     // the slots wholly or partly under the KV's part of the elastic tail: the ones a full context takes back (the rest
     // of the tail pays for the reserve and headroom only when VRAM is short, so its experts are planned as held)
-    const int64_t tail_gran = (int64_t) std::max<uint64_t>(basalt::core::vmm::granularity(), 1);
+    const int64_t tail_gran = (int64_t) std::max<uint64_t>(stralith::core::vmm::granularity(), 1);
     const int64_t kv_part = std::min<int64_t>(xcache.elastic_bytes(), (int64_t) kv_unbacked / tail_gran * tail_gran);
     const int64_t kv_tail_slots = xcache.valid() && kv_part > 0
         ? xcache.full_slots() - xcache.slots_within(xcache.full_bytes() - kv_part) : 0;
     if (kv_tail_slots > 0)
-        basalt::log::info("basalt generate", "elastic KV: %lld cells backed per session, the other %.2f GiB of KV are "
+        stralith::log::info("stralith generate", "elastic KV: %lld cells backed per session, the other %.2f GiB of KV are "
                              "the expert cache's last %lld slots until a request needs them",
                      (long long) kv_floor, (double) kv_unbacked / 1073741824.0, (long long) kv_tail_slots);
     if (o.expert_cache > 0) {
-        basalt::log::info("basalt generate", "expert cache %lld slots, %.2f GiB of VRAM; policy is",
+        stralith::log::info("stralith generate", "expert cache %lld slots, %.2f GiB of VRAM; policy is",
                      (long long) xcache.slots(), xcache.gib());
         xcache.set_per_layer_admission(false);
         // A GPU expert and the CPU's compute the same quantized expert with different float order, so a near-tie can
         // flip against a cache-off run; neither output is more correct than the other.  (native_expert_parity,
         // expert_parity and the grouped kernels' tests check the kernels themselves.)
-        basalt::log::info("basalt generate", "the GPU computes the experts in the cache; it rounds differently from the CPU,\n"
+        stralith::log::info("stralith generate", "the GPU computes the experts in the cache; it rounds differently from the CPU,\n"
                      "                 so a reply can differ slightly from a run without the cache (same quality).");
         if (profile.empty()) {
-            basalt::log::raw("                 compulsory-miss (fills with whatever the run routes first).\n");
+            stralith::log::raw("                 compulsory-miss (fills with whatever the run routes first).\n");
         } else {
-            basalt::log::raw("                 PROFILE, ranked by routing frequency, no eviction.\n");
+            stralith::log::raw("                 PROFILE, ranked by routing frequency, no eviction.\n");
         }
     }
 

@@ -2,10 +2,10 @@
 // drafter's geometry (5120 -> 2304 -> 5120 MXFP4 experts, 512-wide latents, a 129280-row rank-256 Markov table), with
 // a microbench line for the expert kernels; and a drafter that keeps some experts computes what the whole one does on them.
 #include "dspark_parity_util.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/models/deepseek41/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/models/deepseek41/kernels.hpp"
 #include "models/deepseek41/dspark.hpp"
 #include "models/deepseek41/dspark_kernels.hpp"
 #include "models/deepseek41/kernels/test_util.hpp"
@@ -20,7 +20,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::deepseek41;
+using namespace stralith::models::deepseek41;
 using dstest::check;
 using dstest::Dev;
 
@@ -119,8 +119,8 @@ int main() {
     Dev<int32_t> did(ids);
     cudaStream_t qs;
     check(cudaStreamCreate(&qs), "stream");
-    Dev<uint8_t> dxq(basalt::kernels::native_q8_1_bytes(kIn, kT)), dhq(basalt::kernels::native_q8_1_bytes(kT * kK * kFF, 1));
-    basalt::kernels::native_quantize_q8_1(dx.p, dxq.p, kIn, kT, qs);
+    Dev<uint8_t> dxq(stralith::kernels::native_q8_1_bytes(kIn, kT)), dhq(stralith::kernels::native_q8_1_bytes(kT * kK * kFF, 1));
+    stralith::kernels::native_quantize_q8_1(dx.p, dxq.p, kIn, kT, qs);
     dspark_moe_gate_up(dg.p, du.p, kIn, kFF, dxq.p, did.p, kT, kK, 10.f, nullptr, dhq.p, qs);
     dspark_moe_down(dd.p, kFF, kOut, dhq.p, did.p, kT, kK, nullptr, dout.p, qs);
     check(cudaDeviceSynchronize(), "experts");
@@ -175,13 +175,13 @@ int main() {
     {   // a head that reads two rows: the other rows are skipped (zeros out of down), the two keep their bits
         Dev<int32_t> dlive(std::vector<int32_t>{2});
         Dev<float> dout2((size_t) kT * kK * kOut);
-        Dev<uint8_t> dhq2(basalt::kernels::native_q8_1_bytes(kT * kK * kFF, 1));
+        Dev<uint8_t> dhq2(stralith::kernels::native_q8_1_bytes(kT * kK * kFF, 1));
         dspark_moe_gate_up(dg.p, du.p, kIn, kFF, dxq.p, did.p, kT, kK, 10.f, dlive.p, dhq2.p, qs);
         dspark_moe_down(dd.p, kFF, kOut, dhq2.p, did.p, kT, kK, dlive.p, dout2.p, qs);
         check(cudaDeviceSynchronize(), "live rows");
         const std::vector<float> b = dout2.down();
         const std::vector<uint8_t> hqb = dhq2.down();
-        const size_t live_hq = basalt::kernels::native_q8_1_bytes(2 * kK * kFF, 1), live_o = (size_t) 2 * kK * kOut;
+        const size_t live_hq = stralith::kernels::native_q8_1_bytes(2 * kK * kFF, 1), live_o = (size_t) 2 * kK * kOut;
         bool same = std::memcmp(o_got.data(), b.data(), live_o * 4) == 0 && std::memcmp(hq_got.data(), hqb.data(), live_hq) == 0;
         for (size_t i = live_o; i < b.size(); ++i) same = same && b[i] == 0.f;
         std::printf("%-22s %s\n", "moe live rows", same ? "bitwise" : "FAIL");
@@ -189,8 +189,8 @@ int main() {
     }
     {   // a token's q8_1 hidden state and down output must not depend on the block width or token position
         constexpr int kRow = 2;
-        const size_t xq_row = basalt::kernels::native_q8_1_bytes(kIn, 1);
-        const size_t hq_row = basalt::kernels::native_q8_1_bytes(kK * kFF, 1);
+        const size_t xq_row = stralith::kernels::native_q8_1_bytes(kIn, 1);
+        const size_t hq_row = stralith::kernels::native_q8_1_bytes(kK * kFF, 1);
         const size_t o_row = (size_t) kK * kOut;
         Dev<uint8_t> dhq1(hq_row);
         Dev<float> dout1(o_row);
@@ -425,7 +425,7 @@ int main() {
         Dev<uint8_t> dfc(fc), dwkv(wkv);
         Dev<float> dfeat(feats), denc(enc), dkvn(kvn), dfreq(freq), mx((size_t) kRows * 5120), mxn((size_t) kRows * 5120),
             kvraw((size_t) kRows * kLat);
-        Dev<uint8_t> xq(basalt::kernels::native_q8_1_bytes(kFf, kRows));
+        Dev<uint8_t> xq(stralith::kernels::native_q8_1_bytes(kFf, kRows));
         Dev<uint16_t> staged((size_t) 3 * kStage * kLat), ring0((size_t) kRing * kLat), ring1((size_t) kRing * kLat),
             ring2((size_t) kRing * kLat), ref((size_t) kRing * kLat);
         const int64_t pos0 = 1000;   // slots past the ring's end wrap
@@ -433,16 +433,16 @@ int main() {
         for (int j = 0; j < kRows; ++j) pos[j] = (int32_t) (pos0 + j);
         Dev<int32_t> dpos(pos);
         const auto project = [&](const float* f, int n, uint16_t* rows, int slots) {
-            basalt::kernels::native_quantize_q8_1(f, xq.p, kFf, n, qs);
-            basalt::kernels::native_mmvq(8, dfc.p, xq.p, mx.p, kFf, 5120, n, qs);
+            stralith::kernels::native_quantize_q8_1(f, xq.p, kFf, n, qs);
+            stralith::kernels::native_mmvq(8, dfc.p, xq.p, mx.p, kFf, 5120, n, qs);
             rms_norm_rows(mx.p, denc.p, n, 5120, 1e-20f, mxn.p, nullptr);
-            basalt::kernels::native_quantize_q8_1(mxn.p, xq.p, 5120, n, qs);
-            basalt::kernels::native_mmvq(8, dwkv.p, xq.p, kvraw.p, 5120, kLat, n, qs);
+            stralith::kernels::native_quantize_q8_1(mxn.p, xq.p, 5120, n, qs);
+            stralith::kernels::native_mmvq(8, dwkv.p, xq.p, kvraw.p, 5120, kLat, n, qs);
             dspark_kv_rope(kvraw.p, dkvn.p, dpos.p, n, 1e-20f, dfreq.p, nullptr, rows, slots, qs);
         };
         project(dfeat.p, kRows, staged.p, kStage);   // stage 0's rows; the other two stages hold copies of them
-        check(basalt::core::device_copy(staged.p + (size_t) kStage * kLat, staged.p, (size_t) kStage * kLat * 2, cudaMemcpyDeviceToDevice), "copy");
-        check(basalt::core::device_copy(staged.p + (size_t) 2 * kStage * kLat, staged.p, (size_t) kStage * kLat * 2, cudaMemcpyDeviceToDevice), "copy");
+        check(stralith::core::device_copy(staged.p + (size_t) kStage * kLat, staged.p, (size_t) kStage * kLat * 2, cudaMemcpyDeviceToDevice), "copy");
+        check(stralith::core::device_copy(staged.p + (size_t) 2 * kStage * kLat, staged.p, (size_t) kStage * kLat * 2, cudaMemcpyDeviceToDevice), "copy");
         bool same = true;
         for (int q = 1; q <= kRows; ++q) {
             check(cudaMemset(ref.p, 0, ref.n * 2), "memset");

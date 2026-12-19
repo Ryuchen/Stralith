@@ -34,7 +34,7 @@ The `community` workflow validates the folder and `community review` merges a ro
 ## Change type
 
 - [ ] Kernel or CUDA (needs a parity test and a microbench)
-- [ ] Engine code outside the kernels (needs `basalt-bench` before and after)
+- [ ] Engine code outside the kernels (needs `stralith-bench` before and after)
 - [ ] Changed numerics (needs the quality suite and the precision page)
 - [ ] Python server, tools or CI (needs tests)
 - [ ] Docs only
@@ -47,7 +47,7 @@ Fill the rows the change needs. For the rest write "n/a" and why.
 | --- | --- |
 | Parity (new or changed kernel) | max abs and rel error against the kernel it replaces, and against the CPU reference; output unchanged across batch and window width and token position |
 | Microbench | µs per call, and GB/s or TFLOP/s against the bytes or FLOPs it moves |
-| `basalt-bench` | ms per decode window and passes/s, before and after |
+| `stralith-bench` | ms per decode window and passes/s, before and after |
 | Quality | greedy identity, or mean KLD, top-1 agreement and PPL ratio with error bars |
 | Docs | the `docs/precision/` page updated with fresh numbers, or why none is needed |
 

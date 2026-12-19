@@ -95,7 +95,7 @@ def main() -> int:
     prompt = [int(t) for t in (fixtures / "conv.ids").read_text().splitlines()[0].split(",") if t.strip()][:200]
 
     failures = 0
-    with tempfile.TemporaryDirectory(prefix="basalt_batch_stop_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_batch_stop_") as tmp:
         eng = Engine([args.engine, "--model", args.model, "--serve", "--max-running", "2", "--spec", "1",
                       "--prompt-cache", "1", "--max-context", "4096", *extra], Path(tmp) / "engine.log")
         try:

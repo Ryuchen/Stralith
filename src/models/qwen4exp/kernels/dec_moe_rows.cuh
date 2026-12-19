@@ -6,14 +6,14 @@
 
 #include "dec_moe_glue.cuh"
 
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 
 #include <cuda_runtime.h>
 
 #include <algorithm>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---------------------------------------------------------------- the grouped rows, one work item at a time
@@ -399,4 +399,4 @@ __device__ __forceinline__ void dm_down_item(const uint8_t* rows, int e0, int e1
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

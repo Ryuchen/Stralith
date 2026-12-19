@@ -179,7 +179,7 @@ class MalformedInputValidation(unittest.TestCase):
         try:
             c = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=10)
             try:
-                c.request("POST", "/v1/chat/completions", body=json.dumps({"model": "basalt", "messages": history}).encode(),
+                c.request("POST", "/v1/chat/completions", body=json.dumps({"model": "stralith", "messages": history}).encode(),
                           headers={"Content-Type": "application/json"})
                 r = c.getresponse()
                 raw = r.read().decode()
@@ -197,12 +197,12 @@ class MalformedInputValidation(unittest.TestCase):
         port = httpd.server_address[1]
         try:
             cases = [
-                ("/v1/chat/completions", {"model": "basalt", "messages": [{"content": "no role"}]}),
-                ("/v1/chat/completions", {"model": "basalt", "messages": [{"role": "user", "content": 7}]}),
-                ("/v1/chat/completions", {"model": "basalt", "messages": [{"role": "user", "content": "hi"}],
+                ("/v1/chat/completions", {"model": "stralith", "messages": [{"content": "no role"}]}),
+                ("/v1/chat/completions", {"model": "stralith", "messages": [{"role": "user", "content": 7}]}),
+                ("/v1/chat/completions", {"model": "stralith", "messages": [{"role": "user", "content": "hi"}],
                                           "chat_template_kwargs": "bad"}),
-                ("/v1/messages", {"model": "basalt", "messages": [{"content": "no role"}]}),
-                ("/v1/messages", {"model": "basalt", "messages": [{"role": "user", "content": ["bad"]}]}),
+                ("/v1/messages", {"model": "stralith", "messages": [{"content": "no role"}]}),
+                ("/v1/messages", {"model": "stralith", "messages": [{"role": "user", "content": ["bad"]}]}),
             ]
             for path, body in cases:
                 with self.subTest(path=path, body=body):

@@ -5,8 +5,8 @@
 #include "attn_common.cuh"
 #include "attn_mma_split.cuh"
 
-#include "basalt/log.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 #include "slices.hpp"
 #include "window_plan.hpp"
 
@@ -22,7 +22,7 @@
 #include <tuple>
 #include <vector>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 struct MmaLaunch {
@@ -97,7 +97,7 @@ void log_mma_plan(int dev, const MmaDevice& d, const char* geometry, const char*
                   bool registers = false) {
     const char* name = registers ? (plan.ping_pong ? "registers-ping-pong" : "registers") :
                        plan.stages == 0 ? "direct" : plan.ping_pong ? "ping-pong-ring" : "ring";
-    basalt::log::info("basalt inkling2", "INT8 MMA CUDA%d %s/%s plan=%s stages=%d shared=%zuB resident=%d CTAs/SM slots=%d",
+    stralith::log::info("stralith inkling2", "INT8 MMA CUDA%d %s/%s plan=%s stages=%d shared=%zuB resident=%d CTAs/SM slots=%d",
                       dev, geometry, regime, name, plan.stages, plan.shared, plan.resident, d.sms * plan.resident);
 }
 
@@ -132,7 +132,7 @@ const MmaDevice& mma_device(int dev) {
         check_mma_probe(cudaMemcpyToSymbol(c_slices, &d.slices, sizeof(int)));
         std::string per;
         for (const int r : resident) per += (per.empty() ? "" : "/") + std::to_string(r);
-        basalt::log::info("basalt inkling2", "attention slices %d (SMs %d, resident %s)", d.slices, d.sms, per.c_str());
+        stralith::log::info("stralith inkling2", "attention slices %d (SMs %d, resident %s)", d.slices, d.sms, per.c_str());
         if (d.singleton.resident > 0) log_mma_plan(dev, d, "singleton", "all", d.singleton);
         const char* geometries[] = {"narrow", "one-slab", "two-slab"};
         for (int g = 0; g < 3; ++g) {
@@ -181,7 +181,7 @@ bool mma_windows(int dev, cudaStream_t stream) {
         const bool ok = probe_registers(attn_mma_split_kernel<1, false, false, true>, sizeof(MmaSmem<1>), found[0]) &&
                         probe_registers(attn_mma_split_kernel<2, false, false, true>, sizeof(MmaSmem<2>), found[1]);
         if (!ok)
-            basalt::log::warn("basalt inkling2",
+            stralith::log::warn("stralith inkling2",
                               "INT8 MMA CUDA%d windows: the register plans could not be loaded; the rings serve", dev);
         const char* geometries[] = {"one-slab", "two-slab"};
         for (int s = 0; s < 2; ++s) {
@@ -355,4 +355,4 @@ void launch_mma(const AttnArgs& a, int rows, int min_keys, int64_t max_keys, int
 
 }  // namespace
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

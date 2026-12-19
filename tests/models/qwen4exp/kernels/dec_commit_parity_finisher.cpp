@@ -13,7 +13,7 @@ static int fin_blocks() {
     return sms;
 }
 static const int FIN_BLOCKS = fin_blocks();
-constexpr int64_t HS = (int64_t) basalt::kernels::NG_HIST * basalt::kernels::NG_HC_DIM;
+constexpr int64_t HS = (int64_t) stralith::kernels::NG_HIST * stralith::kernels::NG_HC_DIM;
 
 template<typename T> T* mapped(size_t n, T** dev) {
     void* h = nullptr;

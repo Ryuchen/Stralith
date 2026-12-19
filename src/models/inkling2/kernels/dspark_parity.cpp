@@ -5,9 +5,9 @@
 // a GPU.
 #include "dspark_parity_common.hpp"
 
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -19,7 +19,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace basalt::models::inkling2;
+using namespace stralith::models::inkling2;
 
 namespace {
 
@@ -173,13 +173,13 @@ void test_markov_step() {
     report("Markov step (state)", out, ref_s, 2e-5);
     report("Markov step (latent)", lat, ref_l, 2e-5);
     // Verify fused q8_1 output matches native_quantize_q8_1(latent) closely (and bitwise on codes/scales).
-    const size_t q8b = basalt::kernels::native_q8_1_bytes(kDsRank, 1);
+    const size_t q8b = stralith::kernels::native_q8_1_bytes(kDsRank, 1);
     void* d_lq_fused = zeros<uint8_t>(q8b);
     void* d_lq_ref = zeros<uint8_t>(q8b);
     cudaStream_t qs = nullptr;
     cudaStreamCreate(&qs);
     dspark_markov_step(d_ch, d_cf, d_b, d_wsp, d_w1 + (size_t) prev * kDsRank, d_state, d_out, d_lat, qs, d_lq_fused);
-    basalt::kernels::native_quantize_q8_1(d_lat, d_lq_ref, kDsRank, 1, qs);
+    stralith::kernels::native_quantize_q8_1(d_lat, d_lq_ref, kDsRank, 1, qs);
     cudaStreamSynchronize(qs);
     cudaStreamDestroy(qs);
     const auto h_fused = host<uint8_t>((const uint8_t*) d_lq_fused, q8b);
@@ -272,7 +272,7 @@ void test_combine_h() {
     const auto ob = randn(E, 0.1f);
     float *d_hd = dev(hd), *d_lat = dev(lat), *d_ob = dev(ob);
     uint16_t* d_ow = dev(ow);
-    const size_t qrow = basalt::kernels::native_q8_1_bytes(E, 1);
+    const size_t qrow = stralith::kernels::native_q8_1_bytes(E, 1);
     uint8_t* d_q_solo = zeros<uint8_t>(qrow);
     uint8_t* d_q_batch = zeros<uint8_t>((size_t) B * qrow);
     uint8_t* d_q_ref = zeros<uint8_t>(qrow);
@@ -296,7 +296,7 @@ void test_combine_h() {
             ref[e] = (float) (acc + (double) hd[((size_t) b * R + step_i) * E + e] + (double) ob[e]);
         }
         float* d_ref = dev(ref);
-        basalt::kernels::native_quantize_q8_1(d_ref, d_q_ref, E, 1, qs);
+        stralith::kernels::native_quantize_q8_1(d_ref, d_q_ref, E, 1, qs);
         const auto h_ref = host(d_q_ref, qrow);
         cudaFree(d_ref);
         // Check dequantized values match within 1 Q8_1 step + fp32/bf16 rounding

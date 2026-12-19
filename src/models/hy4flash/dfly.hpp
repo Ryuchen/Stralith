@@ -36,10 +36,10 @@
 // (dfly_context_local_window) is refused.
 #pragma once
 
-#include "basalt/core/loader.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/program/options.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -49,7 +49,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 struct Pack;
 
@@ -277,4 +277,4 @@ bool dfly_draft_loop(int n, int32_t anchor,
 /// drafter or an oracle file is dropped with a warning.
 void dfly_finish_flags(program::CommonOptions& o);
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

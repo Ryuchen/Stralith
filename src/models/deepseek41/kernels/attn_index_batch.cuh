@@ -28,8 +28,8 @@
 #include "attn_index_topk.cuh"
 #include "attn_index_window.cuh"
 
-#include "basalt/models/deepseek41/attn_index.hpp"
-#include "basalt/models/deepseek41/prefill_index.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/prefill_index.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>
@@ -41,7 +41,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 // ---- batched prompt entry points: kernels ---------------------------------------------------------------------
@@ -260,4 +260,4 @@ void run_level2_tc(const IndexerArgs& a, const float* iq, const float* iw, const
 
 
 }  // namespace
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

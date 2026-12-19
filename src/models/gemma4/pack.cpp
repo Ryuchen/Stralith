@@ -1,15 +1,15 @@
 // src/models/gemma4/pack.cpp - reads the Gemma 4 pack's meta section.
 #include "models/gemma4/pack.hpp"
 
-#include "basalt/model/pack_json.hpp"
+#include "stralith/model/pack_json.hpp"
 
 #include <sstream>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 namespace {
 
 using core::Json;
-using namespace basalt::model::pack_json;
+using namespace stralith::model::pack_json;
 
 }  // namespace
 
@@ -153,4 +153,4 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

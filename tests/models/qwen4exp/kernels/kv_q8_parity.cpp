@@ -10,11 +10,11 @@
 //      values;
 //   5. the prefill append matches the decode append bit-for-bit on the same values, matches a host mirror of the
 //      shared quantization on its own extreme groups, and the fp16-pool branch holds past-range values finite.
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q8.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
-#include "basalt/models/qwen4exp/shape.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q8.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 #include <random>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 int g_fail = 0;
@@ -221,7 +221,7 @@ int main() {
     //    branch must hold past-range values to the finite half range instead of storing inf.
     {
         // the model's shape; the append's geometry (2 KV heads, 256 wide, 64-value groups) is the same for all
-        basalt::models::qwen4exp::active_shape_index_ref() = basalt::models::qwen4exp::kA3bShape;
+        stralith::models::qwen4exp::active_shape_index_ref() = stralith::models::qwen4exp::kA3bShape;
         const int T = 6, pos0 = 100;
         std::vector<float> kin((size_t) T * 2 * D), vin(kin.size());
         for (int t = 0; t < T; ++t) {
@@ -242,7 +242,7 @@ int main() {
         float *K5 = dalloc<float>(kin.size()), *V5 = dalloc<float>(vin.size());
         ck(cudaMemcpy(K5, kin.data(), kin.size() * 4, cudaMemcpyHostToDevice), "K");
         ck(cudaMemcpy(V5, vin.data(), vin.size() * 4, cudaMemcpyHostToDevice), "V");
-        basalt::prefill::kv_append(K5, V5, T, pos0, d_table, P, nullptr, nullptr, kq5, vq5, ks5, vs5, nullptr);
+        stralith::prefill::kv_append(K5, V5, T, pos0, d_table, P, nullptr, nullptr, kq5, vq5, ks5, vs5, nullptr);
         for (int t = 0; t < T; ++t) {   // the decode twin on the same values
             int32_t hstep[k::kStepCount] = {pos0 + t, pos0 + t + 1, 0, 0};
             ck(cudaMemcpy(step, hstep, sizeof hstep, cudaMemcpyHostToDevice), "step");
@@ -307,7 +307,7 @@ int main() {
             uint16_t *kp5 = dalloc<uint16_t>((size_t) cells * H * D), *vp5 = dalloc<uint16_t>((size_t) cells * H * D);
             ck(cudaMemcpy(Kf, kf.data(), kf.size() * 4, cudaMemcpyHostToDevice), "Kf");
             ck(cudaMemcpy(Vf, vf.data(), vf.size() * 4, cudaMemcpyHostToDevice), "Vf");
-            basalt::prefill::kv_append(Kf, Vf, 1, pos, d_table, P, kp5, vp5, nullptr, nullptr, nullptr, nullptr, nullptr);
+            stralith::prefill::kv_append(Kf, Vf, 1, pos, d_table, P, kp5, vp5, nullptr, nullptr, nullptr, nullptr, nullptr);
             ck(cudaDeviceSynchronize(), "prefill fp16 append");
             long bad_fp = 0;
             for (int h = 0; h < H; ++h) {

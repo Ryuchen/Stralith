@@ -2,8 +2,8 @@
 // the vocabulary mask against a token-by-token check. Ends with a timing line for allows() and fill_bitmask_view().
 #include "grammar_test_fixture.hpp"
 #include "tool_form_fixture.hpp"
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/grammar/schema.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/schema.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -555,8 +555,8 @@ static std::vector<std::string> bench_vocab(size_t n) {
     return v;
 }
 
-// BASALT_GRAMMAR_VOCAB names a file of (u32 length, bytes) records, one per token id, for a run on the real vocabulary;
-// BASALT_GRAMMAR_END is the end token's id.
+// STRALITH_GRAMMAR_VOCAB names a file of (u32 length, bytes) records, one per token id, for a run on the real vocabulary;
+// STRALITH_GRAMMAR_END is the end token's id.
 static bool load_vocab(const char* path, std::vector<std::string>& out) {
     std::FILE* f = std::fopen(path, "rb");
     if (!f) return false;
@@ -572,8 +572,8 @@ static bool load_vocab(const char* path, std::vector<std::string>& out) {
 
 static void bench() {
     std::vector<std::string> tokens;
-    const char* vpath = std::getenv("BASALT_GRAMMAR_VOCAB");
-    const char* eos = std::getenv("BASALT_GRAMMAR_END");
+    const char* vpath = std::getenv("STRALITH_GRAMMAR_VOCAB");
+    const char* eos = std::getenv("STRALITH_GRAMMAR_END");
     bool real = vpath && load_vocab(vpath, tokens);
     if (!real) tokens = bench_vocab(248320);
     const size_t N = tokens.size();
@@ -728,7 +728,7 @@ int run_grammar_test() {
     test_lazy_word_bitmask_parity();
     test_self_loop_subtree_parity();
     test_forced_prefix_and_longest_match();
-    if (std::getenv("BASALT_GRAMMAR_BENCH")) bench();
+    if (std::getenv("STRALITH_GRAMMAR_BENCH")) bench();
     if (g_fail) { std::printf("grammar_test: %d failures\n", g_fail); return 1; }
     std::printf("grammar_test: ok\n");
     return 0;

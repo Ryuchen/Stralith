@@ -41,13 +41,13 @@ void qsa_decode_checks(QsaCtx& c) {
         Dev<float> pooled2((size_t) (nb2 + 2) * IDXD2), dead2(IDXD2), tail2((size_t) (R2 - 1) * IDXD2);
         Dev<int32_t> bpos2(1), pos2(1);
         Dev<float> raw2d(IDXD2);
-        basalt::kernels::QsaIndexerBuffers bufs2{tail2.p, dead2.p, pooled2.p, basalt::kernels::qsa_real_shapes().idx_dim, bpos2.p};
+        stralith::kernels::QsaIndexerBuffers bufs2{tail2.p, dead2.p, pooled2.p, stralith::kernels::qsa_real_shapes().idx_dim, bpos2.p};
 
         // capture ONE call, on its own stream
         cudaStream_t cs = nullptr;
         check(cudaStreamCreate(&cs), "cs");
         check(cudaStreamBeginCapture(cs, cudaStreamCaptureModeThreadLocal), "begincap");
-        basalt::kernels::indexer_key_append(raw2d.p, pos2.p, POS_BASE, dw_kn.p, EPS, bufs2, S, dcos.p, dsin.p,
+        stralith::kernels::indexer_key_append(raw2d.p, pos2.p, POS_BASE, dw_kn.p, EPS, bufs2, S, dcos.p, dsin.p,
                                             (void*) cs);
         cudaGraph_t g2 = nullptr;
         check(cudaStreamEndCapture(cs, &g2), "endcap");
@@ -124,7 +124,7 @@ void qsa_decode_checks(QsaCtx& c) {
         const int64_t NB = 8;                          // exactly two complete blocks of r=4
         const int32_t BASE = 100;                      // positions 100..107, not cell indices 0..7
         const int64_t MC = 1024;                       // the capacity both sides validate against
-        using RST = basalt::kernels::RopeScalingType;
+        using RST = stralith::kernels::RopeScalingType;
         struct Variant { const char* name; RST type; double factor; double ext; };
         const Variant variants[] = {{"none", RST::None, 1.0, 0.0},
                                     {"linear 2", RST::Linear, 2.0, 0.0},
@@ -137,7 +137,7 @@ void qsa_decode_checks(QsaCtx& c) {
         check(cudaStreamCreate(&cs), "cs");
         std::vector<float> none_pooled;
         for (const Variant& var : variants) {
-            basalt::kernels::RopeScaling sc;
+            stralith::kernels::RopeScaling sc;
             sc.type = var.type;
             sc.factor = var.factor;
             sc.ext_factor = var.ext;
@@ -150,15 +150,15 @@ void qsa_decode_checks(QsaCtx& c) {
             check(cudaMemset(bposA.p, 0, 4), "zero"); check(cudaMemset(bposB.p, 0, 4), "zero");
             Dev<float> draw((size_t) IDXD), drawAll;
             drawAll.put(raws);
-            basalt::kernels::QsaIndexerBuffers bufsA{tailA.p, deadA.p, pooledA.p, basalt::kernels::qsa_real_shapes().idx_dim, bposA.p};
-            basalt::kernels::QsaIndexerBuffers bufsB{tailB.p, deadB.p, pooledB.p, basalt::kernels::qsa_real_shapes().idx_dim, bposB.p};
+            stralith::kernels::QsaIndexerBuffers bufsA{tailA.p, deadA.p, pooledA.p, stralith::kernels::qsa_real_shapes().idx_dim, bposA.p};
+            stralith::kernels::QsaIndexerBuffers bufsB{tailB.p, deadB.p, pooledB.p, stralith::kernels::qsa_real_shapes().idx_dim, bposB.p};
             for (int64_t t = 0; t < NB; ++t) {         // the sequential side: one cell, its device position
                 check(cudaMemcpy(draw.p, &raws[(size_t) t * IDXD], (size_t) IDXD * 4, cudaMemcpyHostToDevice), "raw");
                 const int32_t tp = (int32_t) t;
                 check(cudaMemcpy(dpos.p, &tp, 4, cudaMemcpyHostToDevice), "pos");
-                basalt::kernels::native_qsa_indexer_append(draw.p, dpos.p, BASE, dw_kn.p, EPS, bufsA, S, MC, sc, cs);
+                stralith::kernels::native_qsa_indexer_append(draw.p, dpos.p, BASE, dw_kn.p, EPS, bufsA, S, MC, sc, cs);
             }
-            basalt::kernels::native_qsa_indexer_append_batch(drawAll.p, NB, 0, BASE, dw_kn.p, EPS, bufsB, S, MC, sc, cs);
+            stralith::kernels::native_qsa_indexer_append_batch(drawAll.p, NB, 0, BASE, dw_kn.p, EPS, bufsB, S, MC, sc, cs);
             check(cudaStreamSynchronize(cs), "sync");
             const std::vector<float> pa = pooledA.get(prows), pb = pooledB.get(prows);
             const std::vector<float> da = deadA.get((size_t) IDXD), db = deadB.get((size_t) IDXD);
@@ -196,7 +196,7 @@ void qsa_decode_checks(QsaCtx& c) {
     // under YaRN the factor is observable (row 0 is not 1).
     {
         std::printf("\n-- the spare key (position 0) under rope scaling: table indexer vs native indexer\n");
-        using RST = basalt::kernels::RopeScalingType;
+        using RST = stralith::kernels::RopeScalingType;
         struct Variant { const char* name; RST type; double factor; double ext; };
         const Variant variants[] = {{"none", RST::None, 1.0, 0.0},
                                     {"linear 2", RST::Linear, 2.0, 0.0},
@@ -213,7 +213,7 @@ void qsa_decode_checks(QsaCtx& c) {
         check(cudaStreamCreate(&cs), "cs");
         const size_t prows = (size_t) (MC / R + 1) * IDXD, trows = (size_t) (R - 1) * IDXD;
         // one cell at position 0 through either kernel; returns (dead, pooled[0])
-        auto spare = [&](bool native, const basalt::kernels::RopeScaling& sc, std::vector<float>& dead,
+        auto spare = [&](bool native, const stralith::kernels::RopeScaling& sc, std::vector<float>& dead,
                          std::vector<float>& pooled0) {
             Dev<float> pooled(prows), dd((size_t) IDXD), tail(trows);
             Dev<int32_t> bpos(1);
@@ -221,16 +221,16 @@ void qsa_decode_checks(QsaCtx& c) {
             check(cudaMemset(dd.p, 0, (size_t) IDXD * 4), "zero");
             check(cudaMemset(tail.p, 0, trows * 4), "zero");
             check(cudaMemset(bpos.p, 0, 4), "zero");
-            basalt::kernels::QsaIndexerBuffers bufs{tail.p, dd.p, pooled.p, basalt::kernels::qsa_real_shapes().idx_dim, bpos.p};
+            stralith::kernels::QsaIndexerBuffers bufs{tail.p, dd.p, pooled.p, stralith::kernels::qsa_real_shapes().idx_dim, bpos.p};
             if (native) {
-                basalt::kernels::native_qsa_indexer_append(draw0.p, dpos0.p, 0, dw_kn.p, EPS, bufs, S, MC, sc, cs);
+                stralith::kernels::native_qsa_indexer_append(draw0.p, dpos0.p, 0, dw_kn.p, EPS, bufs, S, MC, sc, cs);
             } else {
                 std::vector<float> tc((size_t) (MC * HALF)), ts(tc.size());
-                basalt::kernels::build_rope_table((int) NROT, sc, (int) MC, tc.data(), ts.data());
+                stralith::kernels::build_rope_table((int) NROT, sc, (int) MC, tc.data(), ts.data());
                 Dev<float> dc, dsn;
                 dc.put(tc);
                 dsn.put(ts);
-                basalt::kernels::indexer_key_append(draw0.p, dpos0.p, 0, dw_kn.p, EPS, bufs, S, dc.p, dsn.p, cs);
+                stralith::kernels::indexer_key_append(draw0.p, dpos0.p, 0, dw_kn.p, EPS, bufs, S, dc.p, dsn.p, cs);
             }
             check(cudaStreamSynchronize(cs), "sync");
             dead = dd.get((size_t) IDXD);
@@ -238,12 +238,12 @@ void qsa_decode_checks(QsaCtx& c) {
         };
         std::vector<float> t_none, t_none_p, n_none, n_none_p;
         for (const Variant& var : variants) {
-            basalt::kernels::RopeScaling sc;
+            stralith::kernels::RopeScaling sc;
             sc.type = var.type;
             sc.factor = var.factor;
             sc.ext_factor = var.ext;
             std::vector<float> row0c((size_t) (MC * HALF)), row0s(row0c.size());
-            basalt::kernels::build_rope_table((int) NROT, sc, (int) MC, row0c.data(), row0s.data());
+            stralith::kernels::build_rope_table((int) NROT, sc, (int) MC, row0c.data(), row0s.data());
             std::vector<float> td, tp, nd, np;
             spare(false, sc, td, tp);
             spare(true, sc, nd, np);
@@ -299,11 +299,11 @@ void qsa_decode_checks(QsaCtx& c) {
         check(cudaMemset(tail.p, 0, trows * 4), "zero");
         check(cudaMemset(bpos.p, 0, 4), "zero");
         raw.put(std::vector<float>((size_t) NB2 * IDXD, 0.25f));
-        const basalt::kernels::QsaIndexerBuffers bufs{tail.p, dead.p, pooled.p, basalt::kernels::qsa_real_shapes().idx_dim, bpos.p};
-        const basalt::kernels::RopeScaling sc;
-        auto call = [&](const basalt::kernels::QsaShapes& sh, int64_t n, int64_t p0, int32_t pos_base,
+        const stralith::kernels::QsaIndexerBuffers bufs{tail.p, dead.p, pooled.p, stralith::kernels::qsa_real_shapes().idx_dim, bpos.p};
+        const stralith::kernels::RopeScaling sc;
+        auto call = [&](const stralith::kernels::QsaShapes& sh, int64_t n, int64_t p0, int32_t pos_base,
                         int64_t max_cells, cudaStream_t st) {
-            basalt::kernels::native_qsa_indexer_append_batch(raw.p, n, p0, pos_base, dw_kn.p, EPS, bufs, sh,
+            stralith::kernels::native_qsa_indexer_append_batch(raw.p, n, p0, pos_base, dw_kn.p, EPS, bufs, sh,
                                                              max_cells, sc, st);
         };
         auto takes = [&](const char* what, const std::function<void()>& f) {
@@ -327,7 +327,7 @@ void qsa_decode_checks(QsaCtx& c) {
               [&] { call(S, NB2, 0, 0, 0, cs); }, "the batch ends past the capacity");
         names("  ... and the zero capacity is in the message", [&] { call(S, NB2, 0, 0, 0, cs); }, "limit 0");
         {
-            basalt::kernels::QsaShapes Sw = S;
+            stralith::kernels::QsaShapes Sw = S;
             Sw.idx_dim = S.idx_dim + 1;
             names("a key width of another copy is named", [&] { call(Sw, NB2, 0, 0, MC2, cs); },
                   "indexer key width is not this copy's");

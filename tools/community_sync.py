@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_benchmarks as cb  # noqa: E402
 
 R2_HOST = "{account}.r2.cloudflarestorage.com"
-SNAPSHOT_BUCKET = "basalt-community"          # the landing Worker's R2 binding points at this bucket and key
+SNAPSHOT_BUCKET = "stralith-community"          # the landing Worker's R2 binding points at this bucket and key
 SNAPSHOT_KEY = "runs.json"
 ENV = ("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "CLOUDFLARE_ACCOUNT_ID")
 RETRIES = 4

@@ -4,16 +4,16 @@
 // before those that land in RAM (the start's bar says which), and a failure or a cancel reported.  The host cases need no GPU.
 #include "loader_test_fixture.hpp"
 
-#include "basalt/core/loader.hpp"
+#include "stralith/core/loader.hpp"
 
-#include "basalt/core/load_progress.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/ram_table.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/ram_table.hpp"
+#include "stralith/log.hpp"
 
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
 
 #include <cuda_runtime.h>
 
@@ -28,7 +28,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::core;
+using namespace stralith::core;
 
 namespace loader_test {
 
@@ -241,14 +241,14 @@ void conversions(const TestFile& f) {
                 case Conv::ToF16: {
                     float v;
                     std::memcpy(&v, src + i * 4, 4);
-                    const uint16_t h = basalt::kernels::f16_from_f32(v);
+                    const uint16_t h = stralith::kernels::f16_from_f32(v);
                     ok = std::memcmp(out.data() + i * 2, &h, 2) == 0;
                     break;
                 }
                 case Conv::WidenF16: {
                     uint16_t h;
                     std::memcpy(&h, src + i * 2, 2);
-                    const float v = basalt::kernels::f32_from_f16(h);
+                    const float v = stralith::kernels::f32_from_f16(h);
                     ok = std::memcmp(out.data() + i * 4, &v, 4) == 0;
                     break;
                 }
@@ -285,7 +285,7 @@ void bf16_blocks(Conv conv) {
     const std::string path = (std::filesystem::current_path() / (std::string("loader_") + tag + "_test.bin")).string();
     {
         std::vector<uint8_t> pad(off, 0x5a);
-        std::FILE* fp = basalt::platform::open_file_utf8(path, "wb");
+        std::FILE* fp = stralith::platform::open_file_utf8(path, "wb");
         check(fp != nullptr, "open block test file");
         if (fp == nullptr) return;
         check(std::fwrite(pad.data(), 1, pad.size(), fp) == pad.size() &&
@@ -304,12 +304,12 @@ void bf16_blocks(Conv conv) {
         uint8_t* o = &want[b * (uint64_t) bb];
         if (q8) {   // ggml's quantize_row_q8_0_ref
             const float d = amax / 127.f, id = d ? 1.f / d : 0.f;
-            const uint16_t dh = basalt::kernels::f16_from_f32(d);
+            const uint16_t dh = stralith::kernels::f16_from_f32(d);
             std::memcpy(o, &dh, 2);
             for (int i = 0; i < 32; ++i) o[2 + i] = (uint8_t) (int8_t) roundf(x[i] * id);
         } else {    // ggml's quantize_row_q4_0_ref
             const float d = mx / -8.f, id = d ? 1.f / d : 0.f;
-            const uint16_t dh = basalt::kernels::f16_from_f32(d);
+            const uint16_t dh = stralith::kernels::f16_from_f32(d);
             std::memcpy(o, &dh, 2);
             for (int i = 0; i < 16; ++i) {
                 const int x0 = std::min(15, (int) (int8_t) (x[i] * id + 8.5f));
@@ -402,7 +402,7 @@ void errors(const TestFile& f) {
 // 4 KiB aligned host buffers, offsets and lengths: the read goes straight into the destination
 void host_aligned(const TestFile& f) {
     constexpr size_t kLen = 20u << 20;
-    uint8_t* dst = (uint8_t*) basalt::platform::alloc_aligned(kLen + 4096, 4096);
+    uint8_t* dst = (uint8_t*) stralith::platform::alloc_aligned(kLen + 4096, 4096);
     check(dst != nullptr, "aligned allocation");
     if (dst == nullptr) return;
     std::memset(dst, 0xEE, kLen + 4096);
@@ -425,7 +425,7 @@ void host_aligned(const TestFile& f) {
         check(dst[kLen] == 0xEE, "aligned host write past its end");
         std::memset(dst, 0xEE, kLen);
     }
-    basalt::platform::free_aligned(dst);
+    stralith::platform::free_aligned(dst);
 }
 
 // two device items whose addresses touch are two items: one copy cannot span two allocations
@@ -592,7 +592,7 @@ void steps(const TestFile& f) {
 }
 
 void descriptor(const TestFile& f) {
-    const int fd = basalt::platform::open_fd_utf8(f.path);
+    const int fd = stralith::platform::open_fd_utf8(f.path);
     check(fd >= 0, "open descriptor");
     if (fd < 0) return;
     std::vector<uint8_t> dst(100000);
@@ -606,7 +606,7 @@ void descriptor(const TestFile& f) {
     Loader loader;
     std::string err;
     check(loader.run(plan, err) && std::memcmp(dst.data(), f.bytes.data() + 5000, dst.size()) == 0, "a descriptor source");
-    basalt::platform::close_fd(fd);
+    stralith::platform::close_fd(fd);
 }
 
 }  // namespace loader_test

@@ -1,21 +1,21 @@
 // src/models/qwen4exp/decode/layer_internal.hpp - helpers the layer translation units share.
 #pragma once
 
-#include "basalt/core/weights.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/qwen4exp/decode/layer.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_gemv_q8.hpp"
-#include "basalt/models/qwen4exp/kernels/s_gemv.hpp"
+#include "stralith/core/weights.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_gemv_q8.hpp"
+#include "stralith/models/qwen4exp/kernels/s_gemv.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 #include <string>
 
-namespace basalt::core {
+namespace stralith::core {
 
 // The layer files' own helpers: their namespace keeps these names apart from the same names in the engine's other files.
 namespace layer_detail {
@@ -49,13 +49,13 @@ struct Planes {    const uint8_t* codes = nullptr;    const float* scales = null
 };
 constexpr int TPR = 32;
 inline void project_bf16(const float* x, const uint16_t* weights, float* out, int64_t n_in, int64_t n_out, void* stream) {
-    basalt::kernels::bf16_gemv_fp32_mmvf(x, weights, out, n_in, n_out, stream);
+    stralith::kernels::bf16_gemv_fp32_mmvf(x, weights, out, n_in, n_out, stream);
 }
 // ================================ the QSA mixer ================================
-using basalt::kernels::QsaIndexerBuffers;using basalt::kernels::QsaShapes;
+using stralith::kernels::QsaIndexerBuffers;using stralith::kernels::QsaShapes;
 /// The geometry the QSA kernels want, from the one place that defines it.  `ModelGeometry` carries the widths
 /// the LAYOUT needs; `QsaShapes` adds `n_rot`, `idx_block` and `idx_top_k`, which are kernel contracts.
-inline QsaShapes qsa_shapes(const ModelGeometry& g) {    QsaShapes s = basalt::kernels::qsa_real_shapes();    s.n_head = g.n_head;    s.n_head_kv = g.n_head_kv;    s.head_dim = g.head_dim;    s.idx_n_head = g.idx_q_heads;    s.idx_dim = g.idx_key_dim; s.idx_top_k = g.idx_top_k; s.idx_block = g.idx_block; s.n_rot = g.n_rot;    return s;}
+inline QsaShapes qsa_shapes(const ModelGeometry& g) {    QsaShapes s = stralith::kernels::qsa_real_shapes();    s.n_head = g.n_head;    s.n_head_kv = g.n_head_kv;    s.head_dim = g.head_dim;    s.idx_n_head = g.idx_q_heads;    s.idx_dim = g.idx_key_dim; s.idx_top_k = g.idx_top_k; s.idx_block = g.idx_block; s.n_rot = g.n_rot;    return s;}
 inline uint64_t align_up16(uint64_t n) { return (n + 15) & ~15ull; }
 /// One cursor over an arena, so every region is 16-byte aligned without a list of hand-added offsets.
 struct Cursor {    uint8_t* p;    uint64_t used = 0;    template <typename T>    T* take(uint64_t count) {        T* r = (T*) (p + used);        used = align_up16(used + count * sizeof(T));        return r;    }    uint8_t* take_bytes(uint64_t n) {        uint8_t* r = p + used;        used = align_up16(used + n);        return r;    }};
@@ -65,7 +65,7 @@ struct Cursor {    uint8_t* p;    uint64_t used = 0;    template <typename T>   
 /// `s_gemv_q8k` takes the canonical-form attributes; a `WeightRef` carries them, and a tensor that is NOT
 /// quantized has none.  Returns false and names the tensor rather than building a form out of zeroes - which
 /// would decode every code as `0 + bias` and produce a perfectly finite wrong answer.
-static inline bool sform_of(const WeightRef& r, basalt::kernels::SForm& f, const std::string& name, std::string& err) {    if (!r.quantized()) {        err = name + " is not a quantized tensor, so it has no S-form";        return false;    }    f.code_bits = r.code_bits;    f.code_bias = r.code_bias;    f.group_elems = r.group_elems;    f.codebook = r.codebook_iq4nl ? basalt::kernels::Codebook::Iq4Nl : basalt::kernels::Codebook::Affine;    f.has_offset = r.has_offset;    f.act_kind = r.act_kind;
+static inline bool sform_of(const WeightRef& r, stralith::kernels::SForm& f, const std::string& name, std::string& err) {    if (!r.quantized()) {        err = name + " is not a quantized tensor, so it has no S-form";        return false;    }    f.code_bits = r.code_bits;    f.code_bias = r.code_bias;    f.group_elems = r.group_elems;    f.codebook = r.codebook_iq4nl ? stralith::kernels::Codebook::Iq4Nl : stralith::kernels::Codebook::Affine;    f.has_offset = r.has_offset;    f.act_kind = r.act_kind;
 // carried, not derived - see the note on `SForm::act_kind`
 return true;}
 static inline bool plane_ptrs(const WeightRef& r, const std::string& name, Planes& out, std::string& err) {
@@ -88,8 +88,8 @@ if (r.code_bits != 2 && r.code_bits != 4 && r.code_bits != 8) {        err = nam
 //
 // `x80` and `xq8k` are the two quantized images of the SAME activation; a caller produces both once and this
 // picks.  Producing only the one it thinks it needs is how the assumption gets baked in.
-static inline bool gemv_quantized(const WeightRef& w, const Planes& p, const basalt::kernels::SForm& f, const uint8_t* x80, const uint8_t* xq8k,                    float* y, int64_t n_in, int64_t n_out, const std::string& name, void* stream,                    std::string& err, const float* x_f32 = nullptr, bool x_q8_1_ready = false) {
-    using namespace basalt::kernels;
+static inline bool gemv_quantized(const WeightRef& w, const Planes& p, const stralith::kernels::SForm& f, const uint8_t* x80, const uint8_t* xq8k,                    float* y, int64_t n_in, int64_t n_out, const std::string& name, void* stream,                    std::string& err, const float* x_f32 = nullptr, bool x_q8_1_ready = false) {
+    using namespace stralith::kernels;
     if (w.native_data) {
         if (!x_f32 || !w.native_q8_1 || !stream || n_in != w.ne0 || n_out != w.ne1) {
             err = name + ": native projection requires matching FP32 input and session scratch";
@@ -144,4 +144,4 @@ static inline void st_end(int64_t layer, int slot, void* stream) {
 }  // namespace layer_detail
 using namespace layer_detail;
 
-}  // namespace basalt::core
+}  // namespace stralith::core

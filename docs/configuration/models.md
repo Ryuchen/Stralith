@@ -122,7 +122,7 @@ Requests that wait for their model's turn (a swap, or a model that must finish f
 - The error is OpenAI's shape (`"code": "rate_limit_exceeded"` or `"queue_timeout"`), and Anthropic's on `/v1/messages`
   (`rate_limit_error` or `overloaded_error`). The console prints `[server] queue    full: ...` or `[server] queue    timeout: ...`.
 - `/v1/status` and `/metrics` show `queue_limits` (the limits, the requests waiting, and the requests each limit answered), and the
-  Prometheus output `basalt_queue_refused_total{reason="full"|"timeout"}`.
+  Prometheus output `stralith_queue_refused_total{reason="full"|"timeout"}`.
 
 ## What a swap keeps
 

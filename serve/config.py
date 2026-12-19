@@ -192,11 +192,11 @@ def read_config(path: str) -> dict:
     if isinstance(version, bool) or not isinstance(version, int):
         raise ValueError('"version" must be a whole number')
     if version > CONFIG_VERSION:
-        raise ValueError(f"this is a v{version} config; this Basalt reads v{CONFIG_VERSION}")
+        raise ValueError(f"this is a v{version} config; this Stralith reads v{CONFIG_VERSION}")
     if version < CONFIG_VERSION or "models" not in raw or "v" in raw:
         old = Path(os.path.abspath(path))
         new = old.with_name(f"{old.stem}.v{CONFIG_VERSION}{old.suffix}")
-        raise ValueError(f"Basalt requires v{CONFIG_VERSION} config, please upgrade: "
+        raise ValueError(f"Stralith requires v{CONFIG_VERSION} config, please upgrade: "
                          f"python3 {ROOT / 'tools/migrations/config_v1_to_v2.py'} {old} -o {new}")
     extra = set(raw) - {"version", "server", "engine", "models"}
     if extra:
@@ -274,7 +274,7 @@ def load_config_file(path: str, ap: argparse.ArgumentParser, errors: list[str] |
         try:
             name = config_name(key)
             if name == "engine-bin":
-                raise ValueError("server.engine-bin: engine-bin is set by basalt serve")
+                raise ValueError("server.engine-bin: engine-bin is set by stralith serve")
             if name in ENTRY_OPTIONS or name in MODEL_OPTIONS:
                 raise ValueError(f'server.{key}: a model setting, set it under "engine" or in a model entry')
             if name not in known:

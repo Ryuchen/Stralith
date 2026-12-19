@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_prompt.cpp - Session prompt path: open and release, chunks, images, embeddings, and the turn report.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // A prompt of `total` rows and the row buffers of a chunk (up to kMaxChunk rows). A short prompt (below kRingRows: an agent
 // turn's new messages) keeps the card's expert slots, which its experts are staged from card to card, and makes its buffers
@@ -10,7 +10,7 @@ namespace basalt::models::hy4flash {
 // With a split the second card opens with the first's row count (forced_rows): the chunk must run on both cards whole.
 bool Session::open_prompt(int total, std::string& err, int forced_rows, int max_rows) {
     const double to = now_ms();
-    struct L2 { double t; ~L2() { basalt::log::info("basalt hy4flash", "open_prompt %.0f ms", now_ms() - t); } } l2{to};
+    struct L2 { double t; ~L2() { stralith::log::info("stralith hy4flash", "open_prompt %.0f ms", now_ms() - t); } } l2{to};
     // Decode promotions must land before prompt staging calls tier_->locate(): until then, an evicted VRAM home
     // holds neither its device slot nor its RAM slot and falls through to file reads.
     if (tier_) tier_->settle();
@@ -117,7 +117,7 @@ bool Session::open_prompt(int total, std::string& err, int forced_rows, int max_
         if (make_bufs(big_, R, err)) {
             use(big_);
             if (ringed && !ring_open(ring_target_cap(R), true))
-                basalt::log::info("basalt hy4flash", "cannot open the expert ring (%.1f GB): the prompt stages its experts per layer",
+                stralith::log::info("stralith hy4flash", "cannot open the expert ring (%.1f GB): the prompt stages its experts per layer",
                                   (double) expert_ring_bytes(ring_target_cap(R)) / 1e9);
             return true;
         }
@@ -144,7 +144,7 @@ bool Session::open_prompt_both(int total, std::string& err) {
     for (int c = 0; c < 2; ++c) {
         set_card(c);
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) avail[c] += free_b;
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) avail[c] += free_b;
         if (tier_)
             for (const auto& sc : tier_->slots_by_card()) avail[c] += (uint64_t) sc.bytes;
     }
@@ -187,23 +187,23 @@ void Session::release_prompt_card() {
     ring_join();
     if (ids_st_) cudaStreamSynchronize(ids_st_);
     cudaStreamSynchronize(stream_);
-    basalt::log::info("basalt hy4flash", "prompt time: %.0f ms queued ahead of the MoE (attention, dense), "
+    stralith::log::info("stralith hy4flash", "prompt time: %.0f ms queued ahead of the MoE (attention, dense), "
                       "%.0f ms in the MoE (%.0f ms sorting the pairs, %.0f ms issuing the launches), "
                       "%.0f ms in the Engram's host step (%.0f ms waiting for rows, %.0f ms normalizing); "
                       "host time in attention() %.0f ms, in ffn() %.0f ms, issuing the ring copies %.0f ms; "
                       "expert rows on the second card %lld, on the CPU %lld",
                       t_pre_ms_, t_moe_ms_, t_build_ms_, t_issue_ms_, t_eng_ms_, t_eng_read_ms_, t_eng_norm_ms_,
                       t_att_ms_, t_ffn_ms_, t_ring_ms_.load(), (long long) n_peer_rows_, (long long) n_cpu_rows_);
-    basalt::log::info("basalt hy4flash", "prompt experts: staged from the card %lld, from RAM over the bus %lld, from the second card %lld, on the CPU %lld (its thread %.0f ms, waited for %.0f ms), second card's share waited for %.0f ms, the stream after the launches %.0f ms",
+    stralith::log::info("stralith hy4flash", "prompt experts: staged from the card %lld, from RAM over the bus %lld, from the second card %lld, on the CPU %lld (its thread %.0f ms, waited for %.0f ms), second card's share waited for %.0f ms, the stream after the launches %.0f ms",
                       (long long) n_stage_dev_, (long long) n_stage_bus_, (long long) n_stage_peer_, (long long) n_cpu_exp_, t_cpu_run_ms_.load(), t_cpu_wait_ms_, t_peer_wait_ms_, t_gpu_wait_ms_);
     if (n_stage_file_ > 0)
-        basalt::log::info("basalt hy4flash", "prompt experts read from the pack: %lld in %.0f ms", (long long) n_stage_file_.load(), t_file_ms_.load());
+        stralith::log::info("stralith hy4flash", "prompt experts read from the pack: %lld in %.0f ms", (long long) n_stage_file_.load(), t_file_ms_.load());
     use(sc_->dec);
     ring_close();
     big_.release();
     if (tier_) {
         std::string e;
-        if (lent_ && !tier_->reclaim(e, /*restore=*/true)) basalt::log::warn("basalt hy4flash", "the expert tier stays small: %s", e.c_str());
+        if (lent_ && !tier_->reclaim(e, /*restore=*/true)) stralith::log::warn("stralith hy4flash", "the expert tier stays small: %s", e.c_str());
         tier_->grow();   // the slots beside the base arena, if a short prompt took them
     }
     lent_ = false;
@@ -319,7 +319,7 @@ void Session::images_done() {
     m_.encoder().release();
     if (!vis_shrunk_) return;
     std::string e;
-    if (vis_lent_ && !tier_->reclaim(e, /*restore=*/true)) basalt::log::warn("basalt hy4flash", "the expert tier stays small: %s", e.c_str());
+    if (vis_lent_ && !tier_->reclaim(e, /*restore=*/true)) stralith::log::warn("stralith hy4flash", "the expert tier stays small: %s", e.c_str());
     tier_->grow();
     vis_lent_ = vis_shrunk_ = false;
 }
@@ -354,4 +354,4 @@ model::Result Session::prefill_embeddings(const float* rows, int n_rows, int64_t
     return {};
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

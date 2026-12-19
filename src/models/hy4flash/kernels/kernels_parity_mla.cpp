@@ -3,7 +3,7 @@
 // a chunk of rows over FP8 rows, and the attention kernels' microbench.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/models/hy4flash/kernels.hpp"
+#include "stralith/models/hy4flash/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -16,7 +16,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::hy4flash;
+using namespace stralith::models::hy4flash;
 
 namespace {
 

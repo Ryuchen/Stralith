@@ -3,18 +3,18 @@
 // placement (model::plan_tier) from the tier's own spec and reserve.
 #include "models/hy4flash/model.hpp"
 
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/core/elastic_kv.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/core/elastic_kv.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 #include "models/hy4flash/context_policy.hpp"
 #include "models/hy4flash/dfly.hpp"
 #include "models/hy4flash/session_bufs.hpp"
 
 #include <algorithm>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 void Hy4Model::plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     const model::LoadRequest& req = ask.req;
@@ -136,4 +136,4 @@ void Hy4Model::plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     model::plan_tier_card(c, t, n_moe, "hy4flash: not enough device memory for the expert tier", p, req.gpus.mode == program::GpuMode::Peer ? &peers : nullptr);
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

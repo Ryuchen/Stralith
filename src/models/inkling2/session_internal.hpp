@@ -16,27 +16,27 @@
 // RAM (consumer cards have no peer access). The whole window, both cards' launches and the crossings, is one graph.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/core/graph.hpp"
-#include "basalt/core/head_draws.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/program/expert_spill.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/core/graph.hpp"
+#include "stralith/core/head_draws.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/program/expert_spill.hpp"
 #include "models/inkling2/caches.hpp"
 #include "models/inkling2/cpu_experts.hpp"
 #include "models/inkling2/dspark.hpp"   // DSPARK HOOK
@@ -62,13 +62,13 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 class Session;
 
 namespace session_detail {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 // A card with less L2 than this loses more to the guessed experts' prefetch (it evicts the core layers' attention and
 // projection working set from L2) than the prefetch saves; such a card leaves the guess out.
@@ -474,4 +474,4 @@ private:
     int head_rows_ = 0;
 };
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

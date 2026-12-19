@@ -68,18 +68,18 @@ add_library(model_qwen4exp_kernels STATIC
 add_library(model_qwen4exp_prompt_attn STATIC src/models/qwen4exp/kernels/qsa_prompt_attn.cu
             src/models/qwen4exp/kernels/qsa_dec_attn.cu
             src/models/qwen4exp/kernels/qsa_prompt_union.cu)
-set_target_properties(model_qwen4exp_prompt_attn PROPERTIES CUDA_ARCHITECTURES ${BASALT_CUDA_ARCH_A})
+set_target_properties(model_qwen4exp_prompt_attn PROPERTIES CUDA_ARCHITECTURES ${STRALITH_CUDA_ARCH_A})
 target_include_directories(model_qwen4exp_prompt_attn PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(model_qwen4exp_prompt_attn PUBLIC kernels kernels_cpu prefill_i8)
 # the peer window kernel on the tensor-core experts: the a-variant architecture, its E2M1 codes convert with cvt.rn.f16x2.e2m1x2
 add_library(model_qwen4exp_peer_tiles STATIC src/models/qwen4exp/kernels/dec_moe_peer_t_m0.cu
             src/models/qwen4exp/kernels/dec_moe_peer_t_m1.cu)
-set_target_properties(model_qwen4exp_peer_tiles PROPERTIES CUDA_ARCHITECTURES ${BASALT_CUDA_ARCH_A})
+set_target_properties(model_qwen4exp_peer_tiles PROPERTIES CUDA_ARCHITECTURES ${STRALITH_CUDA_ARCH_A})
 target_include_directories(model_qwen4exp_peer_tiles PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(model_qwen4exp_peer_tiles PUBLIC kernels kernels_cpu)
 # the 2048-wide hyper-connection read as NInfer's FP8 mix chain (FP8 block-scaled mma: the a-variant)
 add_library(model_qwen4exp_hc_fp8_mix STATIC src/models/qwen4exp/kernels/hc_fp8_mix.cu)
-set_target_properties(model_qwen4exp_hc_fp8_mix PROPERTIES CUDA_ARCHITECTURES ${BASALT_CUDA_ARCH_A})
+set_target_properties(model_qwen4exp_hc_fp8_mix PROPERTIES CUDA_ARCHITECTURES ${STRALITH_CUDA_ARCH_A})
 target_include_directories(model_qwen4exp_hc_fp8_mix PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(model_qwen4exp_hc_fp8_mix PUBLIC fp8_tma $<LINK_ONLY:kernels>)   # native_quantize_q8_1 (not its compile flags)
 target_link_libraries(model_qwen4exp_kernels PUBLIC kernels kernels_cpu model_qwen4exp_hc_fp8_mix prefill_i8

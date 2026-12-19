@@ -3,27 +3,27 @@
 // gpu-mode split one instance runs one card: it allocates only its own layers' state, on that card's device.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/log.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/models/deepseek41/attn.hpp"
-#include "basalt/models/deepseek41/attn_index.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/log.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/models/deepseek41/attn.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
 #include "models/deepseek41/attn_batch.hpp"
-#include "basalt/core/pooled_kv.hpp"
+#include "stralith/core/pooled_kv.hpp"
 #include "models/deepseek41/layer_ops.hpp"
 #include "models/deepseek41/model.hpp"
 #include "models/deepseek41/prefill_plan.hpp"
 #include "models/deepseek41/ops.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/window_sync.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/window_sync.hpp"
 
 #include <cuda_runtime.h>
 
@@ -34,7 +34,7 @@
 #include <map>
 #include <vector>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 namespace ops_kernels_detail {
 
@@ -340,4 +340,4 @@ private:
     int32_t *dpos_ = nullptr, *ids_ = nullptr, *idn_ = nullptr, *cand_ = nullptr, *cand_n_ = nullptr;
 };
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

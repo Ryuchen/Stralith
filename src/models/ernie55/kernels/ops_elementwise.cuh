@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // ---- Elementwise kernels --------------------------------------------------------------------------------------
@@ -438,4 +438,4 @@ __global__ void hca_group_merge_kernel(const float* __restrict__ src, int n_grou
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

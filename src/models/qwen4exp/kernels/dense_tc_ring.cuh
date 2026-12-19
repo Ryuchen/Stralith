@@ -4,19 +4,19 @@
 
 #include "dense_tc_dot.cuh"
 
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <algorithm>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 900
 // block blk of nblk; smem: smem_bytes<TYPE, S, MT, KS>() bytes, 128-byte aligned: the ring, the warp sums and, for
@@ -426,4 +426,4 @@ constexpr int one_smem_bytes(int n_in) {
 // Two matrices of one input in one launch (dense_tc_pair): whole 16-row tiles as in dense_tc_tile_block, the first
 // matrix's tiles then the second's, each tile with its own format; a tile's arithmetic is dense_tc_tile_block's.
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -1,16 +1,16 @@
-#include "basalt/kernels/fp8_gemm.hpp"
+#include "stralith/kernels/fp8_gemm.hpp"
 #include "run.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
-#include "basalt/prefill/i8_gemm.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#include "stralith/models/qwen4exp/kernels/cvec.hpp"
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/prefill/i8_gemm.hpp"
 #include <algorithm>
 #include <string>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 // hc_read's weights: the norm weights (FP32) and the inject rows (BF16 [HC][D]), 16-byte aligned for its vector reads
@@ -83,7 +83,7 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
         }
         normed = false;
         if (f8) {
-            basalt::kernels::Fp8A8Gemm fg;
+            stralith::kernels::Fp8A8Gemm fg;
             fg.x = (const uint8_t*) m.gemm.i8_plane();
             fg.x_scales = i8::plane_scales(m.gemm.i8_plane(), T, D);
             fg.w = (const uint8_t*) wd->data;
@@ -91,7 +91,7 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
             fg.rows = (int) LR;
             fg.k = (int) D;
             fg.tokens = (int) T;
-            basalt::kernels::fp8_a8_gemm_f32(fg, m.lo, m.cs);
+            stralith::kernels::fp8_a8_gemm_f32(fg, m.lo, m.cs);
         } else if (bf) {
             if (!bf16_proj(m.gemm, wd, m.xn16, m.lo, T, sd, err)) return false;
             gr_silu(m.lo, m.lo16, T, m.cs);
@@ -141,7 +141,7 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
         // in between (not the stage's last half, not before the PLE block of layer 1, not under a control vector)
         const int64_t nl = half == 0 ? l : l + 1;
         const bool fuse = nl < LE && !(half == 1 && nl == 1 && ple_on) &&
-                          !(half == 1 && basalt::kernels::cvec().covers(l));
+                          !(half == 1 && stralith::kernels::cvec().covers(l));
         if (fuse) {
             const core::LayerView vn(*m.wt, nl);
             const char* pn = half == 0 ? "hc_ffn_" : "hc_attn_";
@@ -168,9 +168,9 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
             gr_write(m.Rb, m.bo, m.inj, T, m.cs);
         }
         m.comb = HcCombine{};
-        if (half == 1 && basalt::kernels::cvec().covers(l)) {   // --control-vector-scaled, over the FP32 rows
+        if (half == 1 && stralith::kernels::cvec().covers(l)) {   // --control-vector-scaled, over the FP32 rows
             r_widen(m.Rb, T * D, m.cs);
-            basalt::kernels::cvec_apply(m.R, l, T, D, nullptr, 0, nullptr, 0, false, m.cs);
+            stralith::kernels::cvec_apply(m.R, l, T, D, nullptr, 0, nullptr, 0, false, m.cs);
             r_narrow(m.Rb, T * D, m.cs);
         }
     }
@@ -205,7 +205,7 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
                                 (int8_t*) m.gemm.i8_plane(), i8::plane_scales(m.gemm.i8_plane(), nt, D), nt, m.cs);
                     bool down_ok = true;
                     if (f8) {
-                        basalt::kernels::Fp8A8Gemm fg;
+                        stralith::kernels::Fp8A8Gemm fg;
                         fg.x = (const uint8_t*) m.gemm.i8_plane();
                         fg.x_scales = i8::plane_scales(m.gemm.i8_plane(), nt, D);
                         fg.w = (const uint8_t*) hd->data;
@@ -213,7 +213,7 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
                         fg.rows = (int) LR;
                         fg.k = (int) D;
                         fg.tokens = (int) nt;
-                        basalt::kernels::fp8_a8_gemm_f32(fg, m.lo, m.cs);
+                        stralith::kernels::fp8_a8_gemm_f32(fg, m.lo, m.cs);
                     } else if (bf) {
                         down_ok = bf16_proj(m.gemm, hd, m.xn16, m.lo, nt, "output_hc_down.weight", err);
                         if (down_ok) gr_silu(m.lo, m.lo16, nt, m.cs);
@@ -244,4 +244,4 @@ bool Prefill::Run::Chunk::layer(int64_t l) {
     return true;
 }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

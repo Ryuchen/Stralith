@@ -1,7 +1,7 @@
 // src/models/deepseek41/dspark_run.cpp - the drafter's body, head and batched stage passes.
 #include "models/deepseek41/dspark_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // The block's stages: its inputs (the metadata and the anchor's row, read from the mapped staging by a kernel: copy
 // nodes start a graph late; the mask rows), then every stage over all rows.
@@ -251,4 +251,4 @@ void DsparkDrafter::Impl::run_head_batch(int S, int n, bool draw_stochastic) {
     }
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

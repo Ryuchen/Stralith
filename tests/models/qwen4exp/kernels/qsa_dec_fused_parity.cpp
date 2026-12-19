@@ -2,18 +2,18 @@
 // window ran, including rotated NVFP4 or INT8 appends with a host copy. Checks bitwise parity for windows of
 // 1..8 rows at every block phase, with and without a rotary offset, then measures the separate and fused stages.
 //   qsa_dec_fused_parity [iters] [split] [nvfp4]
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q8.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_stream.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/native_rope.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/rope_scaling.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q8.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_stream.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/native_rope.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/rope_scaling.hpp"
 
-#include "basalt/kernels/f16_bits.hpp"
+#include "stralith/kernels/f16_bits.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -27,7 +27,7 @@
 #include <random>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 int g_fail = 0;

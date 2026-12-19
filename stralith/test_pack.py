@@ -11,10 +11,10 @@ from tools import model_file
 def pack(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     from stralith import __main__ as launcher
-    binary = tmp_path / "basalt.exe"
+    binary = tmp_path / "stralith.exe"
     monkeypatch.setattr(launcher, "BIN", binary)
     weights = tmp_path / "model.basalt"
-    for path in (binary, binary.with_name("basalt-vision.exe"), weights):
+    for path in (binary, binary.with_name("stralith-vision.exe"), weights):
         path.touch()
     sections = {"vision/mmproj", "experts", "dense", "mtp/dense", "mtp/experts"}
     monkeypatch.setattr(launcher, "check_runtime", lambda _: None)

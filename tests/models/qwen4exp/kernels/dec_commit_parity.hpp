@@ -1,12 +1,12 @@
 #pragma once
 
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/rope_scaling.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/kernels/wait_abort.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/rope_scaling.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/kernels/wait_abort.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 
 namespace dec_commit_parity_test {
 
-using namespace basalt::kernels;
+using namespace stralith::kernels;
 
 constexpr int S = 128, HK = 16, HV = 48, C = 2 * HK * S + HV * S, MT = 8, ID = 128, R = 4, CELLS = 4096;
 constexpr size_t GDN_FLOATS = (size_t) S * HV * S + (size_t) C * 3, TS = (size_t) (R - 1) * ID;

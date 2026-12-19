@@ -14,17 +14,17 @@
 // Without GPU-to-GPU access every copy goes card -> page-locked RAM -> card, each on a copy stream beside the reads.
 #include "stage_internal.hpp"
 
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/staged_copy.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/staged_copy.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/log.hpp"
 
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
 
-namespace basalt::dense {
+namespace stralith::dense {
 
 void StageDeleter::operator()(Stage* p) const { delete p; }
 
@@ -210,4 +210,4 @@ bool Stage::open(Model& main, int d, int l, const Weights& w, bool split, std::s
     return true;
 }
 
-}  // namespace basalt::dense
+}  // namespace stralith::dense

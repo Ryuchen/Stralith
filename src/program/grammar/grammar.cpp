@@ -1,6 +1,6 @@
 // src/program/grammar/grammar.cpp - see grammar.hpp. The vocabulary, the trigger patterns, and the grammar state's feed, accept and
 // forced-text members.
-#include "basalt/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/grammar.hpp"
 
 #include "grammar_arena.hpp"
 #include "grammar_pattern_set.hpp"
@@ -11,7 +11,7 @@
 #include <regex>
 #include <stdexcept>
 
-namespace basalt::program::grammar {
+namespace stralith::program::grammar {
 
 // --------------------------------------------------------------------------------------------- vocabulary
 
@@ -794,4 +794,4 @@ std::vector<std::vector<Element>> GrammarState::stack_elements() const {
     return out;
 }
 
-}  // namespace basalt::program::grammar
+}  // namespace stralith::program::grammar

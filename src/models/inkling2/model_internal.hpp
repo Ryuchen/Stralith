@@ -1,10 +1,10 @@
 // src/models/inkling2/model_internal.hpp - constants and helpers the Inkling 2 model translation units share.
 #pragma once
 
-#include "basalt/ggml/ggml.h"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/models/vram_reserve.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/models/vram_reserve.hpp"
 #include "models/inkling2/caches.hpp"
 #include "models/inkling2/model.hpp"
 #include "models/inkling2/plan_charge.hpp"
@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <numeric>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 constexpr uint64_t kGiB = 1ull << 30;
 constexpr uint64_t kMiB = 1ull << 20;
@@ -40,4 +40,4 @@ inline uint64_t visit_cache_bytes(const Geometry& g, int layer, int64_t context,
     return per_pos * (uint64_t) visit_cells(swa, (int64_t) g.window, context);
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

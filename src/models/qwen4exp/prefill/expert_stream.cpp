@@ -1,16 +1,16 @@
 #include "experts.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/log.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/log.hpp"
 #include <algorithm>
 #include <utility>
 #include <vector>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 // set_ring_remote: an expert with no pinned host copy that the other card's cache holds (its blob there), or null
@@ -161,4 +161,4 @@ bool Prefill::Run::Chunk::Experts::Group::walk() {
     return true;
 }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

@@ -1,5 +1,5 @@
 // qsa_dec_fused_body.inc - the code of qsa_dec_fused.cu, included once per shape: Q4_NS names the namespace of the copy and Q4_SHAPE the
-// shape its constants come from (include/basalt/models/qwen4exp/shape.hpp).
+// shape its constants come from (include/stralith/models/qwen4exp/shape.hpp).
 namespace Q4_NS {
 namespace {
 
@@ -65,13 +65,13 @@ __device__ __forceinline__ void append_q8_row(float x, int d, long long pos, int
                                               const int32_t* table, int8_t* codes, uint16_t* scales, int8_t* host_codes,
                                               uint16_t* host_scales, float* wmax) {
     const int groups = HD / KV_Q8_GROUP, g = d / KV_Q8_GROUP, t = d % KV_Q8_GROUP;
-    const float xq = basalt::kernels::q8_1_finite(x);
+    const float xq = stralith::kernels::q8_1_finite(x);
     float a = abs_ieee(xq);
     for (int o = 16; o > 0; o >>= 1) a = max_ieee(a, __shfl_xor_sync(0xffffffffu, a, o));
     if ((d & 31) == 0) wmax[d >> 5] = a;
     __syncthreads();
     const float amax = max_ieee(wmax[2 * g], wmax[2 * g + 1]);
-    const basalt::kernels::q8_group gs = basalt::kernels::q8_group_quant(amax);
+    const stralith::kernels::q8_group gs = stralith::kernels::q8_group_quant(amax);
     int q = 0;
     if (gs.sf > 0.0f) {
         q = __float2int_rn(div_ieee(xq, gs.sf));
@@ -284,13 +284,13 @@ __device__ __forceinline__ void kv_post_dev(const QsaDecKvPost& a, int n, int n_
             const long long page = (long long) __ldg(a.page_table + pos / page_size);
             if (page >= 0) {
                 const long long rowp = (page * n_kv + h) * page_size + (pos % page_size);
-                a.k_pool[rowp * HD + d] = f16_from_f32(basalt::kernels::q8_1_finite(y));
-                a.v_pool[rowp * HD + d] = f16_from_f32(basalt::kernels::q8_1_finite(v));
+                a.k_pool[rowp * HD + d] = f16_from_f32(stralith::kernels::q8_1_finite(y));
+                a.v_pool[rowp * HD + d] = f16_from_f32(stralith::kernels::q8_1_finite(v));
             }
             if (a.host.k_pool != nullptr) {
                 const long long rowp = ((pos / page_size) * n_kv + h) * page_size + (pos % page_size);
-                a.host.k_pool[rowp * HD + d] = f16_from_f32(basalt::kernels::q8_1_finite(y));
-                a.host.v_pool[rowp * HD + d] = f16_from_f32(basalt::kernels::q8_1_finite(v));
+                a.host.k_pool[rowp * HD + d] = f16_from_f32(stralith::kernels::q8_1_finite(y));
+                a.host.v_pool[rowp * HD + d] = f16_from_f32(stralith::kernels::q8_1_finite(v));
             }
         }
         return;
@@ -394,7 +394,7 @@ RopeArgs rope_args(const RopeScaling& scaling) {
 void check(const char* what) {
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "%s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "%s: %s", what, cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -410,7 +410,7 @@ void qsa_dec_kv_post(const QsaDecKvPost& a, int n, const QsaShapes& s, const Rop
     if (n <= 0) return;
     if (!Q4_NS::qsa_dec_fused_supported(s) || rope_scaling_invalid(scaling) != nullptr ||
         (a.idx_raw != nullptr && a.part != 1 && a.pooled_stride < s.idx_dim)) {
-        basalt::log::error("basalt", "qsa_dec_kv_post: unsupported geometry, scaling or pooled row stride");
+        stralith::log::error("stralith", "qsa_dec_kv_post: unsupported geometry, scaling or pooled row stride");
         std::exit(1);
     }
     const RopeArgs ra = rope_args(scaling);
@@ -428,7 +428,7 @@ void qsa_dec_kv_post_seg(const QsaDecKvPost& a, const QsaSegTable& t, int n, con
                          const RopeScaling& scaling, bool int8, void* stream) {
     if (n <= 0) return;
     if (!Q4_NS::qsa_dec_fused_supported(s) || rope_scaling_invalid(scaling) != nullptr || t.n_seg <= 0 || t.n_seg > n) {
-        basalt::log::error("basalt", "qsa_dec_kv_post_seg: unsupported geometry, scaling or table");
+        stralith::log::error("stralith", "qsa_dec_kv_post_seg: unsupported geometry, scaling or table");
         std::exit(1);
     }
     const RopeArgs ra = rope_args(scaling);
@@ -452,7 +452,7 @@ void qsa_dec_kv_post_seg(const QsaDecKvPost& a, const QsaSegTable& t, int n, con
 void qsa_dec_q_post(const QsaDecQPost& a, int n, const QsaShapes& s, const RopeScaling& scaling, void* stream) {
     if (n <= 0) return;
     if (!Q4_NS::qsa_dec_fused_supported(s) || rope_scaling_invalid(scaling) != nullptr) {
-        basalt::log::error("basalt", "qsa_dec_q_post: unsupported geometry or scaling");
+        stralith::log::error("stralith", "qsa_dec_q_post: unsupported geometry or scaling");
         std::exit(1);
     }
     const RopeArgs ra = rope_args(scaling);

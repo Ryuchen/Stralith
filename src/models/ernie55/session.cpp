@@ -1,7 +1,7 @@
 // src/models/ernie55/session.cpp - ERNIE-5.5-Flash session: setup of the cards, card switching, the hand-off between them, release and the history buffer.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 bool ErnieSession::init(std::string& err) {
     nc_ = m_.cards() > 1 ? 2 : 1;
@@ -568,4 +568,4 @@ std::unique_ptr<model::ModelSession> make_session(ErnieModel& model, std::string
     return s;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

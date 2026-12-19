@@ -2,15 +2,15 @@
 // the block width and slot count of the mHC kernels, and the warp and block sums.
 #pragma once
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
 #include <cuda_runtime.h>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kThreads = 256;
 constexpr int kSlots = kHcCoef + 1;
@@ -35,4 +35,4 @@ __device__ __forceinline__ float block_sum(float v, float* red) {
 __device__ __forceinline__ float sigmoidf_ieee(float v) { return 1.0f / (1.0f + expf(-v)); }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

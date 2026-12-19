@@ -1,20 +1,20 @@
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
 // src/models/qwen4exp/serve/solo.cpp - a start without slots (a KV format whose attention cannot run batch windows): the
 // one conversation's windows run on the verifier's solo path, its kept rows commit at once, and the draft layer drafts from
 // the window's rows, all behind the same session hooks as a slot.
-#include "basalt/core/diag.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "session.hpp"
 
 #include <utility>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
-using basalt::model::Result;
-using basalt::model::Status;
+using stralith::model::Result;
+using stralith::model::Status;
 
 bool Engine::solo_enter(int b, int64_t pos) {
     (void) pos;
@@ -27,7 +27,7 @@ bool Engine::solo_enter(int b, int64_t pos) {
     // window differs from the same window in a batch)
     if (solo_bound_ != nullptr) solo_leave(e);
     make_view(rviews[(size_t) b], b);
-    basalt::core::SessionState* view = &rviews[(size_t) b];
+    stralith::core::SessionState* view = &rviews[(size_t) b];
     // each slot that runs alone keeps its own set of solo graphs, up to kSoloSets of them (a slot past that takes the least
     // recently used slot's set, pointed at it); a set takes device memory out of the expert cache.  With the elastic KV the
     // cache's tail gives it, as for a batch window's graphs.  A cache that cannot shrink was sized to leave the first set's
@@ -40,7 +40,7 @@ bool Engine::solo_enter(int b, int64_t pos) {
         bool fresh = sets < kSoloSets;
         if (fresh) {
             size_t fb = 0, tb = 0;
-            basalt::core::gpu_mem_info(&fb, &tb);
+            stralith::core::gpu_mem_info(&fb, &tb);
             const int64_t keep = sets == 0 ? (int64_t) vram_floor_mib() << 20
                                            : ((int64_t) o.vram_reserve_mib << 20) + o.first_request_bytes + kSoloSpareBytes;
             fresh = (kv_floor > 0 || (int64_t) fb >= keep + (int64_t) kSoloGraphBytes) && graph_room(kSoloGraphBytes, e);
@@ -51,7 +51,7 @@ bool Engine::solo_enter(int b, int64_t pos) {
             }
         }
         if ((!fresh && sets == 0) || !ver.warm_session(view, e, fresh)) {
-            if (!e.empty()) basalt::log::warn("basalt serve", "slot %d's solo windows: %s", b, e.c_str());
+            if (!e.empty()) stralith::log::warn("stralith serve", "slot %d's solo windows: %s", b, e.c_str());
             return false;
         }
     }
@@ -86,7 +86,7 @@ void Engine::warm_dflash2_commit() {
     std::string e;
     if (!df_rings(0, e) || !dflash2.commit(1, 0, 0, 1, 0, nullptr, e)) {
         df_early_off = true;   // the warm failed: leave the taps hook unset, so commits take the post-window
-        basalt::log::warn("basalt serve", "the block drafter's commit warm skipped: %s", e.c_str());
+        stralith::log::warn("stralith serve", "the block drafter's commit warm skipped: %s", e.c_str());
     }
 }
 
@@ -99,7 +99,7 @@ void Engine::solo_leave(std::string& e) {
     }
     (void) ver.wait_commit(e);
     if (solo_bound_ != &ss) {
-        basalt::core::SessionState& t = slot_state(solo_b_);
+        stralith::core::SessionState& t = slot_state(solo_b_);
         t.ple_prev[0] = solo_bound_->ple_prev[0];
         t.ple_prev[1] = solo_bound_->ple_prev[1];
         t.ple_token = solo_bound_->ple_token;
@@ -110,8 +110,8 @@ void Engine::solo_leave(std::string& e) {
     solo_b_ = -1;
 }
 
-Result Engine::solo_window(int b, const basalt::model::DecodeRequest& r) {
-    constexpr int MR = basalt::kernels::kVerifySegMaxT;
+Result Engine::solo_window(int b, const stralith::model::DecodeRequest& r) {
+    constexpr int MR = stralith::kernels::kVerifySegMaxT;
     const int owner = solo_b_ >= 0 ? solo_b_ : b;
     const int drawn_n = std::exchange(solo_drawn_n_, 0);
     std::string e;
@@ -128,7 +128,7 @@ Result Engine::solo_window(int b, const basalt::model::DecodeRequest& r) {
         return {Status::Error, "qwen4exp: a solo window of a slot that is not bound"};
     }
     if (!finish_loan_return(!ver.loan_cpu_misses(), e)) return {Status::Error, e};
-    basalt::kernels::SamplerParams sp;
+    stralith::kernels::SamplerParams sp;
     sp.greedy = true;
     if (r.sampling != nullptr) sp = *r.sampling;
     solo_sp_ = sp;
@@ -137,7 +137,7 @@ Result Engine::solo_window(int b, const basalt::model::DecodeRequest& r) {
     sp.q_ids = nullptr;
     sp.q_p = nullptr;
     sp.q_n = 0;
-    const float draw_scale = (float) basalt::core::exp_flag("df2_draw_temp", 0.4);
+    const float draw_scale = (float) stralith::core::exp_flag("df2_draw_temp", 0.4);
     if (df_on && draw_scale > 0.0f && sp.draw_drafts && !sp.greedy && sp.temperature > 0.0f && r.drawn_drafts &&
         r.n_tokens > 1 && solo_drawn_slot_ == owner && solo_drawn_pos_ == r.pos && solo_drawn_anchor_ == r.tokens[0] &&
         r.n_tokens - 1 <= drawn_n) {
@@ -154,7 +154,7 @@ Result Engine::solo_window(int b, const basalt::model::DecodeRequest& r) {
     }
     ver.set_sampling(sp);
     // a list longer than the top_k kernels keep is sampled through sorted rows: their buffers before the window
-    if (!sp.greedy && basalt::kernels::sampler_list_len(sp.top_k, (int) n_vocab) > basalt::kernels::kSamplerNarrowMax &&
+    if (!sp.greedy && stralith::kernels::sampler_list_len(sp.top_k, (int) n_vocab) > stralith::kernels::kSamplerNarrowMax &&
         !ver.reserve_wide_sampler(e))
         return {Status::Error, e};
     // the penalty histories: one row of hist_n per window row, -1 in front
@@ -165,8 +165,8 @@ Result Engine::solo_window(int b, const basalt::model::DecodeRequest& r) {
             int32_t* row = hist_stage.data() + (size_t) j * (size_t) hn;
             std::copy(r.history + (size_t) j * hn, r.history + (size_t) (j + 1) * hn, row);
         }
-        const basalt::core::OnDevice on_h(hist_dev);
-        if (basalt::core::device_copy(d_hist, hist_stage.data(), (size_t) rows * (size_t) hn * sizeof(int32_t), cudaMemcpyHostToDevice) != cudaSuccess)
+        const stralith::core::OnDevice on_h(hist_dev);
+        if (stralith::core::device_copy(d_hist, hist_stage.data(), (size_t) rows * (size_t) hn * sizeof(int32_t), cudaMemcpyHostToDevice) != cudaSuccess)
             return {Status::Error, "the penalty histories could not be staged"};
     }
     ver.set_history(hn > 0 ? d_hist : nullptr, hn);
@@ -223,7 +223,7 @@ Result Engine::solo_kept(int keep) {
     if (solo_T_ > 1 && solo_own_) solo_cum_.observe(solo_conf_, solo_T_ - 1, keep - 1);
     if (solo_rule_on_) solo_rule_.observe(solo_own_ ? solo_T_ - 1 : 0, solo_own_ ? keep - 1 : 0);
     if (solo_rule_on_ && solo_rule_.use_top1 && solo_T_ == 1) {   // a window without drafts: the target's confidence
-        float lp[basalt::kernels::kLogprobStride];
+        float lp[stralith::kernels::kLogprobStride];
         if (ver.row_logprobs(0, 1, solo_out, 1, lp, true)) solo_rule_.top1 = expf(lp[3]);
     }
     // the block drafter's context takes every window's kept rows, drafted after or not
@@ -257,7 +257,7 @@ Result Engine::solo_draft(int32_t anchor, int64_t pos, int n) {
         solo_w0_ = now;
         solo_dpos_ = pos;
         solo_rule_.fill(solo_rule_now_);
-        if (solo_skip_on_ && mtp.can_defer() && basalt::core::DraftRuleAdapt::skip_drafts(solo_rule_now_, S_mtp)) {
+        if (solo_skip_on_ && mtp.can_defer() && stralith::core::DraftRuleAdapt::skip_drafts(solo_rule_now_, S_mtp)) {
             // no drafts: the kept rows wait in the main sequence's store for the next round that drafts (NInfer's
             // bypass), and the commit goes out now
             solo_skipped_ = true;
@@ -277,7 +277,7 @@ Result Engine::solo_draft(int32_t anchor, int64_t pos, int n) {
         }
         mtp.set_rule(&solo_rule_now_);
     }
-    if (const int32_t* top = ver.top_ids()) mtp.note_candidates(top, (a + 1) * basalt::core::Verifier::kTopIds);
+    if (const int32_t* top = ver.top_ids()) mtp.note_candidates(top, (a + 1) * stralith::core::Verifier::kTopIds);
     std::string ce;
     bool flushed = true;
     mtp.set_launch_hook([this, &ce, &flushed, hook = solo_hook_] {
@@ -301,9 +301,9 @@ Result Engine::solo_draft_block(int32_t anchor, int64_t pos) {
     if (pos != solo_pos_ + solo_kept_) return {Status::Error, "qwen4exp: drafts after a window the session did not keep"};
     const int sess = solo_b_ >= 0 ? solo_b_ : 0;
     const cudaStream_t s = ver.stream();
-    const float draw_scale = (float) basalt::core::exp_flag("df2_draw_temp", 0.4);
-    basalt::kernels::CandidateDraw draw{};
-    const basalt::kernels::CandidateDraw* draw_ptr = nullptr;
+    const float draw_scale = (float) stralith::core::exp_flag("df2_draw_temp", 0.4);
+    stralith::kernels::CandidateDraw draw{};
+    const stralith::kernels::CandidateDraw* draw_ptr = nullptr;
     if (draw_scale > 0.0f && solo_sp_.draw_drafts && !solo_sp_.greedy && solo_sp_.temperature > 0.0f) {
         draw.temperature = solo_sp_.temperature * draw_scale;
         draw.seed = solo_sp_.seed;
@@ -312,12 +312,12 @@ Result Engine::solo_draft_block(int32_t anchor, int64_t pos) {
     }
     if (!dflash2.draft(sess, anchor, pos, s, e, draw_ptr))
         return {Status::Error, e};
-    using Host = basalt::core::DecodeHostTiming;
+    using Host = stralith::core::DecodeHostTiming;
     Host::mark(Host::kDraftLaunch);
     const bool flushed = ver.commit_flush(ce);
     if (solo_hook_ != nullptr) (*solo_hook_)();
     if (!flushed) return {Status::Error, ce};
-    if (!dflash2.take(s, solo_draft_, solo_conf_, basalt::core::kMtpChainMax, solo_n_, e)) {
+    if (!dflash2.take(s, solo_draft_, solo_conf_, stralith::core::kMtpChainMax, solo_n_, e)) {
         clear_solo_proposal();
         return {Status::Error, e};
     }
@@ -343,10 +343,10 @@ Result Engine::solo_draft_dmtp(int32_t anchor, int64_t pos) {
     mtp.set_cum_th(0.0f);   // the first draft always runs; its chance joins the window's
     auto* state = solo_bound_ ? solo_bound_ : &ss;
     // A prompt read may have restored the main session. Use the verifier's slot history for the anchor.
-    const bool issue = state->ple.ready() && state->ple.table && state->ple.table->mode() == basalt::kernels::PleIo::Direct;
+    const bool issue = state->ple.ready() && state->ple.table && state->ple.table->mode() == stralith::kernels::PleIo::Direct;
     if (issue) mtp.set_ple_session(state);
     mtp.set_async(true);
-    if (const int32_t* top = ver.top_ids()) mtp.note_candidates(top, (a + 1) * basalt::core::Verifier::kTopIds);
+    if (const int32_t* top = ver.top_ids()) mtp.note_candidates(top, (a + 1) * stralith::core::Verifier::kTopIds);
     bool flushed = true;
     mtp.set_launch_hook([this, &ce, &flushed, hook = solo_hook_] {
         flushed = ver.commit_flush(ce);
@@ -363,11 +363,11 @@ Result Engine::solo_draft_dmtp(int32_t anchor, int64_t pos) {
     if (!dmtp.draft(sess, anchor, pos, s, e)) return {Status::Error, e};
     // Queue the block first. While it runs, append T1 to the anchor prefix. Verify rechecks the row keys.
     if (issue && done && cudaEventSynchronize(done) == cudaSuccess) {
-        int32_t ids[basalt::core::kMtpChainMax]{};
+        int32_t ids[stralith::core::kMtpChainMax]{};
         if (mtp.draft_more(0, ids, nullptr) > 0) {
             int32_t prev[2] = {state->ple_prev[1], anchor};
-            uint32_t rows[basalt::kernels::PLE_N_HEADS];
-            basalt::kernels::ngram_rows(ids, prev, 1, state->ple.consts, rows);
+            uint32_t rows[stralith::kernels::PLE_N_HEADS];
+            stralith::kernels::ngram_rows(ids, prev, 1, state->ple.consts, rows);
             state->ple.table->prefetch_rows(rows);
         }
     }
@@ -410,4 +410,4 @@ Result Engine::solo_bias(const float* bias) {
     return {};
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

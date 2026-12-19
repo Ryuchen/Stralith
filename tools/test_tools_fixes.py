@@ -405,14 +405,14 @@ class TestCMakeInvariants(unittest.TestCase):
     def test_cmake_ordering_and_windows_settings(self):
         cmake = cmake_text(ROOT / "CMakeLists.txt")
         self.assertLess(cmake.index("add_subdirectory(tools/vision)"),
-                        cmake.index("basalt_gpu_test(NAME hy4_encoder_parity COMMAND hy4_encoder_parity)"))
+                        cmake.index("stralith_gpu_test(NAME hy4_encoder_parity COMMAND hy4_encoder_parity)"))
         self.assertLess(cmake.index("find_package(Python3 3.12 COMPONENTS Interpreter QUIET)"),
-                        cmake.index("if(BASALT_STDIN_STOP_MODEL AND Python3_Interpreter_FOUND)"))
+                        cmake.index("if(STRALITH_STDIN_STOP_MODEL AND Python3_Interpreter_FOUND)"))
         self.assertIn(".venv/Scripts/python.exe", cmake)
-        self.assertIn('BASALT_BENCH_BUILD_TYPE="$<CONFIG>"', cmake)
-        # Every standalone add_test outside _basalt_labelled_test must carry a cpu/gpu label.
+        self.assertIn('STRALITH_BENCH_BUILD_TYPE="$<CONFIG>"', cmake)
+        # Every standalone add_test outside _stralith_labelled_test must carry a cpu/gpu label.
         raw_add_tests = re.findall(r"^\s*add_test\((.*)\)$", cmake, re.M)
-        self.assertEqual(len(raw_add_tests), 2)  # _basalt_labelled_test(${ARGN}) and model_layering (labelled cpu)
+        self.assertEqual(len(raw_add_tests), 2)  # _stralith_labelled_test(${ARGN}) and model_layering (labelled cpu)
         self.assertIn("NAME model_layering", raw_add_tests[1])
 
         vision = (ROOT / "tools" / "vision" / "CMakeLists.txt").read_text(encoding="utf-8")

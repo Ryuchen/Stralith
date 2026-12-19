@@ -7,14 +7,14 @@
 #include "request.hpp"
 #include "logprobs.hpp"
 #include "reply_rows.hpp"
-#include "basalt/core/trace.hpp"
-#include "basalt/core/window_clock.hpp"
+#include "stralith/core/trace.hpp"
+#include "stralith/core/window_clock.hpp"
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 template <class B>
 Flow Request::decode_loop(B& b) {
-    using Host = basalt::core::DecodeHostTiming;
+    using Host = stralith::core::DecodeHostTiming;
     constexpr bool kSpec = B::kSpeculates;
     if (const Flow flow = b.decode_begin(); flow != Flow::proceed) return flow;
     const bool ppl_forced = ppl != nullptr && req_ppl_force != 0;   // a fixed-text replay: draft as decode does, judge against the base
@@ -45,7 +45,7 @@ Flow Request::decode_loop(B& b) {
     Clock::time_point prev_emit{};
     double idle0 = runtime_.gap_idle_ms;
     bool armed = false;
-    basalt::core::WindowParts wp0{}, wp1{};
+    stralith::core::WindowParts wp0{}, wp1{};
     WindowRecord rec;
     while (!cancelled && produced_n < max_new && !batch_first) {   // (a batch slot's first token comes from the batch window)
         Host::mark(-1);
@@ -104,7 +104,7 @@ Flow Request::decode_loop(B& b) {
             // the tails the penalties count over, one per row: the tokens the state has consumed, the fed-back
             // head `x` (it joins `consumed` only after this window commits), then the drafts before that row -
             // what plain decode would have counted there
-            basalt::kernels::penalty_rows(consumed.data(), (int64_t) consumed.size(), window.data(), T,
+            stralith::kernels::penalty_rows(consumed.data(), (int64_t) consumed.size(), window.data(), T,
                                           hist_n, b.history_stage());
             b.upload_history(T);
         }
@@ -117,9 +117,9 @@ Flow Request::decode_loop(B& b) {
         const bool have_parts = b.window_parts(wp0);
         bool ran;
         {
-            const basalt::core::window_clock::Owner owner;   // this thread owns the window: its timers fill the parts
+            const stralith::core::window_clock::Owner owner;   // this thread owns the window: its timers fill the parts
             {
-                const basalt::core::trace::Scope ts(basalt::core::trace::Site::decode_window, &rec.window_ms);
+                const stralith::core::trace::Scope ts(stralith::core::trace::Site::decode_window, &rec.window_ms);
                 ran = b.run_window(T, e0, TB);
             }
             if (have_parts) b.window_parts(wp1);   // while the window is still owned: the parts are this thread's own
@@ -184,7 +184,7 @@ Flow Request::decode_loop(B& b) {
                 first_scan = false;
                 if (miss < 0) break;
                 int32_t gtok = 0;
-                const basalt::program::grammar::Redraw verdict = gguard->redraw(
+                const stralith::program::grammar::Redraw verdict = gguard->redraw(
                     *g_bias_ptr,
                     [&](const uint32_t* allow_mask, size_t n_words, int32_t& t) {
                         return b.resample_row(miss, p, allow_mask, n_words, redraw_bias, t, runtime_.err);
@@ -194,11 +194,11 @@ Flow Request::decode_loop(B& b) {
                         return b.copy_logits(miss, lg.data());
                     },
                     gtok);
-                if (verdict == basalt::program::grammar::Redraw::failed) {
+                if (verdict == stralith::program::grammar::Redraw::failed) {
                     std::printf("ERR %s\n", runtime_.err.empty() ? "the masked draw failed" : runtime_.err.c_str());
                     return Flow::error;
                 }
-                if (verdict == basalt::program::grammar::Redraw::dead) {
+                if (verdict == stralith::program::grammar::Redraw::dead) {
                     grammar_dead = true;
                     emit_a = miss - 1;
                     a = std::max(e0, miss - 1);
@@ -218,7 +218,7 @@ Flow Request::decode_loop(B& b) {
             }
         }
         if (req_logprobs >= 0 && ppl == nullptr && emit_a >= e0) {   // the picks are final: read their rows before the commit
-            constexpr int S = basalt::kernels::kLogprobStride;
+            constexpr int S = stralith::kernels::kLogprobStride;
             lp_rows.resize((size_t) (emit_a + 1 - e0) * S);
             lp_fields.assign((size_t) emit_a + 1, std::string());
             if (!b.row_logprobs(e0, emit_a + 1 - e0, outv.data() + e0, req_logprobs, lp_rows.data())) {
@@ -277,11 +277,11 @@ Flow Request::decode_loop(B& b) {
             commit_ok = hold ? true : b.commit(keep, cerr, 1);
             if (!hold) tier.after_commit();
             Host::mark(-1);
-            const basalt::core::trace::Scope es(basalt::core::trace::Site::emit, &emit_ms_w);
+            const stralith::core::trace::Scope es(stralith::core::trace::Site::emit, &emit_ms_w);
             for (int i = e0; i <= emit_a && produced_n < max_new && !eos; ++i) {
                 if (req_logprobs >= 0 && ppl == nullptr) std::printf("P%s\n", lp_fields[(size_t) i].c_str());
                 std::printf("T %d\n", (int) outv[(size_t) i]);
-                basalt::core::progress_beat();
+                stralith::core::progress_beat();
                 ++produced_n;
                 b.on_token(outv[(size_t) i]);
                 eos = ppl == nullptr &&
@@ -313,7 +313,7 @@ Flow Request::decode_loop(B& b) {
         rec.have_parts = have_parts;
         if (have_parts) rec.parts = parts_diff(wp1, wp0);
         rec.excluded = first_win || b.window_cold();
-        if (runtime_.gaps.on_window(rec)) basalt::core::trace::mark(basalt::core::trace::Site::gap_over_bar, (int64_t) rec.gap_ms);
+        if (runtime_.gaps.on_window(rec)) stralith::core::trace::mark(stralith::core::trace::Site::gap_over_bar, (int64_t) rec.gap_ms);
         runtime_.trace_on_gap(rec);   // --trace-gap-ms: a gap this long dumps the flight recorder
         prev_emit = emitted;
         idle0 = runtime_.gap_idle_ms;
@@ -354,7 +354,7 @@ Flow Request::decode_loop(B& b) {
         b.stamp_loop_end();
     }
     if (gguard != nullptr)
-        basalt::log::info("basalt grammar",
+        stralith::log::info("stralith grammar",
                           "%lld windows checked, %lld masked resamples, %lld drafts pruned, %lld forced, %.3f ms in grammar code (%.2f us/window)",
                           (long long) gguard->windows(), (long long) grammar_resamples,
                           (long long) gguard->drafts_pruned(), (long long) gguard->drafts_proposed(), gguard->ms(),
@@ -367,4 +367,4 @@ Flow Request::decode_loop(B& b) {
     return Flow::proceed;
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

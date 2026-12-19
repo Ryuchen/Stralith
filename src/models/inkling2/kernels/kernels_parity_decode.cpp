@@ -4,14 +4,14 @@
 // and the expert prefetch.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "../cpu_expert_drain.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -33,8 +33,8 @@
 #include <utility>
 #include <vector>
 
-using namespace basalt::models::inkling2;
-namespace bk = basalt::kernels;
+using namespace stralith::models::inkling2;
+namespace bk = stralith::kernels;
 
 namespace {
 
@@ -80,7 +80,7 @@ void check_xh(const char* what, const void* dxh, const std::vector<float>& x, in
     const std::vector<uint16_t> h = host(static_cast<const uint16_t*>(dxh), (size_t) rows * width);
     bool ok = true;
     for (int r = 0; r < rows && ok; ++r)
-        for (int i = 0; i < width && ok; ++i) ok = h[(size_t) r * width + basalt::kernels::xt::xh_pos(i)] == f2h(x[(size_t) r * width + i]);
+        for (int i = 0; i < width && ok; ++i) ok = h[(size_t) r * width + stralith::kernels::xt::xh_pos(i)] == f2h(x[(size_t) r * width + i]);
     std::printf("%-34s %s\n", what, ok ? "exact" : "FAIL");
     failures += !ok;
 }
@@ -128,7 +128,7 @@ void test_experts() {
     void* scr = zeros<uint8_t>(bk::native_expert_scratch_bytes(R * K, FF));
     cudaStream_t st;
     cudaStreamCreate(&st);
-    basalt::kernels::moe_plan(dids, R, K, NE, dtable, ptr, start, ng, dst, tok, st);
+    stralith::kernels::moe_plan(dids, R, K, NE, dtable, ptr, start, ng, dst, tok, st);
     bk::native_quantize_q8_1(dx, xq, H, R, st);
     bk::native_expert_grouped(L, ptr, start, ng, dst, tok, NE, R * K, xq, scr, rows, st);
     moe_combine(rows, dw, R, K, y, st);
@@ -155,7 +155,7 @@ void test_experts() {
         }
     report("experts (NVFP4, softcapped SwiGLU)", got, ref, 2e-2);   // q8_1 activations
     // the plan of row 1 alone gives that row's bits
-    basalt::kernels::moe_plan(dids + K, 1, K, NE, dtable, ptr, start, ng, dst, tok, st);
+    stralith::kernels::moe_plan(dids + K, 1, K, NE, dtable, ptr, start, ng, dst, tok, st);
     bk::native_quantize_q8_1(dx + H, xq, H, 1, st);
     bk::native_expert_grouped(L, ptr, start, ng, dst, tok, K, K, xq, scr, rows, st);
     float* y1 = zeros<float>(H);
@@ -167,7 +167,7 @@ void test_experts() {
     std::vector<unsigned long long> off = table;
     off[2] = 0;
     unsigned long long* doff = dev(off);
-    basalt::kernels::moe_plan(dids, R, K, NE, doff, ptr, start, ng, dst, tok, st);
+    stralith::kernels::moe_plan(dids, R, K, NE, doff, ptr, start, ng, dst, tok, st);
     cudaStreamSynchronize(st);
     const int n_g = host(ng, 1)[0];
     const std::vector<int32_t> hs = host(start, (size_t) R * K + 2), hd = host(dst, (size_t) R * K);
@@ -181,8 +181,8 @@ void test_experts() {
     failures += !plan_ok;
     // the console's tally: two plans add each expert's pairs on the card to its entry, the expert off it stays at zero
     uint32_t* tally = zeros<uint32_t>(NE);
-    basalt::kernels::moe_plan(dids, R, K, NE, doff, ptr, start, ng, dst, tok, st, tally);
-    basalt::kernels::moe_plan(dids, R, K, NE, doff, ptr, start, ng, dst, tok, st, tally);
+    stralith::kernels::moe_plan(dids, R, K, NE, doff, ptr, start, ng, dst, tok, st, tally);
+    stralith::kernels::moe_plan(dids, R, K, NE, doff, ptr, start, ng, dst, tok, st, tally);
     cudaStreamSynchronize(st);
     const std::vector<uint32_t> ht = host(tally, NE);
     bool tally_ok = true;
@@ -668,7 +668,7 @@ void test_expert_prefetch() {
     // experts in RAM (0 in the table, the CPU's) are skipped: some of them, then all
     for (int all : {0, 1}) {
         for (int e = 0; e < NE; ++e) tab[e] = all || e % 2 ? 0ull : (unsigned long long) (blobs + (size_t) e * blob);
-        basalt::core::device_copy(dtab, tab.data(), NE * sizeof(tab[0]), cudaMemcpyHostToDevice);
+        stralith::core::device_copy(dtab, tab.data(), NE * sizeof(tab[0]), cudaMemcpyHostToDevice);
         expert_prefetch(dids, (int) ids.size(), dtab, blob, sink, nullptr);
         const bool skip_ok = cudaDeviceSynchronize() == cudaSuccess;
         std::printf("%-34s %s\n", all ? "expert_prefetch: every one in RAM" : "expert_prefetch: some in RAM", skip_ok ? "ok" : "FAIL");

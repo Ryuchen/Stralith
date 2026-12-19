@@ -20,8 +20,8 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-#include "basalt/models/deepseek41/attn_index.hpp"
-#include "basalt/models/deepseek41/prefill_index.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/prefill_index.hpp"
 #include "cache_rows.cuh"
 
 #include <cuda_bf16.h>
@@ -41,7 +41,7 @@
 // where the section stands; a part built as a .cu of its own would load at its own first use, which can fall inside
 // a decode window.
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // ---- host: rotary table ---------------------------------------------------------------------------------------
 
@@ -66,7 +66,7 @@ void rope_freq_table(const RopeParams& p, float* out) {
         out[i] = extrap * (p.freq_scale * (1 - mix) + mix);
     }
 }
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41
 
 #include "attn_index_common.cuh"
 #include "attn_index_window.cuh"
@@ -74,7 +74,7 @@ void rope_freq_table(const RopeParams& p, float* out) {
 #include "attn_index_topk.cuh"
 #include "attn_index_batch.cuh"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // ---- launchers ------------------------------------------------------------------------------------------------
 
@@ -392,4 +392,4 @@ void indexer_select_batch(const IndexerArgs& a, const float* qr, const float* x,
 }
 
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

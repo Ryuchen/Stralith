@@ -1,10 +1,10 @@
-// src/models/qwen4exp/kernels/qsa_select.cu - see include/basalt/models/qwen4exp/kernels/qsa_select.hpp.
+// src/models/qwen4exp/kernels/qsa_select.cu - see include/stralith/models/qwen4exp/kernels/qsa_select.hpp.
 #include <cstdlib>
 #include <cstring>
-#include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_two_pass.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_seg.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_select.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_two_pass.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_seg.hpp"
+#include "stralith/kernels/pdl.hpp"
 #include "smem_opt_in.cuh"
 
 #include <cuda_runtime.h>
@@ -15,7 +15,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <type_traits>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
 // One translation unit on purpose.  A .cu file is one CUDA module, and a module loads as a whole at the first use of
 // any of its kernels (the engine loads kernels lazily).  The .cuh parts are this file's sections by role, included
@@ -30,7 +30,7 @@
 #include "qsa_select_entry.cuh"
 #include "qsa_select_two_pass.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 
 uint64_t qsa_two_pass_scratch_bytes(int64_t nq_cap, int64_t max_blocks) { return two_pass::layout(nq_cap, max_blocks).total; }
 
@@ -43,7 +43,7 @@ bool qsa_two_pass_keys(const float* pooled, int64_t pooled_stride, int64_t n_blo
     float2* kn = reinterpret_cast<float2*>(static_cast<uint8_t*>(scratch) + L.kn);
     tp_keys_kernel<<<(unsigned) ((n_blocks + 7) / 8), 256, 0, (cudaStream_t) stream>>>(pooled, pooled_stride, n_blocks, kn);
     const cudaError_t e = cudaGetLastError();
-    if (e != cudaSuccess) { basalt::log::error("basalt", "qsa_two_pass_keys: %s", cudaGetErrorString(e)); std::exit(1); }
+    if (e != cudaSuccess) { stralith::log::error("stralith", "qsa_two_pass_keys: %s", cudaGetErrorString(e)); std::exit(1); }
     return true;
 }
 
@@ -80,7 +80,7 @@ bool qsa_block_scores_two_pass(const float* pooled, int64_t pooled_stride, const
                                                                                              scores);
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "qsa_block_scores_two_pass: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "qsa_block_scores_two_pass: %s", cudaGetErrorString(e));
         std::exit(1);
     }
     return true;
@@ -100,7 +100,7 @@ bool qsa_two_pass_check(const float* scores, const int32_t* ids, const float* re
         reinterpret_cast<const int*>(base + L.cnt), reinterpret_cast<const int*>(base + L.ids),
         reinterpret_cast<const int*>(base + L.tiles));
     const cudaError_t e = cudaGetLastError();
-    if (e != cudaSuccess) { basalt::log::error("basalt", "qsa_two_pass_check: %s", cudaGetErrorString(e)); std::exit(1); }
+    if (e != cudaSuccess) { stralith::log::error("stralith", "qsa_two_pass_check: %s", cudaGetErrorString(e)); std::exit(1); }
     return true;
 }
 
@@ -117,4 +117,4 @@ bool qsa_two_pass_stats(unsigned long long* out, bool reset, void* stream) {
     return true;
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

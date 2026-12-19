@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 // ---------------------------------------------------------------- the kernel
 // The read is a queue of work items in dependency order: the down items, the up slices, the router rows, the top-10.
@@ -234,4 +234,4 @@ unsigned long long* g_dbg = nullptr;
 int g_slot = 0;
 #endif
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

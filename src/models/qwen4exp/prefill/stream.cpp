@@ -1,20 +1,20 @@
 #include "run.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/system.hpp"
 #include <algorithm>
 #include <thread>
 #include <utility>
 #include <vector>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 bool Prefill::Run::Chunk::publish_route(int64_t layer) {
@@ -44,7 +44,7 @@ bool Prefill::Run::Chunk::start_stream() {
     // and WSL2), so a readback in the middle of a working queue serializes it there and the
     // snapshot stays off until a cheaper host view of routing exists; elsewhere the flag is false
     // and the snapshot path runs unchanged.
-    const bool readbacks_stall = basalt::platform::gpu_memory_pages();
+    const bool readbacks_stall = stralith::platform::gpu_memory_pages();
     if (stream_all && first_stage && single_chunk && LB == 0 && LE == g.n_layers && !ppc && m.hist_on
         && !readbacks_stall) {
         const size_t bytes = (size_t) g.n_layers * g.n_expert * sizeof(uint32_t);
@@ -152,4 +152,4 @@ bool Prefill::Run::Chunk::start_stream() {
     return true;
 }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

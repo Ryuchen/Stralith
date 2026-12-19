@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 __global__ void __launch_bounds__(SCORE_WARPS * 32) block_scores_kernel(const float* __restrict__ pooled, int64_t ps,
                                                                         const float* __restrict__ dead,
@@ -397,4 +397,4 @@ __global__ void __launch_bounds__(256, 2) block_scores_bf16_kernel(const float* 
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

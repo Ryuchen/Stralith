@@ -2,7 +2,7 @@
 // as NInfer's FP8 gated-residual mix chain (Apache-2.0, see THIRD_PARTY_LICENSES), ported verbatim from ninfer
 // src/ops/gated_residual/mix/fp8/rtx5090/{fused_prefill.cuh (combine_stream_encode), small.cuh (down_small,
 // finish_small_down, grouped_up_kernel), shapes/fused_h2048.cu} and
-// mix/fp8/kernel/output.cuh.  The stream route of a few tokens is Basalt's: NInfer's (small_mix.cuh) computes in BF16 on
+// mix/fp8/kernel/output.cuh.  The stream route of a few tokens is Stralith's: NInfer's (small_mix.cuh) computes in BF16 on
 // CUDA cores, so a token's bits would depend on its window's size.
 //
 // The matrices are the pack's hc_fp8 copies (E4M3 codes, one BF16 scale a row, rounded once from the checkpoint's BF16).
@@ -15,15 +15,15 @@
 // Every width takes the same K segments (16 a stream row) and the same up kernel: a token's bits do not depend on its
 // window.
 //
-// Where Basalt's state differs from NInfer's, only the loads and stores at the boundary change: the residual R and
+// Where Stralith's state differs from NInfer's, only the loads and stores at the boundary change: the residual R and
 // the block output are FP32 rows (the block output may be the routed experts' combine, formed here), the injection
 // coefficients are carried raw (gate 2 sigmoid(inj / 4) applied where read), the norm gain is the FP32 (1 + w), the
 // normalized rows the epilogues read are a BF16 copy the combine writes, and the mixed rows are FP32.
-#include "basalt/log.hpp"
-#include "basalt/kernels/fp8_tma/fp8_gemm.cuh"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/log.hpp"
+#include "stralith/kernels/fp8_tma/fp8_gemm.cuh"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
 #include "hc_fp8_mix_internal.hpp"
 
 #include <cstdio>
@@ -41,7 +41,7 @@
 #include "hc_fp8_mix_up.cuh"
 #include "hc_fp8_mix_stream.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---- scratch, registry, dispatch ----------------------------------------------------------------------------------
@@ -78,7 +78,7 @@ char* scratch_base(bool allocate) {
     char*& base = g_scratch[dev];
     if (base == nullptr && allocate && cudaMalloc(&base, kSlots * kSlotBytes) != cudaSuccess) base = nullptr;
     if (base == nullptr) {
-        basalt::log::error("basalt", "hc read: no VRAM for the reads' scratch on CUDA%d", dev);
+        stralith::log::error("stralith", "hc read: no VRAM for the reads' scratch on CUDA%d", dev);
         std::abort();
     }
     return base;
@@ -268,7 +268,7 @@ bool prepare_read(const HcFusedArgs& a, Read& r, Mode& mode) {
     if (a.T < 1 || a.T > kMaxColumns || a.n_embd != G::kWidth || (a.apply && a.inj_prev == nullptr) ||
         (a.c_parts != nullptr && (a.c_k < 1 || a.c_k > kMaxParts)) ||
         (a.w_inject != nullptr && a.inject_out == nullptr)) {
-        basalt::log::error("basalt", "hc read: invalid read (%d tokens at width %d)", a.T, a.n_embd);
+        stralith::log::error("stralith", "hc read: invalid read (%d tokens at width %d)", a.T, a.n_embd);
         std::abort();
     }
     r.in = Inputs{a.R, a.R_out, a.bo_prev, a.c_parts, a.c_w, a.c_shared, a.c_k, a.inj_prev, a.w_norm, a.eps, a.T};
@@ -339,4 +339,4 @@ bool stream_kernel(const HcFusedArgs& a, bool up, void* stream_) {
 
 }  // namespace hc_fp8_mix_internal
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

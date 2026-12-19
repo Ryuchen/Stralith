@@ -3,12 +3,12 @@
 // preparation and attention with a sink, the router and the Engram apply. Exit 77 without a GPU.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/mhc.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/hy4flash/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/mhc.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/hy4flash/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -21,8 +21,8 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::hy4flash;
-namespace bk = basalt::kernels;
+using namespace stralith::models::hy4flash;
+namespace bk = stralith::kernels;
 
 namespace {
 
@@ -476,7 +476,7 @@ void test_read_ahead() {
     cudaMemset(mark, 0, 8);
     wait_word_mark(d_word, 7, mark, st);
     std::vector<uint32_t> m0(2);
-    basalt::core::device_copy(m0.data(), mark, 8, cudaMemcpyDeviceToHost);   // another stream: the wait is still holding its own
+    stralith::core::device_copy(m0.data(), mark, 8, cudaMemcpyDeviceToHost);   // another stream: the wait is still holding its own
     const bool held = cudaStreamQuery(st) == cudaErrorNotReady && m0[0] == 0;
     *(volatile uint32_t*) h_word = 7;
     cudaStreamSynchronize(st);

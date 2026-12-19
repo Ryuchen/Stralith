@@ -1,14 +1,14 @@
-// src/models/qwen4exp/kernels/ple_dev.cu - see include/basalt/models/qwen4exp/kernels/ple_dev.hpp.
-#include "basalt/models/qwen4exp/kernels/ple_dev.hpp"
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/log.hpp"
+// src/models/qwen4exp/kernels/ple_dev.cu - see include/stralith/models/qwen4exp/kernels/ple_dev.hpp.
+#include "stralith/models/qwen4exp/kernels/ple_dev.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_runtime.h>
 #include <chrono>
 #include <mutex>
 #include <stdexcept>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 __constant__ int8_t kIq4NlDev[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
@@ -146,10 +146,10 @@ const PleDev* ple_dev_get(const PleTable& table, const PleConsts& consts, std::s
     g_dev.consts = consts;
     g_base = v.data;
     if (held)
-        basalt::log::info("basalt ple", "device gather: reads the %.1f GiB table through the registration that holds it in RAM",
+        stralith::log::info("stralith ple", "device gather: reads the %.1f GiB table through the registration that holds it in RAM",
                           (double) (b1 - b0) / (1u << 30));
     else
-        basalt::log::info("basalt ple", "device gather: %.1f GiB table registered in %.2f s",
+        stralith::log::info("stralith ple", "device gather: %.1f GiB table registered in %.2f s",
                           (double) (b1 - b0) / (1u << 30),
                           std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     return &g_dev;
@@ -162,4 +162,4 @@ void ple_dev_gather(const PleDev& d, const int32_t* tokens, const int32_t* prev2
     if (e != cudaSuccess) throw std::runtime_error(std::string("ple_dev_gather: ") + cudaGetErrorString(e));
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -1,7 +1,7 @@
 // src/models/inkling2/prompt.cpp - the prompt path of an Inkling 2 session: setup, the card lanes, the chunk loop and the cross-card steps.
 #include "models/inkling2/prompt_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 namespace prompt_detail {
 
@@ -213,7 +213,7 @@ bool Prompt::open_peer_lane() {
         run_from_arena_ = true;
         const std::string e = cudaGetErrorString(cudaGetLastError());
         lane_open_why_ = "the second card's lane could not be opened" + (e.empty() ? "" : ": " + e);
-        basalt::log::warn("basalt inkling2", "%s", lane_open_why_.c_str());
+        stralith::log::warn("stralith inkling2", "%s", lane_open_why_.c_str());
         return false;
     }
     if (cudaSetDevice(lane_[0].device) != cudaSuccess ||
@@ -223,7 +223,7 @@ bool Prompt::open_peer_lane() {
         run_from_arena_ = true;
         const std::string e = cudaGetErrorString(cudaGetLastError());
         lane_open_why_ = "the second card's tables could not be opened" + (e.empty() ? "" : ": " + e);
-        basalt::log::warn("basalt inkling2", "%s", lane_open_why_.c_str());
+        stralith::log::warn("stralith inkling2", "%s", lane_open_why_.c_str());
         cur_ = 0;
         cudaSetDevice(lane_[0].device);
         return false;
@@ -235,7 +235,7 @@ bool Prompt::open_peer_lane() {
         run_from_arena_ = true;
         const std::string e = cudaGetErrorString(cudaGetLastError());
         lane_open_why_ = "the second card's stream could not be created" + (e.empty() ? "" : ": " + e);
-        basalt::log::warn("basalt inkling2", "%s", lane_open_why_.c_str());
+        stralith::log::warn("stralith inkling2", "%s", lane_open_why_.c_str());
         cur_ = 0;
         cudaSetDevice(lane_[0].device);
         return false;
@@ -244,7 +244,7 @@ bool Prompt::open_peer_lane() {
     if (!init_lane(err)) {
         run_from_arena_ = true;
         lane_open_why_ = "the second card's lane could not be opened" + (err.empty() ? "" : ": " + err);
-        basalt::log::warn("basalt inkling2", "%s", lane_open_why_.c_str());
+        stralith::log::warn("stralith inkling2", "%s", lane_open_why_.c_str());
         cur_ = 0;
         cudaSetDevice(lane_[0].device);
         return false;
@@ -312,10 +312,10 @@ WideOpen Prompt::widen(int n) {
     const WideOpen w = wide_.open(extra, false);
     if (wide_.stuck()) {
         m_.wedge();
-        basalt::log::error("basalt inkling2", "the wide prompt chunk's memory could not be released; restart the engine");
+        stralith::log::error("stralith inkling2", "the wide prompt chunk's memory could not be released; restart the engine");
     }
     if (w == WideOpen::Narrow && wide_ops_.short_ && !std::exchange(wide_short_, true))
-        basalt::log::warn("basalt inkling2", "a long prompt read found no memory for its wider chunk: %d rows at a time",
+        stralith::log::warn("stralith inkling2", "a long prompt read found no memory for its wider chunk: %d rows at a time",
                           kPromptChunk);
     if (w != WideOpen::Wide) return w;
     chunk_ = kWidePromptChunk;
@@ -345,7 +345,7 @@ bool Prompt::narrow(bool drained) noexcept {
 
 void Prompt::quiet_error(const char* what) noexcept {
     try {
-        basalt::log::error("basalt inkling2", "%s", what);
+        stralith::log::error("stralith inkling2", "%s", what);
     } catch (...) {
     }
 }
@@ -568,7 +568,7 @@ bool Prompt::drain() noexcept {
     if (cudaSetDevice(lane_[0].device) != cudaSuccess) out = false;
     cudaGetLastError();
     if (!out) {
-        basalt::core::gpu_left_running().store(true);
+        stralith::core::gpu_left_running().store(true);
         quiet_error("a failed prompt read's work could not be run out");
     }
     return out;
@@ -677,4 +677,4 @@ uint64_t prompt_bytes(const Geometry& g, bool drafter) {
     return (uint64_t) c.at + kMmqSpare;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

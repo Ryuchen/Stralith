@@ -6,8 +6,8 @@
 //   rows are distinct and in range, and each score is within a float rounding of the column's exact FP64 dot.
 //
 //   build/head_topk_parity [--dump FILE | --compare FILE]
-#include "basalt/kernels/head_topk.hpp"
-#include "basalt/models/qwen4exp/kernels/i8p_head.hpp"
+#include "stralith/kernels/head_topk.hpp"
+#include "stralith/models/qwen4exp/kernels/i8p_head.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>
@@ -32,11 +32,11 @@ namespace {
         }                                                                                        \
     } while (0)
 
-namespace ht = basalt::kernels::head_topk;
+namespace ht = stralith::kernels::head_topk;
 constexpr int K = ht::kHidden, R = 40960, CMAX = 128;
 
 // the head as its kernels take it
-void prepare_head(void* plane, int rows) { basalt::kernels::i8p_pack(plane, K, rows, nullptr); }
+void prepare_head(void* plane, int rows) { stralith::kernels::i8p_pack(plane, K, rows, nullptr); }
 
 int fails = 0;
 

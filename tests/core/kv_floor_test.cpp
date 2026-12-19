@@ -2,8 +2,8 @@
 // places after it (the expert tier's least), the refusal's numbers, and the count it names: that count fits every card's room
 // (so a run with it starts) and one more does not; a floor is never cut to fewer slots; a first slot that maps differently
 // is sized by its own pages.
-#include "basalt/core/kv_floor.hpp"
-#include "basalt/core/start_refusal.hpp"
+#include "stralith/core/kv_floor.hpp"
+#include "stralith/core/start_refusal.hpp"
 
 #include <cstdio>
 #include <string>
@@ -30,7 +30,7 @@ std::function<uint64_t(int64_t)> conv_of(uint64_t row, uint64_t fixed) {
 }  // namespace
 
 int main() {
-    using namespace basalt::core;
+    using namespace stralith::core;
     {   // the room: the pool's budget, or the card's free memory less what is placed after the floor, whichever is less
         check(kv_floor_room(100, 500, 50) == 100, "the budget bounds the room");
         check(kv_floor_room(1000, 500, 450) == 50, "what the tier needs after the floor bounds the room");

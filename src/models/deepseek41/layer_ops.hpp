@@ -2,20 +2,20 @@
 // experts and the shared expert. The layer loop calls these; the default implementation reports what is missing.
 #pragma once
 
-#include "basalt/core/checkpoint_regions.hpp"
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/core/checkpoint_regions.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
 #include "models/deepseek41/pack.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 
-namespace basalt::core {
+namespace stralith::core {
 class ExpertTier;
 }
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 class DsModel;
 
@@ -156,4 +156,4 @@ public:
 /// every layer, the way a single card runs them.
 std::unique_ptr<LayerOps> make_kernel_ops(const DsModel& model, std::string& err, int card = 0, uint64_t extra_fixed = 0);
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

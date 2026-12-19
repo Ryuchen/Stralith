@@ -1,10 +1,10 @@
 // tests/models/qwen4exp/load/late_sizes_test.cpp - the sizes the start allocates after its expert cache, and the cache's
 // segments, computed from the geometry and the flags alone (late_bytes.hpp, ExpertCache::segments,
 // conversation_checkpoint_bytes): each equals what the allocator it stands for lays out (host only, no pack file).
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/ram_load.hpp"
-#include "basalt/models/qwen4exp/decode/conversation_snapshot.hpp"
-#include "basalt/models/qwen4exp/decode/session.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/ram_load.hpp"
+#include "stralith/models/qwen4exp/decode/conversation_snapshot.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
 #include "models/qwen4exp/load/late_bytes.hpp"
 #include "models/qwen4exp/meta.hpp"
 #include "models/qwen4exp/serve/pool_floor_room.hpp"
@@ -14,8 +14,8 @@
 #include <map>
 #include <string>
 
-using namespace basalt;
-using namespace basalt::models::qwen4exp;
+using namespace stralith;
+using namespace stralith::models::qwen4exp;
 
 static int failures = 0;
 static void check(bool ok, const char* what) {

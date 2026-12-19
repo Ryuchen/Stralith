@@ -5,8 +5,8 @@
 #undef NDEBUG
 #endif
 
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/grammar/schema.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/schema.hpp"
 
 #include <cassert>
 #include <cstdio>
@@ -15,7 +15,7 @@
 #include <vector>
 
 namespace grammar_llama_accept_test {
-using namespace basalt::program::grammar;
+using namespace stralith::program::grammar;
 
 typedef int32_t llama_token;
 

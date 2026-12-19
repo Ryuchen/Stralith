@@ -1,12 +1,12 @@
-// src/core/staged_copy.cpp - see include/basalt/core/staged_copy.hpp.
-#include "basalt/core/staged_copy.hpp"
+// src/core/staged_copy.cpp - see include/stralith/core/staged_copy.hpp.
+#include "stralith/core/staged_copy.hpp"
 
-#include "basalt/core/host_plan.hpp"
-#include "basalt/core/on_device.hpp"
+#include "stralith/core/host_plan.hpp"
+#include "stralith/core/on_device.hpp"
 
 #include <algorithm>
 
-namespace basalt::core {
+namespace stralith::core {
 
 StagedCopy::~StagedCopy() { release(); }
 
@@ -207,4 +207,4 @@ bool StagedCopy::wait(std::string& err) {
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

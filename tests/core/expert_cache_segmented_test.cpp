@@ -2,8 +2,8 @@
 // keeps every slot left exactly as it was (same address, same bytes); a grow maps them again at the same addresses.
 // A slot at or past the live count rejects (null) until a grow maps it again.  Uniform and sized slots.
 // Needs a CUDA device with virtual memory management (exits 77 without one).
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
 
 #include <cuda_runtime.h>
 
@@ -19,12 +19,12 @@ int fail(const char* what, const std::string& err = "") {
 
 size_t free_vram() {
     size_t f = 0, t = 0;
-    basalt::core::gpu_mem_info(&f, &t);
+    stralith::core::gpu_mem_info(&f, &t);
     return f;
 }
 
 // slot i holds the byte (i * 7 + 1) everywhere
-bool fill(basalt::core::ExpertCache& c, int64_t from, int64_t to, int64_t blob) {
+bool fill(stralith::core::ExpertCache& c, int64_t from, int64_t to, int64_t blob) {
     std::vector<uint8_t> b((size_t) blob);
     for (int64_t i = from; i < to; ++i) {
         std::fill(b.begin(), b.end(), (uint8_t) (i * 7 + 1));
@@ -34,7 +34,7 @@ bool fill(basalt::core::ExpertCache& c, int64_t from, int64_t to, int64_t blob) 
     return true;
 }
 
-bool check(const basalt::core::ExpertCache& c, int64_t to, int64_t blob) {
+bool check(const stralith::core::ExpertCache& c, int64_t to, int64_t blob) {
     std::vector<uint8_t> b((size_t) blob);
     for (int64_t i = 0; i < to; ++i) {
         if (cudaMemcpy(b.data(), c.device_slot((int32_t) i), (size_t) blob, cudaMemcpyDeviceToHost) != cudaSuccess)
@@ -54,7 +54,7 @@ int main() {
     }
     constexpr int64_t kBlob = 1 << 20, kSlots = 96, kSeg = 8ll << 20;
     for (int sized = 0; sized < 2; ++sized) {
-        basalt::core::ExpertCache c;
+        stralith::core::ExpertCache c;
         c.set_segment_bytes(kSeg);
         std::string err;
         const bool ok = sized ? c.open_sized(std::vector<int64_t>(kSlots, kBlob), 4, 64, err)
@@ -88,10 +88,10 @@ int main() {
         if (c.device_slot(31) == nullptr || c.device_slot(32) != nullptr || c.device_slot(95) != nullptr)
             return fail("live bound after the shrink");
         // the residency table follows it: a tail slot is a miss, and no new expert is admitted there
-        if (c.slot_of(0, 31) != 31 || c.slot_of(0, 32) != basalt::core::kNotResident ||
-            c.slot_of(0, 39) != basalt::core::kNotResident)
+        if (c.slot_of(0, 31) != 31 || c.slot_of(0, 32) != stralith::core::kNotResident ||
+            c.slot_of(0, 39) != stralith::core::kNotResident)
             return fail("residency after the shrink");
-        if (c.admit(0, 40) != basalt::core::kNotResident) return fail("admission into the shrunk tail");
+        if (c.admit(0, 40) != stralith::core::kNotResident) return fail("admission into the shrunk tail");
         // grow to 70 MiB: whole segments only, 64 MiB = 64 slots
         if (!c.grow(70ll << 20, err) || c.slots() != 64) return fail("grow part", err);
         if (!c.grow(1ll << 40, err) || c.slots() != kSlots || c.mapped_bytes() < kSlots * kBlob)
@@ -106,7 +106,7 @@ int main() {
     }
     // the elastic tail: large head segments, granule-sized ones over the last bytes; a shrink by whole granules
     {
-        basalt::core::ExpertCache c;
+        stralith::core::ExpertCache c;
         std::string err;
         constexpr int64_t kTail = 20ll << 20;
         c.set_elastic_tail(kTail);
@@ -125,19 +125,19 @@ int main() {
     }
     // admission stops at the live count, not the full count: after a shrink the tail is a miss until a grow
     {
-        basalt::core::ExpertCache c;
+        stralith::core::ExpertCache c;
         std::string err;
         c.set_segment_bytes(kSeg);
         if (!c.open(16, 1, 16, kBlob, err)) return fail("admit open", err);
         for (int64_t e = 0; e < 8; ++e)
             if (c.admit(0, e) != (int32_t) e) return fail("admit before the tail shrink");
         if (!c.shrink(8ll << 20, err) || c.slots() != 8) return fail("admit shrink", err);
-        if (c.admit(0, 8) != basalt::core::kNotResident) return fail("admit at the live count");
+        if (c.admit(0, 8) != stralith::core::kNotResident) return fail("admit at the live count");
         if (!c.grow(c.full_bytes(), err) || c.slots() != 16) return fail("admit grow", err);
         if (c.admit(0, 8) != 8) return fail("admit after the grow");
         // a refill after the grow names its expert again: the lookup hits, and the count follows
-        if (c.slot_of(0, 5) != 5 || c.slot_of(0, 9) != basalt::core::kNotResident) return fail("residency before restore");
-        if (!c.shrink(8ll << 20, err) || c.slot_of(0, 8) != basalt::core::kNotResident) return fail("restore shrink", err);
+        if (c.slot_of(0, 5) != 5 || c.slot_of(0, 9) != stralith::core::kNotResident) return fail("residency before restore");
+        if (!c.shrink(8ll << 20, err) || c.slot_of(0, 8) != stralith::core::kNotResident) return fail("restore shrink", err);
         if (c.restore(0, 8, 8)) return fail("restore into the shrunk tail");
         if (!c.grow(c.full_bytes(), err)) return fail("restore grow", err);
         if (!c.restore(0, 8, 8) || c.slot_of(0, 8) != 8) return fail("restore after the grow");
@@ -145,7 +145,7 @@ int main() {
         c.close();
     }
     // the default (no segment size): one allocation, shrink refused
-    basalt::core::ExpertCache d;
+    stralith::core::ExpertCache d;
     std::string err;
     if (!d.open(8, 2, 4, kBlob, err) || d.segmented() || d.shrink(0, err)) return fail("unsegmented", err);
     std::puts("expert cache segments: shrink gives VRAM back and keeps the slots, grow maps them again");

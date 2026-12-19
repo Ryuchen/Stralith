@@ -3,7 +3,7 @@
 #include "conversation_store_fixture.hpp"
 #include "../../src/core/conversation_store_format.hpp"
 
-using namespace basalt::core;
+using namespace stralith::core;
 
 namespace conversation_store_test {
 // The two writers told apart by the figures: a write of a source puts the conversation on disk with no image of it in
@@ -203,11 +203,11 @@ void failed_write_keeps_stored(const std::string& dir, uint64_t id) {
     }
     remove_dir(dir);
     // what a write that was cut short left behind goes at open once it is an hour old; a newer one may be in progress
-    CHECK(basalt::platform::make_dirs(dir));
+    CHECK(stralith::platform::make_dirs(dir));
     const std::string cut = "000000000000002a-0000000000000001.bcs.7.tmp";
     const std::string fresh = "000000000000002a-0000000000000002.bcs.7.tmp";
     for (const std::string& name : {cut, fresh}) {
-        std::FILE* f = basalt::platform::open_file_utf8(dir + "/" + name, "wb");
+        std::FILE* f = stralith::platform::open_file_utf8(dir + "/" + name, "wb");
         CHECK(f != nullptr);
         if (f) { std::fputc(1, f); std::fclose(f); }
     }
@@ -220,8 +220,8 @@ void failed_write_keeps_stored(const std::string& dir, uint64_t id) {
         Store d;
         CHECK(d.open(dir, id, 1ull << 30, err));
         uint64_t bytes = 0;
-        CHECK(!basalt::platform::file_size(dir + "/" + cut, bytes));
-        CHECK(basalt::platform::file_size(dir + "/" + fresh, bytes));
+        CHECK(!stralith::platform::file_size(dir + "/" + cut, bytes));
+        CHECK(stralith::platform::file_size(dir + "/" + fresh, bytes));
         CHECK(d.stats().bytes == 0);
     }
     remove_dir(dir);
@@ -352,7 +352,7 @@ void written_within_budget(const std::string& dir, uint64_t id) {
         CHECK(st.may_take(state) && !st.may_take(state + 1));
         Store wide;
         CHECK(wide.open(dir, id, 1ull << 62, err));
-        CHECK(!wide.may_take(basalt::platform::disk_free_bytes(dir)));
+        CHECK(!wide.may_take(stralith::platform::disk_free_bytes(dir)));
     }
     {
         Store st;
@@ -423,8 +423,8 @@ void same_name_again(const std::string& dir, uint64_t id) {
         if (names.empty()) return;
         const std::string path = dir + "/" + names[0];
         // (a directory where the write's temporary file goes: the write of the conversation file fails)
-        const std::string blocker = path + "." + std::to_string((long long) basalt::platform::process_id()) + ".tmp";
-        if (fails) CHECK(basalt::platform::make_dirs(blocker));
+        const std::string blocker = path + "." + std::to_string((long long) stralith::platform::process_id()) + ".tmp";
+        if (fails) CHECK(stralith::platform::make_dirs(blocker));
         CHECK(st.put(SavedConversation(x), 1ull << 30));
         st.flush();
         const bool again = st.stats().files == 1;   // (not where a file open for a read cannot be replaced)
@@ -433,10 +433,10 @@ void same_name_again(const std::string& dir, uint64_t id) {
         CHECK(kv && read_kv(*kv, part.kv, got, err) && same_kv(got, whole.kv));
         kv.reset();
         uint64_t sz = 0;
-        CHECK(basalt::platform::file_size(path, sz) == again);
+        CHECK(stralith::platform::file_size(path, sz) == again);
         CHECK(files_of(dir, 'b').size() == (again ? 2u : 0u));
         if (again) check_kv_read(st, st.best(p.data(), p.size(), {}, true));
-        if (fails) basalt::platform::remove_file(blocker);
+        if (fails) stralith::platform::remove_file(blocker);
         remove_dir(dir);
     }
     {
@@ -455,7 +455,7 @@ void same_name_again(const std::string& dir, uint64_t id) {
         // buffers; a whole read takes the K/V beside them
         const uint64_t live = x.live.state_a.size() + x.live.state_b.size() + x.live.state_c.size() +
                               x.live.state_d.size() + x.live.state_e.size();
-        const uint64_t cells = ids.size() + 4, rows = cells / basalt::kernels::qsa_real_shapes().idx_block + 1;
+        const uint64_t cells = ids.size() + 4, rows = cells / stralith::kernels::qsa_real_shapes().idx_block + 1;
         uint64_t kv_bytes = 0;
         for (const ConversationKv& k : got.kv)
             kv_bytes += cells * (uint64_t) (2 * kHeads * kDim + 2 * kHeads * 4) +
@@ -589,7 +589,7 @@ uint64_t ref_xxh64(const void* data, size_t n, uint64_t seed) {
 
 // Verifies 2x-unrolled XXH64, streaming Xxh64Stream prefix hashing, and parallel hash_srcs against scalar references.
 void xxh64_and_parallel_hash_parity() {
-    namespace fmt = basalt::core::conversation_store_format;
+    namespace fmt = stralith::core::conversation_store_format;
     const uint64_t seeds[] = {0ull, 1ull, 2ull, 7ull, 131ull, 0x9e3779b185ebca87ull, UINT64_MAX};
 
     // Known canonical XXH64 empty-input vector and nullptr handling.

@@ -1,7 +1,7 @@
 // src/models/deepseek41/session_batch.cpp - Session batch windows: reserve, stage, take and draw, and the batch layer passes.
 #include "models/deepseek41/session_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // a decode window with tensor dumps runs in turn
 bool Session::batch_ready() const {
@@ -394,4 +394,4 @@ bool Session::batch_layers_stage1(const model::BatchView& v) {
     return true;   // the leader stays on the head card, where its take and draw are served from
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

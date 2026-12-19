@@ -1,14 +1,14 @@
 // src/models/ernie55/adapter.cpp - ERNIE-5.5-Flash ModelAdapter registration, flags, tool form, and token names.
 #include "models/ernie55/adapter.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flag_table.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/model/route_flags.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flag_table.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/model/route_flags.hpp"
+#include "stralith/program/options.hpp"
 #include "models/ernie55/context_policy.hpp"
 #include "models/ernie55/dspark.hpp"
 #include "models/ernie55/meta.hpp"
@@ -16,7 +16,7 @@
 
 #include <cstdlib>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 constexpr float kRoutePriorBare = 0.05f;
@@ -80,7 +80,7 @@ public:
         // (-1), so a roomy card caches hot draft experts while a small one leaves every byte to the main model's
         // expert tier, and the draft stays off pageable host copies on the drafter's stream either way.
         if (!draft_experts_given_) o.draft_experts = -1;
-        if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt ernie55")) return code;
+        if (const auto code = model::check_kv(kv_formats(), o.kv, "stralith ernie55")) return code;
         if (o.kv.empty()) o.kv = model::kv_default(kv_formats());
         ctxp::CacheFormat fmt = ctxp::CacheFormat::Fp8;
         (void) ctxp::cache_format(o.kv, fmt);   // the list took the name
@@ -91,10 +91,10 @@ public:
         if (!o.spec_given) {
             o.spec = (drafter || o.suffix_draft > 0) ? kDsparkBlock + 1 : 0;
             if (opened && !drafter)
-                basalt::log::info("basalt ernie55", "no dspark section: %s", o.spec >= 2 ? "prompt lookup" : "plain decode");
+                stralith::log::info("stralith ernie55", "no dspark section: %s", o.spec >= 2 ? "prompt lookup" : "plain decode");
         }
         if (o.spec >= 2 && o.spec_oracle.empty() && !drafter && o.suffix_draft <= 0) {
-            basalt::log::warn("basalt ernie55", "--spec %d off: the pack has no dspark section", o.spec);
+            stralith::log::warn("stralith ernie55", "--spec %d off: the pack has no dspark section", o.spec);
             o.spec = 0;
         }
         int top_k = 0;
@@ -103,7 +103,7 @@ public:
             const core::Json* used = kv ? kv->get("ernie55.expert_used_count") : nullptr;
             top_k = used ? (int) used->num() : 0;
         }
-        return model::finish_route_flags(o, top_k, kRoutePriorBare, "basalt ernie55");
+        return model::finish_route_flags(o, top_k, kRoutePriorBare, "stralith ernie55");
     }
 
     model::TokenNames token_names() const override {
@@ -118,4 +118,4 @@ private:
 
 std::unique_ptr<model::ModelAdapter> make_adapter() { return std::make_unique<Adapter>(); }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

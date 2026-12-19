@@ -4,24 +4,24 @@
 // collapse, router, routed and shared experts, expansion. Prefill runs the same path token by token.
 #pragma once
 
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device.hpp"
-#include "basalt/core/elastic_kv.hpp"
-#include "basalt/core/head_draws.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device.hpp"
+#include "stralith/core/elastic_kv.hpp"
+#include "stralith/core/head_draws.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/log.hpp"
 #include "models/deepseek41/session.hpp"
-#include "basalt/ggml/ggml.h"
+#include "stralith/ggml/ggml.h"
 
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/models/deepseek41/attn_index.hpp"
-#include "basalt/models/deepseek41/kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/kernels.hpp"
 #include "models/deepseek41/attn_batch.hpp"
 #include "models/deepseek41/context_policy.hpp"
 #include "models/deepseek41/dspark.hpp"
@@ -31,9 +31,9 @@
 #include "models/deepseek41/ops.hpp"
 #include "models/deepseek41/prefill.hpp"
 #include "models/deepseek41/prefill_plan.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/tier_reports.hpp"
-#include "basalt/models/deepseek41/vision.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/tier_reports.hpp"
+#include "stralith/models/deepseek41/vision.hpp"
 
 #include <cuda_runtime.h>
 
@@ -46,10 +46,10 @@
 #include <string>
 #include <vector>
 
-#include "basalt/artifact/dequant.hpp"
+#include "stralith/artifact/dequant.hpp"
 #include "models/deepseek41/engram_rows.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 #define DS_CUDA(call)                                                                                   \
     do {                                                                                                \
         cudaError_t e_ = (call);                                                                        \
@@ -472,4 +472,4 @@ private:
     int tap_rows_ = 0;           // the rows the running prompt chunk leaves in dfeat_
 };
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

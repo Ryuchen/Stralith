@@ -1,7 +1,7 @@
 // src/models/ernie55/session_prompt.cpp - ERNIE-5.5-Flash session: the prompt file reader, the prompt buffers and the opening and release of a prompt on each card.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 void PromptFileReader::ensure_started() {
     if (!workers.empty()) return;
@@ -287,7 +287,7 @@ void ErnieSession::open_split_shares(int total) {
         if (!try_open(c, 2048, 3)) (void) try_open(c, 1024, 2);
     }
     if (split_share_[0] || split_share_[1])
-        basalt::log::info("basalt ernie55", "split prompt PeerShare: card 0->1 %s, card 1->0 %s (up to %d tokens)",
+        stralith::log::info("stralith ernie55", "split prompt PeerShare: card 0->1 %s, card 1->0 %s (up to %d tokens)",
                           split_share_[0] ? "active" : "off", split_share_[1] ? "active" : "off", cap_tok);
 }
 
@@ -310,7 +310,7 @@ bool ErnieSession::open_prompt(int total, std::string& err) {
         rows = rows == 0 ? big_.rows : std::min(rows, big_.rows);
         if (share_room_ok) {
             size_t free_b = 0, total_b = 0;
-            if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess || free_b < kMmqHeadroom + kSplitShareRoom)
+            if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess || free_b < kMmqHeadroom + kSplitShareRoom)
                 share_room_ok = false;
         }
     }
@@ -350,7 +350,7 @@ bool ErnieSession::open_prompt_card(int total, std::string& err) {
         // Never halve `want` (e.g. 32K -> 16K) just to fit optional split PeerShare staging: one 32K expert sweep
         // beats two 16K sweeps with PeerShare.
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) {
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) {
             const uint64_t floor_b = tier ? tier->free_floor() : 0;
             uint64_t room = (uint64_t) free_b > floor_b ? (uint64_t) free_b - floor_b : 0;
             const int cur_dev = m_.card_device(card_);
@@ -426,7 +426,7 @@ bool ErnieSession::open_prompt_card(int total, std::string& err) {
                 // MMQ allocates its stream-k buffers on its first launches: a chunk that left the card no room
                 // for them ended the engine
                 size_t free_b = 0, total_b = 0;
-                if (basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess && free_b >= kMmqHeadroom) {
+                if (stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess && free_b >= kMmqHeadroom) {
                     open_prompt_ring(total, t.r);
                     return true;
                 }
@@ -444,7 +444,7 @@ bool ErnieSession::open_prompt_card(int total, std::string& err) {
             // MMQ allocates its stream-k buffers on its first launches: a chunk that left the card no room for
             // them ended the engine
             size_t free_b = 0, total_b = 0;
-            if (basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess && free_b >= kMmqHeadroom) {
+            if (stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess && free_b >= kMmqHeadroom) {
                 open_prompt_ring(total, R);
                 return true;
             }
@@ -489,7 +489,7 @@ void ErnieSession::release_prompt() {
                 ? " ring=" + std::to_string((long long) n_prompt_ring_) + "(" +
                       std::to_string((long long) t_ring_ms_.load()) + "ms)"
                 : "";
-        basalt::log::info("basalt ernie55",
+        stralith::log::info("stralith ernie55",
                           "prompt MMQ (R=%d): moe=%.0fms (peer_wait=%.0fms), experts dev=%lld bus=%lld file=%lld "
                           "peer=%lld(%lld rows) cpu=%lld(%lld rows)%s",
                           rows, t_prompt_moe_ms_, t_prompt_peer_wait_ms_,
@@ -512,10 +512,10 @@ void ErnieSession::release_prompt_card() {
     if (core::ExpertTier* tier = m_.shared_tier(card_).tier.get(); tier && lent_) {
         std::string e;
         if (!tier->reclaim(e, /*restore_lent=*/true))
-            basalt::log::warn("basalt ernie55", "expert tier reclaim: %s", e.c_str());
+            stralith::log::warn("stralith ernie55", "expert tier reclaim: %s", e.c_str());
         tier->grow();
     }
     lent_ = false;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

@@ -1,8 +1,8 @@
 # Stralith 岩核 v0.6.0
 
-这份 Windows 本机版以 Basalt `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认运行 Qwen4-35B-A3B Official ZhStyle NVFP4，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，默认使用 v0.1 推理核心。
+这份 Windows 本机版以上游提交 `04090743e` 为基础，只编译 `qwen4exp` 和 CUDA SM120。默认模型由 [qwen4.json](qwen4.json) 指定，面向 RTX 5070 Ti 16 GiB、Ryzen 7 9700X 和 32 GiB RAM。保留原版服务、接口和模型别名，默认使用 v0.1 推理核心。
 
-[v0.6 与 Basalt 官方 v0.7.3 实测](results-v0.6-official.md) · [原始数据](baseline-v0.6-official.json) · 用 `.\.venv\Scripts\python.exe -X utf8 -m stralith.official` 核验本机官方包并复测原生引擎与 API。
+[v0.6 与上游 v0.7.3 实测](results-v0.6-official.md) · [原始数据](baseline-v0.6-official.json) · 用 `.\.venv\Scripts\python.exe -X utf8 -m stralith.official` 核验本机官方包并复测原生引擎与 API。
 
 [v0.6 超连接与路由实测](results-v0.6-hc.md) · [原始数据](baseline-v0.6-hc.json) · 用 `.\stralith.cmd baseline --compare-hc` 对比 v0.5、联合版与叠加路由实验的联合版。
 
@@ -80,15 +80,15 @@ Set-Location G:\Stralith
 
 把 `serve` 改成 `doctor` 可检查权重、引擎参数和硬件。改成 `test` 后会临时启服，验收完成自动退出。后者会从本次引擎日志核对适配器次数、草稿器加载和三条中文请求的草稿接受数。服务已经启动时，`bench` 只检查 API，不从客户端切换推理模式。
 
-Loop 后端使用 [Ryuchen/Stralith 的集成提交 8220aeb6](https://github.com/Ryuchen/Stralith/commit/8220aeb66458df70e1ebe563a994609d6fd36035)，来自 [Basalt PR 1845](https://github.com/jesdga95/basalt/pull/1845)。本机构建产物为 `bin/basalt-loop.exe`。默认后端继续使用 `bin/basalt.exe`。二者共用 Stralith 的 Python 服务、视觉程序、模型别名、端口与 API 密钥。只有一个推理后端运行。原版的后续内核更新不会自动应用到 Loop 后端。
+Loop 后端使用 [Ryuchen/Stralith 的集成提交 8220aeb6](https://github.com/Ryuchen/Stralith/commit/8220aeb66458df70e1ebe563a994609d6fd36035)，来自 [上游 PR 1845](https://github.com/jesdga95/basalt/pull/1845)。本机构建产物为 `bin/stralith-loop.exe`。默认后端继续使用 `bin/stralith.exe`。二者共用 Stralith 的 Python 服务、视觉程序、模型别名、端口与 API 密钥。只有一个推理后端运行。原版的后续内核更新不会自动应用到 Loop 后端。
 
 适配器来自 `G:/Basalt/models/adapters/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors` 和同名 JSON。启动时校验两份文件的 SHA-256，不加载 Strata 的 dual_coda 文件。校验失败会停止启动。这个检查点的 202 对 LoRA 都是零更新，v0.2 未实现通用 LoRA。
 
-每个组合在 `%LOCALAPPDATA%\Stralith\loop-次数-草稿器\.cache\basalt` 下独立保存日志和会话缓存。切换会重新加载权重，客户端需要重发对话内容。两次循环共执行 56 层次，共用原始 40 层的权重，但增加了 KV 和递归状态，剩余专家槽可能变少。256K 是配置上限，未验证满长。启动时的循环设置作用于所有请求，包括关闭思考的请求。
+每个组合在 `%LOCALAPPDATA%\Stralith\loop-次数-草稿器\.cache\stralith` 下独立保存日志和会话缓存。切换会重新加载权重，客户端需要重发对话内容。两次循环共执行 56 层次，共用原始 40 层的权重，但增加了 KV 和递归状态，剩余专家槽可能变少。256K 是配置上限，未验证满长。启动时的循环设置作用于所有请求，包括关闭思考的请求。
 
 ## 配置与验证
 
-[独立配置](qwen4.json)直接读取 G 盘已有权重。默认最大上下文 262144、最多 8 路、MTP 上限 8、NVFP4 KV、CPU 视觉、视频预算 12288。KV 池为多路共享，不能据此推断每路都能同时用满 256K。显存预留 1024 MiB，RAM 预留 3072 MiB，常驻专家预算 9 GiB。运行缓存放在 `%LOCALAPPDATA%\Stralith\.cache\basalt`。
+[独立配置](qwen4.json)直接读取 G 盘已有权重。默认最大上下文 262144、最多 8 路、MTP 上限 8、NVFP4 KV、CPU 视觉、视频预算 12288。KV 池为多路共享，不能据此推断每路都能同时用满 256K。显存预留 1024 MiB，RAM 预留 3072 MiB，常驻专家预算 9 GiB。运行缓存放在 `%LOCALAPPDATA%\Stralith\.cache\stralith`。
 
 服务关闭时运行 `.\stralith.cmd test`，执行环境检查、临时启服、真实请求和退出。验收检查未授权拒绝、管理页、OpenAPI 文档、模型列表、聊天算术题、Responses、Messages、工具参数、图片颜色、视频颜色顺序，三次中文 SSE 和 8 个客户端同时提交的算术请求。工具只核对 JSON，不会执行。视频样本需要带 libx264 的 ffmpeg 命令，服务解码需要 FFmpeg 共享库。
 
@@ -118,7 +118,7 @@ Python 环境首次由 uv 按 uv.lock 建立。运行库版本固定在 [NVIDIA 
 
 主引擎和可选的 Loop 后端共用这套开发文件。主引擎静态链接 CUDA Runtime，加载 `bin` 中的 `cublas64_13.dll` 和 `cublasLt64_13.dll`。构建时也会复制配套的 `cudart64_13.dll`。运行仍需兼容的 NVIDIA 驱动、Python 环境和视觉服务所需的 FFmpeg。换机器请同步所用模型和适配器，并调整配置里的路径。官方版对照才需要额外准备 `build-independent/reference/basalt-v0.7.3-windows-x64.zip`。构建产物、第三方运行库及权重不纳入 Git。许可证见 [LICENSE](../LICENSE) 和 [第三方声明](../THIRD_PARTY_LICENSES)。
 
-重建默认版本后，运行 `pwsh -NoProfile -File .\stralith\compile-loop.ps1` 构建可选后端。脚本优先使用本地 Git 已保存的源码对象，缺失时从对应分支拉取并按固定提交导出。源码与构建目录在 build-loop-8220aeb6 下。运行 [Loop 参数与日志测试](test_loop.py) 可用 `.\.venv\Scripts\python.exe -m pytest stralith/test_loop.py -q`。
+重建默认版本后，运行 `pwsh -NoProfile -File .\stralith\compile-loop.ps1` 构建可选后端。脚本优先使用本地 Git 已保存的源码对象，缺失时从对应分支拉取并按固定提交导出。源码与构建目录在 `build-independent/loop-8220aeb6` 下。运行 [Loop 参数与日志测试](test_loop.py) 可用 `.\.venv\Scripts\python.exe -m pytest stralith/test_loop.py -q`。
 
 [查看 v0.2 验收与同后端对照](results-v0.2.md)。
 

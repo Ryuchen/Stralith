@@ -1,9 +1,9 @@
 // src/program/cli/flag_rules_test.cpp - the shared flag rules (no GPU).
-#include "basalt/program/flag_rules.hpp"
+#include "stralith/program/flag_rules.hpp"
 
 #include <cstdio>
 
-using namespace basalt::program;
+using namespace stralith::program;
 
 int main() {
     int failures = 0;

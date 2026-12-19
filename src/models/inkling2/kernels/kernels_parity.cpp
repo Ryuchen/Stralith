@@ -6,14 +6,14 @@
 // CPU rounding of their own fp32 rows. Every kernel is checked for a row's bits not depending on the rows beside it, and
 // timed. Exit 77 without a GPU.
 #include "kernels_parity_common.hpp"
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "../cpu_expert_drain.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -35,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-using namespace basalt::models::inkling2;
-namespace bk = basalt::kernels;
+using namespace stralith::models::inkling2;
+namespace bk = stralith::kernels;
 
 namespace {
 
@@ -232,8 +232,8 @@ void test_prepare() {
         for (const Kv kv : kAllKv) {
             const size_t kvb = (size_t) kKvHeads * cap * kv_bytes(kv);
             uint8_t *kcache = poisoned(kvb), *vcache = poisoned(kvb);
-            basalt::core::device_copy(dkr, kr.data(), kr.size() * 4, cudaMemcpyHostToDevice);
-            basalt::core::device_copy(dvr, vr.data(), vr.size() * 4, cudaMemcpyHostToDevice);
+            stralith::core::device_copy(dkr, kr.data(), kr.size() * 4, cudaMemcpyHostToDevice);
+            stralith::core::device_copy(dvr, vr.data(), vr.size() * 4, cudaMemcpyHostToDevice);
             a.k_cache = kcache; a.v_cache = vcache;
             kv_set(kv, a);
             attn_prepare(a, R, nullptr);

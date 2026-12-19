@@ -1,9 +1,9 @@
 // src/models/hy4flash/session_bufs.hpp - the constants, the expert plan types and the row buffers and forward scratch of a Hy4-flash session.
 #pragma once
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/models/hy4flash/kernels.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/models/hy4flash/kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 namespace session_bufs_detail {
 
@@ -143,4 +143,4 @@ struct Scratch {
 }  // namespace session_bufs_detail
 using namespace session_bufs_detail;
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

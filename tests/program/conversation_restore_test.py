@@ -98,7 +98,7 @@ def main() -> int:
     b = fixture(fixtures, "prose")[:300]
     question = fixture(fixtures, "struct")[:40]
 
-    with tempfile.TemporaryDirectory(prefix="basalt_conversation_restore_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_conversation_restore_") as tmp:
         eng = Engine([args.engine, "--model", args.model, "--serve", "--max-running", "2", "--prompt-cache", "4",
                       "--conversation-cache-mib", "1024", "--max-context", "4096", *extra], Path(tmp) / "engine.log")
         try:

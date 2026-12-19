@@ -1,29 +1,25 @@
-# What is Basalt
+# What is Stralith
 
-Basalt is a local inference engine for large language models. It runs mixture-of-experts and dense models on NVIDIA
-Blackwell GPUs (sm_120) on Linux and Windows x64, and on the integrated Blackwell of the DGX Spark and the RTX Spark (Arm64,
-sm_121). What does not fit in VRAM, the experts of a mixture-of-experts model, lives in system RAM, and more GPUs can help
-as peers or a layer split. The server speaks the OpenAI and Anthropic APIs and comes with a [web console](console.md): live numbers, a
-request monitor, a benchmark, and a chat with Salty, the assistant that reads the running server and these docs.
+Stralith is a local inference engine for NVIDIA Blackwell GPUs. It reads existing `.basalt` models and serves them through OpenAI and Anthropic APIs. The Windows build targets an RTX 5070 Ti.
 
-Each model is one `.basalt` file; [models](models/index.md) lists the ones Basalt runs and what each supports. To start, see
-[running](running.md) and [configuration](configuration/index.md).
+The Windows launcher runs `bin/stralith.exe` with `stralith/qwen4.json`. Check the installation and start the server from the Stralith directory.
 
-## Who founded and builds Basalt
+```powershell
+.\stralith.cmd doctor
+.\stralith.cmd serve --combined
+```
 
-Basalt was founded by Jesus Gulfo ([@jesdga95](https://github.com/jesdga95)). It is built today by him together with its
-[contributors](https://github.com/jesdga95/basalt/graphs/contributors) and the community: people who send pull requests,
-report issues, and share benchmark runs from their own cards ([community runs](community.md)).
+In another terminal, run `.\stralith.cmd status` to check whether the model is loaded.
 
-It started as a fork of [Strata](https://github.com/Niko1221/Strata) and adapts work from other open projects; the README's
-Credits and `THIRD_PARTY_LICENSES` name them.
+## Who founded and builds Stralith
 
-## Where to find Basalt
+[Ryuchen](https://github.com/Ryuchen) built Stralith from [Basalt](https://github.com/jesdga95/basalt) at [04090743e](https://github.com/jesdga95/basalt/commit/04090743ef1f2478bc07256d438972e8b463f09f). The commit that renamed the engine to Stralith marks the start of the hard fork. Stralith now evolves independently and keeps the `.basalt` model format. Jesús Gulfo created Basalt based on [Strata](https://github.com/Niko1221/Strata).
 
-- Code and releases: [github.com/jesdga95/basalt](https://github.com/jesdga95/basalt)
-- Website: [basaltllm.com](https://basaltllm.com)
-- Discord: [discord.gg/HMakYWw9G6](https://discord.gg/HMakYWw9G6)
-- Contributing: [CONTRIBUTING.md](https://github.com/jesdga95/basalt/blob/main/CONTRIBUTING.md)
-- Sponsoring: [GitHub Sponsors](https://github.com/sponsors/jesdga95), [Ko-fi](https://ko-fi.com/jesdga), [PayPal](https://paypal.me/jesdga)
+## Where to find Stralith
 
-Basalt is MIT-licensed.
+- [Stralith source](https://github.com/Ryuchen/Stralith)
+- [Building Stralith](../README.md)
+- [Configuration](configuration/index.md)
+- [Web console](console.md)
+- [Contributing to Stralith](../CONTRIBUTING.md)
+- [MIT license](../LICENSE) and [third-party notices](../THIRD_PARTY_LICENSES)

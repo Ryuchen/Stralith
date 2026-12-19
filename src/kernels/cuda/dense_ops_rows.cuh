@@ -4,7 +4,7 @@
 
 #include "dense_ops_common.cuh"
 
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cooperative_groups.h>
 #include <cuda_bf16.h>
@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 __global__ void rms_norm_rows_kernel(const float* __restrict__ x, const float* __restrict__ w, float* __restrict__ out,
@@ -471,4 +471,4 @@ __global__ void __cluster_dims__(1, 1, GP_S) __launch_bounds__(128)
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 /// The device memory the pool keeps free for batch window graphs beyond the reserve (a few row counts' graphs and commits).
 inline constexpr uint64_t kGraphHeadroom = 4ull * (28ull << 20);
@@ -63,4 +63,4 @@ inline int64_t pool_floor_cut(const CacheTail& c, int64_t lack, int64_t free_roo
     return c.start_below(c.mapped - (lack - free_room) + 1);
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

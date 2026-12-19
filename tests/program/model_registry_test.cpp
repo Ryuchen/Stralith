@@ -2,14 +2,14 @@
 // "Unknown", and the quant rules read the experts' and the dense weights' formats. CPU only.
 //   model_registry_test            the built-in cases
 //   model_registry_test PACK...    prints "<file>: <model> <quant>" for each pack (tools/test_model_registry.py compares with the real packs)
-#include "basalt/core/model_file.hpp"
-#include "basalt/models/builtin.hpp"
-#include "basalt/program/model_registry.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/models/builtin.hpp"
+#include "stralith/program/model_registry.hpp"
 
 #include <cstdio>
 #include <string>
 
-using namespace basalt::program;
+using namespace stralith::program;
 
 namespace {
 int failures = 0;
@@ -19,10 +19,10 @@ void check(bool ok, const std::string& what, const std::string& got = "") {
     failures |= !ok;
 }
 
-basalt::core::Json parse(const std::string& text) {
-    basalt::core::Json j;
+stralith::core::Json parse(const std::string& text) {
+    stralith::core::Json j;
     std::string err;
-    if (!basalt::core::parse_json(text.data(), text.size(), j, err)) std::printf("bad json in the test: %s\n", err.c_str());
+    if (!stralith::core::parse_json(text.data(), text.size(), j, err)) std::printf("bad json in the test: %s\n", err.c_str());
     return j;
 }
 
@@ -46,9 +46,9 @@ const std::string kNvfp4Layout = "# experts v6: layer gu_type d_type offset blob
 
 int main(int argc, char** argv) {
     if (argc > 1) {
-        basalt::models::register_model_table();
+        stralith::models::register_model_table();
         for (int i = 1; i < argc; ++i) {
-            basalt::core::ModelFile f;
+            stralith::core::ModelFile f;
             std::string err;
             if (!f.open(argv[i], err) || !f.load_meta(err)) {
                 std::printf("%s: %s\n", argv[i], err.c_str());
@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
         {"DeepSeek-V4.1-Flash", "deepseek41", "deepseek41", 40, 5120, 384, "fp8"}, {"Hy4-flash", "hy4flash", "hy_v4_flash", 42, 3072, 512, ""},
         {"ERNIE-5.5-Flash", "ernie55", "ernie55", 43, 4096, 512, "fp8"},       {"GLM-5.3-Flash", "glm5next", "glm5-next", 46, 4096, 288, ""},
     };
-    basalt::models::register_model_table();
+    stralith::models::register_model_table();
     size_t n = 0;
     const ModelShape* table = model_shapes(n);
     check(n == sizeof(shapes) / sizeof(shapes[0]), "one test shape per table entry", std::to_string(n));

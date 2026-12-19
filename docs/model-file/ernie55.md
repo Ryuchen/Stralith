@@ -17,7 +17,7 @@ python3 tools/convert/dspark_ernie55_attach.py --checkpoint ERNIE-5.5-Flash-Prev
   MXFP4 (type 39) blob per expert in `[w1 (gate) | w3 (up) | w2 (down)]` order, packed bit for bit from the
   release's paired E2M1 nibbles and UE8M0 block scales (17 bytes per 32 values). `experts.layout` carries one
   `layer 39 39 offset blob_bytes` line per MoE layer.
-- `gguf`: every other language-model tensor under Basalt's `ernie55` names. 128×128 blockwise FP8 projections
+- `gguf`: every other language-model tensor under Stralith's `ernie55` names. 128×128 blockwise FP8 projections
   dequantized to F32 and rounded once to Q8_0 (ggml's reference rounding); `token_embd.weight`, `output.weight`, compressor
   projections and indexer `wk` / `weights_proj` / `flash_gate` kept as BF16; norms, mHC mixers (transposed to `[out, in]`) /
   biases / stacked `[pre, post, res]` scales, folded VHA PostMix (`I + V @ U^T`), attention sinks, compressor APE, split-feature

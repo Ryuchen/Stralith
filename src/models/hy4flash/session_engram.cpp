@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_engram.cpp - Session Engram: the layer step, the prefetch, the early rows and the step.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // The Engram step of layer `l` on the streams of R rows, arows_ rows a step.
 bool Session::engram(int l, int64_t pos0, int R, const int32_t* tokens, std::string& err) {
@@ -261,4 +261,4 @@ bool Session::engram_step(int l, int64_t pos0, int R, const int32_t* tokens, std
     return true;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

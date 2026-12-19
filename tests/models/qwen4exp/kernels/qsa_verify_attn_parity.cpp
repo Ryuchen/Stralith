@@ -4,13 +4,13 @@
 // lengths; and the rows stay close to qsa_decode_attn_batch + native_qsa_gate_apply (FP32; NVFP4's rotated output turned back
 // by the FWHT first).  Then a cold microbench line per window shape.
 //   qsa_verify_attn_parity [iters]
-#include "basalt/models/qwen4exp/kernels/native_qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_seg.hpp"
-#include "basalt/models/qwen4exp/shape.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_seg.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
 #include "nvfp4_oracle.hpp"
 
 #include <cuda_fp16.h>
@@ -25,7 +25,7 @@
 #include <random>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 int g_fail = 0;
@@ -48,7 +48,7 @@ uint16_t f16(float x) { __half h = __float2half(x); uint16_t b; std::memcpy(&b, 
 }  // namespace
 
 int main(int argc, char** argv) {
-    namespace q4 = basalt::models::qwen4exp;
+    namespace q4 = stralith::models::qwen4exp;
     q4::active_shape_index_ref() = q4::kA3bShape;
     k::QsaShapes s;
     s.n_head = q4::kA3b.heads; s.n_head_kv = 2; s.head_dim = 256; s.n_rot = 64; s.idx_n_head = 4;

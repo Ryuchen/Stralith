@@ -2,12 +2,12 @@
 // and the dry run of a start (memory_plan.hpp).
 #pragma once
 
-#include "basalt/model/memory_plan.hpp"
+#include "stralith/model/memory_plan.hpp"
 #include "models/inkling2/pack.hpp"
 
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 /// What the second card of gpu-mode peer keeps beyond the experts: the prompt path's buffers (a lane like the main card's),
 /// its kernels' modules and the driver's own rounding.
@@ -29,4 +29,4 @@ model::SplitSpec split_bytes(const Pack& pack, const model::LoadRequest& req, ui
 /// The dry run of a start (memory_plan.hpp).
 void plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p);
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

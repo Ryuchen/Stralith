@@ -153,7 +153,7 @@ class Inkling2GgufTest(unittest.TestCase):
         )
 
     @needs_regex
-    def test_bf16_gguf_to_nvfp4_basalt(self):
+    def test_bf16_gguf_to_nvfp4_stralith(self):
         with tempfile.TemporaryDirectory() as d:
             td = pathlib.Path(d)
             src = td / "tiny-bf16.gguf"

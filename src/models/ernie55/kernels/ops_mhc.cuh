@@ -8,7 +8,7 @@
 
 #include <cstddef>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // ---- mHC kernels ----------------------------------------------------------------------------------------------
@@ -303,4 +303,4 @@ __global__ void broadcast_streams_kernel(const float* __restrict__ x, int n_embd
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

@@ -64,7 +64,7 @@ void reset_world() {
     g_copy_at.store(0);
 }
 
-// Mirrors the conversation checkpoint (ConversationCheckpoint, include/basalt/core/conversation_cache.hpp:262):
+// Mirrors the conversation checkpoint (ConversationCheckpoint, include/stralith/core/conversation_cache.hpp:262):
 // the ids and the state bytes the park copies.
 struct FakeCheckpoint {
     std::vector<int64_t> ids;
@@ -74,7 +74,7 @@ struct FakeCheckpoint {
 // Mirrors CheckpointDeferral (checkpoint_transfer.cpp): save() queues the copy on the deferral's stream
 // and records the key (:191, `dst_ = key` at :253); finish() waits for the copy to land, then drops the
 // key (:295-305 - the event sync, the bounce memcpy and `dst_ = nullptr` in one step here); pending() is
-// the key (include/basalt/core/checkpoint_transfer.hpp:45-46's contract: "Nothing may read, move-from or
+// the key (include/stralith/core/checkpoint_transfer.hpp:45-46's contract: "Nothing may read, move-from or
 // free the segments' host bytes before finish() has returned true"). The stream is a thread; the gated
 // two-phase write stands in for the DMA's landing: the first half lands while the stream is busy, the
 // second half only after finish() opens the gate - so a copy that skipped the drain deterministically

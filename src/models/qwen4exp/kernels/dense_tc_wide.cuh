@@ -5,14 +5,14 @@
 #include "dense_tc_dot.cuh"
 #include "dense_tc_pair.cuh"
 
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 // The int8-row form for a window of more columns than one mma takes: one launch, each 16-row tile (or a matrix pair's
 // tiles) read once into shared memory, and every column group of 8 over it by a warp of its own. A warp keeps the
@@ -296,4 +296,4 @@ __global__ void __launch_bounds__(NW * 32) dense_tc_wide_kernel(PairMat m0, Pair
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

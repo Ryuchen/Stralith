@@ -1,12 +1,12 @@
 // src/models/hy4flash/session_ring.cpp - Session expert ring and file reads, the CPU share and plan, share layers and the away staging, and the zero-copy checks.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // The bytes the prompt products read past the last expert of a buffer of blobs: the last row of a matrix whose rows are not a
 // multiple of 256 values is read on to the next multiple (zeros there, as a stray scale could be a NaN)
 bool Session::layer_zero_copy(const ExpertLayer& el) const {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     return mmq::built() && mmq::supported(el.gu_type) && mmq::supported(el.d_type) &&
            mmq::read_past_bytes(el.gu_type, g_.n_latent) == 0 && mmq::read_past_bytes(el.d_type, g_.n_ff_exp) == 0;
 }
@@ -19,7 +19,7 @@ bool Session::all_layers_zero_copy() const {
 }
 
 size_t Session::expert_past() const {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     size_t past = 16;
     for (const ExpertLayer& el : m_.pack().experts) {
         if (mmq::supported(el.gu_type)) past = std::max(past, mmq::read_past_bytes(el.gu_type, g_.n_latent));
@@ -44,7 +44,7 @@ bool Session::ring_open(int want_cap, bool allow_shrink) {
         ring_ = nullptr;
         if (!allow_shrink) return false;
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) return false;
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) return false;
         const uint64_t floor = (tier_ ? tier_->free_floor() : 0) + (64ull << 20);
         if (free_b <= floor + past || stride_ == 0) return false;
         int fit = (int) ((free_b - floor - past) / (2 * stride_));
@@ -81,7 +81,7 @@ bool Session::ring_open(int want_cap, bool allow_shrink) {
     ring_ok_[0] = ring_ok_[1] = false;
     away_.assign((size_t) (g_.n_layers - g_.n_dense), {});
     if (ring_cap_ < g_.n_expert)
-        basalt::log::info("basalt hy4flash", "expert ring: %d of %d experts per layer (%.2f GiB)",
+        stralith::log::info("stralith hy4flash", "expert ring: %d of %d experts per layer (%.2f GiB)",
                           ring_cap_, g_.n_expert, (double) expert_ring_bytes(ring_cap_) / 1073741824.0);
     return true;
 }
@@ -214,7 +214,7 @@ bool Session::ring_copy(int tl) {
     if (!file.empty()) {
         std::string err;
         if (!copy_from_file(tl, file, copy_, err)) {
-            basalt::log::error("basalt hy4flash", "%s", err.c_str());
+            stralith::log::error("stralith hy4flash", "%s", err.c_str());
             return false;
         }
     }
@@ -446,7 +446,7 @@ bool Session::plan_cpu(int tl, int R, const std::vector<int32_t>& by_off, const 
     if (s.jobs.empty()) return true;
     used.erase(std::remove_if(used.begin(), used.end(), [&](int e) { return takes[(size_t) e] != 0; }), used.end());
     cudaStreamSynchronize(stream_);
-    if (basalt::core::device_copy(cpu_x_, xlat_, (size_t) R * L * 4, cudaMemcpyDeviceToHost) != cudaSuccess) {
+    if (stralith::core::device_copy(cpu_x_, xlat_, (size_t) R * L * 4, cudaMemcpyDeviceToHost) != cudaSuccess) {
         err = "reading the chunk's latent rows for the CPU failed";
         return false;
     }
@@ -544,4 +544,4 @@ void Session::stage_away(int tl) {
     if (!ex.empty()) share->prepare(share_layer(tl), ex);
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

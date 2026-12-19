@@ -162,7 +162,7 @@ def main() -> int:
         print("split_vision_test: skip: fewer than two GPUs")
         return 77
 
-    with tempfile.TemporaryDirectory(prefix="basalt_split_vision_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_split_vision_") as tmp:
         tmp = Path(tmp)
         image = tmp / "image.png"
         image.write_bytes(png_solid(512, 512, (40, 120, 200)))

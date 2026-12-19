@@ -1,5 +1,5 @@
 """Scorer for quality suite v2.
-  score.py ref.safetensors test.bin [--role assistant|other|all] [--test2 other.bin | --basalt2 FILES] [--boot 2000]
+  score.py ref.safetensors test.bin [--role assistant|other|all] [--test2 other.bin | --stralith2 FILES] [--boot 2000]
 test.bin: llama_project output (per scored row: float lp[k] at the reference ids, float leftover, int32 top1), in
 reference order. Everything is computed over scored rows; error bars bootstrap whole conversations."""
 import argparse, json, re, sys
@@ -25,8 +25,8 @@ def load(ref, test, sel=None):
     return dict(t=t, rows=rows, k=k, starts=starts, tlp=tlp, tleft=tleft, ttop1=ttop1, conv=conv, role=roles[rows + 1])
 
 def by_name(files, sel, n_convs):
-    """Files named conv_N.txt (as basalt_score.py writes them) score conversation N: without a selection they select the
-    conversations they name (basalt_score.py skips those longer than its --max-context), with one they must name exactly
+    """Files named conv_N.txt (as stralith_score.py writes them) score conversation N: without a selection they select the
+    conversations they name (stralith_score.py skips those longer than its --max-context), with one they must name exactly
     those. Returns the files in conversation order and the selection; other names are taken in order, as given."""
     ids = [int(m.group(1)) if (m := re.fullmatch(r"conv_(\d+)\.txt", Path(fn).name)) else None for fn in files]
     if not files or None in ids:
@@ -45,11 +45,11 @@ def by_name(files, sel, n_convs):
     return [dict(zip(ids, files))[c] for c in sel], sel
 
 
-def load_basalt(ref, files, binary=0, sel=None, position=None):
-    """Test input from Basalt `--ppl-out` files (one file per conversation, in reference conversation order, or named
+def load_stralith(ref, files, binary=0, sel=None, position=None):
+    """Test input from Stralith `--ppl-out` files (one file per conversation, in reference conversation order, or named
     conv_N.txt for conversation N: see by_name).
     Text rows (score_top=K>=1): `pos target lp_target lse id:lp id:lp ...`; binary rows (score_top=0, pass
-    --basalt-vocab N): int64 pos, int32 target, N float32 log-probs. `pos` is matched either as the source
+    --stralith-vocab N): int64 pos, int32 target, N float32 log-probs. `pos` is matched either as the source
     position (target == tokens[pos+1]) or as the target index (target == tokens[pos]). Every scored target
     must match. Pass position="source" or "target" when repeated ids make detection ambiguous.
     Reference ids missing from a text row's top-K get that row's smallest listed log-prob (an upper
@@ -109,7 +109,7 @@ def load_basalt(ref, files, binary=0, sel=None, position=None):
             if source_err and target_err:
                 raise ValueError(f"{where}: source positions: {source_err}; target positions: {target_err}")
             if not source_err and not target_err:
-                raise ValueError(f"{where}: ambiguous positions; specify --basalt-position source or target")
+                raise ValueError(f"{where}: ambiguous positions; specify --stralith-position source or target")
             offset = 1 if source_err else 0
         elif error := mismatch(offset):
             raise ValueError(f"{where}: {error}")
@@ -126,9 +126,9 @@ def load_basalt(ref, files, binary=0, sel=None, position=None):
                 lp = np.array([d.get(int(x), mn) for x in ids], np.float32)
             out_lp.append(lp); out_left.append(max(0.0, 1.0 - float(np.exp(lp.astype(np.float64)).sum()))); out_top1.append(top1)
     if not out_lp:
-        raise ValueError("no Basalt rows to score")
+        raise ValueError("no Stralith rows to score")
     if missing:
-        print(f"WARNING: {missing} reference ids were not in the Basalt top-K rows (bounded by the row minimum)", file=sys.stderr)
+        print(f"WARNING: {missing} reference ids were not in the Stralith top-K rows (bounded by the row minimum)", file=sys.stderr)
     conv = np.searchsorted(conv_off, rows, side="right") - 1
     return dict(t=t, rows=rows, k=rl[rows], starts=ro[rows], tlp=np.concatenate(out_lp), tleft=np.array(out_left, np.float32),
                 ttop1=np.array(out_top1, np.int32), conv=conv, role=t["roles"][rows + 1])
@@ -211,15 +211,15 @@ def fmt(name, v):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("ref"); ap.add_argument("test", nargs="?"); ap.add_argument("--test2")
-    ap.add_argument("--basalt2", nargs="+", help="Basalt --ppl-out files of the second build, read like --basalt, instead of --test2")
+    ap.add_argument("--stralith2", nargs="+", help="Stralith --ppl-out files of the second build, read like --stralith, instead of --test2")
     ap.add_argument("--role", default="assistant", choices=["assistant", "other", "all"]); ap.add_argument("--boot", type=int, default=2000)
-    ap.add_argument("--smoke", action="store_true", help="only the fixed smoke slice of conversations (common.smoke_convs); test files must cover exactly those"); ap.add_argument("--json"); ap.add_argument("--basalt", nargs="+", help="Basalt --ppl-out files, one per conversation, instead of test.bin; files named conv_N.txt select the conversations they name"); ap.add_argument("--basalt-vocab", type=int, default=0, help="n_vocab for binary (score_top=0) files")
-    ap.add_argument("--basalt-position", choices=("source", "target"), help="position convention for ambiguous --basalt rows")
+    ap.add_argument("--smoke", action="store_true", help="only the fixed smoke slice of conversations (common.smoke_convs); test files must cover exactly those"); ap.add_argument("--json"); ap.add_argument("--stralith", nargs="+", help="Stralith --ppl-out files, one per conversation, instead of test.bin; files named conv_N.txt select the conversations they name"); ap.add_argument("--stralith-vocab", type=int, default=0, help="n_vocab for binary (score_top=0) files")
+    ap.add_argument("--stralith-position", choices=("source", "target"), help="position convention for ambiguous --stralith rows")
     a = ap.parse_args()
     from common import smoke_convs
     sel = smoke_convs(load_file(a.ref)["conv_off"]) if a.smoke else None
     try:
-        d = load_basalt(a.ref, a.basalt, a.basalt_vocab, sel, a.basalt_position) if a.basalt else load(a.ref, a.test, sel)
+        d = load_stralith(a.ref, a.stralith, a.stralith_vocab, sel, a.stralith_position) if a.stralith else load(a.ref, a.test, sel)
     except ValueError as e:
         ap.error(str(e))
     pr = per_row(d)
@@ -238,9 +238,9 @@ if __name__ == "__main__":
     print(fmt("ln(PPL Q/base)", out["ln_ppl_ratio"])); print(fmt("PPL(Q)/PPL(base)", out["ppl_ratio"]))
     print("rows with next token outside top-K (excluded from PPL):", info["rows_target_outside_topk"])
     res = dict(single=dict(stats={k: list(map(float, v)) for k, v in out.items()}, info=info))
-    if a.test2 or a.basalt2:
+    if a.test2 or a.stralith2:
         try:
-            d2 = load_basalt(a.ref, a.basalt2, a.basalt_vocab, sel, a.basalt_position) if a.basalt2 else load(a.ref, a.test2, sel)
+            d2 = load_stralith(a.ref, a.stralith2, a.stralith_vocab, sel, a.stralith_position) if a.stralith2 else load(a.ref, a.test2, sel)
         except ValueError as e:
             ap.error(str(e))
         if len(d2["rows"]) != len(d["rows"]) or (d2["rows"] != d["rows"]).any():

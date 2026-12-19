@@ -4,14 +4,14 @@
 // of their own.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "../cpu_expert_drain.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -35,7 +35,7 @@
 
 namespace inkling2_kernels_parity_detail {
 
-using namespace basalt::models::inkling2;
+using namespace stralith::models::inkling2;
 
 constexpr int E = kWidth;
 inline std::mt19937 rng(23);
@@ -64,12 +64,12 @@ inline std::vector<float> fixed_values(size_t n, float scale, uint32_t state) {
 template <class T> T* dev(const std::vector<T>& h) {
     T* p = nullptr;
     cudaMalloc(&p, h.size() * sizeof(T));
-    basalt::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
+    stralith::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
     return p;
 }
 template <class T> std::vector<T> host(const T* d, size_t n) {
     std::vector<T> h(n);
-    basalt::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
+    stralith::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
     return h;
 }
 // Device memory of `n` bytes filled with 0xa5: what a kernel leaves unwritten shows.

@@ -1,14 +1,14 @@
 // src/models/qwen4exp/kernels/hc_fp8_mix_io.cuh - the boundary of hc_fp8_mix.cu's chain: the geometry, the loads
-// of Basalt's inputs and the outputs' epilogues (ported from NInfer, Apache-2.0: see hc_fp8_mix.cu's head and
+// of Stralith's inputs and the outputs' epilogues (ported from NInfer, Apache-2.0: see hc_fp8_mix.cu's head and
 // THIRD_PARTY_LICENSES).
 #pragma once
 
-#include "basalt/kernels/fp8_tma/fp8_gemm.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/kernels/fp8_tma/fp8_gemm.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
 #include "hc_fp8_mix_internal.hpp"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 using namespace fp8_tma;
@@ -27,7 +27,7 @@ static_assert(G::kStreams == hi::kStreams && G::kTotal == hi::kTotal);
 
 constexpr int kMaxColumns = 512;   // NInfer's fused medium route (kMedium)
 
-// ---- Basalt's inputs ------------------------------------------------------------------------------------------------
+// ---- Stralith's inputs ------------------------------------------------------------------------------------------------
 
 enum class Mode { None, Block, Parts };   // R' = R; R + bo * gate; R + (sum_j w_j parts_j + shared) * gate
 
@@ -294,4 +294,4 @@ struct A8UpEpilogue {
 };
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

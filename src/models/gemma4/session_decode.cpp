@@ -2,7 +2,7 @@
 // on a window's rows, and the assistant drafter's drafts.
 #include "models/gemma4/session_internal.hpp"
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 model::Result Session::decode_window(const model::DecodeRequest& r) {
     if (r.n_tokens < 1) return {model::Status::Error, "gemma4: an empty window"};
@@ -198,4 +198,4 @@ model::Result Session::draft_end(int32_t* ids, float* conf, int max_n, int& n, c
     return {};
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

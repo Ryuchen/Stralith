@@ -1,4 +1,4 @@
-"""docs/configuration/basalt_config.schema.json against the server's own reading of a config file.
+"""docs/configuration/stralith_config.schema.json against the server's own reading of a config file.
 
 The schema is written from the flag table; the server reads the table too. For every option and engine flag, at each
 place of the file and with each kind of JSON value: a file the server takes is one the schema takes, and a key at a
@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 from serve import flag_table  # noqa: E402
 from serve.config import build_parser, check_engine_flags, model_settings  # noqa: E402
 
-SCHEMA = json.loads((ROOT / "docs/configuration/basalt_config.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "docs/configuration/stralith_config.schema.json").read_text(encoding="utf-8"))
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "number": (int, float), "integer": int, "null": type(None)}
 VALUES = [True, False, 1, 0, 1.5, 200, "1", "x", "on", "off", "full", "auto", "LOW", "503", [1], ["a", "b"], [1, 2], {}, None]
 

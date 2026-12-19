@@ -1,12 +1,12 @@
 // The flags Flash-Next takes on top of the common ones.
 #include "models/qwen4exp/adapter.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flag_table.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/model/route_flags.hpp"
-#include "basalt/models/qwen4exp/options.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flag_table.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/model/route_flags.hpp"
+#include "stralith/models/qwen4exp/options.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -14,7 +14,7 @@
 #include <sstream>
 #include <string>
 
-namespace basalt::models::qwen4exp {
+namespace stralith::models::qwen4exp {
 namespace {
 constexpr float kRelaxedDraftingDefault = 0.5f;
 constexpr int kTopK = 10;                // the routed experts per token
@@ -23,7 +23,7 @@ constexpr float kRoutePriorBare = 0.5f;  // --route-prior alone: on the log prob
 
 bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model::FlagArgs& args, Options& o, int& code) {
     using model::Flag;
-    basalt::core::Diag& diag = basalt::core::diagnostics();
+    stralith::core::Diag& diag = stralith::core::diagnostics();
     const std::string text = value.text != nullptr ? value.text : "";
     switch (row.id) {
     case Flag::prompt_cache_every: o.prompt_cache_every = value.number; break;
@@ -72,7 +72,7 @@ bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model:
             const float v = std::strtof(args.peek(), &e);
             if (e != args.peek() && *e == '\0') {
                 args.take();
-                if (!(v > 0.0f && v <= 1.0f)) { basalt::log::error("basalt", "--relaxed-drafting: P must be in (0, 1]"); { code = 2; return true; } }
+                if (!(v > 0.0f && v <= 1.0f)) { stralith::log::error("stralith", "--relaxed-drafting: P must be in (0, 1]"); { code = 2; return true; } }
                 o.relaxed_drafting = v;
             }
         }
@@ -91,7 +91,7 @@ bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model:
             char* end = nullptr;
             const float sc = colon == std::string::npos ? 0.0f : std::strtof(item.c_str() + colon + 1, &end);
             if (colon == std::string::npos || colon == 0 || end == item.c_str() + colon + 1 || *end != '\0') {
-                basalt::log::error("basalt", "--control-vector-scaled: expected FILE:SCALE, got '%s'", item.c_str());
+                stralith::log::error("stralith", "--control-vector-scaled: expected FILE:SCALE, got '%s'", item.c_str());
                 { code = 2; return true; }
             }
             o.cvec_files.push_back({item.substr(0, colon), sc});
@@ -115,7 +115,7 @@ bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model:
             if (!model::read_number(row.name, d.c_str() + 7, model::FlagKind::Int, layer, code)) return true;
             o.cvec_single = (int) layer.number;
         }
-        else { basalt::log::error("basalt", "--cvec-dir: per-layer or single:L, got '%s'", d.c_str()); { code = 2; return true; } }
+        else { stralith::log::error("stralith", "--cvec-dir: per-layer or single:L, got '%s'", d.c_str()); { code = 2; return true; } }
         break;
     }
     case Flag::adapt_swaps: o.adapt_swaps = (int) value.number; o.adapt_swaps_given = true; break;
@@ -144,7 +144,7 @@ bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model:
             const std::string kv = list.substr(at, end - at);
             at = end + 1;
             const size_t eq = kv.find('=');
-            if (eq == std::string::npos || eq == 0) { basalt::log::error("basalt generate", "--exp needs NAME=VALUE"); { code = 2; return true; } }
+            if (eq == std::string::npos || eq == 0) { stralith::log::error("stralith generate", "--exp needs NAME=VALUE"); { code = 2; return true; } }
             if (kv.substr(0, eq) == "dmtp_case") diag.exp_case = kv.substr(eq + 1);   // a path, not a number
             else diag.exp[kv.substr(0, eq)] = std::atof(kv.c_str() + eq + 1);
         }
@@ -161,10 +161,10 @@ const model::KvFormats& kv_formats() {
 }
 
 std::optional<int> finish_flags(Options& o) {
-    if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt generate")) return code;
+    if (const auto code = model::check_kv(kv_formats(), o.kv, "stralith generate")) return code;
     if (o.kv.empty()) o.kv = model::kv_default(kv_formats());
     if (o.diag_gpu_check) {
-        basalt::log::error("basalt generate", "--diag-gpu-check does not run in Qwen3.8-Flash-Next's serving engine; tools/gpu_identity.py compares its greedy tokens");
+        stralith::log::error("stralith generate", "--diag-gpu-check does not run in Qwen3.8-Flash-Next's serving engine; tools/gpu_identity.py compares its greedy tokens");
         return 2;
     }
     if (o.diag_batch_check) o.serve = true;   // the batch slots exist in the serving engine, which runs the check
@@ -180,7 +180,7 @@ std::optional<int> finish_flags(Options& o) {
         std::snprintf(effect, sizeof effect, "--relaxed-drafting %g accepts draft tokens the model would not pick", (double) o.relaxed_drafting);
         o.lossy.push_back({"--relaxed-drafting", effect});
     }
-    return model::finish_route_flags(o, kTopK, kRoutePriorBare, "basalt");
+    return model::finish_route_flags(o, kTopK, kRoutePriorBare, "stralith");
 }
 
-}  // namespace basalt::models::qwen4exp
+}  // namespace stralith::models::qwen4exp

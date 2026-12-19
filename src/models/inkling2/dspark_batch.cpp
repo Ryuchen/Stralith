@@ -1,26 +1,26 @@
 // src/models/inkling2/dspark_batch.cpp - the DSpark drafter's multi-session batch and its flags.
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device_take.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device_take.hpp"
 #include "models/inkling2/dspark.hpp"
 #include "models/inkling2/dspark_internal.hpp"
 #include "models/inkling2/dflash2.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -30,10 +30,10 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 }  // namespace
 
@@ -361,9 +361,9 @@ void dspark_finish_flags(program::CommonOptions& o) {
     // the pack's drafter offers a whole block (the window policy takes the rows that pay) unless --spec caps it
     if (!o.spec_given) o.spec = present ? (o.suffix_draft > 0 ? kDecodeRows : kDsBlock) : 0;
     if (o.spec >= 2 && !present) {
-        basalt::log::warn("basalt inkling2", "--spec %d off: the pack has no drafter", o.spec);
+        stralith::log::warn("stralith inkling2", "--spec %d off: the pack has no drafter", o.spec);
         o.spec = 0;
     }
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

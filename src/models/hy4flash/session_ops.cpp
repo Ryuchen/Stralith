@@ -1,9 +1,9 @@
 // src/models/hy4flash/session_ops.cpp - Session device allocation and puts, the q8 products, gemm, the heads product and the wide scratch.
 #include "models/hy4flash/session_internal.hpp"
 
-#include "basalt/core/device_take.hpp"
+#include "stralith/core/device_take.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 void* Session::alloc(size_t bytes, bool& ok) { return core::device_take(*alloc_to_, bytes, ok); }
 
@@ -50,8 +50,8 @@ void Session::q8_sc_reset() {
 bool Session::q8_ok(const DevTensor* w, int n_in, int n_out, int R) const {
     return w && w->q8_planes && mmq_xq_ && q8_sc_t_ && R > kMaxWindow &&
            (n_in % 64) == 0 && (n_out % 2) == 0 &&
-           basalt::prefill::q8::scale_plane_bytes(n_out, n_in) <= q8_sc_cap_ &&
-           basalt::prefill::q8::act_bytes(std::min(R, arows_), n_in) <= q8_act_bytes_;
+           stralith::prefill::q8::scale_plane_bytes(n_out, n_in) <= q8_sc_cap_ &&
+           stralith::prefill::q8::act_bytes(std::min(R, arows_), n_in) <= q8_act_bytes_;
 }
 
 int Session::q8_max_rows(int n_in) const {
@@ -60,20 +60,20 @@ int Session::q8_max_rows(int n_in) const {
     if (per_row == 0 || q8_act_bytes_ <= overhead) return arows_;
     int64_t r = ((int64_t) ((q8_act_bytes_ - overhead) / per_row) / 128) * 128;
     r = std::max<int64_t>(r, arows_);
-    while (r > arows_ && basalt::prefill::q8::act_bytes(r, n_in) > q8_act_bytes_) r -= 128;
+    while (r > arows_ && stralith::prefill::q8::act_bytes(r, n_in) > q8_act_bytes_) r -= 128;
     return (int) std::min<int64_t>(r, rows_);
 }
 
 uint16_t* Session::q8_sc_get(const DevTensor* w, int n_in, int n_out) {
     for (int i = 0; i < q8_sc_n_; ++i)
         if (q8_sc_cache_[i].w == w) return q8_sc_cache_[i].sc_t;
-    const size_t need = (basalt::prefill::q8::scale_plane_bytes(n_out, n_in) + 255u) & ~size_t(255);
+    const size_t need = (stralith::prefill::q8::scale_plane_bytes(n_out, n_in) + 255u) & ~size_t(255);
     if (q8_sc_n_ == kQ8ScCache || q8_sc_at_ + need > q8_sc_cap_) q8_sc_reset();
     uint16_t* dst = reinterpret_cast<uint16_t*>(reinterpret_cast<uint8_t*>(q8_sc_t_) + q8_sc_at_);
     const uint16_t* row_sc = w->q8_planes_scales
         ? w->q8_planes_scales
         : reinterpret_cast<const uint16_t*>(static_cast<const uint8_t*>(w->ptr) + (size_t) n_out * (size_t) n_in);
-    basalt::prefill::q8::transpose_scales(row_sc, n_out, n_in, dst, stream_);
+    stralith::prefill::q8::transpose_scales(row_sc, n_out, n_in, dst, stream_);
     q8_sc_at_ += need;
     q8_sc_cache_[q8_sc_n_++] = {w, dst};
     return dst;
@@ -104,8 +104,8 @@ void Session::q8p_mmvq_pair(const DevTensor* a, const DevTensor* b, const void* 
 
 // y[r] = W x[r] for R rows, 8 at a time: a row's product does not depend on the rows beside it
 void Session::gemm(const DevTensor* w, const float* x, float* y, int n_in, int n_out, int R) {
-    namespace mmq = basalt::prefill::mmq;
-    namespace q8 = basalt::prefill::q8;
+    namespace mmq = stralith::prefill::mmq;
+    namespace q8 = stralith::prefill::q8;
     if (!win(R) && q8_ok(w, n_in, n_out, R)) {
         const int max_r = q8_max_rows(n_in);
         uint16_t* sc_t = q8_sc_get(w, n_in, n_out);
@@ -151,7 +151,7 @@ void Session::gemm(const DevTensor* w, const float* x, float* y, int n_in, int n
 // The per-head products of the absorbed attention (k_b: 192 -> 512, v_b: 512 -> 256 per head): a chunk takes MMQ, a head at a time
 // over the rows of the step; a window keeps the kernel that rounds like the other single-row products.
 void Session::heads_product(const DevTensor* w, const float* x, int x_head_stride, int x_tok_stride, int H, int rows, int k, int R, float* y) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     if (!win(R) && R <= arows_ && mmq::built() && mmq::fits(w->type, rows)) {
         if (loaded_.insert({(int) w->type + 100 * card_, rows}).second) mmq::load(w->type, rows);
         // every head is an "expert" of the product with the R rows of the step: one quantisation and one launch for all heads
@@ -180,7 +180,7 @@ void Session::heads_product(const DevTensor* w, const float* x, int x_head_strid
 
 // Single pre-quantized MMQ product of `nb` rows (nb <= arows_) against weight `w`.
 void Session::gemm_mmq_q8(const DevTensor* w, const void* xq, float* y, int n_in, int n_out, int nb) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     mmq::Product p;
     p.w = w->ptr;
     p.type = w->type;
@@ -208,8 +208,8 @@ void Session::quant_n(int R) {
 }
 
 void Session::gemm_n(const DevTensor* w, float* y, int n_out, int R) {
-    namespace mmq = basalt::prefill::mmq;
-    namespace q8 = basalt::prefill::q8;
+    namespace mmq = stralith::prefill::mmq;
+    namespace q8 = stralith::prefill::q8;
     if (!win(R)) {
         if (R <= arows_ && xq_xn_ && q8_ok(w, g_.n_embd, n_out, R)) {
             if (!xq_n_q8p_) {
@@ -300,7 +300,7 @@ bool Session::make_wide(int card, std::string& err) {
             cudaDeviceSynchronize();
             if (lent && tier_) {
                 std::string r;
-                if (!tier_->reclaim(r)) basalt::log::warn("basalt hy4flash", "the batch window's buffers took expert slots: %s", r.c_str());
+                if (!tier_->reclaim(r)) stralith::log::warn("stralith hy4flash", "the batch window's buffers took expert slots: %s", r.c_str());
             }
             return true;
         }
@@ -315,4 +315,4 @@ bool Session::make_wide(int card, std::string& err) {
     }
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

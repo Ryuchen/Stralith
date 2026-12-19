@@ -2,12 +2,12 @@
 // products over moe_plan's groups, FP32 accumulation. NVFP4 runs on the pipelined kernels of kernels/cuda/expert_tma.cuh
 // with f16 activation rows at xh_pos; MXFP8 on expert_tile.cuh's own kernels with bf16 rows at xh_pos. An entry's bits
 // do not depend on the tile shape or the pairs beside it (expert_tile.cuh), so the shapes below serve every window.
-#include "basalt/kernels/moe_ffn.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
 
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/log.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/log.hpp"
 #include "kernels/cuda/expert_tma.cuh"
 
 #include <cuda_bf16.h>
@@ -16,16 +16,16 @@
 
 #include <cstdlib>
 
-namespace basalt::kernels::moe {
+namespace stralith::kernels::moe {
 namespace {
 
-namespace xt = basalt::kernels::xt;
+namespace xt = stralith::kernels::xt;
 
 constexpr int kHidden = 2048, kFf = 512;   // the widths the kernels are built for (Qwen3.6-35B-A3B)
 
 void check_err(cudaError_t e, const char* what) {
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "%s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "%s: %s", what, cudaGetErrorString(e));
         std::abort();
     }
 }
@@ -203,7 +203,7 @@ void gate_up_one(const Experts& e, const TilePlan& p, const void* xh, uint16_t* 
 void check_shape(const Experts& e, const TilePlan& p, const char* what) {
     if (e.hidden != kHidden || e.ff != kFf || e.n_expert > xt::kMaxGroups || p.pairs > kPlanMaxPairs ||
         (e.type != xt::kNvfp4 && e.type != xt::kMxfp8)) {
-        basalt::log::error("basalt", "%s: type %d, hidden %d, width %d, %d experts, %d pairs (built for NVFP4 / MXFP8 %d x %d, "
+        stralith::log::error("stralith", "%s: type %d, hidden %d, width %d, %d experts, %d pairs (built for NVFP4 / MXFP8 %d x %d, "
                            "%d experts)", what, e.type, e.hidden, e.ff, e.n_expert, p.pairs, kHidden, kFf, xt::kMaxGroups);
         std::abort();
     }
@@ -431,4 +431,4 @@ void warm_layout(const NativeExpertLayout& L, int n_expert, const TilePlan& p, u
     }
 }
 
-}  // namespace basalt::kernels::moe
+}  // namespace stralith::kernels::moe

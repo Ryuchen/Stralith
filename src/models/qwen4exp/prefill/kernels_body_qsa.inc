@@ -20,17 +20,17 @@ template <bool TAB>
 __global__ void rope_kernel(float* __restrict__ x, int64_t heads, int64_t dim, int64_t ld, int64_t pos0,
                             float theta_scale, float freq_scale, float corr_low, float corr_high,
                             float ext_factor, float mscale, const int32_t* __restrict__ mtab,
-                            basalt::kernels::RopeTab rt) {
+                            stralith::kernels::RopeTab rt) {
     const int64_t row = blockIdx.x;             // t * heads + h
     const int pair = threadIdx.x;               // 0..31
     const int64_t t = row / heads, h = row % heads;
     float* p = x + t * ld + h * dim;
     float c, s;
-    if (!(TAB && basalt::kernels::rope_tab_cs(rt, basalt::kernels::mrope_pos(mtab, (int) (pos0 + t), pair), pair, c,
+    if (!(TAB && stralith::kernels::rope_tab_cs(rt, stralith::kernels::mrope_pos(mtab, (int) (pos0 + t), pair), pair, c,
                                               s))) {
         const float theta_extrap =
-            (float) basalt::kernels::mrope_pos(mtab, (int) (pos0 + t), pair) * powf(theta_scale, (float) pair);
-        basalt::kernels::rope_scaled_angle(theta_extrap, freq_scale, corr_low, corr_high, ext_factor, mscale,
+            (float) stralith::kernels::mrope_pos(mtab, (int) (pos0 + t), pair) * powf(theta_scale, (float) pair);
+        stralith::kernels::rope_scaled_angle(theta_extrap, freq_scale, corr_low, corr_high, ext_factor, mscale,
                                            pair, c, s);
     }
     const float a = p[pair], b = p[pair + 32];
@@ -50,7 +50,7 @@ template <bool TAB, class ST, class DT>
 __global__ void norm_rope_kernel(const ST* __restrict__ src, int64_t s_ld, int64_t s_hs, DT* dst, int64_t d_ld,
                                  int64_t d_hs, const float* __restrict__ w, int64_t heads, float eps, int64_t pos0,
                                  float theta_scale, float freq_scale, float corr_low, float corr_high, float ext_factor,
-                                 float mscale, const int32_t* __restrict__ mtab, basalt::kernels::RopeTab rt) {
+                                 float mscale, const int32_t* __restrict__ mtab, stralith::kernels::RopeTab rt) {
     __shared__ float sh[32];
     __shared__ float row[256];
     const int64_t r = blockIdx.x, t = r / heads, h = r % heads;
@@ -64,11 +64,11 @@ __global__ void norm_rope_kernel(const ST* __restrict__ src, int64_t s_ld, int64
     if (c < 32) {
         const int pair = c;
         float cs, sn;
-        if (!(TAB && basalt::kernels::rope_tab_cs(rt, basalt::kernels::mrope_pos(mtab, (int) (pos0 + t), pair), pair, cs,
+        if (!(TAB && stralith::kernels::rope_tab_cs(rt, stralith::kernels::mrope_pos(mtab, (int) (pos0 + t), pair), pair, cs,
                                                   sn))) {
             const float theta_extrap =
-                (float) basalt::kernels::mrope_pos(mtab, (int) (pos0 + t), pair) * powf(theta_scale, (float) pair);
-            basalt::kernels::rope_scaled_angle(theta_extrap, freq_scale, corr_low, corr_high, ext_factor, mscale,
+                (float) stralith::kernels::mrope_pos(mtab, (int) (pos0 + t), pair) * powf(theta_scale, (float) pair);
+            stralith::kernels::rope_scaled_angle(theta_extrap, freq_scale, corr_low, corr_high, ext_factor, mscale,
                                                pair, cs, sn);
         }
         const float a = row[pair], b = row[pair + 32];
@@ -98,7 +98,7 @@ template <class KT>
 __global__ void kv_append_kernel(const KT* __restrict__ K, const KT* __restrict__ V, int64_t pos0,
                                  const int32_t* __restrict__ table, int64_t page_size, uint16_t* k_pool,
                                  uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
-                                 basalt::kernels::KvHostPools host, basalt::kernels::KvHostPools stage) {
+                                 stralith::kernels::KvHostPools host, stralith::kernels::KvHostPools stage) {
     const int64_t t = blockIdx.x;
     const int kvh = blockIdx.y, g = blockIdx.z >> 1;
     const bool is_v = (blockIdx.z & 1) != 0;
@@ -109,14 +109,14 @@ __global__ void kv_append_kernel(const KT* __restrict__ K, const KT* __restrict_
     const int64_t row = (page * 2 + kvh) * page_size + pos % page_size;
     const int64_t row_id = ((pos / page_size) * 2 + kvh) * page_size + pos % page_size;
     if (k_pool != nullptr) {
-        const uint16_t h = hf(basalt::kernels::q8_1_finite(x));   // past fp16's max it would store inf
+        const uint16_t h = hf(stralith::kernels::q8_1_finite(x));   // past fp16's max it would store inf
         if (page >= 0) (is_v ? v_pool : k_pool)[row * 256 + d] = h;
         if (host.k_pool != nullptr) (is_v ? host.v_pool : host.k_pool)[row_id * 256 + d] = h;
         if (stage.k_pool != nullptr) (is_v ? stage.v_pool : stage.k_pool)[row_id * 256 + d] = h;
         return;
     }
     // as kv_q8's append: the value held to the finite half range, so no stored scale or dequantized value is inf
-    const float xq = basalt::kernels::q8_1_finite(x);
+    const float xq = stralith::kernels::q8_1_finite(x);
     float a = fabsf(xq);
     for (int o = 16; o > 0; o >>= 1) a = fmaxf(a, __shfl_xor_sync(0xffffffffu, a, o));
     __shared__ float wm[2];
@@ -124,7 +124,7 @@ __global__ void kv_append_kernel(const KT* __restrict__ K, const KT* __restrict_
     __syncthreads();
     const float amax = fmaxf(wm[0], wm[1]);
     // the shared finite-scale quantization, as kv_q8's append
-    const basalt::kernels::q8_group gs = basalt::kernels::q8_group_quant(amax);
+    const stralith::kernels::q8_group gs = stralith::kernels::q8_group_quant(amax);
     int q = 0;
     if (gs.sf > 0.0f) { q = __float2int_rn(xq / gs.sf); q = q < -gs.qcap ? -gs.qcap : (q > gs.qcap ? gs.qcap : q); }
     if (page >= 0) {

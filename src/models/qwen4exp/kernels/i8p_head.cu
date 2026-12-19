@@ -1,15 +1,15 @@
-// src/models/qwen4exp/kernels/i8p_head.cu - see include/basalt/models/qwen4exp/kernels/i8p_head.hpp.
+// src/models/qwen4exp/kernels/i8p_head.cu - see include/stralith/models/qwen4exp/kernels/i8p_head.hpp.
 //
 // A warp takes a row at a time, lane L its blocks L and L + 32 (the planes' bytes of a row read in coalesced runs), the
 // next row loaded while this one is computed.  The window's activations sit in shared memory per block half, so the
 // lanes' 16-byte reads are contiguous.
-#include "basalt/models/qwen4exp/kernels/i8p_head.hpp"
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/kernels/i8p.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/prefill/i8_gemm.hpp"
+#include "stralith/models/qwen4exp/kernels/i8p_head.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/kernels/i8p.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/prefill/i8_gemm.hpp"
 #include "smem_opt_in.cuh"
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_runtime.h>
 
@@ -19,7 +19,7 @@
 #include <cstdlib>
 #include <mutex>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int WARP = 32, WPB = 8, NT = WARP * WPB;
@@ -342,7 +342,7 @@ void grids(int& screen, int& rows) {
 void check(const char* what) {
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "%s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "%s: %s", what, cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -353,10 +353,10 @@ struct Act {
 };
 Act act_of(const void* x_key, int n_in, int ncols) {
     const void* p = w8a8_act(x_key, n_in, ncols);
-    return Act{static_cast<const int8_t*>(p), basalt::prefill::i8::plane_scales(const_cast<void*>(p), ncols, n_in)};
+    return Act{static_cast<const int8_t*>(p), stralith::prefill::i8::plane_scales(const_cast<void*>(p), ncols, n_in)};
 }
 const float* row_scales(const void* planes, int n_out) {
-    return basalt::prefill::i8::plane_scales(const_cast<void*>(planes), n_out, i8p::kIn);
+    return stralith::prefill::i8::plane_scales(const_cast<void*>(planes), n_out, i8p::kIn);
 }
 
 // the exact pass over n_rows rows (ids, or every row), or with k the screen and the listed rows
@@ -439,7 +439,7 @@ __global__ void __launch_bounds__(NT) i8p_pack_kernel(uint8_t* __restrict__ w, i
 
 void need(bool ok, const char* who, int n_in, int n_out, int ncols) {
     if (!ok) {
-        basalt::log::error("basalt", "%s: unsupported shape (n_in %d, n_out %d, ncols %d)", who, n_in, n_out, ncols);
+        stralith::log::error("stralith", "%s: unsupported shape (n_in %d, n_out %d, ncols %d)", who, n_in, n_out, ncols);
         std::exit(1);
     }
 }
@@ -462,9 +462,9 @@ void i8p_head(const void* planes, int n_in, int n_out, const void* x_key, int nc
         launch_cols((const uint8_t*) planes, row_scales(planes, n_out), x, y, n_out, n_out, nullptr, ncols, nullptr, nullptr,
                     (cudaStream_t) stream);
     else {   // a wider window on the int8 tensor cores: prefill/i8_gemm's product, its stages decoded from the planes
-        const basalt::prefill::i8::Segment seg{planes, n_out, y, n_out, nullptr, true};
-        basalt::prefill::i8::gemm_segmented(&seg, 1, n_in, w8a8_act(x_key, n_in, ncols), ncols,
-                                            basalt::prefill::i8::Epilogue::Store, stream);
+        const stralith::prefill::i8::Segment seg{planes, n_out, y, n_out, nullptr, true};
+        stralith::prefill::i8::gemm_segmented(&seg, 1, n_in, w8a8_act(x_key, n_in, ncols), ncols,
+                                            stralith::prefill::i8::Epilogue::Store, stream);
     }
     check("i8p_head");
 }
@@ -491,4 +491,4 @@ void i8p_vhead(const void* planes, int n_in, int n_out, const void* x_key, int n
     check("i8p_vhead");
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

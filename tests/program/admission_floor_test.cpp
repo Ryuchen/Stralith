@@ -12,8 +12,8 @@ static int g_fail = 0;
         if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++g_fail; } \
     } while (0)
 
-using basalt::models::qwen4exp::serve::admission_floor_slots;
-using basalt::models::qwen4exp::serve::kSplitMinChunk;
+using stralith::models::qwen4exp::serve::admission_floor_slots;
+using stralith::models::qwen4exp::serve::kSplitMinChunk;
 
 int main() {
     constexpr int64_t kFloor = 320, kSplitFloor = 762, kLong = 32768;

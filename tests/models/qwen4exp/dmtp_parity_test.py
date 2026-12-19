@@ -37,8 +37,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-CKPT = Path("D:/AI Models/Basalt/dmtp/Qwen4-35B-A3B-dmtp")
-PACK = Path("D:/AI Models/Basalt/Qwen4-35B-A3B-NVFP4.basalt")
+CKPT = Path("D:/AI Models/Stralith/dmtp/Qwen4-35B-A3B-dmtp")
+PACK = Path("D:/AI Models/Stralith/Qwen4-35B-A3B-NVFP4.basalt")
 H, HC, LOW, HEADS, KVH, HD, FF, LAYERS, VOCAB = 2048, 4, 256, 16, 2, 256, 512, 5, 248320
 MASK, WINDOW, CLIP, EPS, THETA, ROT = 248280, 2048, 1000.0, 1e-6, 1e7, 64
 HIDDEN_REL_TOL = 2e-2

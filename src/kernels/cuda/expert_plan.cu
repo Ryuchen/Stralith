@@ -1,14 +1,14 @@
-// src/kernels/cuda/expert_plan.cu - moe_plan and moe_sort (basalt/kernels/expert_plan.hpp).
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/expert_plan.cuh"
-#include "basalt/kernels/pdl.hpp"
+// src/kernels/cuda/expert_plan.cu - moe_plan and moe_sort (stralith/kernels/expert_plan.hpp).
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/expert_plan.cuh"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
 
 #include <stdexcept>
 #include <string>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 void check(const char* what) {
@@ -204,4 +204,4 @@ void moe_sort(const int32_t* ids, int rows, int k, int n_expert, void* scratch, 
     check("moe_sort/scatter");
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

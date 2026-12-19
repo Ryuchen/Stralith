@@ -1,7 +1,7 @@
 // src/models/deepseek41/prefill_ffn_ahead.cpp - PrefillFfnImpl peer share, expert read-ahead and the prefetch loop.
 #include "models/deepseek41/prefill_ffn_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // The second card that computes layer `tl`'s peer experts in --gpu-mode peer, or null without one.
 StqPeerPrefill* PrefillFfnImpl::stq_peer_for(int tl) const {
@@ -97,7 +97,7 @@ int PrefillFfnImpl::peer_count(int layer, const std::vector<int64_t>& ram_rows, 
     const ExpertLayer& el = m_.pack().experts[(size_t) (tier_lo_ + layer)];
     const double lead = split_rates_.sm_hz0 > 0 ? (double) tokens * prefillp::kPreRouteCycles / split_rates_.sm_hz0 : 0.0;
     const double in_row =
-        (double) (basalt::prefill::mmq::q8_bytes(2, g_.n_embd) - basalt::prefill::mmq::q8_bytes(1, g_.n_embd));
+        (double) (stralith::prefill::mmq::q8_bytes(2, g_.n_embd) - stralith::prefill::mmq::q8_bytes(1, g_.n_embd));
     const double out_row = 4.0 * (double) g_.n_embd;
     return prefill::peer_take(split_rates_, ram_rows, main_rows, main_bytes, peer_rows, (double) el.blob_bytes, in_row,
                               out_row, lead);
@@ -355,7 +355,7 @@ bool PrefillFfnImpl::ahead_buffers() {
 // Starts the copies of the next group of experts (in layer order) into its slot; they depend on no routing. VRAM
 // experts execute in place via w_gu/w_dn pointer tables with no D2D copy; the second card's experts stay where they are.
 bool PrefillFfnImpl::issue_next(std::string& err) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int G = (g_.n_expert + kStageExperts - 1) / kStageExperts;
     const int l = (int) (issued_ / G), g = (int) (issued_ % G);   // the card's layer, in its order
     Stage& D = dstage_[issued_ % prefillp::kAheadSlots];
@@ -426,7 +426,7 @@ bool PrefillFfnImpl::issue_next(std::string& err) {
 // computes its share beside them.
 bool PrefillFfnImpl::routed_ahead(int il, int T, const float* x, const int32_t* ids, const float* w, float* out, cudaStream_t st,
                   std::string& err) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int K = g_.n_used, NE = g_.n_expert;
     const int G = (NE + kStageExperts - 1) / kStageExperts;
     const ExpertLayer& el = m_.pack().experts[(size_t) il];
@@ -440,7 +440,7 @@ bool PrefillFfnImpl::routed_ahead(int il, int T, const float* x, const int32_t* 
         ids_staged_layer_ = -1;
     } else {
         cudaStreamSynchronize(st);
-        basalt::core::device_copy(h_ids_, ids, (size_t) T * K * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(h_ids_, ids, (size_t) T * K * 4, cudaMemcpyDeviceToHost);
     }
     const int buf = il & 1;
     cudaEventSynchronize(h_done_[buf]);
@@ -617,4 +617,4 @@ void PrefillFfnImpl::prefetch_loop(int nl) {
     }
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

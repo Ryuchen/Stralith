@@ -6,13 +6,13 @@
 
 #include "dec_moe_ring.cuh"
 
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // CUDA0's VRAM share in one launch over the device plan (a co-resident grid; `sync`: [0] arrivals, [1..] per group).
@@ -342,4 +342,4 @@ int dm_vram_blocks() {
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

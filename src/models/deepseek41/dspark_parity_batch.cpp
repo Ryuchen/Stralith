@@ -1,10 +1,10 @@
 // src/models/deepseek41/dspark_parity_batch.cpp - the DSpark parity program's batched-kernel checks.
 #include "dspark_parity_util.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/models/deepseek41/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/models/deepseek41/kernels.hpp"
 #include "models/deepseek41/dspark.hpp"
 #include "models/deepseek41/dspark_kernels.hpp"
 #include "models/deepseek41/kernels/test_util.hpp"
@@ -19,7 +19,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::deepseek41;
+using namespace stralith::models::deepseek41;
 using dstest::check;
 using dstest::Dev;
 
@@ -101,14 +101,14 @@ void dspark_parity_batch(std::mt19937& rng, std::normal_distribution<float>& nd,
         for (int32_t& id : bids) id = (int32_t) (rng() % kE);
         Dev<float> dbx(bx), bdout((size_t) kMS * kT * kK * kOut), sdout((size_t) kMS * kT * kK * kOut);
         Dev<int32_t> dbid(bids), dlive_s(live_per_slot);
-        Dev<uint8_t> dbxq(basalt::kernels::native_q8_1_bytes(kIn, kMS * kT)),
-            bdhq(basalt::kernels::native_q8_1_bytes(kMS * kT * kK * kFF, 1)),
-            sdhq(basalt::kernels::native_q8_1_bytes(kMS * kT * kK * kFF, 1));
-        basalt::kernels::native_quantize_q8_1(dbx.p, dbxq.p, kIn, kMS * kT, qs);
+        Dev<uint8_t> dbxq(stralith::kernels::native_q8_1_bytes(kIn, kMS * kT)),
+            bdhq(stralith::kernels::native_q8_1_bytes(kMS * kT * kK * kFF, 1)),
+            sdhq(stralith::kernels::native_q8_1_bytes(kMS * kT * kK * kFF, 1));
+        stralith::kernels::native_quantize_q8_1(dbx.p, dbxq.p, kIn, kMS * kT, qs);
         dspark_moe_gate_up(dg.p, du.p, kIn, kFF, dbxq.p, dbid.p, kMS * kT, kK, 10.f, dlive_s.p, bdhq.p, qs, kT);
         dspark_moe_down(dd.p, kFF, kOut, bdhq.p, dbid.p, kMS * kT, kK, dlive_s.p, bdout.p, qs, kT);
-        const size_t xq_slot = basalt::kernels::native_q8_1_bytes(kIn, kT);
-        const size_t hq_slot = basalt::kernels::native_q8_1_bytes(kT * kK * kFF, 1);
+        const size_t xq_slot = stralith::kernels::native_q8_1_bytes(kIn, kT);
+        const size_t hq_slot = stralith::kernels::native_q8_1_bytes(kT * kK * kFF, 1);
         for (int s = 0; s < kMS; ++s) {
             dspark_moe_gate_up(dg.p, du.p, kIn, kFF, dbxq.p + (size_t) s * xq_slot, dbid.p + (size_t) s * kT * kK,
                                kT, kK, 10.f, dlive_s.p + s, sdhq.p + (size_t) s * hq_slot, qs);
@@ -171,7 +171,7 @@ void dspark_parity_batch(std::mt19937& rng, std::normal_distribution<float>& nd,
         for (int s = 0; s < kS && ok; ++s) {
             std::vector<int32_t> init_tok(kT + 1, 0);
             init_tok[0] = btok[(size_t) s * (kT + 1)];
-            check(basalt::core::device_copy(stok.p, init_tok.data(), (kT + 1) * sizeof(int32_t),
+            check(stralith::core::device_copy(stok.p, init_tok.data(), (kT + 1) * sizeof(int32_t),
                                             cudaMemcpyHostToDevice),
                   "solo tok h2d");
             for (int i = 0; i < kSteps; ++i) {
@@ -229,7 +229,7 @@ void dspark_parity_batch(std::mt19937& rng, std::normal_distribution<float>& nd,
             Dev<DsparkDrawMeta> sm1(1);
             bool sok = true;
             for (int s = 0; s < kSS && sok; ++s) {
-                check(basalt::core::device_copy(sm1.p, &smeta[(size_t) s], sizeof(DsparkDrawMeta),
+                check(stralith::core::device_copy(sm1.p, &smeta[(size_t) s], sizeof(DsparkDrawMeta),
                                                 cudaMemcpyHostToDevice),
                       "sm1 h2d");
                 dspark_sample_row(dbcol.p + (size_t) s * kV, kV, sm1.p, 1, spick.p, sqids.p, sqp.p, dsws_b.p, qs);

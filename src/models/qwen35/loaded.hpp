@@ -1,29 +1,29 @@
 // src/models/qwen35/loaded.hpp - the Qwen3.5 pack loader: reads the pack into the shared dense stack, plans the cards and makes the sessions.
 #pragma once
 
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
 #include "models/qwen35/adapter.hpp"
 
-#include "basalt/core/cuda_cc.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/kv_floor.hpp"
-#include "basalt/kernels/moe_ffn.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/prompt_stage.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/model/memory_plan.hpp"
-#include "basalt/model/peer_hooks.hpp"
-#include "basalt/model/split_hooks.hpp"
-#include "basalt/model/rope_flags.hpp"
-#include "basalt/program/options.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/program/qwen_forms.hpp"
+#include "stralith/core/cuda_cc.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/kv_floor.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/prompt_stage.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/model/memory_plan.hpp"
+#include "stralith/model/peer_hooks.hpp"
+#include "stralith/model/split_hooks.hpp"
+#include "stralith/model/rope_flags.hpp"
+#include "stralith/program/options.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/program/qwen_forms.hpp"
 #include "models/qwen35/meta.hpp"
 
 #include <cuda_runtime.h>
@@ -35,7 +35,7 @@
 #include <memory>
 #include <optional>
 
-namespace basalt::models::qwen35 {
+namespace stralith::models::qwen35 {
 
 /// The dry run of a start (memory_plan.hpp), from the pack's tensor table.
 void plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p);
@@ -117,4 +117,4 @@ private:
     const model::LoadRequest* req_ = nullptr;
 };
 
-}  // namespace basalt::models::qwen35
+}  // namespace stralith::models::qwen35

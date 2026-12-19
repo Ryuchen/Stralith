@@ -1,12 +1,12 @@
 // src/models/qwen4exp/decode/session_internal.hpp - helpers the session's translation units share.
 #pragma once
 
-#include "basalt/models/qwen4exp/decode/session.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
 
 #include <cstdint>
 
-namespace basalt::core {
+namespace stralith::core {
 
 /// The floats one GDN layer's recurrent + conv state needs.  `gdn_buffers_bytes` carves them for ONE layer and
 /// `GdnBuffers::state`/`conv_state` point INTO that carve, so a session with 36 GDN layers has to give each one
@@ -29,7 +29,7 @@ inline void gdn_point_at(const ModelGeometry& g, int64_t layer, SessionState& s)
 /// The per-token staging every QSA layer's captured H2D reads FROM.  Must run before each replay: the graphs
 /// captured the SOURCE POINTER, not the value, and that is exactly why the buffers are pinned and fixed.
 inline void stage_token(const ModelGeometry& g, int64_t pos, int32_t pos_base, SessionState& s) {
-    basalt::kernels::QsaShapes sh = basalt::kernels::qsa_real_shapes();
+    stralith::kernels::QsaShapes sh = stralith::kernels::qsa_real_shapes();
     sh.n_head = g.n_head;
     sh.n_head_kv = g.n_head_kv;
     sh.head_dim = g.head_dim;
@@ -43,4 +43,4 @@ inline void stage_token(const ModelGeometry& g, int64_t pos, int32_t pos_base, S
     }
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

@@ -1,7 +1,7 @@
 // src/models/deepseek41/ops_kernels_attn.cpp - KernelOps attention: compressor arguments, attention rows and the tier check.
 #include "models/deepseek41/ops_kernels_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 CompressArgs KernelOps::compress_args(int il) {
     const int ratio = g_.compress_ratio[(size_t) il];
@@ -322,4 +322,4 @@ bool KernelOps::routed_and_shared_staged(int il, const float*, const int32_t*, c
     return routed_run(il, w, out, shared_out, stream, err);
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

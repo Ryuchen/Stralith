@@ -4,7 +4,7 @@
 // the test generates it, or it SKIPs - and, needing a device, it skips without an sm_120 card.
 #include "models/glm5next/model.hpp"
 
-#include "basalt/core/loader.hpp"
+#include "stralith/core/loader.hpp"
 
 #include <cuda_runtime.h>
 
@@ -67,10 +67,10 @@ int main() {
         return 77;
     }
 
-    basalt::models::glm5next::GlmModel model;
-    basalt::core::LoadPlan reads;
-    std::vector<std::unique_ptr<basalt::model::ModelSession>> sessions;
-    basalt::model::LoadRequest req;
+    stralith::models::glm5next::GlmModel model;
+    stralith::core::LoadPlan reads;
+    std::vector<std::unique_ptr<stralith::model::ModelSession>> sessions;
+    stralith::model::LoadRequest req;
     req.paths = {path};
 
     const auto r = model.plan(req, reads, sessions);

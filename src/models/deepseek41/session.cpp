@@ -1,7 +1,7 @@
 // src/models/deepseek41/session.cpp - Session construction, card setup, the drafter, the split hand-offs and the carried feature slots.
 #include "models/deepseek41/session_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 Session::~Session() {
     for (int c = 0; c < nc_; ++c) {
@@ -269,7 +269,7 @@ bool Session::init_drafter(std::string& err) {
                                          m_.sessions(), err);
         if (!drafter_) return false;
         m_.shared_drafter() = drafter_;
-        basalt::log::info("basalt deepseek41", "drafter on GPU %d: %.2f GiB, %s, windows of at most %d tokens (--spec 0: off)", drafter_dev_,
+        stralith::log::info("stralith deepseek41", "drafter on GPU %d: %.2f GiB, %s, windows of at most %d tokens (--spec 0: off)", drafter_dev_,
                           (double) drafter_->device_bytes() / (1ull << 30), drafter_->kept().c_str(),
                           std::min(max_window(), kDsparkBlock + 1));
     }
@@ -456,4 +456,4 @@ uint64_t DsModel::session_rows_bytes(int card, bool logits_only) const {
     return logits + (logits_only || !tiers().draft ? 0 : dspark_feature_bytes(pack()));
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -42,7 +42,7 @@ void operator delete(void* p, std::size_t) noexcept { release(p); }
 
 int main() {
     const auto path = std::filesystem::temp_directory_path() /
-                      ("basalt-store-test-" + std::to_string((long long) basalt::platform::process_id()));
+                      ("stralith-store-test-" + std::to_string((long long) stralith::platform::process_id()));
     const auto utf8_path = path.u8string();
     const std::string dir(utf8_path.begin(), utf8_path.end());
     std::vector<int32_t> ids(10000);
@@ -184,20 +184,20 @@ int main() {
     }
     {
         // one changed payload byte of a shared block: the read fails, the conversation and the block go
-        std::vector<basalt::platform::DirFile> files;
-        CHECK(basalt::platform::list_files(dir, files));
+        std::vector<stralith::platform::DirFile> files;
+        CHECK(stralith::platform::list_files(dir, files));
         std::string block;
         uint64_t block_bytes = 0;
         for (const auto& f : files)
             if (f.name.size() > 18 && f.name[17] == 'b') { block = f.name; block_bytes = f.bytes; }
         CHECK(!block.empty());
         const std::string path = dir + "/" + block;
-        std::FILE* f = block.empty() ? nullptr : basalt::platform::open_file_utf8(path, "r+b");
+        std::FILE* f = block.empty() ? nullptr : stralith::platform::open_file_utf8(path, "r+b");
         CHECK(f != nullptr);
         if (f) {
-            basalt::platform::fseek64(f, (int64_t) block_bytes - 8192, SEEK_SET);
+            stralith::platform::fseek64(f, (int64_t) block_bytes - 8192, SEEK_SET);
             const int c = std::fgetc(f);
-            basalt::platform::fseek64(f, (int64_t) block_bytes - 8192, SEEK_SET);
+            stralith::platform::fseek64(f, (int64_t) block_bytes - 8192, SEEK_SET);
             std::fputc(c ^ 0x5a, f);
             std::fclose(f);
         }
@@ -214,7 +214,7 @@ int main() {
         CHECK(!st.load(m, got, err));
         CHECK(st.stats().files == 0);
         uint64_t sz = 0;
-        CHECK(!basalt::platform::file_size(path, sz));
+        CHECK(!stralith::platform::file_size(path, sz));
     }
     {
         // the budget: a second conversation pushes the least recently used one out
@@ -356,18 +356,18 @@ int main() {
     {
         const std::string dir2 = dir + "-rows";
         compressed_rows(dir2);
-        std::vector<basalt::platform::DirFile> rows_left;
-        if (basalt::platform::list_files(dir2, rows_left))
-            for (const auto& f : rows_left) basalt::platform::remove_file(dir2 + "/" + f.name);
-        basalt::platform::remove_file(dir2);
+        std::vector<stralith::platform::DirFile> rows_left;
+        if (stralith::platform::list_files(dir2, rows_left))
+            for (const auto& f : rows_left) stralith::platform::remove_file(dir2 + "/" + f.name);
+        stralith::platform::remove_file(dir2);
     }
     {
         const std::string dir3 = dir + "-fp16pool";
         fp16_pooled_rows(dir3);
-        std::vector<basalt::platform::DirFile> pool_left;
-        if (basalt::platform::list_files(dir3, pool_left))
-            for (const auto& f : pool_left) basalt::platform::remove_file(dir3 + "/" + f.name);
-        basalt::platform::remove_file(dir3);
+        std::vector<stralith::platform::DirFile> pool_left;
+        if (stralith::platform::list_files(dir3, pool_left))
+            for (const auto& f : pool_left) stralith::platform::remove_file(dir3 + "/" + f.name);
+        stralith::platform::remove_file(dir3);
     }
     {
         // Stale Match::index TOCTOU: erasing an earlier entry shifts indices in entries_.
@@ -635,8 +635,8 @@ int main() {
         st2.flush();
         CHECK(st2.stats().files == 2 && state_files(dir7) == 3);
 
-        std::vector<basalt::platform::DirFile> files7;
-        CHECK(basalt::platform::list_files(dir7, files7));
+        std::vector<stralith::platform::DirFile> files7;
+        CHECK(stralith::platform::list_files(dir7, files7));
         std::string root_file;
         uint64_t root_bytes = std::numeric_limits<uint64_t>::max();
         for (const auto& f : files7) {
@@ -647,13 +647,13 @@ int main() {
         }
         CHECK(!root_file.empty() && root_bytes > 8192 && root_bytes < (1u << 20));
         {
-            std::FILE* fp = basalt::platform::open_file_utf8(root_file, "r+b");
+            std::FILE* fp = stralith::platform::open_file_utf8(root_file, "r+b");
             CHECK(fp != nullptr);
             if (fp) {
-                CHECK(basalt::platform::fseek64(fp, (int64_t) root_bytes - 4096, SEEK_SET) == 0);
+                CHECK(stralith::platform::fseek64(fp, (int64_t) root_bytes - 4096, SEEK_SET) == 0);
                 const int c = std::fgetc(fp);
                 CHECK(c != EOF);
-                CHECK(basalt::platform::fseek64(fp, (int64_t) root_bytes - 4096, SEEK_SET) == 0);
+                CHECK(stralith::platform::fseek64(fp, (int64_t) root_bytes - 4096, SEEK_SET) == 0);
                 CHECK(std::fputc(c ^ 0x5a, fp) != EOF);
                 std::fclose(fp);
             }
@@ -670,10 +670,10 @@ int main() {
         CHECK(st2.best(qb.data(), qb.size(), {}, true).tokens == 0);
         remove_dir(dir7);
     }
-    std::vector<basalt::platform::DirFile> left;
-    if (basalt::platform::list_files(dir, left))
-        for (const auto& f : left) basalt::platform::remove_file(dir + "/" + f.name);
-    basalt::platform::remove_file(dir);
+    std::vector<stralith::platform::DirFile> left;
+    if (stralith::platform::list_files(dir, left))
+        for (const auto& f : left) stralith::platform::remove_file(dir + "/" + f.name);
+    stralith::platform::remove_file(dir);
     if (failures) {
         std::fprintf(stderr, "conversation_store_test: %d failures\n", failures);
         return 1;

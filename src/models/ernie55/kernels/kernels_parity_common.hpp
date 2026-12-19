@@ -3,7 +3,7 @@
 // the check lines, the Q8_0 and E4M3 references, and the tests that have a file of their own.
 #pragma once
 
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -19,7 +19,7 @@
 
 namespace ernie55_kernels_parity_detail {
 
-using namespace basalt::models::ernie55;
+using namespace stralith::models::ernie55;
 
 #define CUDA_CHECK(expr)                                                                                 \
     do {                                                                                                 \

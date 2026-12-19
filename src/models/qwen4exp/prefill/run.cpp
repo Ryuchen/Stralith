@@ -1,17 +1,17 @@
 #include "run.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/core/diag.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/core/diag.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err) {
@@ -38,12 +38,12 @@ bool Prefill::Run::execute() {
     // that the start did not warm (a chunk's short last sub-batch) are warmed here, on this thread: a warm-up running
     // beside the prompt path's own launches can stall the driver's submission path
     if (ple_batch) {
-        const int64_t hd = basalt::kernels::ple_hc_dim();
+        const int64_t hd = stralith::kernels::ple_hc_dim();
         const int64_t sb_max = (int64_t) (m.region_bytes / ((uint64_t) (3 * hd + N + 4) * 4 + (uint64_t) N * 2 + 4096));
         for (int64_t c0 = 0; c0 < n; c0 += chunk_len(c0)) {
             const int64_t cl = chunk_len(c0), sb = std::min(cl, sb_max);
             for (const int64_t rows : {sb, cl % sb})
-                if (rows > 0 && rows != 4096 && rows != 16384 && rows != 32768) basalt::prefill::Gemm::warm_ple_products(rows);
+                if (rows > 0 && rows != 4096 && rows != 16384 && rows != 32768) stralith::prefill::Gemm::warm_ple_products(rows);
         }
     }
     for (int64_t c0 = 0; c0 < n; c0 += chunk_len(c0)) {
@@ -82,8 +82,8 @@ bool Prefill::Run::finish() {
         err = "prefill: a CUDA error was pending after the last layer";
         return false;
     }
-    static const bool tp_check = basalt::core::exp_flag("qsa_two_pass_check", 0) != 0 &&
-                                 basalt::core::exp_flag("qsa_select_3x", 0) == 0;
+    static const bool tp_check = stralith::core::exp_flag("qsa_two_pass_check", 0) != 0 &&
+                                 stralith::core::exp_flag("qsa_select_3x", 0) == 0;
     if (tp_check) log_two_pass_counts(m.cs);
     owner.stats_.ms_total += ms_since(t_start);
     return true;
@@ -106,7 +106,7 @@ bool Prefill::Run::Chunk::execute() {
         if (!layer(l)) return false;
         if (c0 == 0) {   // this run's first chunk: c0 is the offset within it, pos0 the absolute one
             static const bool per_layer = [] {
-                const char* v = std::getenv("BASALT_PREFILL_CHECKPOINT");
+                const char* v = std::getenv("STRALITH_PREFILL_CHECKPOINT");
                 return v != nullptr && std::string(v) == "layers";
             }();
             if (per_layer || l == LB) {
@@ -124,4 +124,4 @@ bool Prefill::Run::Chunk::execute() {
     return true;
 }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

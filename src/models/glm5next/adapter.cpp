@@ -17,13 +17,13 @@
 // chat_format names the model to the server side and selects nothing in the engine.
 #include "models/glm5next/adapter.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/core/kv_floor.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/program/glm_forms.hpp"
-#include "basalt/program/grammar/tool_form.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/kv_floor.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/program/glm_forms.hpp"
+#include "stralith/program/grammar/tool_form.hpp"
+#include "stralith/program/options.hpp"
 #include "models/glm5next/meta.hpp"
 #include "models/glm5next/model.hpp"
 
@@ -31,7 +31,7 @@
 #include <memory>
 #include <optional>
 
-namespace basalt::models::glm5next {
+namespace stralith::models::glm5next {
 namespace {
 
 class Adapter final : public model::ModelAdapter {
@@ -58,7 +58,7 @@ public:
     // is met already.
     std::optional<int> finish_flags(program::CommonOptions& o) const override {
         if (o.kv_floor != 0)
-            basalt::log::info("basalt glm5next", "--kv-pool %s: the KV of the whole --max-context is allocated at start and held, so the floor is held already",
+            stralith::log::info("stralith glm5next", "--kv-pool %s: the KV of the whole --max-context is allocated at start and held, so the floor is held already",
                               core::kv_floor_text(o.kv_floor).c_str());
         return std::nullopt;
     }
@@ -108,4 +108,4 @@ std::unique_ptr<model::ModelAdapter> make_adapter() {
     return std::make_unique<Adapter>(kArch);
 }
 
-}  // namespace basalt::models::glm5next
+}  // namespace stralith::models::glm5next

@@ -3,11 +3,11 @@
 // batched head screen against the single one.
 #include "dspark_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
 
@@ -19,7 +19,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::inkling2;
+using namespace stralith::models::inkling2;
 
 namespace inkling2_dspark_parity_detail {
 
@@ -157,9 +157,9 @@ void test_head() {
         std::memcpy(&h2[(size_t) 777 * (E / 32) * 34], &head[(size_t) 150000 * (E / 32) * 34], (size_t) (E / 32) * 34);
         std::memcpy(&f2[(size_t) 777 * (kDsRank / 32) * 34], &fold[(size_t) 150000 * (kDsRank / 32) * 34], (size_t) (kDsRank / 32) * 34);
         fb2[777] = fb[150000];
-        basalt::core::device_copy(d_head, h2.data(), h2.size(), cudaMemcpyHostToDevice);
-        basalt::core::device_copy(d_fold, f2.data(), f2.size(), cudaMemcpyHostToDevice);
-        basalt::core::device_copy(d_fb, fb2.data(), fb2.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(d_head, h2.data(), h2.size(), cudaMemcpyHostToDevice);
+        stralith::core::device_copy(d_fold, f2.data(), f2.size(), cudaMemcpyHostToDevice);
+        stralith::core::device_copy(d_fb, fb2.data(), fb2.size() * 4, cudaMemcpyHostToDevice);
         dspark_screen_pack(d_head, E, V, d_hsc, nullptr);
         dspark_screen_pack(d_fold, kDsRank, V, d_fsc, nullptr);
         dspark_screen_order(d_fb, V, d_fbp, nullptr);
@@ -168,9 +168,9 @@ void test_head() {
         bool ok = differ == 0;
         for (int i = 0; i < R; ++i) ok = ok && ids[i] == 777;
         check("head: a tie takes the lower row", ok);
-        basalt::core::device_copy(d_head, head.data(), head.size(), cudaMemcpyHostToDevice);
-        basalt::core::device_copy(d_fold, fold.data(), fold.size(), cudaMemcpyHostToDevice);
-        basalt::core::device_copy(d_fb, fb.data(), fb.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(d_head, head.data(), head.size(), cudaMemcpyHostToDevice);
+        stralith::core::device_copy(d_fold, fold.data(), fold.size(), cudaMemcpyHostToDevice);
+        stralith::core::device_copy(d_fb, fb.data(), fb.size() * 4, cudaMemcpyHostToDevice);
         dspark_screen_pack(d_head, E, V, d_hsc, nullptr);
         dspark_screen_pack(d_fold, kDsRank, V, d_fsc, nullptr);
         dspark_screen_order(d_fb, V, d_fbp, nullptr);
@@ -296,8 +296,8 @@ void test_head_batch() {
     for (int b = 0; b < BMax; ++b) anchors[b] = 17 + b * 101;
     float *d_hd = dev(hd), *d_frc = dev(frc);
 
-    const size_t hrow = basalt::kernels::native_q8_1_bytes(E, 1);
-    const size_t lrow = basalt::kernels::native_q8_1_bytes(kDsRank, 1);
+    const size_t hrow = stralith::kernels::native_q8_1_bytes(E, 1);
+    const size_t lrow = stralith::kernels::native_q8_1_bytes(kDsRank, 1);
     const size_t scr_stride = (dspark_head_scratch_bytes(V) + 255) & ~(size_t) 255;
 
     cudaStream_t st = nullptr;
@@ -319,14 +319,14 @@ void test_head_batch() {
             cudaMemsetAsync(s_st, 0, 2 * kDsRank * 4, st);
             cudaMemcpyAsync(s_prev, &anchors[b], 4, cudaMemcpyHostToDevice, st);
             cudaMemcpyAsync(s_w1r, w1.data() + (size_t) anchors[b] * kDsRank, kDsRank * 2, cudaMemcpyHostToDevice, st);
-            basalt::kernels::native_quantize_q8_1(d_hd + (size_t) b * R * E, s_hq, E, R, st);
+            stralith::kernels::native_quantize_q8_1(d_hd + (size_t) b * R * E, s_hq, E, R, st);
             dspark_head_base(h, s_hq, R, s_approx, st);
-            basalt::kernels::bf16_gemv_fp32_mmvf_multi(d_hd + (size_t) b * R * E, E, d_wh, s_ch, kDsRnn, E, kDsRnn, R, st);
-            basalt::kernels::bf16_gemv_fp32_mmvf_multi(d_frc + (size_t) b * E, E, d_wf, s_cf, kDsRnn, E, kDsRnn, 1, st);
+            stralith::kernels::bf16_gemv_fp32_mmvf_multi(d_hd + (size_t) b * R * E, E, d_wh, s_ch, kDsRnn, E, kDsRnn, R, st);
+            stralith::kernels::bf16_gemv_fp32_mmvf_multi(d_frc + (size_t) b * E, E, d_wf, s_cf, kDsRnn, E, kDsRnn, 1, st);
             for (int i = 0; i < R; ++i) {
                 dspark_markov_step(s_ch + (size_t) i * kDsRnn, s_cf, d_rb, d_wsp, s_w1r,
                                    s_st + (i & 1) * kDsRank, s_st + ((i + 1) & 1) * kDsRank, s_lat, st);
-                basalt::kernels::native_quantize_q8_1(s_lat, s_lq + i * lrow, kDsRank, 1, st);
+                stralith::kernels::native_quantize_q8_1(s_lat, s_lq + i * lrow, kDsRank, 1, st);
                 dspark_head_pick(h, s_hq, s_lq + i * lrow, s_approx, i, s_scr, s_prev, s_ids, s_conf, d_w1, s_w1r, st);
             }
             cudaStreamSynchronize(st);
@@ -362,17 +362,17 @@ void test_head_batch() {
                 cudaMemcpyAsync(b_w1r + (size_t) b * kDsRank, w1.data() + (size_t) anchors[b] * kDsRank,
                                 kDsRank * 2, cudaMemcpyHostToDevice, st);
             {
-                basalt::kernels::PdlScope pdl(pdl_on, true);
+                stralith::kernels::PdlScope pdl(pdl_on, true);
                 for (int r0 = 0; r0 < B * R; r0 += 128)   // the quantizer takes 128 rows a call
-                    basalt::kernels::native_quantize_q8_1(d_hd + (size_t) r0 * E, b_hq + (size_t) r0 * hrow, E,
+                    stralith::kernels::native_quantize_q8_1(d_hd + (size_t) r0 * E, b_hq + (size_t) r0 * hrow, E,
                                                           std::min(128, B * R - r0), st);
                 dspark_head_base_batch(h, b_hq, B, R, b_cols, b_approx, st);
-                basalt::kernels::bf16_gemv_fp32_mmvf_cols(d_hd, d_wh, b_ch, E, kDsRnn, B * R, st);
-                basalt::kernels::bf16_gemv_fp32_mmvf_cols(d_frc, d_wf, b_cf, E, kDsRnn, B, st);
+                stralith::kernels::bf16_gemv_fp32_mmvf_cols(d_hd, d_wh, b_ch, E, kDsRnn, B * R, st);
+                stralith::kernels::bf16_gemv_fp32_mmvf_cols(d_frc, d_wf, b_cf, E, kDsRnn, B, st);
                 for (int i = 0; i < R; ++i) {
                     dspark_markov_step_batch(b_ch, b_cf, d_rb, d_wsp, b_w1r, b_st, i, R, B, b_lat, st);
                     void* lq_step = b_lq + (size_t) i * B * lrow;
-                    basalt::kernels::native_quantize_q8_1(b_lat, lq_step, kDsRank, B, st);
+                    stralith::kernels::native_quantize_q8_1(b_lat, lq_step, kDsRank, B, st);
                     dspark_head_pick_batch(h, b_hq, lq_step, b_approx, i, R, B, b_lc, b_scr, scr_stride,
                                            b_prev, b_ids, b_conf, d_w1, b_w1r, st);
                 }
@@ -417,12 +417,12 @@ void test_head_base_batch() {
     DsHead h{};
     h.head = d_head; h.head_sc = d_hsc; h.n_vocab = V;
     const int64_t n_pad = dspark_screen_rows(V);
-    const size_t hrow = basalt::kernels::native_q8_1_bytes(E, 1);
+    const size_t hrow = stralith::kernels::native_q8_1_bytes(E, 1);
     const auto hd = randn((size_t) CMax * E, 2.5f);
     float* d_hd = dev(hd);
     uint8_t* d_hq = zeros<uint8_t>((size_t) CMax * hrow);
     for (int c0 = 0; c0 < CMax; c0 += 128)
-        basalt::kernels::native_quantize_q8_1(d_hd + (size_t) c0 * E, d_hq + (size_t) c0 * hrow, E, 128, st);
+        stralith::kernels::native_quantize_q8_1(d_hd + (size_t) c0 * E, d_hq + (size_t) c0 * hrow, E, 128, st);
     float* ref = zeros<float>((size_t) CMax * n_pad);
     for (int r0 = 0; r0 < CMax; r0 += kDsDrafts) {
         const int rows = std::min(kDsDrafts, CMax - r0);

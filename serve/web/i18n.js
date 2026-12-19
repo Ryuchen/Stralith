@@ -1,12 +1,12 @@
 /* Web UI language support.
 
    Each locale is a dictionary file (web/i18n-<code>.js) in the
-   BASALT_LOCALES shape. Every dictionary is loaded with a classic
+   STRALITH_LOCALES shape. Every dictionary is loaded with a classic
    <script> tag before this file; all of them run before the deferred
    app/monitor scripts, so BTI18N is ready when they start. This file
    selects the locale and builds BTI18N from its dictionary.
 
-   The locale is the one stored in localStorage under basalt-lang, else
+   The locale is the one stored in localStorage under stralith-lang, else
    the browser's language when a dictionary exists for it, else English.
    The top bar's "..." menu (topbar.js) lists one language per dictionary,
    named by its name field; BTI18N.setLang stores the choice and switches in place, with no reload: every dictionary is already
@@ -26,9 +26,9 @@
    can reorder words freely. */
 'use strict';
 (function () {
-  var locales = window.BASALT_LOCALES || {};
+  var locales = window.STRALITH_LOCALES || {};
   var tags = { en: 'en-US', es: 'es-ES', it: 'it-IT', ko: 'ko-KR', ru: 'ru-RU', tr: 'tr-TR', zh: 'zh-CN' };
-  var stored = localStorage.getItem('basalt-lang');
+  var stored = localStorage.getItem('stralith-lang');
   var browser = (navigator.language || '').toLowerCase().split('-')[0];
   var lang = locales[stored] ? stored : locales[browser] ? browser : 'en';
   var dict = locales[lang];
@@ -61,7 +61,7 @@
     apply: function (root) { apply(root || document); },
     setLang: function (code) {
       if (!locales[code] || code === lang) return;
-      localStorage.setItem('basalt-lang', code);
+      localStorage.setItem('stralith-lang', code);
       lang = code; dict = locales[code];
       window.BTI18N.lang = code; window.BTI18N.tag = tags[code];
       document.documentElement.lang = code;

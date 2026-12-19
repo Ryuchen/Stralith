@@ -1,7 +1,7 @@
 // src/models/deepseek41/pack.cpp - reads the DeepSeek-V4.1 pack's meta section.
 #include "models/deepseek41/pack.hpp"
 
-#include "basalt/model/pack_json.hpp"
+#include "stralith/model/pack_json.hpp"
 #include "models/deepseek41/engram_rows.hpp"
 
 #include <climits>
@@ -10,11 +10,11 @@
 #include <sstream>
 #include <string_view>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 using core::Json;
-using namespace basalt::model::pack_json;
+using namespace stralith::model::pack_json;
 
 const Json* member(const Json& o, const char* k) { return o.get(k); }
 
@@ -390,4 +390,4 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

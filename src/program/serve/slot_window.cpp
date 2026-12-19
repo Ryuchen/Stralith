@@ -4,23 +4,23 @@
 #include "logprobs.hpp"
 #include "state.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/core/trace.hpp"
-#include "basalt/core/window_clock.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/protocol.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/trace.hpp"
+#include "stralith/core/window_clock.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/protocol.hpp"
 
 #include <cstdlib>
 #include <iterator>
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 // The slot's next window: its anchor and the drafts its drafter left (as many as the draft policy takes, as its drafter's
 // own length rule keeps, or in a confident window as many as the limit).
 void Runtime::slot_window_begin(int b, SlotWin& w, int limit) {
     BSlot& sl = bs[(size_t) b];
-    basalt::model::ModelSession& s = slot_session(b);
+    stralith::model::ModelSession& s = slot_session(b);
     w.reading = !sl.pend.empty();
     if (w.reading) {   // forced rows as the solo request reads them (SessionRequest::read_windows): the anchor and the next ones
         w.T = (int) std::min<int64_t>((int64_t) s.max_window(), (int64_t) sl.pend.size());
@@ -53,9 +53,9 @@ void Runtime::slot_window_begin(int b, SlotWin& w, int limit) {
     if (sl.sfx && most >= 2) {   // a lookup proposal, as in the solo loop; a lone slot's long match may take the window from the drafts
         const int k = sl.sfx->propose(most - 1, sl.sbuf);
         w.match = sl.sfx->last_match();
-        const bool allow_override = lone_round && w.match >= basalt::spec::SuffixDrafter::LONG_ORDER && (is_tree || sl.n_dr == 0 || sl.dprob[0] < 0.85f);
+        const bool allow_override = lone_round && w.match >= stralith::spec::SuffixDrafter::LONG_ORDER && (is_tree || sl.n_dr == 0 || sl.dprob[0] < 0.85f);
         if (k > 0 && (sl.n_dr == 0 || sl.sbuf[0] == sl.dr[0] || allow_override)) {
-            const basalt::spec::DraftPolicy::Pick pk = own > 0 || is_tree ? bpolicy->choose(w.T, k, w.match)
+            const stralith::spec::DraftPolicy::Pick pk = own > 0 || is_tree ? bpolicy->choose(w.T, k, w.match)
                                                            : bpolicy->choose_window(sl.dprob, std::min(sl.n_dr, most - 1), k, w.match);
             if (pk.lookup) {
                 w.T = std::min(pk.t, most);
@@ -68,7 +68,7 @@ void Runtime::slot_window_begin(int b, SlotWin& w, int limit) {
     w.win.assign((size_t) std::max(T, most), 0);
     w.win[0] = sl.x;
     std::copy(w.from_sfx ? sl.sbuf : sl.dr, (w.from_sfx ? sl.sbuf : sl.dr) + (T - 1), w.win.begin() + 1);
-    basalt::kernels::SamplerParams& sp = slot_sampling[(size_t) b];
+    stralith::kernels::SamplerParams& sp = slot_sampling[(size_t) b];
     bool grammar_added = false;
     w.n_neural = w.from_sfx ? 0 : (T - 1);
     if (sl.guard != nullptr && sl.guard->on() && most >= 2 && !(is_tree && !w.from_sfx)) {
@@ -105,7 +105,7 @@ void Runtime::slot_window_begin(int b, SlotWin& w, int limit) {
     w.d.drawn_drafts = !w.from_sfx && !grammar_added && T > 1;
     if (sl.pen_n > 0) {
         w.history.resize((size_t) T * sl.pen_n);
-        basalt::kernels::penalty_rows(sl.ids.data(), (int64_t) sl.ids.size(), w.win.data(), T, sl.pen_n, w.history.data());
+        stralith::kernels::penalty_rows(sl.ids.data(), (int64_t) sl.ids.size(), w.win.data(), T, sl.pen_n, w.history.data());
         w.d.history = w.history.data();
         w.d.history_len = sl.pen_n;
     }
@@ -116,18 +116,18 @@ void Runtime::slot_window_begin(int b, SlotWin& w, int limit) {
 // slot's next drafts (made while the tokens go out), and its end.
 bool Runtime::slot_window_finish(int b, SlotWin& w) {
     if (!slot_window_accept(b, w)) return false;
-    basalt::model::ModelSession* s = &slot_session(b);
+    stralith::model::ModelSession* s = &slot_session(b);
     const Clock::time_point kept0 = Clock::now();
-    if (const basalt::model::Result r = s->decode_kept(&s, &w.kept, 1); !r.ok()) {
+    if (const stralith::model::Result r = s->decode_kept(&s, &w.kept, 1); !r.ok()) {
         std::printf("ERR %s\n", r.message.c_str());
         return false;
     }
     gap_work_ms += std::chrono::duration<double, std::milli>(Clock::now() - kept0).count();
     if (w.want > 0) {
         const Clock::time_point draft0 = Clock::now();
-        const basalt::model::Result r = s->draft_begin(bs[(size_t) b].x, bs[(size_t) b].p, w.want);
+        const stralith::model::Result r = s->draft_begin(bs[(size_t) b].x, bs[(size_t) b].p, w.want);
         gap_work_ms += std::chrono::duration<double, std::milli>(Clock::now() - draft0).count();
-        if (!r.ok() && r.status != basalt::model::Status::NotImplemented) {
+        if (!r.ok() && r.status != stralith::model::Status::NotImplemented) {
             std::printf("ERR %s\n", r.message.c_str());
             return false;
         }
@@ -162,7 +162,7 @@ bool Runtime::slot_window_accept(int b, SlotWin& w) {
         return false;
     };
     BSlot& sl = bs[(size_t) b];
-    basalt::model::ModelSession& s = slot_session(b);
+    stralith::model::ModelSession& s = slot_session(b);
     const int T = w.T;
     std::vector<int32_t>& win_ = w.win;
     std::vector<int32_t>& out_ = w.out;
@@ -178,7 +178,7 @@ bool Runtime::slot_window_accept(int b, SlotWin& w) {
         if (!sl.script_guard.check_window(
                 script_vocab.get(), out_.data(), 0, emit_a, a, max_emit, o.eos_ids, sl.bias,
                 [&](int miss, const std::vector<float>& bias, int32_t& t) {
-                    const basalt::model::Result r = s.resample_row(miss, nullptr, bias.data(), t);
+                    const stralith::model::Result r = s.resample_row(miss, nullptr, bias.data(), t);
                     if (!r.ok()) why = r.message;
                     return r.ok();
                 }))
@@ -201,7 +201,7 @@ bool Runtime::slot_window_accept(int b, SlotWin& w) {
         const float* redraw_bias = (script_bias_on && g_bias_ptr->size() == (size_t) n_vocab)
                                        ? g_bias_ptr->data()
                                        : nullptr;
-        const basalt::kernels::SamplerParams& sp = slot_sampling[(size_t) b];
+        const stralith::kernels::SamplerParams& sp = slot_sampling[(size_t) b];
         const bool cont_ok = w.tree_acc < 0 && (!w.d.drawn_drafts || sp.greedy || sp.temperature <= 0.0f);
         int scan_from = 0;
         bool first_scan = true;
@@ -221,22 +221,22 @@ bool Runtime::slot_window_accept(int b, SlotWin& w) {
             if (miss < 0) break;
             int32_t y = -1;
             std::string why;
-            const basalt::program::grammar::Redraw verdict = sl.guard->redraw(
+            const stralith::program::grammar::Redraw verdict = sl.guard->redraw(
                 *g_bias_ptr,
                 [&](const uint32_t* allow_mask, size_t, int32_t& t) {
-                    const basalt::model::Result r = s.resample_row(miss, allow_mask, redraw_bias, t);
+                    const stralith::model::Result r = s.resample_row(miss, allow_mask, redraw_bias, t);
                     if (!r.ok()) why = r.message;
                     return r.ok();
                 },
                 [&](std::vector<float>& lg) {
                     lg.resize((size_t) n_vocab);
-                    const basalt::model::Result r = s.copy_logits(miss, lg.data());
+                    const stralith::model::Result r = s.copy_logits(miss, lg.data());
                     if (!r.ok()) why = r.message;
                     return r.ok();
                 },
                 y);
-            if (verdict == basalt::program::grammar::Redraw::failed) return failed(why.empty() ? "the masked draw failed" : why);
-            if (verdict == basalt::program::grammar::Redraw::dead) {
+            if (verdict == stralith::program::grammar::Redraw::failed) return failed(why.empty() ? "the masked draw failed" : why);
+            if (verdict == stralith::program::grammar::Redraw::dead) {
                 grammar_dead = true;
                 emit_a = miss - 1;
                 a = std::max(0, miss - 1);
@@ -263,15 +263,15 @@ bool Runtime::slot_window_accept(int b, SlotWin& w) {
     const char* fin = nullptr;
     const int64_t sent0 = sl.produced;
     if (sl.lp_top >= 0 && emit_a >= 0) {   // the kept rows' logprobs, read before the drafts touch the head
-        lp_rows.resize((size_t) (emit_a + 1) * basalt::kernels::kLogprobStride);
-        if (const basalt::model::Result r = s.row_logprobs(0, emit_a + 1, out_.data(), sl.lp_top, lp_rows.data()); !r.ok())
+        lp_rows.resize((size_t) (emit_a + 1) * stralith::kernels::kLogprobStride);
+        if (const stralith::model::Result r = s.row_logprobs(0, emit_a + 1, out_.data(), sl.lp_top, lp_rows.data()); !r.ok())
             return failed(r.message);
     }
     for (int i = 0; i <= emit_a && fin == nullptr; ++i) {
         const int32_t y = out_[(size_t) i];
         if (sl.lp_top >= 0)   // ahead of the BT line
-            basalt::protocol::emit_text("BP " + std::to_string(b) +
-                                        logprob_fields(lp_rows.data() + (size_t) i * basalt::kernels::kLogprobStride, y, sl.lp_top) + "\n");
+            stralith::protocol::emit_text("BP " + std::to_string(b) +
+                                        logprob_fields(lp_rows.data() + (size_t) i * stralith::kernels::kLogprobStride, y, sl.lp_top) + "\n");
         sl.ids.push_back(i == 0 ? win_[0] : (w.tree_acc >= 0 ? out_[(size_t) i - 1] : win_[(size_t) i]));
         ++sl.produced;
         ++sl.p;
@@ -305,7 +305,7 @@ bool Runtime::slot_window_accept(int b, SlotWin& w) {
         // a request whose grammar is on never skips: refine_drafts may prune every lookup proposal, and the launch is
         // what leaves the neural drafts behind them
         const bool grammar_window = sl.guard != nullptr && sl.guard->on();
-        if (basalt::spec::SuffixDrafter::replaces_launch(m, k, s.max_window(), bpolicy->lookup_rate(m) >= 0.90, grammar_window)) {
+        if (stralith::spec::SuffixDrafter::replaces_launch(m, k, s.max_window(), bpolicy->lookup_rate(m) >= 0.90, grammar_window)) {
             w.want = 0;
             w.sfx_skip = m;
             w.sfx_skip_k = k;
@@ -321,8 +321,8 @@ void Runtime::slot_window_emit(int b, SlotWin& w) {
     w.emitted = true;
     double emit_ms_w = 0;
     {
-        const basalt::core::trace::Scope es(basalt::core::trace::Site::emit, &emit_ms_w);
-        if (!w.line.empty()) basalt::protocol::emit_text(w.line + "\n");
+        const stralith::core::trace::Scope es(stralith::core::trace::Site::emit, &emit_ms_w);
+        if (!w.line.empty()) stralith::protocol::emit_text(w.line + "\n");
     }
     gap_emit_ms += emit_ms_w;
     if (auto& timing = bs[(size_t) b].decode_timing) timing->emit_ms += emit_ms_w;
@@ -331,7 +331,7 @@ void Runtime::slot_window_emit(int b, SlotWin& w) {
 // The tokens go out while the drafts run; then the drafts are read, and the slot ends or goes on.
 bool Runtime::slot_window_end(int b, SlotWin& w) {
     BSlot& sl = bs[(size_t) b];
-    basalt::model::ModelSession& s = slot_session(b);
+    stralith::model::ModelSession& s = slot_session(b);
     const int T = w.T, a = w.a;
     const char* fin = w.fin;
     if (w.reading) {   // the prompt read: its turn checkpoint, as the solo request takes it
@@ -370,7 +370,7 @@ bool Runtime::slot_window_end(int b, SlotWin& w) {
         rec.have_parts = w.have_parts;
         rec.parts = w.parts;
         rec.excluded = s.window_cold();
-        if (gaps.on_window(rec)) basalt::core::trace::mark(basalt::core::trace::Site::gap_over_bar, (int64_t) rec.gap_ms);
+        if (gaps.on_window(rec)) stralith::core::trace::mark(stralith::core::trace::Site::gap_over_bar, (int64_t) rec.gap_ms);
         trace_on_gap(rec);   // --trace-gap-ms: a gap this long dumps the flight recorder
         sl.last_emit = now;
         sl.idle0 = gap_idle_ms;
@@ -381,12 +381,12 @@ bool Runtime::slot_window_end(int b, SlotWin& w) {
         sl.gap_armed = true;
         if (!w.line.empty()) decode_tokens += w.kept;   // an empty line: the grammar's dead end on row 0 sent no token
     }
-    basalt::core::progress_beat();
+    stralith::core::progress_beat();
     if (w.drafting) {
         const int max_n = std::min(s.max_window() - 1, (int) std::size(sl.dr));
         const auto need = [&](const float* c, int j, int m) { return (j == 0 && sl.sfx) || w.confident || bpolicy->may_verify(c, j, m); };
         const Clock::time_point draft0 = Clock::now();
-        if (const basalt::model::Result r = s.draft_end(sl.dr, sl.dprob, max_n, sl.n_dr, need); !r.ok()) {
+        if (const stralith::model::Result r = s.draft_end(sl.dr, sl.dprob, max_n, sl.n_dr, need); !r.ok()) {
             std::printf("ERR %s\n", r.message.c_str());
             return false;
         }
@@ -426,8 +426,8 @@ bool Runtime::slot_window_end(int b, SlotWin& w) {
             else if (w.n_neural > 0) bpolicy->observe_chances(w.chance, w.n_neural + 1, std::min(a, w.n_neural));
         }
     }
-    if (!basalt::core::diagnostics().draft_log.empty()) {
-        static FILE* const f = basalt::platform::open_file_utf8(basalt::core::diagnostics().draft_log, "a");
+    if (!stralith::core::diagnostics().draft_log.empty()) {
+        static FILE* const f = stralith::platform::open_file_utf8(stralith::core::diagnostics().draft_log, "a");
         if (f != nullptr) {
             const auto msd = [](Clock::time_point x, Clock::time_point y) {
                 return std::chrono::duration<double, std::milli>(y - x).count();
@@ -450,8 +450,8 @@ bool Runtime::slot_window_end(int b, SlotWin& w) {
 
 void Runtime::end_slot(int b, const char* fin) {
     BSlot& sl = bs[(size_t) b];
-    for (const std::string& l : gaps.take_lines()) basalt::log::raw_text(l);   // the last gap warning lines first
-    if (const std::string sum = gaps.take_request_summary(b); !sum.empty()) basalt::log::raw_text(sum);
+    for (const std::string& l : gaps.take_lines()) stralith::log::raw_text(l);   // the last gap warning lines first
+    if (const std::string sum = gaps.take_request_summary(b); !sum.empty()) stralith::log::raw_text(sum);
     // the request's expert lookups (hits, lookups, offloaded): the windows it ran in, shared ones counted for each slot
     const SlotTally* tl = stats.slot(b);
     const LookupCounts lc = tl != nullptr ? tl->look : LookupCounts{};
@@ -463,10 +463,10 @@ void Runtime::end_slot(int b, const char* fin) {
         const auto& timing = *sl.decode_timing;
         const auto adapt = slot_session(b).decode_adapt_stats();
         const double w = (double) sl.windows;
-        basalt::log::info("basalt decode timing", "%lld windows, slot %d, avg T %.2f, %.2f tokens/window, "
+        stralith::log::info("stralith decode timing", "%lld windows, slot %d, avg T %.2f, %.2f tokens/window, "
                           "%.2f ms/window: shared verify %.2f", (long long) sl.windows, b, timing.rows / w,
                           (sl.produced - timing.first_tokens) / w, ms / w, timing.verify_ms / w);
-        basalt::log::info("basalt decode host", "ms/window: shared graph launch %.3f, shared verify host %.3f, "
+        stralith::log::info("stralith decode host", "ms/window: shared graph launch %.3f, shared verify host %.3f, "
                           "emit %.3f; shared adapt thread %.3f; shared swaps copied %.1f MiB in, %.1f MiB out",
                           timing.launch_ms / w, timing.host_ms / w, timing.emit_ms / w,
                           (double) (adapt.worker_ns - timing.adapt0.worker_ns) / (w * 1e6),
@@ -475,7 +475,7 @@ void Runtime::end_slot(int b, const char* fin) {
     }
     if (!sl.sum_prompt.empty()) {   // the request's summary, as a solo request prints it
         const double all_ms = sl.sum_ms + ms;
-        basalt::log::info("basalt serve", "%s, %lld generated in %.0f ms (%.1f tok/s), drafts accepted %lld of %lld, %zu checkpoints%s",
+        stralith::log::info("stralith serve", "%s, %lld generated in %.0f ms (%.1f tok/s), drafts accepted %lld of %lld, %zu checkpoints%s",
                           sl.sum_prompt.c_str(), (long long) sl.produced, all_ms, all_ms > 0 ? 1000.0 * sl.produced / all_ms : 0.0,
                           (long long) (sl.sum_drafts_accepted + sl.drafts_accepted), (long long) (sl.sum_drafts_offered + sl.drafts_offered),
                           sl.checks.size(), std::strcmp(fin, "cancel") == 0 ? " (cancelled)" : "");
@@ -511,4 +511,4 @@ void Runtime::release_unheld_slots() {
     }
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

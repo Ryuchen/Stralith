@@ -6,13 +6,13 @@
 
 #include "dec_moe_rows.cuh"
 
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int kDmTileEnt = 12;            // entries of one group the down phase holds at a time (a group has at most one per token; more run as tiles)
@@ -291,4 +291,4 @@ __device__ void dm_experts_any(DmShared& sm, const block_q8_1* xq, const NativeE
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

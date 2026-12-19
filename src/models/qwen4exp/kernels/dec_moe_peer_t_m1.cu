@@ -4,6 +4,6 @@
 #include "dec_moe_peer.cuh"
 #include "dec_moe_peer.hpp"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 const void* dm_peer_fn_t_m1() { return (const void*) dm_peer_kernel<false, true, true>; }
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -5,21 +5,21 @@ namespace Q4_NS {
 template <class KT>
 void kv_append_t(const KT* K, const KT* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size,
                uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
-               void* stream, const basalt::kernels::KvHostPools* host, const basalt::kernels::KvHostPools* stage) {
+               void* stream, const stralith::kernels::KvHostPools* host, const stralith::kernels::KvHostPools* stage) {
     if (T <= 0) return;
     kv_append_kernel<KT><<<dim3((unsigned) T, 2, 8), 64, 0, (cudaStream_t) stream>>>(
         K, V, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale,
-        host ? *host : basalt::kernels::KvHostPools{}, stage ? *stage : basalt::kernels::KvHostPools{});
+        host ? *host : stralith::kernels::KvHostPools{}, stage ? *stage : stralith::kernels::KvHostPools{});
     check("kv_append");
 }
 void kv_append(const float* K, const float* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size,
                uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
-               void* stream, const basalt::kernels::KvHostPools* host, const basalt::kernels::KvHostPools* stage) {
+               void* stream, const stralith::kernels::KvHostPools* host, const stralith::kernels::KvHostPools* stage) {
     kv_append_t(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage);
 }
 void kv_append(const uint16_t* K, const uint16_t* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size,
                uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
-               void* stream, const basalt::kernels::KvHostPools* host, const basalt::kernels::KvHostPools* stage) {
+               void* stream, const stralith::kernels::KvHostPools* host, const stralith::kernels::KvHostPools* stage) {
     kv_append_t(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage);
 }
 void to_f16(const float* x, uint16_t* y, int64_t n, void* stream) {
@@ -174,7 +174,7 @@ void route(const float* logits, int32_t* ids, float* weights, int64_t T, int64_t
     // the warp kernels for 512 or 256 experts and 10 or 8 picks; any other count takes the generic top-k kernel
     const bool warp = k == 10 ? route_k<10>(logits, ids, weights, T, n_expert, stream, norm)
                     : k == 8 ? route_k<8>(logits, ids, weights, T, n_expert, stream, norm) : false;
-    if (!warp) basalt::kernels::router_top10(logits, (int) T, (int) n_expert, (int) k, ids, weights, stream, norm);
+    if (!warp) stralith::kernels::router_top10(logits, (int) T, (int) n_expert, (int) k, ids, weights, stream, norm);
     check("route");
 }
 __global__ void route_count_kernel(const int32_t* __restrict__ ids, int64_t n, uint32_t* __restrict__ hist, int n_expert) {
@@ -251,7 +251,7 @@ void moe_combine16(const uint16_t* Dm, const int32_t* slot, const float* w, cons
     switch (k) {
         case 10: moe_combine16_kernel<10><<<blocks_for(T * N), 256, 0, (cudaStream_t) stream>>>(Dm, slot, w, shared, sg, bo, T); break;
         case 8: moe_combine16_kernel<8><<<blocks_for(T * N), 256, 0, (cudaStream_t) stream>>>(Dm, slot, w, shared, sg, bo, T); break;
-        default: basalt::log::error("basalt", "moe_combine16: %lld picks", (long long) k); std::exit(1);
+        default: stralith::log::error("stralith", "moe_combine16: %lld picks", (long long) k); std::exit(1);
     }
     check("moe_combine16");
 }
@@ -261,60 +261,60 @@ void rms_rows(float* x, const float* w, int64_t rows, int64_t cols, int64_t ld, 
     check("rms_rows");
 }
 void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t pos0,
-          const basalt::kernels::RopeScaling& scaling, void* stream) {
+          const stralith::kernels::RopeScaling& scaling, void* stream) {
     // The engine validates the resolved config at startup with the same rule (src/models/qwen4exp/load/model.cpp), so this only
     // fires for a caller that bypassed it; the prompt path has no error return here, so it stops the process.
-    if (const char* why = basalt::kernels::rope_scaling_invalid(scaling)) {
-        basalt::log::error("basalt", "prefill rope: invalid rope scaling: %s", why);
+    if (const char* why = stralith::kernels::rope_scaling_invalid(scaling)) {
+        stralith::log::error("stralith", "prefill rope: invalid rope scaling: %s", why);
         std::exit(1);
     }
     const float theta_scale = powf((float) scaling.freq_base, -2.0f / 64.0f);
-    const basalt::kernels::RopeKernelArgs k = scaling.kernel_args(64);   // none: the identity constants
-    const basalt::kernels::RopeTab rt = basalt::kernels::rope_table_for(scaling);
+    const stralith::kernels::RopeKernelArgs k = scaling.kernel_args(64);   // none: the identity constants
+    const stralith::kernels::RopeTab rt = stralith::kernels::rope_table_for(scaling);
     if (rt.cos != nullptr)
         rope_kernel<true><<<(unsigned) (T * heads), 32, 0, (cudaStream_t) stream>>>(
             x, heads, dim, ld, pos0, theta_scale, k.freq_scale, k.corr_low, k.corr_high, k.ext_factor, k.attn_factor,
-            basalt::kernels::mrope_table(), rt);
+            stralith::kernels::mrope_table(), rt);
     else
         rope_kernel<false><<<(unsigned) (T * heads), 32, 0, (cudaStream_t) stream>>>(
             x, heads, dim, ld, pos0, theta_scale, k.freq_scale, k.corr_low, k.corr_high, k.ext_factor, k.attn_factor,
-            basalt::kernels::mrope_table(), rt);
+            stralith::kernels::mrope_table(), rt);
     check("rope");
 }
 template <class ST, class DT>
 void norm_rope_t(const ST* src, int64_t s_ld, int64_t s_hs, DT* dst, int64_t d_ld, int64_t d_hs, const float* w,
-               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const basalt::kernels::RopeScaling& scaling,
+               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const stralith::kernels::RopeScaling& scaling,
                void* stream) {
     if (T <= 0) return;
-    if (const char* why = basalt::kernels::rope_scaling_invalid(scaling)) {
-        basalt::log::error("basalt", "prefill rope: invalid rope scaling: %s", why);
+    if (const char* why = stralith::kernels::rope_scaling_invalid(scaling)) {
+        stralith::log::error("stralith", "prefill rope: invalid rope scaling: %s", why);
         std::exit(1);
     }
     if (dim < 64 || dim > 256 || dim % 32 != 0) {
-        basalt::log::error("basalt", "norm_rope: head width %lld", (long long) dim);
+        stralith::log::error("stralith", "norm_rope: head width %lld", (long long) dim);
         std::exit(1);
     }
     const float theta_scale = powf((float) scaling.freq_base, -2.0f / 64.0f);
-    const basalt::kernels::RopeKernelArgs k = scaling.kernel_args(64);
-    const basalt::kernels::RopeTab rt = basalt::kernels::rope_table_for(scaling);
+    const stralith::kernels::RopeKernelArgs k = scaling.kernel_args(64);
+    const stralith::kernels::RopeTab rt = stralith::kernels::rope_table_for(scaling);
     const unsigned rows = (unsigned) (T * heads);
     if (rt.cos != nullptr)
         norm_rope_kernel<true, ST, DT><<<rows, (unsigned) dim, 0, (cudaStream_t) stream>>>(
             src, s_ld, s_hs, dst, d_ld, d_hs, w, heads, eps, pos0, theta_scale, k.freq_scale, k.corr_low, k.corr_high,
-            k.ext_factor, k.attn_factor, basalt::kernels::mrope_table(), rt);
+            k.ext_factor, k.attn_factor, stralith::kernels::mrope_table(), rt);
     else
         norm_rope_kernel<false, ST, DT><<<rows, (unsigned) dim, 0, (cudaStream_t) stream>>>(
             src, s_ld, s_hs, dst, d_ld, d_hs, w, heads, eps, pos0, theta_scale, k.freq_scale, k.corr_low, k.corr_high,
-            k.ext_factor, k.attn_factor, basalt::kernels::mrope_table(), rt);
+            k.ext_factor, k.attn_factor, stralith::kernels::mrope_table(), rt);
     check("norm_rope");
 }
 void norm_rope(const float* src, int64_t s_ld, int64_t s_hs, float* dst, int64_t d_ld, int64_t d_hs, const float* w,
-               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const basalt::kernels::RopeScaling& scaling,
+               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const stralith::kernels::RopeScaling& scaling,
                void* stream) {
     norm_rope_t(src, s_ld, s_hs, dst, d_ld, d_hs, w, T, heads, dim, eps, pos0, scaling, stream);
 }
 void norm_rope(const uint16_t* src, int64_t s_ld, int64_t s_hs, uint16_t* dst, int64_t d_ld, int64_t d_hs, const float* w,
-               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const basalt::kernels::RopeScaling& scaling,
+               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const stralith::kernels::RopeScaling& scaling,
                void* stream) {
     norm_rope_t(src, s_ld, s_hs, dst, d_ld, d_hs, w, T, heads, dim, eps, pos0, scaling, stream);
 }

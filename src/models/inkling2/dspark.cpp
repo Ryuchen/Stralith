@@ -5,28 +5,28 @@
 //
 // The forward follows vLLM's Inkling 2 DSpark draft (vllm/models/inkling2/nvidia/dspark.py, Apache-2.0, Copyright
 // contributors to the vLLM project).
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device_take.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device_take.hpp"
 #include "models/inkling2/dspark.hpp"
 #include "models/inkling2/dspark_internal.hpp"
 #include "models/inkling2/dflash2.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -36,10 +36,10 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kTypeF32 = 0;
 constexpr int kTypeBF16 = 30;
@@ -180,8 +180,8 @@ model::Result dspark_plan(const Pack& pack, core::LoadPlan& reads, int file, int
         L.wo = q8(b + "attn_output.weight", kE, kQ);
         L.k_ctx_p = q8(b + "attn_k_ctx.weight", kKV, kE);
         L.v_ctx_p = q8(b + "attn_v_ctx.weight", kKV, kE);
-        L.k_ctx_sc_t = (uint16_t*) w->dev(basalt::prefill::q8::scale_plane_bytes(kKV, kE), ok);
-        L.v_ctx_sc_t = (uint16_t*) w->dev(basalt::prefill::q8::scale_plane_bytes(kKV, kE), ok);
+        L.k_ctx_sc_t = (uint16_t*) w->dev(stralith::prefill::q8::scale_plane_bytes(kKV, kE), ok);
+        L.v_ctx_sc_t = (uint16_t*) w->dev(stralith::prefill::q8::scale_plane_bytes(kKV, kE), ok);
         L.gate = q8(b + "ffn_gate.weight", (uint64_t) d.n_ff, kE);
         L.up = q8(b + "ffn_up.weight", (uint64_t) d.n_ff, kE);
         L.down = q8(b + "ffn_down.weight", kE, (uint64_t) d.n_ff);
@@ -215,7 +215,7 @@ model::Result dspark_plan(const Pack& pack, core::LoadPlan& reads, int file, int
     w->head_sc = w->dev(dspark_screen_bytes(kE, g.n_vocab), ok);
     w->fold_sc = w->dev(dspark_screen_bytes(kDsRank, g.n_vocab), ok);
     if (!ok) return fail("out of device memory");
-    basalt::log::info("basalt inkling2", "drafter: DSpark, %d layers reading target visits %d, %d, %d, %.2f GiB on the GPU (NVFP4 block products, Q8_0 context projections, the screen's copies), "
+    stralith::log::info("stralith inkling2", "drafter: DSpark, %d layers reading target visits %d, %d, %d, %.2f GiB on the GPU (NVFP4 block products, Q8_0 context projections, the screen's copies), "
                       "%.0f MB of token rows in host memory",
                       d.n_layers, d.targets[0], d.targets[1], d.targets[2], (double) w->bytes() / (double) (1ull << 30),
                       (double) g.n_vocab * kDsRank * 2 / 1e6);
@@ -235,7 +235,7 @@ model::Result DsparkWeights::finish(const void* head_q8, const uint16_t* emb, co
     if (finished_) return {};
     const cudaStream_t s = (cudaStream_t) stream;
     float raw[kDsMixes * kDsTargets], al[kDsMixes * kDsTargets];
-    if (basalt::core::device_copy(raw, alpha, sizeof(raw), cudaMemcpyDeviceToHost) != cudaSuccess)
+    if (stralith::core::device_copy(raw, alpha, sizeof(raw), cudaMemcpyDeviceToHost) != cudaSuccess)
         return {model::Status::Error, "inkling2: the drafter's fuse weights cannot be read"};
     for (int j = 0; j < kDsMixes; ++j) {   // softmax over the targets, in double
         double m = raw[j * kDsTargets], z = 0;
@@ -280,11 +280,11 @@ model::Result DsparkWeights::finish(const void* head_q8, const uint16_t* emb, co
             bk::wgemm::q8_planes(L.k_ctx_p, kKV, kE, tmp_ctx, s);
             cudaMemcpyAsync(L.k_ctx_p, tmp_ctx, ctx_b_sz, cudaMemcpyDeviceToDevice, s);
             const uint16_t* ksc = reinterpret_cast<const uint16_t*>(static_cast<const uint8_t*>(L.k_ctx_p) + (size_t) kKV * kE);
-            basalt::prefill::q8::transpose_scales(ksc, kKV, kE, L.k_ctx_sc_t, s);
+            stralith::prefill::q8::transpose_scales(ksc, kKV, kE, L.k_ctx_sc_t, s);
             bk::wgemm::q8_planes(L.v_ctx_p, kKV, kE, tmp_ctx, s);
             cudaMemcpyAsync(L.v_ctx_p, tmp_ctx, ctx_b_sz, cudaMemcpyDeviceToDevice, s);
             const uint16_t* vsc = reinterpret_cast<const uint16_t*>(static_cast<const uint8_t*>(L.v_ctx_p) + (size_t) kKV * kE);
-            basalt::prefill::q8::transpose_scales(vsc, kKV, kE, L.v_ctx_sc_t, s);
+            stralith::prefill::q8::transpose_scales(vsc, kKV, kE, L.v_ctx_sc_t, s);
             const struct { void** w; uint64_t rows, K; } m[kFp4Mats] = {
                 {&L.wq, kQ, kE}, {&L.wk, kKV, kE}, {&L.wv, kKV, kE}, {&L.wo, kE, kQ}, {&L.gate, ff, kE}, {&L.up, ff, kE}, {&L.down, kE, ff}};
             for (int i = 0; i < kFp4Mats; ++i) {
@@ -306,7 +306,7 @@ model::Result DsparkWeights::finish(const void* head_q8, const uint16_t* emb, co
         if (cudaStreamSynchronize(s) != cudaSuccess) throw std::runtime_error("the drafter's context planes failed");
         cudaFree(tmp_ctx); tmp_ctx = nullptr;
         if (reclaimed > 0)
-            basalt::log::info("basalt inkling2", "drafter: compacted NVFP4 block products, reclaimed %.1f MiB VRAM (no persistent fold, single Q8-plane k_ctx/v_ctx)",
+            stralith::log::info("stralith inkling2", "drafter: compacted NVFP4 block products, reclaimed %.1f MiB VRAM (no persistent fold, single Q8-plane k_ctx/v_ctx)",
                               (double) reclaimed / (double) (1ull << 20));
     } catch (const std::exception& e) {
         return {model::Status::Error, std::string("inkling2: the drafter: ") + e.what()};
@@ -387,7 +387,7 @@ const DsparkWeights::SharedScratch* DsparkWeights::ensure_shared_scratch(int64_t
         next.ring_bounds = (int32_t*) alloc_z(2 * 4);
         if (ok) {
             const int32_t rb[2] = {0, (int32_t) ring_cells(geo)};
-            if (basalt::core::device_copy(next.ring_bounds, rb, sizeof(rb), cudaMemcpyHostToDevice) != cudaSuccess) ok = false;
+            if (stralith::core::device_copy(next.ring_bounds, rb, sizeof(rb), cudaMemcpyHostToDevice) != cudaSuccess) ok = false;
         }
         next.kb = f(kSlice * kKV);
         next.vb = f(kSlice * kKV);
@@ -433,4 +433,4 @@ const DsparkWeights::SharedScratch* DsparkWeights::ensure_shared_scratch(int64_t
     return &s;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

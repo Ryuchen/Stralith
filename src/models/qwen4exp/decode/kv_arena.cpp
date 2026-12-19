@@ -1,8 +1,8 @@
 // src/models/qwen4exp/decode/kv_arena.cpp - the elastic KV pools.  Read the header first.
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
-#include "basalt/core/vmm.hpp"   // only what the layout rounds to: the ranges are core::ElasticArray
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/core/vmm.hpp"   // only what the layout rounds to: the ranges are core::ElasticArray
 
 #include <cuda_runtime.h>
 
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <utility>
 
-namespace basalt::core {
+namespace stralith::core {
 
 namespace {
 // the cards' reservoirs by device (set while a start makes its sessions, on its one thread)
@@ -138,7 +138,7 @@ bool KvArena::map(int64_t cells, std::string& err) {
                     return false;
                 }
                 size_t fb = 0, tb = 0;
-                (void) basalt::core::gpu_mem_info(&fb, &tb);
+                (void) stralith::core::gpu_mem_info(&fb, &tb);
                 err = std::string(kKvNoVram) + " (" + std::to_string(fb >> 20) + " MiB free, " +
                       std::to_string((end - at) >> 20) + " MiB wanted)";
                 return false;
@@ -146,7 +146,7 @@ bool KvArena::map(int64_t cells, std::string& err) {
             a.extents.push_back({at, end - at});
             const uint64_t have = at < a.contents.size() ? std::min<uint64_t>(end - at, a.contents.size() - at) : 0;
             if ((flat_ && cudaMemset(base + at, 0, (size_t) (end - at)) != cudaSuccess) ||
-                (have > 0 && basalt::core::device_copy(base + at, a.contents.data() + at, (size_t) have, cudaMemcpyHostToDevice) != cudaSuccess)) {
+                (have > 0 && stralith::core::device_copy(base + at, a.contents.data() + at, (size_t) have, cudaMemcpyHostToDevice) != cudaSuccess)) {
                 recount();
                 err = std::string("zeroing new KV pages failed: ") + cudaGetErrorString(cudaGetLastError());
                 return false;
@@ -199,4 +199,4 @@ uint64_t KvArena::unmap_bytes(int64_t cells) const {
     return b;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

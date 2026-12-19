@@ -1,7 +1,7 @@
 // src/models/deepseek41/dspark_load.cpp - the DSpark drafter's GGUF check, weight loading, scratch sizing and teardown.
 #include "models/deepseek41/dspark_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 // What a DSpark GGUF must be for this build, whatever else the file holds.
@@ -98,14 +98,14 @@ bool DsparkDrafter::Impl::alloc(void** p, size_t bytes) {
 
 bool DsparkDrafter::Impl::upload(const void* src, size_t bytes, void** dst, size_t pad) {
     if (bytes == 0 || !alloc(dst, bytes + pad)) return false;
-    return basalt::core::device_copy(*dst, src, bytes, cudaMemcpyHostToDevice) == cudaSuccess;
+    return stralith::core::device_copy(*dst, src, bytes, cudaMemcpyHostToDevice) == cudaSuccess;
 }
 
 bool DsparkDrafter::Impl::load(const core::FileRange& section, const std::string& ranking, int keep, std::string& err) {
     size_t free0 = 0, free1 = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free0, &total_b);
+    stralith::core::gpu_mem_info(&free0, &total_b);
     const bool ok = read(section, ranking, keep, err);
-    basalt::core::gpu_mem_info(&free1, &total_b);
+    stralith::core::gpu_mem_info(&free1, &total_b);
     bytes_taken = free0 > free1 ? (uint64_t) (free0 - free1) : 0;
     return ok;
 }
@@ -349,7 +349,7 @@ bool DsparkDrafter::Impl::read(const core::FileRange& section, const std::string
     {
         std::vector<float> rows((size_t) 4 * (kT - 1) * kN);
         for (size_t r = 0; r < (size_t) 4 * (kT - 1); ++r) std::memcpy(rows.data() + r * kN, mask_emb.data(), (size_t) kN * 4);
-        if (basalt::core::device_copy(x_mask, rows.data(), rows.size() * 4, cudaMemcpyHostToDevice) != cudaSuccess) {
+        if (stralith::core::device_copy(x_mask, rows.data(), rows.size() * 4, cudaMemcpyHostToDevice) != cudaSuccess) {
             err = "dspark: cannot upload the mask rows";
             return false;
         }
@@ -452,4 +452,4 @@ void DsparkDrafter::Impl::after(cudaStream_t from, cudaStream_t to, cudaEvent_t 
     cudaStreamWaitEvent(to, ev, 0);
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

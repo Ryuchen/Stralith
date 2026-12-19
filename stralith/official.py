@@ -49,7 +49,7 @@ def native(out, model):
     for name in ORDER:
         folder = out / name
         folder.mkdir()
-        args = perf.native_args(cli.BIN.with_name("basalt-bench.exe"), model)
+        args = perf.native_args(cli.BIN.with_name("stralith-bench.exe"), model)
         args += ["--engine", engine(name), *options(name), "--logs", folder]
         print(name, flush=True)
         with (folder/"results.json").open("wb") as f, (folder/"bench.log").open("wb") as log:

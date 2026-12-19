@@ -1,7 +1,7 @@
 // src/program/serve/prompt_parts.hpp - where a prompt's read stops for a checkpoint (header-only, no GPU).
 #pragma once
 
-#include "basalt/program/conv_cache.hpp"
+#include "stralith/program/conv_cache.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 /// The last complete part of a stopped prompt. The session may have advanced past it, so its running state
 /// must be mounted before its tokens can become a live conversation again.
@@ -132,7 +132,7 @@ void select_slot_checkpoints(std::vector<Checkpoint>& checks, const std::vector<
                      [&](size_t a, size_t b) { return checks[a].ids.size() < checks[b].ids.size(); });
     // the root and the longest ones; with an anchor past the root, one more
     const bool anchored = std::any_of(on.begin() + 1, on.end(), [&](size_t i) { return checks[i].anchor; });
-    const size_t most = basalt::program::conv_cache::kSlotCheckpoints + (anchored ? 1 : 0);
+    const size_t most = stralith::program::conv_cache::kSlotCheckpoints + (anchored ? 1 : 0);
     std::vector<size_t> keep{on.front()};
     for (size_t k = on.size() > most ? on.size() - (most - 1) : 1; k < on.size(); ++k) keep.push_back(on[k]);
     // Optional media anchors share the existing checkpoint pool; pressure may evict them as usual.
@@ -264,4 +264,4 @@ size_t slot_root_checkpoint(const std::vector<Checkpoint>& checks, const Checkpo
     return root;
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

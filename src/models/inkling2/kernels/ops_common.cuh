@@ -2,8 +2,8 @@
 // the launch-error check, the warp and block sums, the int8 scales and the sigmoid.
 #pragma once
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -12,10 +12,10 @@
 #include <stdexcept>
 #include <string>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kThreads = 256;
 constexpr int kPerThread = kWidth / kThreads;   // 9
@@ -63,4 +63,4 @@ __device__ __forceinline__ void block_sums(float (&v)[N], float* red) {
 __device__ __forceinline__ float sigmoidf_(float v) { return 1.f / (1.f + expf(-v)); }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

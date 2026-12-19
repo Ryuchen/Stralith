@@ -23,9 +23,9 @@
 //
 //     build/hc_fp8_mix_ref_parity [--bench] [--reps N] [--dump FILE | --compare FILE]
 #include "../../../../src/models/qwen4exp/kernels/hc_fp8_mix_internal.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
 
 #include <cuda_runtime.h>
 
@@ -49,7 +49,7 @@
         }                                                                                                          \
     } while (0)
 
-namespace basalt::kernels::hc_test {
+namespace stralith::kernels::hc_test {
 
 namespace hi = hc_fp8_mix_internal;
 using hi::kDownParts;
@@ -700,9 +700,9 @@ int main_(int argc, char** argv) {
     return fails ? 1 : 0;
 }
 
-}  // namespace basalt::kernels::hc_test
+}  // namespace stralith::kernels::hc_test
 
 int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    return basalt::kernels::hc_test::main_(argc, argv);
+    return stralith::kernels::hc_test::main_(argc, argv);
 }

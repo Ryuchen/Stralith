@@ -2,9 +2,9 @@
 // body, the drafter's chain and the draw.
 #include "models/gemma4/session_internal.hpp"
 
-#include "basalt/core/device_take.hpp"
+#include "stralith/core/device_take.hpp"
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 void* Session::alloc(size_t bytes, bool& ok) { return core::device_take(bufs_, bytes, ok); }
 
@@ -316,4 +316,4 @@ const int32_t* Session::draw(const model::DecodeRequest& r, int t0, int rows, st
     return pick_h_;
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

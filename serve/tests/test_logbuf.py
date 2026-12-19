@@ -21,24 +21,24 @@ class Levels(unittest.TestCase):
         return [r.read(x) for x in lines]
 
     def test_engine_markers(self):
-        self.assertEqual(self.read("basalt generate: ready", "basalt generate: warning: low", "basalt serve: error: x",
-                                   "basalt: error: CUDA out of memory", "basalt batch adapt: window 3: 2 swaps",
-                                   "basalt-bench: warning: NVML is unavailable"),
+        self.assertEqual(self.read("stralith generate: ready", "stralith generate: warning: low", "stralith serve: error: x",
+                                   "stralith: error: CUDA out of memory", "stralith batch adapt: window 3: 2 swaps",
+                                   "stralith-bench: warning: NVML is unavailable"),
                          ["info", "warn", "err", "err", "info", "warn"])
 
     def test_a_stamp_before_the_line_changes_nothing(self):
-        self.assertEqual(self.read("11-26 09:15:02 basalt serve: warning: low", "11-26 09:15:03 basalt serve: ready",
-                                   "11-26 09:15:04 Traceback (most recent call last):", "11-26 09:15:04   File x", "11-26 09:15:04 ValueError: x", "11-26 09:15:05 basalt serve: ready"),
+        self.assertEqual(self.read("11-26 09:15:02 stralith serve: warning: low", "11-26 09:15:03 stralith serve: ready",
+                                   "11-26 09:15:04 Traceback (most recent call last):", "11-26 09:15:04   File x", "11-26 09:15:04 ValueError: x", "11-26 09:15:05 stralith serve: ready"),
                          ["warn", "info", "err", "err", "err", "info"])
-        e = engine_line("11-26 09:15:02 basalt serve: warning: low")
-        self.assertEqual((e.tag, e.level, e.text), ("basalt serve", "warn", "low"))
+        e = engine_line("11-26 09:15:02 stralith serve: warning: low")
+        self.assertEqual((e.tag, e.level, e.text), ("stralith serve", "warn", "low"))
 
     def test_older_engine_markers(self):
-        self.assertEqual(self.read("basalt error: boom", "basalt warning: slow disk"), ["err", "warn"])
+        self.assertEqual(self.read("stralith error: boom", "stralith warning: slow disk"), ["err", "warn"])
 
     def test_words_decide_nothing(self):
-        for text in ("basalt serve: no error, 0 failures", "basalt generate: failed over to the CPU path",
-                     "basalt load: cuda0 10 100", "basalt serve: prompt 5 tokens = 0 reused, error=0",
+        for text in ("stralith serve: no error, 0 failures", "stralith generate: failed over to the CPU path",
+                     "stralith load: cuda0 10 100", "stralith serve: prompt 5 tokens = 0 reused, error=0",
                      "request failed with a timeout", "WARNING: low on RAM", "CUDA error: out of memory",
                      "a fatal exception was aborted", "[server] stuck? no, retrying is not a marker"):
             self.assertEqual(self.read(text), ["info"], text)
@@ -57,22 +57,22 @@ class Levels(unittest.TestCase):
                          ["err"] * 7 + ["info"])
 
     def test_engine_line_parts(self):
-        e = engine_line("basalt mtp: warning: the draft head over 5 tokens")
-        self.assertEqual((e.tag, e.level, e.text), ("basalt mtp", "warn", "the draft head over 5 tokens"))
-        self.assertEqual(engine_line("basalt error: x"), ("basalt", "err", "x"))
+        e = engine_line("stralith mtp: warning: the draft head over 5 tokens")
+        self.assertEqual((e.tag, e.level, e.text), ("stralith mtp", "warn", "the draft head over 5 tokens"))
+        self.assertEqual(engine_line("stralith error: x"), ("stralith", "err", "x"))
         self.assertIsNone(engine_line("CUDA error: x"))
         self.assertIsNone(engine_line("  chunk share 0.50: 12 ms"))
 
     def test_the_buffer_reads_markers_and_keeps_traceback_state_per_source(self):
         b = LogBuffer()
-        b.add("eng", "basalt generate: error: no GPU\nbasalt generate: no error here\nFATAL: not a marker")
+        b.add("eng", "stralith generate: error: no GPU\nstralith generate: no error here\nFATAL: not a marker")
         b.add("srv", "Traceback (most recent call last):")
-        b.add("eng", "basalt load: cuda0 1 2")            # another source: not part of the server's traceback
+        b.add("eng", "stralith load: cuda0 1 2")            # another source: not part of the server's traceback
         b.add("srv", '  File "a.py", line 1\nOSError: x\n[server] warning: low RAM')
         self.assertEqual([(x["lvl"], x["msg"]) for x in b.since(0)[0]],
-                         [("err", "basalt generate: error: no GPU"), ("info", "basalt generate: no error here"),
+                         [("err", "stralith generate: error: no GPU"), ("info", "stralith generate: no error here"),
                           ("info", "FATAL: not a marker"), ("err", "Traceback (most recent call last):"),
-                          ("info", "basalt load: cuda0 1 2"), ("err", '  File "a.py", line 1'), ("err", "OSError: x"),
+                          ("info", "stralith load: cuda0 1 2"), ("err", '  File "a.py", line 1'), ("err", "OSError: x"),
                           ("warn", "warning: low RAM")])
 
     def test_a_startup_block_warning_reads_as_a_warning(self):
@@ -187,9 +187,9 @@ class Tail(unittest.TestCase):
             threading.Thread(target=tail_file, args=(b, str(log), "eng", 0.02), daemon=True).start()
             time.sleep(0.2)
             with open(log, "a", encoding="utf-8") as f:
-                f.write("basalt: ready\nhalf a li")
+                f.write("stralith: ready\nhalf a li")
             self.wait_for(b, 1)
-            self.assertEqual([x["msg"] for x in b.since(0)[0]], ["basalt: ready"])
+            self.assertEqual([x["msg"] for x in b.since(0)[0]], ["stralith: ready"])
             with open(log, "a", encoding="utf-8") as f:
                 f.write("ne\n")
             self.wait_for(b, 2)
@@ -219,9 +219,9 @@ class Tail(unittest.TestCase):
                              kwargs={"on_line": lambda text, pos: seen.append((text, pos))}, daemon=True).start()
             time.sleep(0.1)
             with open(log, "a", encoding="utf-8") as f:
-                f.write("basalt serve: warning: hot\n")
+                f.write("stralith serve: warning: hot\n")
             self.wait_for(b, 1)
-            self.assertEqual(seen, [("basalt serve: warning: hot", log.stat().st_size)])
+            self.assertEqual(seen, [("stralith serve: warning: hot", log.stat().st_size)])
 
     def test_crlf_lines_strip_cr_and_keep_byte_offsets(self):
         with tempfile.TemporaryDirectory() as d:
@@ -233,10 +233,10 @@ class Tail(unittest.TestCase):
                              kwargs={"on_line": lambda text, pos: seen.append((text, pos))}, daemon=True).start()
             time.sleep(0.1)
             with open(log, "ab") as f:
-                f.write(b"basalt serve: warning: hot\r\n")
+                f.write(b"stralith serve: warning: hot\r\n")
             self.wait_for(b, 1)
-            self.assertEqual(seen, [("basalt serve: warning: hot", len(b"before\r\nbasalt serve: warning: hot\r\n"))])
-            self.assertEqual(b.since(0)[0][0]["msg"], "basalt serve: warning: hot")
+            self.assertEqual(seen, [("stralith serve: warning: hot", len(b"before\r\nstralith serve: warning: hot\r\n"))])
+            self.assertEqual(b.since(0)[0][0]["msg"], "stralith serve: warning: hot")
 
     def test_skip_omits_matching_lines_from_buffer(self):
         with tempfile.TemporaryDirectory() as d:
@@ -244,16 +244,16 @@ class Tail(unittest.TestCase):
             log.write_text("", encoding="utf-8")
             b = LogBuffer()
             threading.Thread(target=tail_file, args=(b, str(log), "eng", 0.02),
-                             kwargs={"skip": lambda line: line.startswith("basalt load: cuda0 ")}, daemon=True).start()
+                             kwargs={"skip": lambda line: line.startswith("stralith load: cuda0 ")}, daemon=True).start()
             time.sleep(0.1)
             with open(log, "a", encoding="utf-8") as f:
-                f.write("basalt load: cuda0 100 200\nbasalt: system: Linux\n")
+                f.write("stralith load: cuda0 100 200\nstralith: system: Linux\n")
             self.wait_for(b, 1)
-            self.assertEqual([x["msg"] for x in b.since(0)[0]], ["basalt: system: Linux"])
+            self.assertEqual([x["msg"] for x in b.since(0)[0]], ["stralith: system: Linux"])
 
 
-LINES = ("[server] warning: model 76.9 GiB\nbasalt generate: error: boom\n[server] error: refused Host 'x'\n"
-         "[server] listening\nbasalt serve: warning: low\nbasalt serve: no error here\n")
+LINES = ("[server] warning: model 76.9 GiB\nstralith generate: error: boom\n[server] error: refused Host 'x'\n"
+         "[server] listening\nstralith serve: warning: low\nstralith serve: no error here\n")
 
 
 class Color(unittest.TestCase):
@@ -277,18 +277,18 @@ class Color(unittest.TestCase):
             w.write(ch)
         w.flush()
         y, r, g, z = "\x1b[1;93m", "\x1b[1;91m", "\x1b[90m", "\x1b[0m"
-        self.assertEqual(out.getvalue(), f"{y}[server] warning: model 76.9 GiB{z}\n{r}basalt generate: error: boom{z}\n"
+        self.assertEqual(out.getvalue(), f"{y}[server] warning: model 76.9 GiB{z}\n{r}stralith generate: error: boom{z}\n"
                          f"{r}[server] error: refused Host 'x'{z}\n{g}[server]{z} listening\n"
-                         f"{y}basalt serve: warning: low{z}\nbasalt serve: no error here\n")
+                         f"{y}stralith serve: warning: low{z}\nstralith serve: no error here\n")
 
     def test_the_repeated_prefix_is_dimmed_and_a_painted_line_is_left_alone(self):
         out = Tty()
         w = self.wrapped(out)
         w.write("[server] engine log: /tmp/e.log\n")
-        w.write("\x1b[31mbasalt serve: error: stall\x1b[0m\n")
+        w.write("\x1b[31mstralith serve: error: stall\x1b[0m\n")
         w.write("\x1b[32m[server] s1 done  tg=20\x1b[0m\n")     # the writer's color: green, not dimmed
         self.assertEqual(out.getvalue(), "\x1b[90m[server]\x1b[0m \x1b[1mengine log:\x1b[0m /tmp/e.log\n"
-                         "\x1b[31mbasalt serve: error: stall\x1b[0m\n"
+                         "\x1b[31mstralith serve: error: stall\x1b[0m\n"
                          "\x1b[32m[server] s1 done  tg=20\x1b[0m\n")
 
     def test_no_color_disables(self):

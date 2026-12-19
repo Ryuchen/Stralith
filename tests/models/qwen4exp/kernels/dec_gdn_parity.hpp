@@ -1,9 +1,9 @@
 #pragma once
 
-#include "basalt/kernels/gdn_window.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/kernels/gdn_window.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -19,7 +19,7 @@
 
 namespace dec_gdn_parity_test {
 
-using namespace basalt::kernels;
+using namespace stralith::kernels;
 
 constexpr int N = 2560, HK = 16, HV = 48, S = 128, C = 2 * HK * S + HV * S, ZV = HV * S;
 constexpr float EPS = 1e-6f;

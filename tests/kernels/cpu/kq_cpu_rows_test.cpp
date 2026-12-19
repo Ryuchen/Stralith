@@ -1,12 +1,12 @@
 // tests/kernels/cpu/kq_cpu_rows_test.cpp - bit-exact parity and microbenchmark for AVX2 / AVX-VNNI multi-token
 // K-quant (Q2_K..Q6_K), Q5_0, Q5_1, and Q8_0 expert row kernels against ggml-cpu's single-token vec_dot.
-#include "basalt/kernels/cpu/expert.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/kq_avx2.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/swiglu.hpp"
+#include "stralith/kernels/cpu/expert.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/kq_avx2.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/swiglu.hpp"
 
-#include "basalt/ggml/ggml.h"
+#include "stralith/ggml/ggml.h"
 
 #include <algorithm>
 #include <chrono>
@@ -21,7 +21,7 @@
 
 namespace {
 
-using namespace basalt::kernels::cpu;
+using namespace stralith::kernels::cpu;
 
 using KqRowsFn = void (*)(int, const uint8_t*, size_t, int, const void* const*, int, float* const*, int, int);
 using KqGuFn = void (*)(int, const uint8_t*, size_t, size_t, int, const void* const*, int, float* const*, int, int);
@@ -461,7 +461,7 @@ void run_bench() {
 }  // namespace
 
 int main(int argc, char** argv) {
-    using namespace basalt::kernels::cpu;
+    using namespace stralith::kernels::cpu;
     if (!cpu_avx2_ok()) {
         std::printf("kq_cpu_rows_test: AVX2 not present, skipped\n");
         return 77;

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace basalt::program::generate {
+namespace stralith::program::generate {
 
 int run(int argc, char** argv);
 

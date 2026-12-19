@@ -149,7 +149,7 @@ int check_nvfp4_cpu(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, i
         // x86-64: the AVX2 table always (the engine's floor there), the AVX-512 one where the CPU has it; Arm64: NEON
         const ggml_type_traits_cpu* isa[2] = {nullptr, nullptr};
         const char* name[2] = {"avx2", "avx512"};
-        if constexpr (basalt::platform::kArm64) {
+        if constexpr (stralith::platform::kArm64) {
             isa[0] = ggml_get_type_traits_cpu_neon(GGML_TYPE_NVFP4);
             name[0] = "neon";
             name[1] = "(none)";
@@ -164,7 +164,7 @@ int check_nvfp4_cpu(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, i
         ggml_quantize_chunk(GGML_TYPE_Q8_0, h.data(), hq.data(), 0, 1, FF);
         for (int i = 0; i < 2; ++i) {
             if (isa[i] == nullptr) {
-                if (i == 0 || basalt::platform::kX86) std::printf("          nvfp4 %s dot: not on this CPU\n", name[i]);
+                if (i == 0 || stralith::platform::kX86) std::printf("          nvfp4 %s dot: not on this CPU\n", name[i]);
                 continue;
             }
             std::vector<float> want, got;
@@ -282,7 +282,7 @@ int check_nvfp4_cpu(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, i
 int gpu_nvfp4(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, const std::vector<float>& x,
               const std::vector<float>& G, const std::vector<float>& U, const std::vector<float>& D, const float* sc,
               const std::vector<float>& ref, const std::vector<float>& got_c, cudaStream_t s) {
-    namespace K = basalt::kernels;
+    namespace K = stralith::kernels;
     int failures = 0;
     if (!K::native_expert_supported(f.gu_type, f.d_type, H, FF)) {
         std::printf("          gpu: NVFP4 is not a pair the GPU expert kernels take  FAIL\n");
@@ -431,7 +431,7 @@ struct IsaTable {
 };
 // The ggml dot tables this build has, and whether this CPU runs each.
 std::vector<IsaTable> isa_tables() {
-    if constexpr (basalt::platform::kArm64) {
+    if constexpr (stralith::platform::kArm64) {
         return {{"neon", ggml_get_type_traits_cpu_neon, cpu::cpu_neon_ok()}};
     } else {
         return {{"avx2", ggml_get_type_traits_cpu_avx2, cpu::cpu_avx2_ok()},

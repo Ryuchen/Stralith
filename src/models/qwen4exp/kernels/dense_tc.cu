@@ -1,4 +1,4 @@
-// src/models/qwen4exp/kernels/dense_tc.cu - see include/basalt/models/qwen4exp/kernels/dense_tc.hpp.
+// src/models/qwen4exp/kernels/dense_tc.cu - see include/stralith/models/qwen4exp/kernels/dense_tc.hpp.
 //
 // A tile is 16 MT rows; its 512-value chunks (two super-blocks of each row) are one ring slot each.  Warp w of a
 // tile takes m-tile (w / 4) % MT (16 rows) and half super-block w % 4 of every chunk (4 blocks of 32 values, whose
@@ -11,24 +11,24 @@
 // Persistent: block b takes tiles b, b + G, ...; their chunks stream through one ring of S slots (16-byte cp.async
 // per thread, issued S - 1 chunks ahead across tile boundaries, the first ones before the grid dependency wait:
 // weights are constant).  The q8_1 columns are read through L1.
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/core/device.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/core/device.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
 // One translation unit on purpose.  A .cu file is one CUDA module, and a module loads as a whole at the first use of
 // any of its kernels (the engine loads kernels lazily).  The .cuh parts are this file's sections by role, included
@@ -40,7 +40,7 @@
 #include "dense_tc_pair.cuh"
 #include "dense_tc_wide.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 template<int TYPE, int S, int MT, int KS>
@@ -72,14 +72,14 @@ static int opt_in_device(const char* who) {
     int dev = 0;
     cudaGetDevice(&dev);
     if (dev < 0 || dev >= 64) {
-        basalt::log::error("basalt", "%s: device %d out of range", who, dev);
+        stralith::log::error("stralith", "%s: device %d out of range", who, dev);
         std::abort();
     }
     return dev;
 }
 static void opt_in_check(cudaError_t e, const char* who) {
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "%s: shared-memory opt-in failed: %s", who, cudaGetErrorString(e));
+        stralith::log::error("stralith", "%s: shared-memory opt-in failed: %s", who, cudaGetErrorString(e));
         std::abort();
     }
 }
@@ -130,7 +130,7 @@ void launch_tile(const void* w, const void* x, float* y, int n_in, int n_out, in
 template<int TYPE>
 bool one_ok(const void* w, int n_in, int n_out) {
     return ((uintptr_t) w & 15) == 0 && (n_in / 256) * Fmt<TYPE>::SB % 16 == 0 &&
-           (n_out + 15) / 16 <= basalt::core::plan_sms() && one_smem_bytes<TYPE, 24>(n_in) <= 99 * 1024;
+           (n_out + 15) / 16 <= stralith::core::plan_sms() && one_smem_bytes<TYPE, 24>(n_in) <= 99 * 1024;
 }
 
 template<int TYPE, int NW>
@@ -273,7 +273,7 @@ DenseTcLayout dense_tc_layout(int type, int n_in, int n_out, const void* w) noex
 static void dense_tc_tile(int type, const void* w, const void* x, float* y, int n_in, int n_out, int ncols, void* stream) {
     if (!dense_tc_supported(type, n_in, n_out, w) || ncols < 1 || ncols > kMaxCols || n_out < 1 || ((uintptr_t) w & 3) != 0 ||
         ((uintptr_t) x & 3) != 0) {
-        basalt::log::error("basalt", "dense_tc: type %d n_in %d n_out %d ncols %d not supported", type, n_in, n_out, ncols);
+        stralith::log::error("stralith", "dense_tc: type %d n_in %d n_out %d ncols %d not supported", type, n_in, n_out, ncols);
         std::exit(1);
     }
     const auto s = (cudaStream_t) stream;
@@ -290,7 +290,7 @@ static void dense_tc_tile(int type, const void* w, const void* x, float* y, int 
     }
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "dense_tc: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "dense_tc: %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -314,7 +314,7 @@ void dense_tc(int type, const void* w, const void* x, float* y, int n_in, int n_
         launch_wide_one(w, x, y, n_in, n_out, ncols, (cudaStream_t) stream);
         const cudaError_t e = cudaGetLastError();
         if (e != cudaSuccess) {
-            basalt::log::error("basalt", "dense_tc wide: %s", cudaGetErrorString(e));
+            stralith::log::error("stralith", "dense_tc wide: %s", cudaGetErrorString(e));
             std::exit(1);
         }
         return;
@@ -338,7 +338,7 @@ static void dense_tc_pair_tile(int t0, const void* w0, float* y0, int n_out0, in
                                const void* x_q8_1, int n_in, int ncols, void* stream) {
     if (!dense_tc_pair_supported(t0, t1, n_in) || ncols < 1 || ncols > kMaxCols || n_out0 < 1 || n_out1 < 1 ||
         ((uintptr_t) w0 & 15) != 0 || ((uintptr_t) w1 & 15) != 0 || ((uintptr_t) x_q8_1 & 3) != 0) {
-        basalt::log::error("basalt", "dense_tc_pair: types %d/%d n_in %d not supported", t0, t1, n_in);
+        stralith::log::error("stralith", "dense_tc_pair: types %d/%d n_in %d not supported", t0, t1, n_in);
         std::exit(1);
     }
     int smem = 128 + 8 * 16 * kMaxCols * 4 + 2048 + 2 * 16 * (n_in / 256) * std::max(sb_bytes_lq(t0), sb_bytes_lq(t1));
@@ -377,7 +377,7 @@ static void dense_tc_pair_tile(int t0, const void* w0, float* y0, int n_out0, in
                (const uint8_t*) x_q8_1, n_in, ncols);
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "dense_tc_pair: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "dense_tc_pair: %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -399,7 +399,7 @@ void dense_tc_pair(int t0, const void* w0, float* y0, int n_out0, int t1, const 
         else launch_wide<2, kWideTile, 16>(m0, m1, x_q8_1, n_in, ncols, (cudaStream_t) stream);
         const cudaError_t e = cudaGetLastError();
         if (e != cudaSuccess) {
-            basalt::log::error("basalt", "dense_tc_pair wide: %s", cudaGetErrorString(e));
+            stralith::log::error("stralith", "dense_tc_pair wide: %s", cudaGetErrorString(e));
             std::exit(1);
         }
         return;
@@ -420,4 +420,4 @@ int dense_tc_pair_mask() { return g_pair; }
 int dense_tc_mask() { return 29; }   // DEC_DTC 1 | 4 | 8 | 16 (see src/core/verify/)
 
 #endif
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

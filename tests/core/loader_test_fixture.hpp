@@ -1,7 +1,7 @@
 // tests/core/loader_test_fixture.hpp - what the split loader_test translation units share.
 #pragma once
 
-#include "basalt/platform/file.hpp"
+#include "stralith/platform/file.hpp"
 
 #include <cuda_runtime.h>
 
@@ -28,7 +28,7 @@ struct TestFile {
     explicit TestFile(uint64_t n) : path((std::filesystem::current_path() / "loader_test.bin").string()), bytes(n) {
         std::mt19937_64 rng(7);
         for (uint8_t& b : bytes) b = (uint8_t) rng();
-        std::FILE* f = basalt::platform::open_file_utf8(path, "wb");
+        std::FILE* f = stralith::platform::open_file_utf8(path, "wb");
         check(f != nullptr, "open test file");
         if (f != nullptr) {
             check(std::fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size(), "write test file");

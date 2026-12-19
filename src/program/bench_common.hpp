@@ -1,4 +1,4 @@
-// src/program/bench_common.hpp - types, constants and small helpers the basalt-bench program's files share.
+// src/program/bench_common.hpp - types, constants and small helpers the stralith-bench program's files share.
 #pragma once
 
 #include <algorithm>
@@ -22,56 +22,56 @@
 #include <string>
 #include <vector>
 
-#include "basalt/platform/cpu.hpp"
-#include "basalt/platform/dynlib.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/process.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/program/community_row.hpp"
-#include "basalt/program/model_registry.hpp"
-#include "basalt/program/host_rates.hpp"
-#include "basalt/program/engine_session.hpp"
-#include "basalt/program/gpu_select.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/platform/cpu.hpp"
+#include "stralith/platform/dynlib.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/process.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/program/community_row.hpp"
+#include "stralith/program/model_registry.hpp"
+#include "stralith/program/host_rates.hpp"
+#include "stralith/program/engine_session.hpp"
+#include "stralith/program/gpu_select.hpp"
+#include "stralith/program/options.hpp"
 #include "quality_suite.hpp"
-#include "basalt_version.h"
+#include "stralith_version.h"
 
 #include <errno.h>
 #include <optional>
 
-#ifndef BASALT_BENCH_ENGINE
-#define BASALT_BENCH_ENGINE ""
+#ifndef STRALITH_BENCH_ENGINE
+#define STRALITH_BENCH_ENGINE ""
 #endif
-#ifndef BASALT_BENCH_FIXTURES
-#define BASALT_BENCH_FIXTURES "data/bench"
+#ifndef STRALITH_BENCH_FIXTURES
+#define STRALITH_BENCH_FIXTURES "data/bench"
 #endif
-#if __has_include("basalt_git.h")
-#include "basalt_git.h"
-#include "basalt/log.hpp"
+#if __has_include("stralith_git.h")
+#include "stralith_git.h"
+#include "stralith/log.hpp"
 #endif
-#ifndef BASALT_BENCH_GIT
-#define BASALT_BENCH_GIT "unknown"
+#ifndef STRALITH_BENCH_GIT
+#define STRALITH_BENCH_GIT "unknown"
 #endif
-#ifndef BASALT_BENCH_DIRTY
-#define BASALT_BENCH_DIRTY 0
+#ifndef STRALITH_BENCH_DIRTY
+#define STRALITH_BENCH_DIRTY 0
 #endif
-#ifndef BASALT_BENCH_BUILD_TYPE
-#define BASALT_BENCH_BUILD_TYPE "unknown"
+#ifndef STRALITH_BENCH_BUILD_TYPE
+#define STRALITH_BENCH_BUILD_TYPE "unknown"
 #endif
-#ifndef BASALT_BENCH_CUDA
-#define BASALT_BENCH_CUDA "unknown"
+#ifndef STRALITH_BENCH_CUDA
+#define STRALITH_BENCH_CUDA "unknown"
 #endif
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using namespace basalt::program;
+using namespace stralith::program;
 
 namespace bench_detail {
 
 // Without --engine / --fixtures: the install's own (an unpacked release has them beside this program), else the build's.
-inline std::string engine_default() { return default_engine(basalt::platform::module_path(), BASALT_BENCH_ENGINE); }
-inline std::string fixtures_default() { return default_fixtures(basalt::platform::install_root(), BASALT_BENCH_FIXTURES); }
+inline std::string engine_default() { return default_engine(stralith::platform::module_path(), STRALITH_BENCH_ENGINE); }
+inline std::string fixtures_default() { return default_fixtures(stralith::platform::install_root(), STRALITH_BENCH_FIXTURES); }
 
 inline std::string fmt(const char* f, ...) {
     va_list ap;

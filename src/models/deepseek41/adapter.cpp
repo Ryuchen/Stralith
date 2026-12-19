@@ -2,17 +2,17 @@
 // `deepseek41.*` metadata, and loads the pack into a DsModel.
 #include "models/deepseek41/adapter.hpp"
 
-#include "basalt/log.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/log.hpp"
+#include "stralith/program/options.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flag_table.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/model/route_flags.hpp"
-#include "basalt/models/deepseek41/attn_index.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flag_table.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/model/route_flags.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
 #include "models/deepseek41/context_policy.hpp"
 #include "models/deepseek41/dspark.hpp"
 #include "models/deepseek41/meta.hpp"
@@ -24,7 +24,7 @@
 #include <cstdlib>
 #include <vector>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 constexpr float kRoutePriorBare = 0.1f;   // --route-prior alone: on the biased score, which runs about 0.5 to 3
@@ -94,15 +94,15 @@ public:
     // A context the pack refuses is refused with the flags, before anything loads; the memory check needs the card.
     std::optional<int> finish_flags(program::CommonOptions& o) const override {
         CacheFormat fmt = CacheFormat::Fp8;
-        if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt deepseek41")) return code;
+        if (const auto code = model::check_kv(kv_formats(), o.kv, "stralith deepseek41")) return code;
         if (o.kv.empty()) o.kv = model::kv_default(kv_formats());
         (void) ctxp::cache_format(o.kv, fmt);   // the list took the name
         if (o.ple_io != "direct" && o.ple_io != "ram") {
-            basalt::log::error("basalt deepseek41", "--ple-io %s: direct (the default) or ram", o.ple_io.c_str());
+            stralith::log::error("stralith deepseek41", "--ple-io %s: direct (the default) or ram", o.ple_io.c_str());
             return 2;
         }
         if (o.draft_experts < 0 || o.draft_experts > 128 || o.draft_experts % 32 != 0) {
-            basalt::log::error("basalt deepseek41", "--draft-experts %d: 32, 64, 96 or 128, or 0 for all", o.draft_experts);
+            stralith::log::error("stralith deepseek41", "--draft-experts %d: 32, 64, 96 or 128, or 0 for all", o.draft_experts);
             return 2;
         }
         core::ModelFile file;
@@ -114,23 +114,23 @@ public:
         if (!o.spec_given) {
             o.spec = drafter ? (o.suffix_draft > 0 ? kMaxT : kDsparkBlock + 1) : (o.suffix_draft > 0 ? kMaxT : 0);
             if (opened && !drafter)
-                basalt::log::info("basalt deepseek41", "no dspark/gguf section: %s", o.spec >= 2 ? "prompt lookup" : "plain decode");
+                stralith::log::info("stralith deepseek41", "no dspark/gguf section: %s", o.spec >= 2 ? "prompt lookup" : "plain decode");
         }
         if (o.spec >= 2 && o.spec_oracle.empty() && !drafter && o.suffix_draft <= 0) {
-            basalt::log::warn("basalt deepseek41", "--spec %d off: the pack has no dspark/gguf section", o.spec);
+            stralith::log::warn("stralith deepseek41", "--spec %d off: the pack has no dspark/gguf section", o.spec);
             o.spec = 0;
         }
         const bool meta = opened && file.load_meta(err);
         const core::Json* kv = meta ? file.meta().get("gguf_kv") : nullptr;
         const core::Json* geo = meta ? file.meta().get("geometry") : nullptr;
         const core::Json* used = geo ? geo->get("expert_used_count") : nullptr;
-        if (const std::optional<int> c = model::finish_route_flags(o, used ? (int) used->num() : 0, kRoutePriorBare, "basalt deepseek41"))
+        if (const std::optional<int> c = model::finish_route_flags(o, used ? (int) used->num() : 0, kRoutePriorBare, "stralith deepseek41"))
             return c;
         if (!meta) return std::nullopt;
         const core::Json* native = kv ? kv->get("deepseek41.context_length") : nullptr;
         const ctxp::Plan p = ctxp::plan_context(o.max_context, native ? (int64_t) native->u64() : 0, UINT64_MAX, {}, fmt);
         if (p.error.empty()) return std::nullopt;
-        basalt::log::error("basalt deepseek41", "%s", p.error.c_str());
+        stralith::log::error("stralith deepseek41", "%s", p.error.c_str());
         return 2;
     }
 
@@ -145,4 +145,4 @@ public:
 
 std::unique_ptr<model::ModelAdapter> make_adapter() { return std::make_unique<Adapter>(); }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -11,7 +11,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 // ---------------------------------------------------------------- primitives
 __device__ __forceinline__ unsigned smem_u32(const void* p) { return (unsigned) __cvta_generic_to_shared(p); }
@@ -431,4 +431,4 @@ __device__ void cn_dot(const CnRows& w, int tid, const char* smem, uint64_t* bar
     }
 }
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

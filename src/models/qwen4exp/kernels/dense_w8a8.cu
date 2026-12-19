@@ -4,11 +4,11 @@
 // with a token is one int32 sum over the whole K on the tensor cores and the row's fp32 scale and the token's scale
 // meet once, in the epilogue.  The design follows NInfer's row-scaled W8A8 projection (Apache-2.0): per-row weight
 // scales, per-token activation scales, the scales applied to the accumulator at the end.
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/prefill/i8_gemm.hpp"
-#include "basalt/log.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/prefill/i8_gemm.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -19,7 +19,7 @@
 #include <map>
 #include <mutex>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int kMaxTok = 1024;   // columns a call takes in one scratch
@@ -71,10 +71,10 @@ Plane& scratch_of(const void* key) {
     uint8_t*& p = pl.p;
     cudaStreamCaptureMode mode = cudaStreamCaptureModeRelaxed;   // the first call may come inside a graph capture
     cudaThreadExchangeStreamCaptureMode(&mode);
-    const bool fail = (!p && cudaMalloc(&p, basalt::prefill::i8::plane_bytes(kMaxTok, kMaxIn)) != cudaSuccess);
+    const bool fail = (!p && cudaMalloc(&p, stralith::prefill::i8::plane_bytes(kMaxTok, kMaxIn)) != cudaSuccess);
     cudaThreadExchangeStreamCaptureMode(&mode);
     if (fail) {
-        basalt::log::error("basalt", "w8a8: scratch allocation failed (%s)", cudaGetErrorString(cudaGetLastError()));
+        stralith::log::error("stralith", "w8a8: scratch allocation failed (%s)", cudaGetErrorString(cudaGetLastError()));
         std::exit(1);
     }
     return pl;
@@ -83,7 +83,7 @@ Plane& scratch_of(const void* key) {
 }  // namespace
 
 void w8a8_quantize(const float* x, const void* key, int n_in, int ncols, void* stream) {
-    namespace i8 = basalt::prefill::i8;
+    namespace i8 = stralith::prefill::i8;
     const auto s = (cudaStream_t) stream;
     Plane& pl = scratch_of(key);
     pl.n_in = n_in;
@@ -92,15 +92,15 @@ void w8a8_quantize(const float* x, const void* key, int n_in, int ncols, void* s
                i8::plane_scales(pl.p, ncols, n_in), n_in, ncols);
 }
 
-std::size_t w8a8_plane_bytes(long long n_out, int n_in) { return basalt::prefill::i8::plane_bytes(n_out, n_in); }
+std::size_t w8a8_plane_bytes(long long n_out, int n_in) { return stralith::prefill::i8::plane_bytes(n_out, n_in); }
 
 const void* w8a8_act(const void* key, int n_in, int ncols) {
     const Plane& pl = scratch_of(key);
     if (pl.p == nullptr || pl.n_in != n_in || pl.ncols != ncols) {
-        basalt::log::error("basalt", "w8a8: no int8 plane quantized for this activation buffer (n_in %d, ncols %d)", n_in, ncols);
+        stralith::log::error("stralith", "w8a8: no int8 plane quantized for this activation buffer (n_in %d, ncols %d)", n_in, ncols);
         std::exit(1);
     }
     return pl.p;
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

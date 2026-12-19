@@ -49,7 +49,7 @@ function bootMonitor({ fetchImpl, i18nOverride, bar } = {}) {
   const docListeners = {};
   const enCtx = { window: {} };
   vm.runInNewContext(web("i18n-en.js"), enCtx);
-  const en = enCtx.window.BASALT_LOCALES.en;
+  const en = enCtx.window.STRALITH_LOCALES.en;
   const baseI18n = {
     onChange() {}, apply() {},
     t: (key, params) => {

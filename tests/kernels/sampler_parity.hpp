@@ -1,6 +1,6 @@
 #pragma once
 
-#include "basalt/kernels/sampler.hpp"
+#include "stralith/kernels/sampler.hpp"
 
 #include <cuda_runtime.h>
 
@@ -23,7 +23,7 @@ inline void check(cudaError_t e, const char* what) {
     }
 }
 
-inline int run(const char* name, const std::vector<float>& logits, int n_tokens, const basalt::kernels::SamplerParams& p,
+inline int run(const char* name, const std::vector<float>& logits, int n_tokens, const stralith::kernels::SamplerParams& p,
         const std::vector<int>& want, const std::vector<int>& hist = {}, int hist_len = 0) {
     float* d_l = nullptr;
     int* d_o = nullptr;
@@ -38,7 +38,7 @@ inline int run(const char* name, const std::vector<float>& logits, int n_tokens,
         check(cudaMalloc(&d_h, hist.size() * sizeof(int)), "malloc hist");
         check(cudaMemcpy(d_h, hist.data(), hist.size() * sizeof(int), cudaMemcpyHostToDevice), "copy hist");
     }
-    basalt::kernels::sample_tokens(d_l, n_tokens, (int) (logits.size() / n_tokens), d_h, hist_len, p, d_o,
+    stralith::kernels::sample_tokens(d_l, n_tokens, (int) (logits.size() / n_tokens), d_h, hist_len, p, d_o,
                                    nullptr);
     std::vector<int> got((size_t) n_tokens);
     check(cudaMemcpy(got.data(), d_o, got.size() * sizeof(int), cudaMemcpyDeviceToHost), "back");
@@ -88,9 +88,9 @@ struct DeviceRows {
         cudaFree(o);
         if (h) cudaFree(h);
     }
-    std::vector<int> sample(const basalt::kernels::SamplerParams& p, cudaStream_t stream) {
+    std::vector<int> sample(const stralith::kernels::SamplerParams& p, cudaStream_t stream) {
         check(cudaMemset(o, 0xFF, (size_t) n_tokens * sizeof(int)), "fill out");
-        basalt::kernels::sample_tokens(l, n_tokens, nv, h, hist_len, p, o, stream);
+        stralith::kernels::sample_tokens(l, n_tokens, nv, h, hist_len, p, o, stream);
         if (stream != nullptr) check(cudaStreamSynchronize(stream), "stream sync");
         std::vector<int> got((size_t) n_tokens);
         check(cudaMemcpy(got.data(), o, got.size() * sizeof(int), cudaMemcpyDeviceToHost), "back");
@@ -106,19 +106,19 @@ inline std::vector<int> window_of(const std::vector<int>& hist, int hist_len, in
     return std::vector<int>(row + (hist_len - h), row + hist_len);
 }
 
-int reference_pick(const std::vector<float>& l, const basalt::kernels::SamplerParams& p, bool temp_first);
-int reference_cut(const std::vector<float>& l, const basalt::kernels::SamplerParams& p, bool temp_first);
+int reference_pick(const std::vector<float>& l, const stralith::kernels::SamplerParams& p, bool temp_first);
+int reference_cut(const std::vector<float>& l, const stralith::kernels::SamplerParams& p, bool temp_first);
 int sampled_reference(const std::vector<float>& l, const std::vector<int>& hist,
-                      const basalt::kernels::SamplerParams& p, int row);
+                      const stralith::kernels::SamplerParams& p, int row);
 std::vector<int> kept_reference(const std::vector<float>& l, const std::vector<int>& hist,
-                                const basalt::kernels::SamplerParams& p);
-int sampled_cut(const std::vector<float>& l, const std::vector<int>& hist, const basalt::kernels::SamplerParams& p);
-SelList mirror_select(const float* l, int nv, const std::vector<int>& window, const basalt::kernels::SamplerParams& p,
+                                const stralith::kernels::SamplerParams& p);
+int sampled_cut(const std::vector<float>& l, const std::vector<int>& hist, const stralith::kernels::SamplerParams& p);
+SelList mirror_select(const float* l, int nv, const std::vector<int>& window, const stralith::kernels::SamplerParams& p,
                       int k);
-int mirror_pick(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int row);
-SelList mirror_sorted(const float* l, int nv, const std::vector<int>& window, const basalt::kernels::SamplerParams& p);
-int mirror_pick_any(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int row);
-double mirror_prob_any(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int q);
+int mirror_pick(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int row);
+SelList mirror_sorted(const float* l, int nv, const std::vector<int>& window, const stralith::kernels::SamplerParams& p);
+int mirror_pick_any(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int row);
+double mirror_prob_any(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int q);
 int probe_parity();
 void bench_sampled();
 int split_parity(bool bench);

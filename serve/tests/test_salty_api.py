@@ -221,7 +221,7 @@ class RealDocs(unittest.TestCase):
         self.assertIn("configuration/gpus.md", [p for p, _ in top("gpu-mode peer")[:3]])
         self.assertEqual(top("kv cache fp8")[0], ("configuration/index.md", "Context and KV cache"))
         self.assertEqual(top("max-running")[0], ("configuration/index.md", "Slots"))
-        for q in ("what is Basalt", "whats basalt", "who founded basalt"):
+        for q in ("what is Stralith", "whats stralith", "who founded stralith"):
             self.assertEqual(top(q)[0][0], "about.md", q)
         self.assertTrue(all(len(x["snippet"]) <= 310 for x in INDEX.search("kv")))
         self.assertFalse(any(p.startswith(("community/", "img/", "assets/")) for q in ("peer", "kv", "run") for p, _ in top(q)))
@@ -254,7 +254,7 @@ class RealDocs(unittest.TestCase):
             "--kv fp8",
             "kv cache fp8",
             "max-running",
-            "what is Basalt",
+            "what is Stralith",
             "what is",
             "disk_kv_in_files",
             "ple-io",
@@ -309,7 +309,7 @@ class Routes(unittest.TestCase):
         self.assertEqual(self.get("/api/salty/config")[0], 409)            # nothing recorded (a server records it at start)
         # The path may contain the same text as a redacted option.
         with tempfile.TemporaryDirectory(suffix="-s8") as d:
-            path = os.path.join(d, "basalt.json")
+            path = os.path.join(d, "stralith.json")
             with open(path, "w") as f:
                 f.write('{"version": 2, // a comment\n "server": {"port": 9000, "api-key": "s1"},'
                         ' "engine": {"kv": "int8", "hf-token": "s2", "apiKey": "s3"},'

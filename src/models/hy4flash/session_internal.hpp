@@ -9,44 +9,44 @@
 // attention kernels take a block per row, and the experts are run per row.
 #pragma once
 
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/core/device.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/head_draws.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/tier_reports.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/core/file_reads.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/mhc.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/prefill/cpu_split.hpp"
-#include "basalt/program/expert_spill.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/models/hy4flash/kernels.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/core/device.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/head_draws.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/tier_reports.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/core/file_reads.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/mhc.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/prefill/cpu_split.hpp"
+#include "stralith/program/expert_spill.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/models/hy4flash/kernels.hpp"
 #include "models/hy4flash/context_policy.hpp"
 #include "models/hy4flash/dfly.hpp"   // DFLY HOOK
 #include "models/hy4flash/engram.hpp"
@@ -73,9 +73,9 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 class Session final : public model::BatchSession {
 public:
@@ -564,9 +564,9 @@ private:
     float* pair_rows_ = nullptr;
     int32_t *pair_map_ = nullptr, *pair_ident_ = nullptr;
     void *xq1_ = nullptr, *xq2_ = nullptr;
-    basalt::prefill::mmq::Context mmq0_;   // the MMQ context bound to card 0 (the current one at construction)
-    std::unique_ptr<basalt::prefill::mmq::Context> mmq1_;   // card 1's (split): bound to it at init
-    basalt::prefill::mmq::Context* mmq_ = &mmq0_;
+    stralith::prefill::mmq::Context mmq0_;   // the MMQ context bound to card 0 (the current one at construction)
+    std::unique_ptr<stralith::prefill::mmq::Context> mmq1_;   // card 1's (split): bound to it at init
+    stralith::prefill::mmq::Context* mmq_ = &mmq0_;
     std::set<std::pair<int, int>> loaded_;   // (type + 100 x card, rows) the MMQ tiles are loaded for: a tile must be
                                              // loaded in every card's context at least once
     bool big_bufs_ = false;   // the row buffers in use are big_'s (a prompt chunk), not the decode ones
@@ -674,7 +674,7 @@ private:
         float *h_x = nullptr, *h_rows = nullptr, *d_x = nullptr, *d_rows = nullptr;   // the tier's staging, per card
         int* d_hist = nullptr;                       // the sampler's history, on the head card
         size_t d_hist_len = 0;
-        basalt::prefill::mmq::Context* mmq = nullptr;
+        stralith::prefill::mmq::Context* mmq = nullptr;
         core::ExpertTier* lossy = nullptr;
         bool lent = false;
         int tier_lo = 0, tier_n = 0;   // the MoE layers this card's tier covers: its tl is the global l - tier_lo
@@ -743,4 +743,4 @@ private:
     static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 };
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

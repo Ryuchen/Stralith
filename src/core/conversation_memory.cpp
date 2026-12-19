@@ -1,7 +1,7 @@
-#include "basalt/core/conversation_memory.hpp"
+#include "stralith/core/conversation_memory.hpp"
 
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/system.hpp"
 
 #include <charconv>
 #include <limits>
@@ -9,7 +9,7 @@
 #include <string>
 
 
-namespace basalt::core {
+namespace stralith::core {
 
 std::optional<uint64_t> conversation_mem_available(std::istream& meminfo) {
     std::optional<uint64_t> result;
@@ -30,13 +30,13 @@ std::optional<uint64_t> conversation_mem_available(std::istream& meminfo) {
 }
 
 std::optional<uint64_t> conversation_available_memory() {
-    basalt::platform::HostMemory m;
-    if (basalt::platform::host_available_memory(m)) return m.available;
-    const std::string path = basalt::platform::meminfo_path();
+    stralith::platform::HostMemory m;
+    if (stralith::platform::host_available_memory(m)) return m.available;
+    const std::string path = stralith::platform::meminfo_path();
     if (path.empty()) {
         // No memory accounting file here: take the platform probe's available-RAM reading, in bytes. It reports 0
         // when the query gives no reading, which stays unknown so admission fails closed.
-        const uint64_t avail = basalt::platform::available_memory();
+        const uint64_t avail = stralith::platform::available_memory();
         if (avail == 0) return {};
         return avail;
     }
@@ -72,4 +72,4 @@ std::string conversation_refusal(const Admission& a) {
     return "admitted";
 }
 
-} // namespace basalt::core
+} // namespace stralith::core

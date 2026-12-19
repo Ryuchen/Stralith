@@ -1,5 +1,5 @@
 // qsa_dec_attn_body.inc - the code of qsa_dec_attn.cu, included once per shape: Q4_NS names the namespace of the copy and Q4_SHAPE the
-// shape its constants come from (include/basalt/models/qwen4exp/shape.hpp).
+// shape its constants come from (include/stralith/models/qwen4exp/shape.hpp).
 namespace Q4_NS {
 namespace {
 
@@ -46,7 +46,7 @@ void qsa_dec_attn(const float* q, const QsaAttnPools& pools, const int32_t* ids,
                   float* attn_gated, void* xq, void* merge_after, bool rotate_out) {
     if (n_q <= 0) return;
     if (!Q4_NS::qsa_dec_attn_supported(pools, s) || cap <= 0 || !scratch || !ids || !steps || n_q > 65535) {
-        basalt::log::error("basalt", "qsa_dec_attn: unsupported geometry, pools or buffers");
+        stralith::log::error("stralith", "qsa_dec_attn: unsupported geometry, pools or buffers");
         std::exit(1);
     }
     const int mode = kv_mode_of(pools);
@@ -68,7 +68,7 @@ void qsa_dec_attn(const float* q, const QsaAttnPools& pools, const int32_t* ids,
         verify_attn_launch<false, true>(a, (int) n_q, st, merge_after);
         const cudaError_t e = cudaGetLastError();
         if (e != cudaSuccess) {
-            basalt::log::error("basalt", "qsa_dec_attn: %s", cudaGetErrorString(e));
+            stralith::log::error("stralith", "qsa_dec_attn: %s", cudaGetErrorString(e));
             std::exit(1);
         }
         return;
@@ -94,7 +94,7 @@ void qsa_dec_attn(const float* q, const QsaAttnPools& pools, const int32_t* ids,
         verify_attn_launch<false>(a, (int) n_q, st, merge_after);
         const cudaError_t e = cudaGetLastError();
         if (e != cudaSuccess) {
-            basalt::log::error("basalt", "qsa_dec_attn: %s", cudaGetErrorString(e));
+            stralith::log::error("stralith", "qsa_dec_attn: %s", cudaGetErrorString(e));
             std::exit(1);
         }
         return;
@@ -118,7 +118,7 @@ void qsa_dec_attn(const float* q, const QsaAttnPools& pools, const int32_t* ids,
     }
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "qsa_dec_attn: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "qsa_dec_attn: %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -129,20 +129,20 @@ void qsa_dec_attn_seg(const float* q, const QsaSegTable& t, int mode, const int3
     if (n_q <= 0) return;
     if (s.head_dim != HD || s.n_head != (int64_t) G * s.n_head_kv || cap <= 0 || !scratch || !ids || !steps ||
         n_q > 65535 || t.n_rows < n_q) {
-        basalt::log::error("basalt", "qsa_dec_attn_seg: unsupported geometry, table or buffers");
+        stralith::log::error("stralith", "qsa_dec_attn_seg: unsupported geometry, table or buffers");
         std::exit(1);
     }
     if (mode != 0 && mode != 1 && mode != 6) {
-        basalt::log::error("basalt", "qsa_dec_attn_seg: unsupported mode %d (0 fp16, 1 int8, 6 nvfp4)", mode);
+        stralith::log::error("stralith", "qsa_dec_attn_seg: unsupported mode %d (0 fp16, 1 int8, 6 nvfp4)", mode);
         std::exit(1);
     }
     if (rotate_out && mode != 6) {
-        basalt::log::error("basalt", "qsa_dec_attn_seg: rotate_out is only for NVFP4 mode 6");
+        stralith::log::error("stralith", "qsa_dec_attn_seg: rotate_out is only for NVFP4 mode 6");
         std::exit(1);
     }
     if (!rotate_out && mode == 6 && q_full != nullptr) {
         // the merge would read H·o; the gate is a function of the un-rotated value, so it cannot run there
-        basalt::log::error("basalt", "qsa_dec_attn_seg: mode %d needs rotate_out to gate in the merge", mode);
+        stralith::log::error("stralith", "qsa_dec_attn_seg: mode %d needs rotate_out to gate in the merge", mode);
         std::exit(1);
     }
     AttnArgs a;
@@ -163,7 +163,7 @@ void qsa_dec_attn_seg(const float* q, const QsaSegTable& t, int mode, const int3
         else verify_attn_launch<true>(a, (int) n_q, st, nullptr);
         const cudaError_t e = cudaGetLastError();
         if (e != cudaSuccess) {
-            basalt::log::error("basalt", "qsa_dec_attn_seg: %s", cudaGetErrorString(e));
+            stralith::log::error("stralith", "qsa_dec_attn_seg: %s", cudaGetErrorString(e));
             std::exit(1);
         }
         return;
@@ -185,7 +185,7 @@ void qsa_dec_attn_seg(const float* q, const QsaSegTable& t, int mode, const int3
     launch_pdl(attn_merge_v2, dim3((unsigned) s.n_head, (unsigned) n_q), dim3(THREADS), mbytes, st, a);
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "qsa_dec_attn_seg: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "qsa_dec_attn_seg: %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }

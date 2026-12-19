@@ -2,12 +2,12 @@
 #pragma once
 
 #include "request.hpp"
-#include "basalt/model/adapter.hpp"
+#include "stralith/model/adapter.hpp"
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 /// Serves until QUIT or stdin closes; returns the process exit code.
-int run_session(CommonOptions& o, basalt::core::ModelFile& file, const basalt::model::ModelAdapter& adapter,
-                basalt::model::Started& started);
+int run_session(CommonOptions& o, stralith::core::ModelFile& file, const stralith::model::ModelAdapter& adapter,
+                stralith::model::Started& started);
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

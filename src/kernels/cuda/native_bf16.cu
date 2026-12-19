@@ -1,14 +1,14 @@
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/q8_1_fm.cuh"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/q8_1_fm.cuh"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
 #include <limits>
 #include <stdexcept>
 #include <string>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // The FP32-activation MMVF implementation below is adapted from llama.cpp
@@ -598,4 +598,4 @@ void bf16_gemv_fp32_mmvf_pair(const float* x, int64_t ldx, const uint16_t* w0, f
         throw std::runtime_error(std::string("bf16_gemv_fp32_mmvf_pair launch: ") + cudaGetErrorString(result));
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

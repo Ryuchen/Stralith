@@ -4,9 +4,9 @@
 
 #include "attn_common.cuh"
 
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 template <bool FP8, bool INT8, bool SkipDeep = false, bool NVFP4 = false>
@@ -242,4 +242,4 @@ __global__ void __launch_bounds__(kWarps * 32, 2) attn_split_kernel(AttnArgs a, 
 }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

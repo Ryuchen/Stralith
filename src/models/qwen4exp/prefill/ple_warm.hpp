@@ -9,7 +9,7 @@
 #include <set>
 #include <utility>
 
-namespace basalt::prefill::detail {
+namespace stralith::prefill::detail {
 
 // Prompt-path cuBLAS workspace, per-handle device overhead, and the free VRAM floor kept for concurrent work.
 constexpr size_t kPleWarmWorkspaceBytes = size_t{32} << 20;
@@ -98,4 +98,4 @@ private:
     std::set<std::pair<int, int64_t>> done_;
 };
 
-}  // namespace basalt::prefill::detail
+}  // namespace stralith::prefill::detail

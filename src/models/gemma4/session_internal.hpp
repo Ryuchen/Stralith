@@ -8,26 +8,26 @@
 // segment's attention reading and writing its own session's caches.
 #pragma once
 
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/expert_map.hpp"
-#include "basalt/core/graph.hpp"
-#include "basalt/core/head_draws.hpp"
-#include "basalt/core/tier_reports.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/models/gemma4/kernels.hpp"
-#include "basalt/program/expert_spill.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/expert_map.hpp"
+#include "stralith/core/graph.hpp"
+#include "stralith/core/head_draws.hpp"
+#include "stralith/core/tier_reports.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
+#include "stralith/program/expert_spill.hpp"
 #include "models/gemma4/experts.hpp"
 #include "models/gemma4/model.hpp"
 #include "models/gemma4/prompt.hpp"
@@ -46,10 +46,10 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
-namespace bk = basalt::kernels;
-namespace wg = basalt::kernels::wgemm;
+namespace bk = stralith::kernels;
+namespace wg = stralith::kernels::wgemm;
 
 constexpr int kStage = 4;   // pinned staging slots for a call's tokens and positions
 // with the KV pool: the device memory a slot's own graphs take while it runs, counted in the pool's budget
@@ -232,4 +232,4 @@ private:
     int64_t lookups_ = 0;
 };
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

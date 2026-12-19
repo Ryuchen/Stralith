@@ -2,8 +2,8 @@
 // the one before it.
 #include "stage_internal.hpp"
 
-#include "basalt/core/on_device.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/log.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::dense {
+namespace stralith::dense {
 
 namespace {
 
@@ -271,7 +271,7 @@ bool chain_read(Model& m, SessionState& st, const int32_t* tokens, int n, int64_
         return false;
     }
     if (stopped) {
-        basalt::log::info("basalt dense", "layer split: stopped, %d of %d tokens read", std::min(n, reaped * T), n);
+        stralith::log::info("stralith dense", "layer split: stopped, %d of %d tokens read", std::min(n, reaped * T), n);
         return true;
     }
     reap(chunks);
@@ -432,11 +432,11 @@ bool split_read(Model& m, SessionState& st, const int32_t* tokens, int n, int64_
         return false;
     }
     if (stopped) {
-        basalt::log::info("basalt dense", "layer split: stopped, %d of %d tokens read", std::min(n, reaped * T), n);
+        stralith::log::info("stralith dense", "layer split: stopped, %d of %d tokens read", std::min(n, reaped * T), n);
         return true;
     }
     reap(chunks);
     return true;
 }
 
-}  // namespace basalt::dense
+}  // namespace stralith::dense

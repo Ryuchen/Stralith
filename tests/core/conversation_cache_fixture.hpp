@@ -1,8 +1,8 @@
 // tests/core/conversation_cache_fixture.hpp - what the split conversation_cache_test translation units share.
 #pragma once
 
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/core/conversation_prefault.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/core/conversation_prefault.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include <atomic>
 
 namespace conversation_cache_test {
-using namespace basalt::core;
+using namespace stralith::core;
 
 inline int checks = 0;
 inline void check(bool value, const char* description) {

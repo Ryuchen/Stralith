@@ -84,7 +84,7 @@ class SessionOnTheMockEngine(unittest.TestCase):
         url = f"http://127.0.0.1:{httpd.server_address[1]}/v1/chat/completions"
         try:
             for headers, extra in (({"x-session-id": "s1"}, {}), ({}, {"session_id": "s2"}), ({}, {})):
-                body = {"model": "basalt", "max_tokens": 20, "reasoning_effort": "none",
+                body = {"model": "stralith", "max_tokens": 20, "reasoning_effort": "none",
                         "messages": [{"role": "user", "content": "hi"}], **extra}
                 req = urllib.request.Request(url, data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json", **headers})
@@ -120,7 +120,7 @@ class ClientHangUp(unittest.TestCase):
 
     def hang_up(self, stream):
         import socket as so
-        body = json.dumps({"model": "basalt", "max_tokens": 20, "stream": stream,
+        body = json.dumps({"model": "stralith", "max_tokens": 20, "stream": stream,
                            "messages": [{"role": "user", "content": "a long prompt"}]}).encode()
         c = so.create_connection(("127.0.0.1", self.port))
         c.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
@@ -160,13 +160,13 @@ class EngineDeath(unittest.TestCase):
                     with e:
                         return e.code, e.read().decode()
             msgs = [{"role": "user", "content": "hi"}]
-            code, text = post({"model": "basalt", "messages": msgs, "max_tokens": 50, "stream": True})
+            code, text = post({"model": "stralith", "messages": msgs, "max_tokens": 50, "stream": True})
             self.assertEqual(code, 200)
             self.assertIn('"error"', text)
             self.assertIn("stopped unexpectedly", text)
             self.assertTrue(text.rstrip().endswith("data: [DONE]"))
             self.assertEqual(svc.metrics()["requests"][0]["finish"], "error")
-            code, text = post({"model": "basalt", "messages": msgs, "max_tokens": 50})
+            code, text = post({"model": "stralith", "messages": msgs, "max_tokens": 50})
             self.assertEqual(code, 200, text)
             self.assertEqual(eng.restarts, 1)
             self.assertEqual(json.loads(text)["usage"]["completion_tokens"], 50)
@@ -186,9 +186,9 @@ class EngineDeath(unittest.TestCase):
         httpd = serve(svc, port=0)
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         try:
-            for path, body in [("/v1/chat/completions", {"model": "basalt", "stream": True, "max_tokens": 20,
+            for path, body in [("/v1/chat/completions", {"model": "stralith", "stream": True, "max_tokens": 20,
                                                           "messages": [{"role": "user", "content": "hi"}]}),
-                               ("/v1/messages", {"model": "basalt", "stream": True, "max_tokens": 20,
+                               ("/v1/messages", {"model": "stralith", "stream": True, "max_tokens": 20,
                                                  "messages": [{"role": "user", "content": "hi"}]})]:
                 req = urllib.request.Request(base + path, data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json"})
@@ -230,7 +230,7 @@ class DraftCounts(unittest.TestCase):
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         try:
             for _ in range(3):
-                body = json.dumps({"model": "basalt", "max_tokens": 10, "messages": [{"role": "user", "content": "hi"}]})
+                body = json.dumps({"model": "stralith", "max_tokens": 10, "messages": [{"role": "user", "content": "hi"}]})
                 with urllib.request.urlopen(urllib.request.Request(base + "/v1/chat/completions", data=body.encode(),
                                                                    headers={"Content-Type": "application/json"}),
                                             timeout=30) as r:
@@ -323,24 +323,24 @@ class DraftHeadHint(unittest.TestCase):
         return str(p), len(before.encode())
 
     def test_the_engines_hint_is_relayed(self):
-        p, off = self.log("basalt mtp: the draft head over 106299 tokens needs 348 MiB of VRAM and 120 MiB is free.\n"
-                          "basalt mtp: hint: free VRAM (...)\n"
-                          "basalt serve: mtp: the draft head does not fit\n")
+        p, off = self.log("stralith mtp: the draft head over 106299 tokens needs 348 MiB of VRAM and 120 MiB is free.\n"
+                          "stralith mtp: hint: free VRAM (...)\n"
+                          "stralith serve: mtp: the draft head does not fit\n")
         h = start_failure_hint(p, off)
         self.assertIn("the draft head does not fit", h)
         self.assertIn("348 MiB", h)
         self.assertIn("free VRAM", h)
 
     def test_without_the_engines_hint_the_server_gives_one(self):
-        p, off = self.log("basalt serve: mtp: the draft head does not fit\n")
+        p, off = self.log("stralith serve: mtp: the draft head does not fit\n")
         self.assertIn("--spec 0", start_failure_hint(p, off))
 
     def test_other_failures_and_earlier_starts_add_nothing(self):
-        p, off = self.log("basalt serve: cannot open the pack\n")
+        p, off = self.log("stralith serve: cannot open the pack\n")
         self.assertEqual(start_failure_hint(p, off), "")
         # an earlier start's failure (before this start's offset) is not this one's
-        p, off = self.log("basalt serve: cannot open the pack\n",
-                          before="basalt serve: mtp: the draft head does not fit\n")
+        p, off = self.log("stralith serve: cannot open the pack\n",
+                          before="stralith serve: mtp: the draft head does not fit\n")
         self.assertEqual(start_failure_hint(p, off), "")
         self.assertEqual(start_failure_hint(None, 0), "")
         self.assertEqual(start_failure_hint(str(Path(tempfile.mkdtemp()) / "missing.log"), 0), "")

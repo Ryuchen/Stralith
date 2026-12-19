@@ -25,7 +25,7 @@
 
 #include "attn_index_common.cuh"
 
-#include "basalt/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -36,7 +36,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 // ---- gemv -----------------------------------------------------------------------------------------------------
@@ -278,4 +278,4 @@ index_key_kernel(const float* __restrict__ comp_pre, const int32_t* __restrict__
 }
 
 }  // namespace
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

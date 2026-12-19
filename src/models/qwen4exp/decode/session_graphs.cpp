@@ -1,19 +1,19 @@
 // src/models/qwen4exp/decode/session_graphs.cpp - the session's captured graphs and their replay.
-#include "basalt/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
 #include "session_internal.hpp"
-#include "basalt/models/qwen4exp/kernels/mrope.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/models/qwen4exp/kernels/mrope.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
 #include <algorithm>
 
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/platform/compiler.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 #include <cstring>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 
 bool session_capture(const WeightTable& tables, const ModelGeometry& g, SessionState& s, const float* parts,
                      SessionGraphs& gr, std::string& err, bool split, int64_t layer_lo, int64_t layer_hi) {
@@ -373,4 +373,4 @@ void session_graphs_free(SessionGraphs& gr) {
     gr.captured = false;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

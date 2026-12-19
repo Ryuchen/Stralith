@@ -464,13 +464,13 @@ class RespellContinuationAndShutdownTests(unittest.TestCase):
             c.close()
 
     def chat(self, prompt_text="x" * 3000, expect_status=200, **kw):
-        body = {"model": "basalt", "messages": [{"role": "user", "content": prompt_text}], **kw}
+        body = {"model": "stralith", "messages": [{"role": "user", "content": prompt_text}], **kw}
         status, data = self.post("/v1/chat/completions", body)
         self.assertEqual(status, expect_status, data)
         return data
 
     def raw(self, prompt_text="x" * 3000, expect_status=200, **kw):
-        body = {"model": "basalt", "prompt": prompt_text, **kw}
+        body = {"model": "stralith", "prompt": prompt_text, **kw}
         status, data = self.post("/v1/completions", body)
         self.assertEqual(status, expect_status, data)
         return data

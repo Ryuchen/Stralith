@@ -1,10 +1,10 @@
-// tests/core/model_file_test.cpp - the .basalt reader (basalt/core/model_file.hpp) on a synthetic file: the table and
+// tests/core/model_file_test.cpp - the .basalt reader (stralith/core/model_file.hpp) on a synthetic file: the table and
 // its refusals, the JSON of `meta`, the GGUF view of the `gguf` section, the expert layout read from its section's
 // text, and the hc8 table round trip.  No model, no GPU.
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/platform/file.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/platform/file.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace basalt::core;
+using namespace stralith::core;
 
 namespace {
 int g_fail = 0;
@@ -29,7 +29,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         path = fs::temp_directory_path() /
-               ("basalt-model-file-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+               ("stralith-model-file-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         fs::create_directories(path);
     }
     ~TempDir() { std::error_code ignored; fs::remove_all(path, ignored); }
@@ -136,11 +136,11 @@ int main() {
     for (size_t i = 0; i < 100; ++i) gg[i] = (char) i;
     for (size_t i = 0; i < 40; ++i) gg[kTensorAlign + i] = (char) (200 + i);
     const std::string meta =
-        R"({"format":"basalt","gguf_kv":{"general.architecture":"qwen4exp","qwen4exp.expert_count":512,)"
+        R"({"format":"stralith","gguf_kv":{"general.architecture":"qwen4exp","qwen4exp.expert_count":512,)"
         R"("qwen4exp.rope.freq_base":10000000.0,"tok":["a","b","c"],"neg":-3,"name":"hé"},)"
         R"("tensors":{"a.weight":{"type":"F32","type_id":0,"shape":[25],"bytes":100,"offset":0},)"
         R"("b.weight":{"type":"F32","type_id":0,"shape":[5,2],"bytes":40,"offset":4096}}})";
-    basalt::core::Hc8Copy c;
+    stralith::core::Hc8Copy c;
     c.name = "blk.0.hc_attn_down.weight";
     c.rows = 3; c.cols = 64; c.srow = 8;
     c.data.resize(3 * 64 + 3 * 8 * 2);
@@ -169,7 +169,7 @@ int main() {
         check(!bad.open((d.path / "n.basalt").string(), e2), "a file without the magic is refused");
         const std::string v1 = write_model(d.path / "v1.basalt", {{"meta", meta}}, false, 1);
         check(!bad.open(v1, e2) && e2.find("version 1") != std::string::npos &&
-                  e2.find("tools/migrations/basalt_v1_to_v2.py") != std::string::npos,
+                  e2.find("tools/migrations/stralith_v1_to_v2.py") != std::string::npos,
               "a version 1 file is refused with the migration's name: " + e2);
     }
 
@@ -177,15 +177,15 @@ int main() {
     check(m.load_meta(err), "load_meta: " + err);
     check(m.register_gguf_view(err), "register_gguf_view: " + err);
     {
-        const basalt::GgufModel g(std::vector<std::string>{path});
-        const basalt::MetaValue* ec = g.meta().get("qwen4exp.expert_count");
-        const basalt::MetaValue* fb = g.meta().get("qwen4exp.rope.freq_base");
-        const basalt::MetaValue* nm = g.meta().get("name");
-        const basalt::MetaValue* tk = g.meta().get("tok");
+        const stralith::GgufModel g(std::vector<std::string>{path});
+        const stralith::MetaValue* ec = g.meta().get("qwen4exp.expert_count");
+        const stralith::MetaValue* fb = g.meta().get("qwen4exp.rope.freq_base");
+        const stralith::MetaValue* nm = g.meta().get("name");
+        const stralith::MetaValue* tk = g.meta().get("tok");
         check(ec && ec->u == 512 && fb && fb->num() == 1e7 && nm && nm->s == "h\xc3\xa9" && tk && tk->count == 3,
               "kv: integer, float, escaped string, array");
         size_t shard = 9;
-        const basalt::TensorInfo* t = g.find("b.weight", &shard);
+        const stralith::TensorInfo* t = g.find("b.weight", &shard);
         check(t && shard == 0 && t->shape.size() == 2 && t->shape[1] == 2 && t->type == 0 &&
                   g.shard(0).data_start() + t->offset == m.range("gguf").offset + 4096 &&
                   g.shard(0).tensor_data(*t)[0] == (uint8_t) 200,
@@ -198,10 +198,10 @@ int main() {
         std::vector<uint8_t> text;
         check(m.read("experts.layout", text, err), "read the layout section");
         // a header of the .basalt spelling with no rows is refused as incomplete, not for its header
-        const bool ok = basalt::kernels::cpu::expert_layout_load_text(std::string(text.begin(), text.end()), 2, 2, err, 2560, 640);
+        const bool ok = stralith::kernels::cpu::expert_layout_load_text(std::string(text.begin(), text.end()), 2, 2, err, 2560, 640);
         check(!ok && err.find("missing or not contiguous") != std::string::npos,
               "\"# experts v5\" is read as a layout header: " + err);
-        check(!basalt::kernels::cpu::expert_layout_load_text(std::string(), 2, 2, err, 2560, 640), "empty text is refused");
+        check(!stralith::kernels::cpu::expert_layout_load_text(std::string(), 2, 2, err, 2560, 640), "empty text is refused");
     }
     {
         std::map<std::string, Hc8Copy> back;
@@ -247,12 +247,12 @@ int main() {
     }
     {
         const std::vector<std::string> bad_metas = {
-            R"({"format":"basalt","gguf_kv":{},"tensors":{"w":{"type_id":-1,"shape":[4],"offset":0}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{"w":{"type_id":4294967296,"shape":[4],"offset":0}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[-4],"offset":0}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[4],"offset":-1}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[4],"offset":999999}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[4],"offset":0,"bytes":-8}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{"w":{"type_id":-1,"shape":[4],"offset":0}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{"w":{"type_id":4294967296,"shape":[4],"offset":0}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[-4],"offset":0}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[4],"offset":-1}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[4],"offset":999999}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{"w":{"type_id":0,"shape":[4],"offset":0,"bytes":-8}}})",
         };
         for (size_t idx = 0; idx < bad_metas.size(); ++idx) {
             const std::string bp = write_model(d.path / ("bad_meta_" + std::to_string(idx) + ".basalt"),
@@ -288,7 +288,7 @@ int main() {
     {
         const std::string fp8_sec(64, '\0');
         const std::string ok_meta =
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":4,"cols":8,"codes":0,"scales":32}}}})";
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":4,"cols":8,"codes":0,"scales":32}}}})";
         const std::string ok_path = write_model(d.path / "ok_hcfp8.basalt", {{"meta", ok_meta}, {"hc_fp8", fp8_sec}});
         ModelFile ok_mf;
         std::string ferr;
@@ -300,12 +300,12 @@ int main() {
               "hc_fp8_find resolves section-relative offsets");
 
         const std::vector<std::string> bad_fp8 = {
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":9223372036854775808,"cols":2,"codes":0,"scales":0}}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":4,"cols":4611686018427387905,"codes":0,"scales":8}}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":2,"cols":2,"codes":18446744073709551615,"scales":0}}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":2,"cols":2,"codes":0,"scales":18446744073709551615}}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":-1,"cols":4,"codes":0,"scales":0}}}})",
-            R"({"format":"basalt","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":4,"cols":"8","codes":0,"scales":0}}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":9223372036854775808,"cols":2,"codes":0,"scales":0}}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":4,"cols":4611686018427387905,"codes":0,"scales":8}}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":2,"cols":2,"codes":18446744073709551615,"scales":0}}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":2,"cols":2,"codes":0,"scales":18446744073709551615}}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":-1,"cols":4,"codes":0,"scales":0}}}})",
+            R"({"format":"stralith","gguf_kv":{},"tensors":{},"hc_fp8":{"tensors":{"w":{"rows":4,"cols":"8","codes":0,"scales":0}}}})",
         };
         for (size_t idx = 0; idx < bad_fp8.size(); ++idx) {
             const std::string bp = write_model(d.path / ("bad_fp8_" + std::to_string(idx) + ".basalt"),
@@ -334,8 +334,8 @@ int main() {
         check(pm.range("experts").path == second && pm.range("gguf").path == first, "each section's range names its own file");
         check(pm.sections().size() == 3 && pm.range("experts").bytes == exp.size(), "the table lists every section once");
         uint64_t sz0 = 0, sz1 = 0;
-        (void) basalt::platform::file_size(first, sz0);
-        (void) basalt::platform::file_size(second, sz1);
+        (void) stralith::platform::file_size(first, sz0);
+        (void) stralith::platform::file_size(second, sz1);
         check(pm.pack_bytes() == sz0 + sz1 && pm.file_bytes() == sz0, "the pack's size is every part's together");
         std::vector<uint8_t> got;
         check(pm.read("experts", got, e2) && got.size() == exp.size() && got[0] == 'q', "a section is read from its own part");
@@ -376,8 +376,8 @@ int main() {
                 ModelSources fs_;
                 model_sources(fm, fs_);
                 check(fs_.model_path == first, "the GGUF view is of --model's path");
-                const basalt::GgufFile g(first);
-                const basalt::TensorInfo* t = g.find("b.weight");
+                const stralith::GgufFile g(first);
+                const stralith::TensorInfo* t = g.find("b.weight");
                 check(t != nullptr && g.is_virtual() && g.tensor_data(*t)[0] == (uint8_t) 200 && g.tensor_data(*t)[39] == (uint8_t) 239,
                       "its tensors are read from the part that holds the gguf section");
             }

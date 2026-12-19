@@ -30,9 +30,9 @@
 #include "native_mmvq_q6k.cuh"
 #include "native_mmvq_small.cuh"
 
-#include "basalt/kernels/dp4a.hpp"
-#include "basalt/kernels/packed_byte.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/dp4a.hpp"
+#include "stralith/kernels/packed_byte.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -40,7 +40,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ============================ ncols = 2..8 (speculative verify, small batches) ============================
@@ -337,4 +337,4 @@ __global__ void native_mmvq_multi_seg_kernel(const typename F::Block* __restrict
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

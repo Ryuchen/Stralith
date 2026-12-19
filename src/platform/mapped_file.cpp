@@ -1,17 +1,17 @@
-// src/platform/mapped_file.cpp - see include/basalt/platform/mapped_file.hpp.
-#include "basalt/platform/mapped_file.hpp"
+// src/platform/mapped_file.cpp - see include/stralith/platform/mapped_file.hpp.
+#include "stralith/platform/mapped_file.hpp"
 
-#include "basalt/platform/file.hpp"
+#include "stralith/platform/file.hpp"
 
 #if defined(_WIN32)
-#include "basalt/platform/win.hpp"
+#include "stralith/platform/win.hpp"
 #else
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 #if defined(_WIN32)
 // --------------------------------------------------------------------------------------------- Windows
@@ -184,4 +184,4 @@ LockResult lock_view(void* p, uint64_t bytes, const LockProgress& progress) {
 
 #endif
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform

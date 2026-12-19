@@ -30,16 +30,16 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      # Comments (and the reaction) are posted as the GitHub App (basalt-code-review-bot) when it is configured; the token
+      # Comments (and the reaction) are posted as the GitHub App (stralith-code-review-bot) when it is configured; the token
       # is pull-requests write only. Without the App they fall back to the workflow's own token.
       - name: Bot token for comments
         id: bot
-        if: vars.BASALT_REVIEW_APP_CLIENT_ID != ''
+        if: vars.STRALITH_REVIEW_APP_CLIENT_ID != ''
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.BASALT_REVIEW_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BASALT_REVIEW_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.STRALITH_REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STRALITH_REVIEW_APP_PRIVATE_KEY }}
           permission-pull-requests: write
 
       - name: Command check and 👀
@@ -103,8 +103,8 @@ jobs:
         run: |
           set -euo pipefail
           flag=""
-          marker='<!-- basalt-code-review -->'
-          if [ "${MODE}" = ask ]; then flag="--ask"; marker='<!-- basalt-code-ask -->'; fi
+          marker='<!-- stralith-code-review -->'
+          if [ "${MODE}" = ask ]; then flag="--ask"; marker='<!-- stralith-code-ask -->'; fi
           if [ "${diff_failed:-}" = true ]; then
             printf '%s\nThe diff could not be fetched (it may be over the API limit).' "${marker}" > "${RUNNER_TEMP}/review.md"
           else

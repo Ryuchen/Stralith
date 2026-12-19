@@ -2,19 +2,19 @@
 #include "models/ernie55/dspark.hpp"
 #include "models/ernie55/dspark_internal.hpp"
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 #include "models/ernie55/model.hpp"
 
 #include <cublas_v2.h>
@@ -29,7 +29,7 @@
 #include <string_view>
 #include <vector>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 bool ErnieDsparkDrafter::draft_begin(int w, int32_t anchor, int64_t pos, int n_out, void* caller_stream,
                                      std::string& err) {
@@ -325,4 +325,4 @@ bool ErnieDsparkDrafter::draft(int w, int32_t anchor, int64_t pos, int n_out, vo
     return draft_begin(w, anchor, pos, n_out, caller_stream, err) && draft_end(out, {}, err);
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

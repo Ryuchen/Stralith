@@ -1,12 +1,12 @@
 // src/models/hy4flash/session_bufs.cpp - Session scratch building and adoption, the row buffers and their use.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // The shared forward scratch, allocated once (alloc and pin put it in `sc`, which frees it with the last session).
 bool Session::build_scratch(Scratch& sc, std::string& err) {
     const int64_t ctx = m_.context();
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     bool ok = true;
     alloc_to_ = &sc.dev;
     pin_to_ = &sc.pinned;
@@ -75,7 +75,7 @@ bool Session::build_scratch(Scratch& sc, std::string& err) {
     if (ok) {
         std::vector<int32_t> tab((size_t) 2 * (kAttRows + 1));
         for (int n = 0; n <= kAttRows; ++n) tab[(size_t) 2 * n + 1] = n;
-        basalt::core::device_copy(sc.bounds_tab, tab.data(), tab.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(sc.bounds_tab, tab.data(), tab.size() * 4, cudaMemcpyHostToDevice);
     }
     if (cudaHostAlloc(&sc.h_plan, sizeof(WindowPlan), cudaHostAllocPortable) != cudaSuccess) ok = false;
     else sc.pinned.push_back(sc.h_plan);
@@ -191,7 +191,7 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
     if (fp4_geom) {
         const int64_t np = (int64_t) R * g_.n_used;
         const size_t out_b = ((size_t) np * std::max(g_.n_ff_exp, g_.n_latent) * 2 + 255) & ~(size_t) 255;
-        const size_t a4h_b = (basalt::prefill::fp4::a4_bytes(np, 2 * g_.n_ff_exp, g_.n_expert) + 255) & ~(size_t) 255;
+        const size_t a4h_b = (stralith::prefill::fp4::a4_bytes(np, 2 * g_.n_ff_exp, g_.n_expert) + 255) & ~(size_t) 255;
         if (out_b + a4h_b > pair_rows_b) gu_n = std::max<int64_t>(gu_n, (int64_t) ((a4h_b + 3) / 4));
     }
     b.gu = f(gu_n); b.h = f(h_n);
@@ -207,7 +207,7 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
         b.fp4_dst = (int32_t*) f(np);
         b.fp4_exp = (int32_t*) f(np);
         b.fp4_gsx = f(R);
-        b.fp4_gsh = f((int64_t) basalt::prefill::fp4::scale_count(np, g_.n_expert));
+        b.fp4_gsh = f((int64_t) stralith::prefill::fp4::scale_count(np, g_.n_expert));
         b.fp4_sort_scr = f((int64_t) ((bk::moe_sort_scratch((int) np, g_.n_expert) + 3) / 4));
         for (int i = 0; i < 2; ++i) {
             b.fp4_blobs[i] = (unsigned long long*) f((int64_t) g_.n_expert * (int64_t) (sizeof(unsigned long long) / 4));
@@ -233,7 +233,7 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
     // The pinned staging that reads the experts' VRAM pointers zero-copy only pays when every expert is on the main
     // card; with a RAM or peer tier the ring already stages them, and the pinned path stalls the layer behind its
     // router ids (measured: Hy4 16K prefill 4096 -> 2950 tok/s).
-    const bool prompt_mmq = R > kMaxWindow && basalt::prefill::mmq::built() && tier_ && tier_->all_on_main();
+    const bool prompt_mmq = R > kMaxWindow && stralith::prefill::mmq::built() && tier_ && tier_->all_on_main();
     if (prompt_mmq) {
         const int64_t n_pairs = (int64_t) R * g_.n_used;
         const int64_t bnd_cap = (int64_t) 2 * g_.n_expert + 64;
@@ -251,14 +251,14 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
     const int64_t max_q8_in = std::max<int64_t>(
         {E, (int64_t) max_heads_ * g_.v_dim, g_.n_ff, g_.n_ff_exp, g_.n_latent, g_.q_lora, engram_in, 16384});
     const size_t mmq_xq_b = std::max<size_t>({
-        basalt::prefill::mmq::q8_bytes(A, 16384),
-        basalt::prefill::mmq::q8_bytes((int64_t) A * max_heads_, std::max(g_.kv_lora, g_.qk_dim)),
-        R > kMaxWindow ? basalt::prefill::q8::act_bytes(A, max_q8_in) : (size_t) 0});
+        stralith::prefill::mmq::q8_bytes(A, 16384),
+        stralith::prefill::mmq::q8_bytes((int64_t) A * max_heads_, std::max(g_.kv_lora, g_.qk_dim)),
+        R > kMaxWindow ? stralith::prefill::q8::act_bytes(A, max_q8_in) : (size_t) 0});
     const size_t xq_xn_b = R > kMaxWindow
-                               ? std::max(basalt::prefill::mmq::q8_bytes(A, E), basalt::prefill::q8::act_bytes(A, E))
+                               ? std::max(stralith::prefill::mmq::q8_bytes(A, E), stralith::prefill::q8::act_bytes(A, E))
                                : (size_t) 0;
     auto sc_al = [](int64_t rows_m, int64_t cols_m) -> size_t {
-        return cols_m >= 64 && rows_m >= 2 ? ((basalt::prefill::q8::scale_plane_bytes(rows_m, cols_m) + 255u) & ~size_t(255)) : 0;
+        return cols_m >= 64 && rows_m >= 2 ? ((stralith::prefill::q8::scale_plane_bytes(rows_m, cols_m) + 255u) & ~size_t(255)) : 0;
     };
     const size_t attn_sc_b = sc_al(g_.q_lora, E) + sc_al(kRowWidth, E) +
                              sc_al((int64_t) max_heads_ * g_.qk_dim, g_.q_lora) +
@@ -275,7 +275,7 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
         f((int64_t) ((mmq_xq_b + 3) / 4));
         if (xq_xn_b > 0) f((int64_t) ((xq_xn_b + 3) / 4));
         if (q8_sc_b > 0) f((int64_t) ((q8_sc_b + 3) / 4));
-        if (prompt_mmq) f((int64_t) ((basalt::prefill::mmq::q8_bytes(R, g_.n_latent) + 3) / 4));
+        if (prompt_mmq) f((int64_t) ((stralith::prefill::mmq::q8_bytes(R, g_.n_latent) + 3) / 4));
         b = Bufs();
         return true;
     }
@@ -307,7 +307,7 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
     }
     if (ok && prompt_mmq) {
         void* ql = nullptr;
-        if (cudaMalloc(&ql, basalt::prefill::mmq::q8_bytes(R, g_.n_latent)) != cudaSuccess) ok = false;
+        if (cudaMalloc(&ql, stralith::prefill::mmq::q8_bytes(R, g_.n_latent)) != cudaSuccess) ok = false;
         else {
             b.dev.push_back(ql);
             b.xq_lat = ql;
@@ -319,9 +319,9 @@ bool Session::make_bufs(Bufs& b, int R, std::string& err, uint64_t* count) {
         err = "out of device memory for " + std::to_string(R) + " rows";
         return false;
     }
-    if (basalt::prefill::mmq::built()) {
-        basalt::prefill::mmq::iota(b.mmq_ident, A + kMmqTile, nullptr);
-        basalt::prefill::mmq::iota(b.pair_ident, (int64_t) R * g_.n_used + kMmqTile, nullptr);
+    if (stralith::prefill::mmq::built()) {
+        stralith::prefill::mmq::iota(b.mmq_ident, A + kMmqTile, nullptr);
+        stralith::prefill::mmq::iota(b.pair_ident, (int64_t) R * g_.n_used + kMmqTile, nullptr);
     }
     cudaDeviceSynchronize();
     return true;
@@ -361,4 +361,4 @@ void Session::use(const Bufs& b) {
     d_eraw_ = b.d_eraw; d_e_ = b.d_e; d_evalid_ = b.d_evalid;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

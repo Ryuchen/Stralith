@@ -14,7 +14,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::deepseek41;
+using namespace stralith::models::deepseek41;
 using dstest::check;
 using dstest::Dev;
 

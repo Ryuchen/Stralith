@@ -1,15 +1,15 @@
 #include "experts.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/log.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -18,7 +18,7 @@
 #include <vector>
 #include <future>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 bool Prefill::Run::Chunk::Experts::Group::cpu_download() {
@@ -72,7 +72,7 @@ void Prefill::Run::Chunk::Experts::Group::cpu_select() {
             ++n_stream;
             int fd = -1;
             uint64_t fo = 0;
-            if (c <= basalt::kernels::cpu::MAXT && (m.src->pinned(l, e) || !m.src->file_extent(l, e, fd, fo)))
+            if (c <= stralith::kernels::cpu::MAXT && (m.src->pinned(l, e) || !m.src->file_extent(l, e, fd, fo)))
                 cand.emplace_back(c, e);
         }
         std::sort(cand.begin(), cand.end());
@@ -109,8 +109,8 @@ bool Prefill::Run::Chunk::Experts::Group::cpu_start() {
             core::progress_at("reading the prompt (batched): layer", l, p0);
         }
         const int64_t r0c = T * K - rows_cpu;
-        const basalt::kernels::cpu::NativeFmt& cf = lay.fmt[(size_t) l];
-        namespace kc = basalt::kernels::cpu;
+        const stralith::kernels::cpu::NativeFmt& cf = lay.fmt[(size_t) l];
+        namespace kc = stralith::kernels::cpu;
         const bool q2 = kc::q2_native_kernels(cf.gu_type);
         if (q2 && m.cpu_actq.size() < (size_t) T) m.cpu_actq.resize((size_t) T);
         const size_t act_stride = kc::native_act_stride();   // an EXL3 layer's activation is its floats
@@ -165,4 +165,4 @@ bool Prefill::Run::Chunk::Experts::Group::cpu_start() {
     return true;
 }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

@@ -4,10 +4,10 @@
 
 #include "iq_kernels_vecdot.cuh"
 
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/mxfp4_scale.hpp"
-#include "basalt/kernels/packed_byte.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/mxfp4_scale.hpp"
+#include "stralith/kernels/packed_byte.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -15,11 +15,11 @@
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---------------------------------------------------------------- the formats
@@ -823,4 +823,4 @@ template<> struct Split<46> {   // MXFP8: decode 8 E4M3 codes to fp32 once; appl
 };
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

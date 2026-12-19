@@ -802,7 +802,7 @@ def build(a, Job, fingerprint, die) -> None:
             mx = [l for l, kind, _, _, _ in experts.layers if kind == "mxfp8"]
             src_files = [p for p in ck.files if not (dflash2 and p.name == "mtp.safetensors")] + (dflash2.files if dflash2 else [])
             meta = {
-                "format": "basalt", "version": 2, "name": name, "arch": ARCH,
+                "format": "stralith", "version": 2, "name": name, "arch": ARCH,
                 "converter": {"tool": "tools/convert/convert.py"},
                 "sources": [source_entry(p) for p in src_files],
                 "gguf_kv": kv,

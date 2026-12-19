@@ -1,6 +1,8 @@
 # Stralith · 岩核
 
-**Stralith 是我从 [Basalt](https://github.com/jesdga95/basalt) fork 出来的个人推理引擎。** 它从 [04090743e](https://github.com/jesdga95/basalt/commit/04090743ef1f2478bc07256d438972e8b463f09f) 起独立维护，专门为我的 Windows 11 台式机运行 Qwen4-35B-A3B。项目保留 Basalt 的模型格式、推理核心和 API 服务，按需移植上游修复。
+**从将引擎更名为 Stralith 的这次提交起，Stralith 正式成为 [Basalt](https://github.com/jesdga95/basalt) 的硬分叉（hard fork）。** 项目基于上游 [04090743e](https://github.com/jesdga95/basalt/commit/04090743ef1f2478bc07256d438972e8b463f09f) 开发，今后独立演进，按需移植上游修复。
+
+主程序改为 `stralith`，服务标识改为 `stralith`，监控指标使用 `stralith_` 前缀。模型文件继续使用原有的 `.basalt` 格式，无需改名或转换。
 
 这台机器有一张 16 GiB 的 RTX 5070 Ti、Ryzen 7 9700X 和 32 GiB 内存。目标是让一份约 33.83 GB 的多模态 MoE 权重在这台机器上运行，同时保留长上下文、工具调用和现有客户端。
 
@@ -10,7 +12,7 @@
 
 | 部分 | 本机方案 |
 |---|---|
-| 编译和运行库 | 默认只构建 Qwen4 的 `qwen4exp` 后端，目标为 Blackwell SM120。使用 NVIDIA CUDA 和 cuBLAS，可独立于 Basalt、Strata 安装运行。 |
+| 编译和运行库 | 默认只构建 Qwen4 的 `qwen4exp` 后端，目标为 Blackwell SM120。自带 NVIDIA CUDA 和 cuBLAS 运行库，可独立安装运行。 |
 | MoE 专家 | 用显存缓存专家，CPU 与 GPU 分担计算。按剩余显存调整专家驻留量，在 KV 缓存扩缩后恢复专家映射。 |
 | 生成 | 使用模型自带的 MTP，窗口上限 8。`--combined` 同时启用投影融合和 NVFP4 短窗口专家内核。 |
 | 上下文与多模态 | 使用 NVFP4 KV 共享池、前缀缓存和检查点。图片与视频默认由 CPU 处理视觉输入，给专家缓存留出显存。 |
@@ -18,7 +20,7 @@
 
 ## 模型下载
 
-[Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL.basalt](https://huggingface.co/Ryuchen/Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL-Basalt/resolve/main/Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL.basalt) 是我从 [NVIDIA NVFP4 权重](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4) 转换的社区版本。转换时将 PLE 从 FP8 重新量化为 IQ4_NL，再封装为 Basalt 单文件。没有合并 ZhStyle 或其他 LoRA。PLE 转换有损，尚未量化它相对源模型的精度损失。
+[Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL.basalt](https://huggingface.co/Ryuchen/Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL-Basalt/resolve/main/Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL.basalt) 是我从 [NVIDIA NVFP4 权重](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4) 转换的社区版本。转换时将 PLE 从 FP8 重新量化为 IQ4_NL，再封装为 `.basalt` 单文件。没有合并 ZhStyle 或其他 LoRA。PLE 转换有损，尚未量化它相对源模型的精度损失。
 
 使用 PowerShell 7、Git 和 uv。模型需要约 34 GB 可用空间，编译及缓存另计。首次使用先获取源码。
 
@@ -37,7 +39,7 @@ if ((Get-FileHash $model -Algorithm SHA256).Hash -ne 'b05d7a62781d839a7f7244c4bf
 }
 ```
 
-[仓库配置](stralith/qwen4.json) 原先指向本机的 ZhStyle 合并包。要使用上面的 NVIDIA 包，请在同一窗口更新模型和日志路径。以下命令使用 PowerShell 7，保留其余设置。
+[仓库配置](stralith/qwen4.json) 使用本机绝对路径。要使用上面的 NVIDIA 包，请在同一窗口更新模型和日志路径。以下命令使用 PowerShell 7，保留其余设置。
 
 ```powershell
 $path = '.\stralith\qwen4.json'
@@ -83,9 +85,9 @@ $result.choices[0].message.content
 
 ## 性能对比
 
-2026-12-16 在上述机器上，用同一个基准程序和同一份 NVIDIA 转换包测试本机安装的 Basalt v0.8.0 与岩核。固定 MTP 8、NVFP4 KV、上下文上限 262144、5600 个专家缓存槽、6 个 CPU 工作线程。每组独立启动两次，第二轮顺序相反。表中是原生引擎平均吞吐，单位 tok/s。
+2026-12-16 在上述机器上，用同一个基准程序和同一份 NVIDIA 转换包测试本机安装的 上游 v0.8.0 与岩核。固定 MTP 8、NVFP4 KV、上下文上限 262144、5600 个专家缓存槽、6 个 CPU 工作线程。每组独立启动两次，第二轮顺序相反。表中是原生引擎平均吞吐，单位 tok/s。
 
-| 任务 | Basalt v0.8.0 | 岩核同参数 | 岩核联合优化 | 同参数相对官方 | 联合优化相对官方 |
+| 任务 | 上游 v0.8.0 | 岩核同参数 | 岩核联合优化 | 同参数相对官方 | 联合优化相对官方 |
 |---|---:|---:|---:|---:|---:|
 | 对话生成 | 274.26 | 275.64 | 281.00 | +0.50% | +2.45% |
 | 结构化生成 | 375.78 | 377.50 | 387.27 | +0.46% | +3.06% |
@@ -106,7 +108,7 @@ $result.choices[0].message.content
 - **Loop**　[独立后端](stralith/results-v0.2.md)需要单独构建，与在线 LoRA 互斥。它用于对照重复执行中间层的效果。
 - **复测**　服务运行时用 `.\stralith.cmd bench` 测接口。停服后用 `.\stralith.cmd test` 做独立验收。CPU/GPU 负载、生成内容和预填充缓存都会影响结果。
 
-[早期 v0.5 基线](stralith/results-v0.5.md) · [投影融合](stralith/results-v0.6-proj.md) · [NVFP4 专家](stralith/results-v0.6-nvfp4.md) · [阶段耗时](stralith/results-v0.6-stages.md) · [Basalt v0.7.3 历史对照](stralith/results-v0.6-official.md) · [八项实验](stralith/results-v0.7.md) · [运行库回归](stralith/results-runtime.md)
+[早期 v0.5 基线](stralith/results-v0.5.md) · [投影融合](stralith/results-v0.6-proj.md) · [NVFP4 专家](stralith/results-v0.6-nvfp4.md) · [阶段耗时](stralith/results-v0.6-stages.md) · [上游 v0.7.3 历史对照](stralith/results-v0.6-official.md) · [八项实验](stralith/results-v0.7.md) · [运行库回归](stralith/results-runtime.md)
 
 ## 来源与许可
 

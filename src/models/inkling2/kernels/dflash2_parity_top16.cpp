@@ -2,7 +2,7 @@
 // planes: the rescore against the CPU, the shortlist, and the selection's cutoffs.
 #include "dflash2_parity_common.hpp"
 
-#include "basalt/models/inkling2/dflash2_kernels.hpp"
+#include "stralith/models/inkling2/dflash2_kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::models::inkling2;
+using namespace stralith::models::inkling2;
 
 namespace {
 

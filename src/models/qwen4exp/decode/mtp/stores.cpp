@@ -1,25 +1,25 @@
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "common.hpp"
 
 #include <cstring>
 
-namespace basalt::core {
+namespace stralith::core {
 
 using namespace mtp_detail;
 
 int MtpDrafter::kv_layout(KvArr* out) const {
-    const basalt::kernels::QsaShapes s = shapes_of(*g_);
+    const stralith::kernels::QsaShapes s = shapes_of(*g_);
     const uint64_t rows = (uint64_t) s.n_head_kv * (uint64_t) s.page_size;
     const uint64_t hd = (uint64_t) s.head_dim;
     if (st_.kv_hybrid) return 0;
     if (st_.kv_q4) {
-        const uint64_t q4 = rows * basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim);
+        const uint64_t q4 = rows * stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim);
         out[0] = {st_.k_q4, q4};
         out[1] = {st_.v_q4, q4};
         return 2;
     }
     if (st_.kv_int8) {
-        const uint64_t sc = rows * (hd / basalt::kernels::KV_Q8_GROUP) * 2;
+        const uint64_t sc = rows * (hd / stralith::kernels::KV_Q8_GROUP) * 2;
         out[0] = {st_.k_q, rows * hd};
         out[1] = {st_.v_q, rows * hd};
         out[2] = {st_.k_scale, sc};
@@ -32,13 +32,13 @@ int MtpDrafter::kv_layout(KvArr* out) const {
 }
 
 MtpDrafter::StoreLayout MtpDrafter::store_layout(const ModelGeometry& g, int64_t max_cells, int64_t cells, int max_t, int64_t window) {
-    const basalt::kernels::QsaShapes s = shapes_of(g);
+    const stralith::kernels::QsaShapes s = shapes_of(g);
     const uint64_t rows = (uint64_t) s.n_head_kv * (uint64_t) s.page_size, hd = (uint64_t) s.head_dim;
     // the drafter's state format (load: K8V4 and K8V5 draft as INT8), the arrays kv_layout lays side by side in a page
     const bool q4 = qsa_kv_fp4(), int8 = qsa_kv_int8() || qsa_kv_hybrid() || qsa_kv_k8v5();
     StoreLayout l;
-    if (q4) l.page_bytes = 2 * rows * basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim);
-    else if (int8) l.page_bytes = 2 * rows * hd + 2 * rows * (hd / basalt::kernels::KV_Q8_GROUP) * 2;
+    if (q4) l.page_bytes = 2 * rows * stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim);
+    else if (int8) l.page_bytes = 2 * rows * hd + 2 * rows * (hd / stralith::kernels::KV_Q8_GROUP) * 2;
     else l.page_bytes = 2 * rows * hd * 2;
     const int64_t n_pages = (max_cells + s.page_size - 1) / s.page_size;   // the state's pages (kv_plan)
     const bool windowed = window > 0 && window < max_cells;
@@ -211,7 +211,7 @@ bool MtpDrafter::save_store(int id, int64_t cells, ConversationKv& out, std::str
                         // bytes [at - off, at - off + m) of the run's pages, which sit `store_ps_` apart in the store
                         for (size_t done = 0; done < m;) {
                             const size_t rel = at - off + done, pg = rel / pb, in = rel % pb, w = std::min<size_t>(pb - in, m - done);
-                            if (basalt::core::device_copy(q + done, store_at((int) id, i, p % ring + (int64_t) pg) + in, w,
+                            if (stralith::core::device_copy(q + done, store_at((int) id, i, p % ring + (int64_t) pg) + in, w,
                                                           cudaMemcpyDeviceToHost) != cudaSuccess) return false;
                             done += w;
                         }
@@ -273,10 +273,10 @@ bool MtpDrafter::store_source(int id, int64_t cells, ConversationKvSource& out, 
 bool MtpDrafter::ring_to_host(std::string& err) {
     if (st_.kv_mode != 2 || n_stores_ == 0) return true;
     const OnDevice on_device(device_);
-    const basalt::kernels::QsaShapes s = shapes_of(*g_);
+    const stralith::kernels::QsaShapes s = shapes_of(*g_);
     const size_t c = (size_t) cur_;
     const int64_t n1 = std::min<int64_t>(store_pages_[c], (store_hi_[c] + s.page_size - 1) / s.page_size);
-    basalt::kernels::kv_ring_save(qsa_attn_pools(st_), st_.host, qsa_kv_format(st_),
+    stralith::kernels::kv_ring_save(qsa_attn_pools(st_), st_.host, qsa_kv_format(st_),
                                   std::max<int64_t>(0, n1 - store_ring_[c]), n1, st_.n_slots, s, cs_);
     if (cudaStreamSynchronize(cs_) != cudaSuccess) { err = "mtp: saving the draft ring failed"; return false; }
     return true;

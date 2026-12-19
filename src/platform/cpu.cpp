@@ -1,5 +1,5 @@
-// src/platform/cpu.cpp - see include/basalt/platform/cpu.hpp.
-#include "basalt/platform/cpu.hpp"
+// src/platform/cpu.cpp - see include/stralith/platform/cpu.hpp.
+#include "stralith/platform/cpu.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -14,7 +14,7 @@
 #include <vector>
 
 #if defined(_WIN32)
-#include "basalt/platform/win.hpp"
+#include "stralith/platform/win.hpp"
 #else
 #include <pthread.h>
 #include <sched.h>
@@ -25,7 +25,7 @@
 #endif
 #endif
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 std::string arm_cpu_name(const std::string& cpuinfo) {
     struct Part { unsigned impl, part; const char* name; };
@@ -590,4 +590,4 @@ bool cpu_has_arm_dotprod() { return false; }
 bool cpu_has_arm_i8mm() { return false; }
 #endif
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform

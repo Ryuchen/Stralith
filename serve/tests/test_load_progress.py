@@ -40,16 +40,16 @@ class StartFailureLog(unittest.TestCase):
         from serve.engine.progress import start_last_line
         d = tempfile.mkdtemp()
         p = Path(d) / "engine.log"
-        before = "basalt serve: an earlier start's line\n"
-        p.write_text(before + "basalt serve: line 1\nbasalt generate: cannot open the pack\n"
-                     "basalt warning: slow disk\n\n", encoding="utf-8")
+        before = "stralith serve: an earlier start's line\n"
+        p.write_text(before + "stralith serve: line 1\nstralith generate: cannot open the pack\n"
+                     "stralith warning: slow disk\n\n", encoding="utf-8")
         self.assertEqual(start_last_line(str(p), len(before.encode())), "cannot open the pack")
         self.assertEqual(start_last_line(str(p), p.stat().st_size), "")   # nothing from this start
         self.assertEqual(start_last_line(None, 0), "")
         self.assertEqual(start_last_line(str(Path(d) / "missing.log"), 0), "")
 
     def test_the_start_error_has_them(self):
-        fake = "import sys\nsys.stderr.write('basalt serve: cannot open the pack packs/x\\n')\nsys.exit(2)\n"
+        fake = "import sys\nsys.stderr.write('stralith serve: cannot open the pack packs/x\\n')\nsys.exit(2)\n"
         with tempfile.TemporaryDirectory() as d:
             script, log = Path(d) / "fake_engine.py", Path(d) / "engine.log"
             script.write_text(fake, encoding="utf-8")
@@ -59,7 +59,7 @@ class StartFailureLog(unittest.TestCase):
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)), \
                     mock.patch("serve.engine.process.narrate_start", lambda *a, **k: None):
                 with self.assertRaises(EngineStartError) as cm:
-                    ProcessEngine("basalt", [], log=str(log))
+                    ProcessEngine("stralith", [], log=str(log))
             self.assertEqual(str(cm.exception), "cannot open the pack packs/x")
             self.assertEqual(cm.exception.log, str(log))
 
@@ -72,7 +72,7 @@ class StartFailureLog(unittest.TestCase):
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)), \
                     mock.patch("serve.engine.process.narrate_start", lambda *a, **k: None):
                 with self.assertRaises(EngineStartError) as cm:
-                    ProcessEngine("basalt", [], log=str(log))
+                    ProcessEngine("stralith", [], log=str(log))
             self.assertIn("exited before it was ready", str(cm.exception))
 
     def test_a_failed_reload_says_so_and_raises_engine_died(self):
@@ -94,60 +94,60 @@ class StartFailureLog(unittest.TestCase):
 
 
     def test_the_engines_own_error_is_the_message(self):
-        fake = ("import sys\nsys.stderr.write('basalt generate: GPU 0\\n')\n"
-                "sys.stderr.write('basalt error: the experts need 40.0 GiB of RAM, 27.1 GiB is available; use "
+        fake = ("import sys\nsys.stderr.write('stralith generate: GPU 0\\n')\n"
+                "sys.stderr.write('stralith error: the experts need 40.0 GiB of RAM, 27.1 GiB is available; use "
                 "--resident-experts or --mmap-experts\\n')\nsys.exit(1)\n")
         with tempfile.TemporaryDirectory() as d:
             script, log = Path(d) / "fake_engine.py", Path(d) / "engine.log"
             script.write_text(fake, encoding="utf-8")
-            log.write_text("basalt error: an earlier start\n", encoding="utf-8")
+            log.write_text("stralith error: an earlier start\n", encoding="utf-8")
             real = subprocess.Popen
             with mock.patch.object(subprocess, "Popen",
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)), \
                     mock.patch("serve.engine.process.narrate_start", lambda *a, **k: None):
                 with self.assertRaises(EngineStartError) as cm:
-                    ProcessEngine("basalt", [], log=str(log))
+                    ProcessEngine("stralith", [], log=str(log))
             self.assertEqual(str(cm.exception), "the experts need 40.0 GiB of RAM, 27.1 GiB is available; use "
                                                 "--resident-experts or --mmap-experts")
 
     def test_error_lines(self):
         from serve.engine.progress import engine_error
-        self.assertEqual(engine_error("basalt error: x y"), "x y")
-        self.assertIsNone(engine_error("basalt error: "))
-        self.assertIsNone(engine_error("basalt warning: x"))
+        self.assertEqual(engine_error("stralith error: x y"), "x y")
+        self.assertIsNone(engine_error("stralith error: "))
+        self.assertIsNone(engine_error("stralith warning: x"))
 
     def test_route_warnings_reach_the_start_output(self):
         from serve.engine.progress import engine_warning
         self.assertEqual(
-            engine_warning("basalt: warning: --route-tail-skip 9 drops low-ranked missed experts"),
+            engine_warning("stralith: warning: --route-tail-skip 9 drops low-ranked missed experts"),
             "--route-tail-skip 9 drops low-ranked missed experts")
 
     def test_route_prior_warning_reaches_the_start_output(self):
         from serve.engine.progress import engine_warning
         self.assertEqual(
-            engine_warning("basalt: warning: --route-prior 0.5 changes expert routing"),
+            engine_warning("stralith: warning: --route-prior 0.5 changes expert routing"),
             "--route-prior 0.5 changes expert routing")
 
     def test_marked_lines_of_any_area(self):
         from serve.engine.progress import engine_error, engine_ram_floor, engine_warning, start_errors
-        self.assertEqual(engine_error("basalt generate: error: the weight arena failed"), "the weight arena failed")
-        self.assertEqual(engine_error("basalt: error: dec_moe_vram: formats 1 / 2"), "dec_moe_vram: formats 1 / 2")
-        self.assertIsNone(engine_error("basalt generate: warning: x"))
-        self.assertIsNone(engine_error("basalt generate: no error here, nothing failed"))
+        self.assertEqual(engine_error("stralith generate: error: the weight arena failed"), "the weight arena failed")
+        self.assertEqual(engine_error("stralith: error: dec_moe_vram: formats 1 / 2"), "dec_moe_vram: formats 1 / 2")
+        self.assertIsNone(engine_error("stralith generate: warning: x"))
+        self.assertIsNone(engine_error("stralith generate: no error here, nothing failed"))
         self.assertIsNone(engine_error("CUDA error: out of memory"))
-        self.assertEqual(engine_warning("basalt serve: warning: model 60.0 GiB"), "model 60.0 GiB")
-        self.assertEqual(engine_warning("basalt warning: older form"), "older form")
-        self.assertIsNone(engine_warning("basalt generate: WARNING: not a marker"))
-        self.assertIsNone(engine_warning("basalt serve: warning: "))
-        self.assertEqual(engine_ram_floor("basalt generate: RAM floor 4.0 GiB"), "4.0 GiB")
-        self.assertIsNone(engine_ram_floor("basalt serve: RAM floor 4.0 GiB"))
+        self.assertEqual(engine_warning("stralith serve: warning: model 60.0 GiB"), "model 60.0 GiB")
+        self.assertEqual(engine_warning("stralith warning: older form"), "older form")
+        self.assertIsNone(engine_warning("stralith generate: WARNING: not a marker"))
+        self.assertIsNone(engine_warning("stralith serve: warning: "))
+        self.assertEqual(engine_ram_floor("stralith generate: RAM floor 4.0 GiB"), "4.0 GiB")
+        self.assertIsNone(engine_ram_floor("stralith serve: RAM floor 4.0 GiB"))
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / "engine.log"
-            log.write_text("basalt generate: error: an earlier start\n", encoding="utf-8")
+            log.write_text("stralith generate: error: an earlier start\n", encoding="utf-8")
             off = log.stat().st_size
             with open(log, "a", encoding="utf-8") as f:
-                f.write("basalt generate: GPU 0\nbasalt generate: warning: slow\nbasalt generate: error: first\n"
-                        "basalt serve: error: second\nbasalt serve: no error\n")
+                f.write("stralith generate: GPU 0\nstralith generate: warning: slow\nstralith generate: error: first\n"
+                        "stralith serve: error: second\nstralith serve: no error\n")
             self.assertEqual(start_errors(str(log), off), ["first", "second"])
             from serve.engine.progress import start_last_line
             self.assertEqual(start_last_line(str(log), off), "no error")
@@ -155,31 +155,31 @@ class StartFailureLog(unittest.TestCase):
     def test_the_draft_head_hint_reads_marked_lines(self):
         d = tempfile.mkdtemp()
         p = Path(d) / "engine.log"
-        p.write_text("basalt mtp: warning: the draft head over 106299 tokens needs 348 MiB of VRAM and 120 MiB is free.\n"
-                     "basalt mtp: hint: free VRAM (...)\n"
-                     "basalt serve: error: mtp: the draft head does not fit\n", encoding="utf-8")
+        p.write_text("stralith mtp: warning: the draft head over 106299 tokens needs 348 MiB of VRAM and 120 MiB is free.\n"
+                     "stralith mtp: hint: free VRAM (...)\n"
+                     "stralith serve: error: mtp: the draft head does not fit\n", encoding="utf-8")
         h = start_failure_hint(str(p), 0)
         self.assertIn("348 MiB", h)
         self.assertIn("free VRAM", h)
 
 
 class LoadProgress(unittest.TestCase):
-    """The engine's `basalt load:` lines: one bar for the whole start, one line when it is done."""
+    """The engine's `stralith load:` lines: one bar for the whole start, one line when it is done."""
 
     def test_parse(self):
         from serve.engine.progress import engine_warning, load_progress, load_total
-        self.assertEqual(load_progress("basalt load: weights 10 100"), ("weights", 10, 100))
-        self.assertIsNone(load_progress("basalt load: ngram 1073741824 3221225472"))   # no phase beside the weights
-        self.assertIsNone(load_progress("basalt load: total 100"))
-        self.assertIsNone(load_progress("basalt load: weights ten 100"))
-        self.assertIsNone(load_progress("basalt load: cuda0 10 100"))        # no per-device lines any more
-        self.assertIsNone(load_progress("basalt generate: loaded 3 GiB"))
-        self.assertEqual(load_total("basalt load: total 4096"), 4096)
-        self.assertIsNone(load_total("basalt load: total many"))
-        self.assertIsNone(load_total("basalt load: weights 1 2"))
-        self.assertEqual(engine_warning("basalt warning: model 60.0 GiB, free 40.0 GiB"), "model 60.0 GiB, free 40.0 GiB")
-        self.assertIsNone(engine_warning("basalt warning: "))
-        self.assertIsNone(engine_warning("basalt generate: WARNING: x"))
+        self.assertEqual(load_progress("stralith load: weights 10 100"), ("weights", 10, 100))
+        self.assertIsNone(load_progress("stralith load: ngram 1073741824 3221225472"))   # no phase beside the weights
+        self.assertIsNone(load_progress("stralith load: total 100"))
+        self.assertIsNone(load_progress("stralith load: weights ten 100"))
+        self.assertIsNone(load_progress("stralith load: cuda0 10 100"))        # no per-device lines any more
+        self.assertIsNone(load_progress("stralith generate: loaded 3 GiB"))
+        self.assertEqual(load_total("stralith load: total 4096"), 4096)
+        self.assertIsNone(load_total("stralith load: total many"))
+        self.assertIsNone(load_total("stralith load: weights 1 2"))
+        self.assertEqual(engine_warning("stralith warning: model 60.0 GiB, free 40.0 GiB"), "model 60.0 GiB, free 40.0 GiB")
+        self.assertIsNone(engine_warning("stralith warning: "))
+        self.assertIsNone(engine_warning("stralith generate: WARNING: x"))
 
     def test_log_output_prints_only_the_result(self):
         from serve.engine.progress import LoadBars
@@ -217,11 +217,11 @@ class LoadProgress(unittest.TestCase):
 
     def test_the_one_bar_says_where_the_engine_places(self):
         from serve.engine.progress import LoadBars, load_into
-        self.assertEqual(load_into("basalt load: into cuda0"), "cuda0")
-        self.assertEqual(load_into("basalt load: into ram"), "ram")
-        self.assertEqual(load_into("basalt load: into n-gram table"), "n-gram table")   # a part the engine names
-        self.assertIsNone(load_into("basalt load: into 5"))
-        self.assertIsNone(load_into("basalt load: weights 1 2"))
+        self.assertEqual(load_into("stralith load: into cuda0"), "cuda0")
+        self.assertEqual(load_into("stralith load: into ram"), "ram")
+        self.assertEqual(load_into("stralith load: into n-gram table"), "n-gram table")   # a part the engine names
+        self.assertIsNone(load_into("stralith load: into 5"))
+        self.assertIsNone(load_into("stralith load: weights 1 2"))
         out = Tty()
         bars = LoadBars(out, gpus=[2, 3])                               # CUDA ordinals 0, 1 are nvidia-smi 2, 3
         bars.set_total(4 << 30)
@@ -246,10 +246,10 @@ class LoadProgress(unittest.TestCase):
 
     def test_four_cards_then_ram_on_one_bar_that_never_shifts(self):
         from serve.engine.progress import LoadBars, load_stages
-        stages = load_stages("basalt load: stages cuda0, cuda1, cuda2, cuda3, ram")
+        stages = load_stages("stralith load: stages cuda0, cuda1, cuda2, cuda3, ram")
         self.assertEqual(stages, ["cuda0", "cuda1", "cuda2", "cuda3", "ram"])
-        self.assertEqual(load_stages("basalt load: stages cuda0, n-gram table, ram"), ["cuda0", "n-gram table", "ram"])
-        self.assertIsNone(load_stages("basalt load: stages 5"))
+        self.assertEqual(load_stages("stralith load: stages cuda0, n-gram table, ram"), ["cuda0", "n-gram table", "ram"])
+        self.assertIsNone(load_stages("stralith load: stages 5"))
         bars = LoadBars(Tty(), gpus=[3, 10, 1, 0])                      # nvidia-smi numbers: cuda10 is the widest
         bars.set_total(10 << 30)
         bars.set_stages(stages)
@@ -351,13 +351,13 @@ class LoadProgress(unittest.TestCase):
 
     def test_parse_share(self):
         from serve.engine.progress import load_progress, load_share
-        self.assertEqual(load_share("basalt load: share cuda0 0 13421772800"), ("cuda0", 0, 13421772800))
-        self.assertEqual(load_share("basalt load: share ram 5 9"), ("ram", 5, 9))
-        self.assertEqual(load_share("basalt load: share n-gram table 5 9"), ("n-gram table", 5, 9))   # a part by name
-        self.assertIsNone(load_share("basalt load: share 5 9"))
-        self.assertIsNone(load_share("basalt load: share cuda0 x 9"))
-        self.assertIsNone(load_share("basalt load: share cuda0 9"))
-        self.assertIsNone(load_progress("basalt load: share cuda0 0 9"))
+        self.assertEqual(load_share("stralith load: share cuda0 0 13421772800"), ("cuda0", 0, 13421772800))
+        self.assertEqual(load_share("stralith load: share ram 5 9"), ("ram", 5, 9))
+        self.assertEqual(load_share("stralith load: share n-gram table 5 9"), ("n-gram table", 5, 9))   # a part by name
+        self.assertIsNone(load_share("stralith load: share 5 9"))
+        self.assertIsNone(load_share("stralith load: share cuda0 x 9"))
+        self.assertIsNone(load_share("stralith load: share cuda0 9"))
+        self.assertIsNone(load_progress("stralith load: share cuda0 0 9"))
 
     def test_a_total_that_grows_or_shrinks_moves_the_bar(self):
         from serve.engine.progress import LoadBars
@@ -372,11 +372,11 @@ class LoadProgress(unittest.TestCase):
         """An n-gram table kept in RAM is a part of the start's total under the name the engine gives it: the one row's
         label while the pass places it, and a part of the result line, with no row of its own."""
         from serve.engine.progress import LoadBars, load_into, load_share
-        self.assertEqual(load_share("basalt load: share n-gram table 0 3221225472"), ("n-gram table", 0, 3 << 30))
-        self.assertEqual(load_share("basalt load: share cuda0 5 10"), ("cuda0", 5, 10))
-        self.assertIsNone(load_share("basalt load: share cuda0 5"))
-        self.assertEqual(load_into("basalt load: into n-gram table"), "n-gram table")
-        self.assertIsNone(load_into("basalt load: into"))
+        self.assertEqual(load_share("stralith load: share n-gram table 0 3221225472"), ("n-gram table", 0, 3 << 30))
+        self.assertEqual(load_share("stralith load: share cuda0 5 10"), ("cuda0", 5, 10))
+        self.assertIsNone(load_share("stralith load: share cuda0 5"))
+        self.assertEqual(load_into("stralith load: into n-gram table"), "n-gram table")
+        self.assertIsNone(load_into("stralith load: into"))
         out = Tty()
         bars = LoadBars(out, gpus=[2, 3])
         bars.set_total(5 << 30)
@@ -458,13 +458,13 @@ class LoadProgress(unittest.TestCase):
 
     def test_kv_is_a_line_after_the_result_and_not_a_load(self):
         from serve.engine.progress import LoadBars, load_kv, load_progress
-        self.assertEqual(load_kv("basalt load: kv cuda0 4509715660 262144"), ("cuda0", 4509715660, 262144, ""))
-        self.assertEqual(load_kv("basalt load: kv slot cuda1 100 5"), ("cuda1", 100, 5, "slot"))
-        self.assertEqual(load_kv("basalt load: kv draft cuda0 100 5"), ("cuda0", 100, 5, "draft"))
-        self.assertIsNone(load_kv("basalt load: kv cuda0 x 1"))
-        self.assertIsNone(load_kv("basalt load: kv other cuda0 1 2"))
-        self.assertIsNone(load_kv("basalt load: kv slot cuda1 100 5 900"))      # a line states one size: what is backed
-        self.assertIsNone(load_progress("basalt load: kv cuda0 100 5"))
+        self.assertEqual(load_kv("stralith load: kv cuda0 4509715660 262144"), ("cuda0", 4509715660, 262144, ""))
+        self.assertEqual(load_kv("stralith load: kv slot cuda1 100 5"), ("cuda1", 100, 5, "slot"))
+        self.assertEqual(load_kv("stralith load: kv draft cuda0 100 5"), ("cuda0", 100, 5, "draft"))
+        self.assertIsNone(load_kv("stralith load: kv cuda0 x 1"))
+        self.assertIsNone(load_kv("stralith load: kv other cuda0 1 2"))
+        self.assertIsNone(load_kv("stralith load: kv slot cuda1 100 5 900"))      # a line states one size: what is backed
+        self.assertIsNone(load_progress("stralith load: kv cuda0 100 5"))
         out = io.StringIO()
         bars = LoadBars(out, gpus=[2, 3])
         bars.set_total(2 << 30)
@@ -496,8 +496,8 @@ class LoadProgress(unittest.TestCase):
         self.assertEqual(info_kv_rooms("INFO kv_room=cuda0:1:2 kv_room=cuda1:3:4"), [("cuda0", 1, 2), ("cuda1", 3, 4)])
         self.assertEqual(info_kv_rooms("INFO kv=int8 kv_room=cuda0:x:1 kv_room=cuda0:1 kv_room=:1:2 elastic_kv_ceiling=5"), [])
         bars = LoadBars(io.StringIO(), gpus=[2, 3])
-        bars.set_kv(*load_kv("basalt load: kv cuda0 536870912 262144"))
-        bars.set_kv(*load_kv("basalt load: kv draft cuda0 107374182 262144"))
+        bars.set_kv(*load_kv("stralith load: kv cuda0 536870912 262144"))
+        bars.set_kv(*load_kv("stralith load: kv draft cuda0 107374182 262144"))
         bars.set_kv_room(*info_kv_rooms("INFO kv_room=cuda0:4080218931:262144")[0])
         self.assertEqual(bars.kv_lines(), ["[server] kv       0.6/4.4GiB cuda2 elastic ceiling=262144"])
         slots = LoadBars(io.StringIO())
@@ -524,7 +524,7 @@ class LoadProgress(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             log = os.path.join(d, "engine.log")
             with open(log, "w") as f:
-                f.write("basalt load: kv slot cuda0 120712704 1048576\nbasalt load: kv slot cuda0 0 1048576\n")
+                f.write("stralith load: kv slot cuda0 120712704 1048576\nstralith load: kv slot cuda0 0 1048576\n")
             done = threading.Event()
             rooms = [("cuda0", 11282677760, 936960)]
             done.set()
@@ -544,10 +544,10 @@ class LoadProgress(unittest.TestCase):
         from serve.engine.progress import narrate_start
         d = tempfile.mkdtemp()
         log = Path(d) / "engine.log"
-        log.write_text("basalt load: total 200\nbasalt warning: model 1.0 GiB, free VRAM + RAM 0.5 GiB: slow\n"
-                       "basalt load: weights 0 200\nbasalt generate: expert arena: resident, 31.64 GiB\n"
-                       "basalt load: weights 100 200\nbasalt load: weights 200 200\n"
-                       "basalt generate: session is up (engine 1)\n", encoding="utf-8")
+        log.write_text("stralith load: total 200\nstralith warning: model 1.0 GiB, free VRAM + RAM 0.5 GiB: slow\n"
+                       "stralith load: weights 0 200\nstralith generate: expert arena: resident, 31.64 GiB\n"
+                       "stralith load: weights 100 200\nstralith load: weights 200 200\n"
+                       "stralith generate: session is up (engine 1)\n", encoding="utf-8")
         done, out = threading.Event(), io.StringIO()
         with contextlib.redirect_stdout(out):
             t = threading.Thread(target=narrate_start, args=(str(log), 0, done))
@@ -563,12 +563,12 @@ class LoadProgress(unittest.TestCase):
     def test_narrator_shows_the_ram_floor_line(self):
         from serve.engine.progress import engine_ram_floor, narrate_start
         text = "9.3 GiB (2.0 margin + 7.3 cache), 20.0 GiB experts on SSD, RAM copy <= 12.0 of 30.0 GiB"
-        self.assertEqual(engine_ram_floor("basalt generate: RAM floor " + text), text)
-        self.assertIsNone(engine_ram_floor("basalt generate: RAM floor "))
-        self.assertIsNone(engine_ram_floor("basalt generate: session is up"))
+        self.assertEqual(engine_ram_floor("stralith generate: RAM floor " + text), text)
+        self.assertIsNone(engine_ram_floor("stralith generate: RAM floor "))
+        self.assertIsNone(engine_ram_floor("stralith generate: session is up"))
         d = tempfile.mkdtemp()
         log = Path(d) / "engine.log"
-        log.write_text("basalt generate: RAM floor " + text + "\nbasalt generate: session is up (engine 1)\n", encoding="utf-8")
+        log.write_text("stralith generate: RAM floor " + text + "\nstralith generate: session is up (engine 1)\n", encoding="utf-8")
         done, out = threading.Event(), io.StringIO()
         with contextlib.redirect_stdout(out):
             t = threading.Thread(target=narrate_start, args=(str(log), 0, done))
@@ -580,11 +580,11 @@ class LoadProgress(unittest.TestCase):
 
     def test_planning_is_said_before_the_bar(self):
         from serve.engine.progress import load_planning, narrate_start
-        self.assertTrue(load_planning("basalt load: planning"))
-        self.assertFalse(load_planning("basalt load: total 4096"))
+        self.assertTrue(load_planning("stralith load: planning"))
+        self.assertFalse(load_planning("stralith load: total 4096"))
         d = tempfile.mkdtemp()
         log = Path(d) / "engine.log"
-        log.write_text("basalt load: planning\nbasalt load: total 4096\nbasalt load: weights 0 4096\n", encoding="utf-8")
+        log.write_text("stralith load: planning\nstralith load: total 4096\nstralith load: weights 0 4096\n", encoding="utf-8")
         done, out = threading.Event(), Tty()
         t = threading.Thread(target=narrate_start, args=(str(log), 0, done), kwargs={"out": out})
         t.start()
@@ -599,7 +599,7 @@ class LoadProgress(unittest.TestCase):
         from serve.engine.progress import narrate_start
         d = tempfile.mkdtemp()
         log = Path(d) / "engine.log"
-        log.write_text("basalt load: weights 0 0\nbasalt load: weights 100 0\n", encoding="utf-8")
+        log.write_text("stralith load: weights 0 0\nstralith load: weights 100 0\n", encoding="utf-8")
         done, out = threading.Event(), Tty()
         t = threading.Thread(target=narrate_start, args=(str(log), 0, done), kwargs={"out": out})
         t.start()
@@ -640,7 +640,7 @@ class CancelledRead(unittest.TestCase):
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         try:
             for _ in range(3):
-                body = json.dumps({"model": "basalt", "max_tokens": 10, "messages": [{"role": "user", "content": "hi"}]})
+                body = json.dumps({"model": "stralith", "max_tokens": 10, "messages": [{"role": "user", "content": "hi"}]})
                 with urllib.request.urlopen(urllib.request.Request(base + "/v1/chat/completions", data=body.encode(),
                                                                    headers={"Content-Type": "application/json"}),
                                             timeout=30) as r:

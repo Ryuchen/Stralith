@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
                 continue;
             }
             if (gu < 0 || dn < 0 || hs <= 0 || fs <= 0 || !cpu::native_fmt(gu, dn, hs, fs, f, err, clamp) ||
-                !basalt::kernels::native_expert_supported(gu, dn, hs, fs)) {
+                !stralith::kernels::native_expert_supported(gu, dn, hs, fs)) {
                 std::printf("%s: %s\n", arg.c_str(), err.empty() ? "not a pair the GPU expert kernels take" : err.c_str());
                 ++failures;
                 continue;
@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
             cpu::NativeFmt f;
             std::string err;
             if (!cpu::native_fmt((int) ly.gu, (int) ly.dn, hs, fs, f, err, clamp) ||
-                !basalt::kernels::native_expert_supported((int) ly.gu, (int) ly.dn, hs, fs)) {
+                !stralith::kernels::native_expert_supported((int) ly.gu, (int) ly.dn, hs, fs)) {
                 std::printf("layer %d (gu %llu dn %llu): %s\n", l, (unsigned long long) ly.gu,
                             (unsigned long long) ly.dn, err.empty() ? "not a pair the GPU expert kernels take" : err.c_str());
                 ++failures;
@@ -180,12 +180,12 @@ int main(int argc, char** argv) {
             failures += check_blob(f, blob, 100 + l, "layer " + std::to_string(l) + " real", gpu());
         }
     } else {
-        const basalt::GgufModel model(basalt::gguf_split_paths(argv[1]));
+        const stralith::GgufModel model(stralith::gguf_split_paths(argv[1]));
         std::vector<int> layers;
         for (int i = 2; i < argc; ++i) layers.push_back(std::atoi(argv[i]));
         if (layers.empty()) layers = {0, 1, 2, 3, 20, 47};
         for (int l : layers) {
-            const basalt::TensorInfo* t[3] = {};
+            const stralith::TensorInfo* t[3] = {};
             const uint8_t* data[3] = {};
             const char* roles[3] = {"gate", "up", "down"};
             for (int r = 0; r < 3; ++r) {   // each role from the shard that holds it

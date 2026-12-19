@@ -1,13 +1,13 @@
 #pragma once
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/native_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/native_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
 
 #include <cuda_runtime.h>
 
@@ -26,7 +26,7 @@
 #include <thread>
 #include <vector>
 
-namespace K = basalt::kernels;
+namespace K = stralith::kernels;
 
 namespace dec_moe_parity_test {
 
@@ -192,7 +192,7 @@ void check_iq_q5_reference(const K::NativeExpertLayout& layout, const std::vecto
                            const std::vector<uint8_t>& xq, const Groups& groups, const std::vector<float>& got,
                            int layer, const uint8_t* device_blobs);
 double time_us(cudaStream_t s, int iters, const std::function<void()>& f);
-void stress(const basalt::GgufFile* gguf, int l, int gt, int dt, int windows, bool dup, bool torn, unsigned seed,
+void stress(const stralith::GgufFile* gguf, int l, int gt, int dt, int windows, bool dup, bool torn, unsigned seed,
             int warm_pct);
 
 struct LayerCase {

@@ -4,8 +4,8 @@
 #include "models/hy4flash/dfly.hpp"
 #include "models/hy4flash/engram.hpp"
 
-#include "basalt/model/flags.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/program/options.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,8 +16,8 @@
 #include <string>
 #include <vector>
 
-using namespace basalt;
-using namespace basalt::models::hy4flash;
+using namespace stralith;
+using namespace stralith::models::hy4flash;
 
 static int g_fail = 0;
 #define CHECK(c)                                                                  \

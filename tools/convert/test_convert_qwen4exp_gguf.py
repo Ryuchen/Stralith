@@ -3,7 +3,7 @@ a dense one has n_expert 0): the weights it merges are split back, a dense model
 --sections-from takes from a pack built from the checkpoint.
 
     python3 -m unittest discover -s tools/convert -p 'test_convert_qwen4exp_gguf.py'
-    BASALT_QWEN4_GGUF_DIR=<dir with moe/moe.gguf, nople/nople.gguf, dense/dense.gguf> ...   # also converts the real tiny GGUFs
+    STRALITH_QWEN4_GGUF_DIR=<dir with moe/moe.gguf, nople/nople.gguf, dense/dense.gguf> ...   # also converts the real tiny GGUFs
     (those come from ~/poc/qwen4/mk_gguf.py: tiny transformers checkpoints through llama.cpp's convert_hf_to_gguf.py at 74e7f4465)"""
 import json
 import os
@@ -128,10 +128,10 @@ class NextnTest(unittest.TestCase):
             A.for_architecture("qwen4exp").split_source(self.model(self.tensors()), {**self.MD, "qwen4exp.nextn_predict_layers": 3})
 
 
-@unittest.skipUnless(os.environ.get("BASALT_QWEN4_GGUF_DIR"), "set BASALT_QWEN4_GGUF_DIR to convert llama.cpp's tiny Qwen4 GGUFs")
+@unittest.skipUnless(os.environ.get("STRALITH_QWEN4_GGUF_DIR"), "set STRALITH_QWEN4_GGUF_DIR to convert llama.cpp's tiny Qwen4 GGUFs")
 class TinyGgufTest(unittest.TestCase):
     def convert(self, kind):
-        d = Path(os.environ["BASALT_QWEN4_GGUF_DIR"]) / kind / f"{kind}.gguf"
+        d = Path(os.environ["STRALITH_QWEN4_GGUF_DIR"]) / kind / f"{kind}.gguf"
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "p.basalt"
             run = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "convert.py"), "--gguf", str(d), "--out",

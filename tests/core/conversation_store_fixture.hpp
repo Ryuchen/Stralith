@@ -1,10 +1,10 @@
 // tests/core/conversation_store_fixture.hpp - what the split conversation_store_test translation units share.
 #pragma once
 
-#include "basalt/core/conversation_store.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/core/conversation_store.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/system.hpp"
 
 #include <algorithm>
 #include <array>
@@ -27,7 +27,7 @@
 
 
 namespace conversation_store_test {
-using namespace basalt::core;
+using namespace stralith::core;
 
 inline std::atomic<size_t> fail_new_of{0};
 inline int failures = 0;
@@ -70,7 +70,7 @@ inline ConversationKv kv_layer(int64_t tokens, bool index) {
     k.head_dim = kDim;
     k.page_size = kPage;
     k.idx_dim = kIdx;
-    k.pooled_rows = index ? tokens / basalt::kernels::qsa_real_shapes().idx_block + 1 : 0;
+    k.pooled_rows = index ? tokens / stralith::kernels::qsa_real_shapes().idx_block + 1 : 0;
     fill(k.k, (size_t) (k.cells * kHeads * kDim));
     fill(k.v, (size_t) (k.cells * kHeads * kDim));
     fill(k.k_scale, (size_t) (k.cells * kHeads * 4));
@@ -99,9 +99,9 @@ inline bool prefix_of(const ConversationBuffer& part, const ConversationBuffer& 
 }
 
 inline uint64_t dir_bytes(const std::string& dir, size_t* count = nullptr) {
-    std::vector<basalt::platform::DirFile> files;
+    std::vector<stralith::platform::DirFile> files;
     uint64_t n = 0;
-    if (basalt::platform::list_files(dir, files))
+    if (stralith::platform::list_files(dir, files))
         for (const auto& f : files) n += f.bytes;
     if (count) *count = files.size();
     return n;
@@ -125,7 +125,7 @@ inline void check_cut(const SavedConversation& got, const SavedConversation& src
         CHECK(k.k.size() == (size_t) (k.cells * kHeads * kDim) && prefix_of(k.k, src.kv[i].k));
         CHECK(k.v.size() == (size_t) (k.cells * kHeads * kDim) && prefix_of(k.v, src.kv[i].v));
         CHECK(prefix_of(k.k_scale, src.kv[i].k_scale) && prefix_of(k.v_scale, src.kv[i].v_scale));
-        const int64_t rows = src.kv[i].pooled_rows > 0 ? at / basalt::kernels::qsa_real_shapes().idx_block + 1 : 0;
+        const int64_t rows = src.kv[i].pooled_rows > 0 ? at / stralith::kernels::qsa_real_shapes().idx_block + 1 : 0;
         CHECK(k.pooled_rows == rows && k.pooled.size() == (size_t) (rows * kIdx * 4) && prefix_of(k.pooled, src.kv[i].pooled));
     }
     // the chain: the root, then the state at the match once more when it is a checkpoint
@@ -157,18 +157,18 @@ inline void copy_state_bytes(ConversationCheckpoint& to, const ConversationCheck
 
 // state files in `dir` ("<identity>-s<key>.bcs")
 inline size_t state_files(const std::string& dir) {
-    std::vector<basalt::platform::DirFile> files;
+    std::vector<stralith::platform::DirFile> files;
     size_t n = 0;
-    if (basalt::platform::list_files(dir, files))
+    if (stralith::platform::list_files(dir, files))
         for (const auto& f : files) n += f.name.size() > 18 && f.name[17] == 's';
     return n;
 }
 
 inline void remove_dir(const std::string& dir) {
-    std::vector<basalt::platform::DirFile> left;
-    if (basalt::platform::list_files(dir, left))
-        for (const auto& f : left) basalt::platform::remove_file(dir + "/" + f.name);
-    basalt::platform::remove_file(dir);
+    std::vector<stralith::platform::DirFile> left;
+    if (stralith::platform::list_files(dir, left))
+        for (const auto& f : left) stralith::platform::remove_file(dir + "/" + f.name);
+    stralith::platform::remove_file(dir);
 }
 
 // the K/V of `kv` read through its sink into buffers shaped like `shapes`: every byte once
@@ -219,9 +219,9 @@ inline bool same_kv(const std::vector<ConversationKv>& a, const std::vector<Conv
 
 // the files of `dir` of one kind: 'b' a K/V block, 's' a state, 0 a conversation
 inline std::vector<std::string> files_of(const std::string& dir, char kind) {
-    std::vector<basalt::platform::DirFile> files;
+    std::vector<stralith::platform::DirFile> files;
     std::vector<std::string> names;
-    if (basalt::platform::list_files(dir, files))
+    if (stralith::platform::list_files(dir, files))
         for (const auto& f : files)
             if (kind == 0 ? f.name.size() == 16 + 1 + 16 + 4 : f.name.size() == 16 + 1 + 17 + 4 && f.name[17] == kind)
                 names.push_back(f.name);
@@ -230,7 +230,7 @@ inline std::vector<std::string> files_of(const std::string& dir, char kind) {
 
 // the stores of these cases index pooled rows as kv_layer makes them
 struct Store : ConversationStore {
-    Store() { set_row_cells(basalt::kernels::qsa_real_shapes().idx_block); }
+    Store() { set_row_cells(stralith::kernels::qsa_real_shapes().idx_block); }
 };
 
 // conversations of every stored shape: {tokens, checkpoints, a live state of this size or the usual one}
@@ -332,12 +332,12 @@ inline ConversationSource source(const SavedConversation& s, int* budget = nullp
 // every file of a directory, by name
 inline std::map<std::string, std::vector<uint8_t>> dir_files(const std::string& dir) {
     std::map<std::string, std::vector<uint8_t>> out;
-    std::vector<basalt::platform::DirFile> files;
-    if (!basalt::platform::list_files(dir, files)) return out;
+    std::vector<stralith::platform::DirFile> files;
+    if (!stralith::platform::list_files(dir, files)) return out;
     for (const auto& f : files) {
         std::vector<uint8_t>& b = out[f.name];
         b.resize((size_t) f.bytes);
-        std::FILE* fp = basalt::platform::open_file_utf8(dir + "/" + f.name, "rb");
+        std::FILE* fp = stralith::platform::open_file_utf8(dir + "/" + f.name, "rb");
         if (!fp || std::fread(b.data(), 1, b.size(), fp) != b.size()) b.clear();
         if (fp) std::fclose(fp);
     }

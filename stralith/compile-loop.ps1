@@ -28,6 +28,6 @@ try {
         if ($LASTEXITCODE) {throw 'Loop build failed'}
         ctest.exe --test-dir $out --output-on-failure --no-tests=error -R '^(loop_schedule_test|loop_checkpoint_test|qwen4exp_loop_session_test|loop_kernels_parity|dec_commit_parity_loop)$'
         if ($LASTEXITCODE) {throw 'Loop checks failed'}
-        Copy-Item -LiteralPath "$src/bin/basalt.exe" -Destination bin/basalt-loop.exe -Force
+        Copy-Item -LiteralPath "$src/bin/basalt.exe" -Destination bin/stralith-loop.exe -Force
     }
 } finally { Pop-Location }

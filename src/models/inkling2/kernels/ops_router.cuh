@@ -4,16 +4,16 @@
 
 #include "ops_common.cuh"
 
-#include "basalt/kernels/doorbell.cuh"
-#include "basalt/kernels/expert_plan.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/doorbell.cuh"
+#include "stralith/kernels/expert_plan.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 // Fused sigmoid router_select + moe_plan for single-token decode (rows == 1, n_expert == 128) in one 128-thread block.
 // Eliminates router_select launch, 128-way shared atomicAdd, count atomicAdd, and ids HBM round-trip (bitwise match).
@@ -261,4 +261,4 @@ router_select_plan_multi_kernel(const float* __restrict__ logits, const float* _
     bk::plan_entries<256>(sid, rows * k, k, NE, blob, first, wcnt, dst, tok);
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

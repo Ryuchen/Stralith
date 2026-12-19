@@ -1,11 +1,11 @@
 // src/models/hy4flash/session_moe_prompt.cpp - Session prompt MoE: the fp4 and mmq paths, publishing and waiting for ids, read-ahead, expert groups and rows, and the joiner.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // GPU-grouped 2-term W4A8 FP4 routed experts (all NE experts in one launch, zero host sync on router ids).
 void Session::moe_prompt_fp4(int l, int tl, int R, const kernels::NativeExpertLayout& lay, const uint8_t* const* ptrs, bool ringed) {
-    namespace fp4 = basalt::prefill::fp4;
+    namespace fp4 = stralith::prefill::fp4;
     const int K = g_.n_used, L = g_.n_latent, F = g_.n_ff_exp, NE = g_.n_expert;
     const ExpertLayer& el = m_.pack().experts[(size_t) l];
     cudaStream_t st = stream_;
@@ -77,7 +77,7 @@ void Session::moe_prompt_fp4(int l, int tl, int R, const kernels::NativeExpertLa
 // pinned RAM or the second card), its rows (the pairs routed to it, with their activations quantised for MMQ) go through the
 // gate/up product, the clamped SwiGLU and the down product, and a pair's output row is kept for the weighted sum.
 bool Session::moe_prompt(int l, int tl, int R, const kernels::NativeExpertLayout& lay, std::string& err) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int K = g_.n_used, L = g_.n_latent, F = g_.n_ff_exp;
     const ExpertLayer& el = m_.pack().experts[(size_t) l];
     if (layer_fp4_prompt(l, R)) {
@@ -118,7 +118,7 @@ bool Session::moe_prompt(int l, int tl, int R, const kernels::NativeExpertLayout
         hid_.resize(n_pairs);
         cudaStreamSynchronize(st);
         sc_->stage_at = 0;   // the stream has drained: what was staged is read
-        basalt::core::device_copy(hid_.data(), ids_, n_pairs * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(hid_.data(), ids_, n_pairs * 4, cudaMemcpyDeviceToHost);
     }
     const int32_t* const hids = hid_pin_ ? hid_pin_ : hid_.data();
     const double t1 = now_ms();
@@ -755,4 +755,4 @@ bool Session::join_moe(std::string& err) {
     return ok;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

@@ -3,14 +3,14 @@
 // rows buffer between visits.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "../cpu_expert_drain.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -32,8 +32,8 @@
 #include <utility>
 #include <vector>
 
-using namespace basalt::models::inkling2;
-namespace bk = basalt::kernels;
+using namespace stralith::models::inkling2;
+namespace bk = stralith::kernels;
 
 namespace inkling2_kernels_parity_detail {
 
@@ -179,9 +179,9 @@ void test_cpu_ring() {
                 uint32_t grows = 0;
                 for (int p = 0; p < pairs; ++p)
                     if (!tab[(size_t) gids[(size_t) p]]) grows |= 1u << (p / K);
-                basalt::core::device_copy(di, gids.data(), gids.size() * 4, cudaMemcpyHostToDevice);
-                basalt::core::device_copy(dx, gx.data(), gx.size() * 4, cudaMemcpyHostToDevice);
-                basalt::core::device_copy(dy, before.data(), before.size() * 4, cudaMemcpyHostToDevice);
+                stralith::core::device_copy(di, gids.data(), gids.size() * 4, cudaMemcpyHostToDevice);
+                stralith::core::device_copy(dx, gx.data(), gx.size() * 4, cudaMemcpyHostToDevice);
+                stralith::core::device_copy(dy, before.data(), before.size() * 4, cudaMemcpyHostToDevice);
                 poison();
                 sv.replay.store(replay);
                 cudaGraphLaunch(exec, st);
@@ -332,9 +332,9 @@ void test_cpu_rows_reuse() {
     std::vector<std::vector<float>> sent;   // by publication number - 1
     for (int replay = 1; replay <= 6; ++replay) {
         const std::vector<float> ga = randn((size_t) rows * E), gb = randn((size_t) rows * E);
-        basalt::core::device_copy(xa, ga.data(), ga.size() * 4, cudaMemcpyHostToDevice);
-        basalt::core::device_copy(xb, gb.data(), gb.size() * 4, cudaMemcpyHostToDevice);
-        basalt::core::device_copy(yb, before.data(), before.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(xa, ga.data(), ga.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(xb, gb.data(), gb.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(yb, before.data(), before.size() * 4, cudaMemcpyHostToDevice);
         sent.push_back(ga);
         sent.push_back(gb);
         sv.replay.store(replay);
@@ -366,7 +366,7 @@ void test_cpu_rows_reuse() {
                 std::atomic_ref<uint32_t>(static_cast<Abort*>(p)->bell->abort).store(1, std::memory_order_release);
             }
         } ab{bell};
-        basalt::core::device_copy(yb, before.data(), before.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(yb, before.data(), before.size() * 4, cudaMemcpyHostToDevice);
         const int rung = sv.rings.load();
         const uint32_t ticket = bell->ticket;
         moe_cpu_rows(xb, rows, L, x_md, bell_d, seq, st);
@@ -385,7 +385,7 @@ void test_cpu_rows_reuse() {
         *bell = CpuBell{};
         cudaMemsetAsync(seq, 0, 2 * sizeof(*seq), st);
         const std::vector<float> g1 = randn((size_t) rows * E);
-        basalt::core::device_copy(xa, g1.data(), g1.size() * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(xa, g1.data(), g1.size() * 4, cudaMemcpyHostToDevice);
         moe_cpu_rows(xa, rows, L, x_md, bell_d, seq, st);
         moe_cpu_rows(xb, rows, L, x_md, bell_d, seq, st);
         std::this_thread::sleep_for(std::chrono::milliseconds(50));

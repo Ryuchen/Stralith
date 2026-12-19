@@ -27,7 +27,7 @@ def digest(path):
 def native_args(case, model, out, profile):
     option, expected = (perf.HC_VARIANTS["hc"] if case == "hc"
                         else perf.VARIANTS["proj" if case == "proj" else "both"])
-    args = perf.native_args(cli.BIN.with_name("basalt-bench.exe"), model, prefill=False)
+    args = perf.native_args(cli.BIN.with_name("stralith-bench.exe"), model, prefill=False)
     args += ["--engine", cli.BIN, "--logs", out, "--exp", option]
     if case == "spec4":
         args[args.index("--spec") + 1] = "4"
@@ -98,7 +98,7 @@ def run_native(case, out, profile):
     with (out / "results.json").open("wb") as f, (out / "bench.log").open("wb") as log:
         subprocess.run(args, stdout=f, stderr=log, check=True)
     result = native_result(case, out, profile)
-    result.update(engine=digest(cli.BIN), bench=digest(cli.BIN.with_name("basalt-bench.exe")))
+    result.update(engine=digest(cli.BIN), bench=digest(cli.BIN.with_name("stralith-bench.exe")))
     return result
 
 
@@ -182,7 +182,7 @@ def run_api(case, out):
         model.update({"expert-cache": "5600", "short-read": int(case[5:])})
         extra = ["--exp", perf.COMBINED]
     elif case.startswith("loop"):
-        binary = cli.BIN.with_name("basalt-loop.exe")
+        binary = cli.BIN.with_name("stralith-loop.exe")
         extra = loop.options(cli.STATE, int(case[-1]), "mtp")
     elif case == "lora":
         start = perf_counter()

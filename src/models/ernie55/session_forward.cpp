@@ -1,7 +1,7 @@
 // src/models/ernie55/session_forward.cpp - ERNIE-5.5-Flash session: the forward over rows and over a card's part of the layers.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // One forward of T rows across the whole cut: card 0 runs layers [0, cut_), the rows cross on hand_off, the head
 // card runs the rest (and the logits). Without a split it is the single part it always was.
@@ -134,7 +134,7 @@ bool ErnieSession::forward_part(const int32_t* tokens, int64_t pos0, int T, bool
             }
         }
         if (use_prompt_moe) {
-            // Keep Basalt's 60s serve stall watchdog informed during large prompt chunks (e.g. 8K tokens @ 130K+ ctx)
+            // Keep Stralith's 60s serve stall watchdog informed during large prompt chunks (e.g. 8K tokens @ 130K+ ctx)
             core::progress_beat();
             core::progress_tick();
             core::progress_at("ernie55 prompt chunk: layer", l, pos0);
@@ -772,4 +772,4 @@ bool ErnieSession::forward_part(const int32_t* tokens, int64_t pos0, int T, bool
     return true;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

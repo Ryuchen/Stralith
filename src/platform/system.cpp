@@ -1,8 +1,8 @@
-// src/platform/system.cpp - see include/basalt/platform/system.hpp.
-#include "basalt/platform/system.hpp"
+// src/platform/system.cpp - see include/stralith/platform/system.hpp.
+#include "stralith/platform/system.hpp"
 
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/process.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/process.hpp"
 
 #include <cctype>
 #include <cerrno>
@@ -14,7 +14,7 @@
 #include <string>
 
 #if defined(_WIN32)
-#include "basalt/platform/win.hpp"
+#include "stralith/platform/win.hpp"
 #include <fcntl.h>   // _O_BINARY
 #include <io.h>      // _fileno, _setmode
 #include <psapi.h>   // K32GetProcessMemoryInfo
@@ -28,7 +28,7 @@
 extern "C" { extern char** environ; }
 #endif
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 std::optional<std::string> capture_output(const std::vector<std::string>& argv, bool include_stderr) {
     if (argv.empty()) return std::nullopt;
@@ -318,4 +318,4 @@ ThreadWaits threads_in_disk_wait() {
 
 #endif
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform

@@ -275,10 +275,10 @@ class QuotedMarkupTest(unittest.TestCase):
         self.assertEqual([(c.name, c.arguments) for c in calls], [("write", {"body": "see <think> here"})])
 
 
-REAL = os.environ.get("BASALT_QWEN4_TEMPLATE")
+REAL = os.environ.get("STRALITH_QWEN4_TEMPLATE")
 
 
-@unittest.skipUnless(REAL, "set BASALT_QWEN4_TEMPLATE to the Qwen4-35B-A3B chat template to check its renderings too")
+@unittest.skipUnless(REAL, "set STRALITH_QWEN4_TEMPLATE to the Qwen4-35B-A3B chat template to check its renderings too")
 class RealTemplateTest(unittest.TestCase):
     """Cases of vLLM's qwen4 renderer tests, on the real template."""
 

@@ -6,10 +6,10 @@
 // 3. kv_append_q4_step and kv_gather_q4_step through paged pool against host reference.
 // 4. Invariance of dot products under Walsh-Hadamard rotation: (H*q) . (H*k) == q . k.
 
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_stream.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_stream.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
 
 #include <cuda_runtime.h>
 
@@ -21,7 +21,7 @@
 #include <random>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 

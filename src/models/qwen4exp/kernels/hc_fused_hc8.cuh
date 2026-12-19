@@ -6,7 +6,7 @@
 #include "hc_fused_common.cuh"
 #include "hc_fused_prims.cuh"
 
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -17,7 +17,7 @@
 #include <mutex>
 #include <unordered_map>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 #ifndef HC_FUSED_READ
 // 8-bit copies: q = round(w / s) in [-127, 127], s = f16(absmax / 127) per G8 consecutive values of a row; a row's
@@ -98,7 +98,7 @@ bool hc8_make(const uint16_t* w, int rows, int cols, Hc8Copy& c) {
     c.srow = srow;
     if (hc8_alloc((void**) &c.q, c.bytes) != cudaSuccess) {
         cudaGetLastError();
-        basalt::log::error("basalt hc8", "no VRAM for an 8-bit copy (%zu bytes)", c.bytes);
+        stralith::log::error("stralith hc8", "no VRAM for an 8-bit copy (%zu bytes)", c.bytes);
         return false;
     }
     c.s = reinterpret_cast<uint16_t*>(c.q + n);
@@ -175,7 +175,7 @@ const void* hc8_register(const uint16_t* w, int rows, int cols, int8_t** q, uint
     c.bytes = (size_t) n + (size_t) rows * c.srow * 2;
     if (hc8_alloc((void**) &c.q, c.bytes) != cudaSuccess) {
         cudaGetLastError();
-        basalt::log::error("basalt hc8", "no VRAM for an 8-bit copy (%zu bytes)", c.bytes);
+        stralith::log::error("stralith hc8", "no VRAM for an 8-bit copy (%zu bytes)", c.bytes);
         return nullptr;
     }
     c.s = reinterpret_cast<uint16_t*>(c.q + n);
@@ -219,4 +219,4 @@ size_t hc8_bytes() {
     return g_hc8_bytes;
 }
 #endif
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

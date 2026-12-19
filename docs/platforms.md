@@ -20,9 +20,9 @@ environment and installs a Python 3.12+ where there is none.
 
 ## Release archives
 
-Each release carries `basalt-vX.Y.Z-linux-x64.tar.gz`, `basalt-vX.Y.Z-linux-arm64.tar.gz` (the DGX Spark's, built for 12.1),
-`basalt-vX.Y.Z-windows-x64.zip` and `basalt-vX.Y.Z-windows-arm64.zip` (the RTX Spark's, likewise built for 12.1):
-`bin/` (`basalt`, `basalt-bench`, `basalt-device`, `basalt-vision`), `serve/`, `tools/` (what the server imports), `data/`,
+Each release carries `stralith-vX.Y.Z-linux-x64.tar.gz`, `stralith-vX.Y.Z-linux-arm64.tar.gz` (the DGX Spark's, built for 12.1),
+`stralith-vX.Y.Z-windows-x64.zip` and `stralith-vX.Y.Z-windows-arm64.zip` (the RTX Spark's, likewise built for 12.1):
+`bin/` (`stralith`, `stralith-bench`, `stralith-device`, `stralith-vision`), `serve/`, `tools/` (what the server imports), `data/`,
 `docs/`, `pyproject.toml` and `uv.lock`, and the licences.
 They hold no CUDA libraries and no Python environment. Needs:
 
@@ -36,7 +36,7 @@ They hold no CUDA libraries and no Python environment. Needs:
   CUDA 13 toolkit or its cuBLAS package, where the system finds it: the loader's path on Linux (`ldconfig` or
   `LD_LIBRARY_PATH`; a source build also looks in the folder of the toolkit it was built with), a `PATH` directory on Windows (a Windows-on-Arm toolkit keeps it in its `bin\arm64`, a CUDA 13.5 x64
   toolkit in its `bin\x64`). The CUDA runtime is linked into the programs. Without cuBLAS the programs still start;
-  `bin/basalt doctor` and `bin/basalt serve` say that it is missing and how to install it.
+  `bin/stralith doctor` and `bin/stralith serve` say that it is missing and how to install it.
   On a Windows-on-Arm machine the x64 archive cannot load the Arm64 cuBLAS (an x64 process cannot load Arm64 DLLs)
   and refuses the sm_121 GPU: use `windows-arm64` there.
 - glibc 2.38 and a libstdc++ that provides `GLIBCXX_3.4.32` (GCC 13's), on the Linux archives. Both are built on
@@ -44,17 +44,17 @@ They hold no CUDA libraries and no Python environment. Needs:
   `version 'GLIBC_2.38' not found` and `version 'GLIBCXX_3.4.32' not found`. Build from source on such a host, or use a
   container image; there is no older-baseline archive. A source build on Ubuntu 22.04 needs GCC 13+ and CMake 3.24+,
   which that release does not ship (it has GCC 11.4 and CMake 3.22), so the toolchain has to be raised first.
-- The server's Python environment in a `.venv` at the archive's top directory, which `bin/basalt serve` uses when it is
+- The server's Python environment in a `.venv` at the archive's top directory, which `bin/stralith serve` uses when it is
   there. [uv](https://docs.astral.sh/uv/getting-started/installation/) makes it with the versions `uv.lock` pins, and
   installs a Python 3.12+ when the machine has none:
 
 ```sh
-cd basalt-vX.Y.Z-linux-x64                   # tar xzf the archive first; on Windows unzip it
+cd stralith-vX.Y.Z-linux-x64                   # tar xzf the archive first; on Windows unzip it
 uv sync
-bin/basalt doctor                            # the driver, the GPU, cuBLAS and the Python packages, one line per problem
+bin/stralith doctor                            # the driver, the GPU, cuBLAS and the Python packages, one line per problem
 ```
 
-Then follow the README's quick start from the model download on: `bin/basalt serve --config basalt_config.json`. `bin/basalt-bench` starts the `basalt` beside it and
+Then follow the README's quick start from the model download on: `bin/stralith serve --config stralith_config.json`. `bin/stralith-bench` starts the `stralith` beside it and
 reads the archive's `data/bench`.
 
 ## Container image
@@ -63,16 +63,16 @@ reads the archive's `data/bench`.
 with the venv and FFmpeg runtime libraries already installed. Building it needs no GPU.
 
 ```sh
-docker build -t basalt .
+docker build -t stralith .
 docker run --rm --runtime=nvidia -e NVIDIA_VISIBLE_DEVICES=all \
-    -v "$PWD/appdata/basalt:/data" -v "$PWD/models:/models" -p 8080:8080 basalt
+    -v "$PWD/appdata/stralith:/data" -v "$PWD/models:/models" -p 8080:8080 stralith
 ```
 
-`/data` holds `basalt_config.json` (v2; `tools/migrations/config_v1_to_v2.py` converts an older file) and takes the server's
-folder per model under `~/.cache/basalt`, where `HOME` points: its engine log and, when the conversation disk tier is on, that
+`/data` holds `stralith_config.json` (v2; `tools/migrations/config_v1_to_v2.py` converts an older file) and takes the server's
+folder per model under `~/.cache/stralith`, where `HOME` points: its engine log and, when the conversation disk tier is on, that
 tier. A pack is read where it lies, so the packs go on `/models` and the config names them by their mount path
 (`/models/<pack>.basalt`); paths in the config are relative to the config file. The entrypoint is
-`basalt serve --config /data/basalt_config.json --host 0.0.0.0` and arguments after the image name follow it (`--api-key KEY`).
+`stralith serve --config /data/stralith_config.json --host 0.0.0.0` and arguments after the image name follow it (`--api-key KEY`).
 The served port is `server.port` (8080) and the mapped host port has to match it; `--gpu` names the cards the container sees.
 
 Benchmark and quality numbers describe native runs, not the container.
@@ -86,7 +86,7 @@ OS code lives only behind the platform layer: [platform code](architecture/platf
 Video input loads FFmpeg's shared libraries at run time (libavformat, libavcodec, libavutil and libswscale of release 6, 7, 8 or 9;
 the release archives do not include them). Linux: the distribution's runtime packages (`libavformat62` and its siblings on Ubuntu 26.04, `libavformat60`
 on 24.04), found by the system loader. Windows: a shared FFmpeg build (`avformat-62.dll` for 8, `avformat-63.dll` for 9, and the rest, from gyan.dev or BtbN) beside
-`basalt.exe` or in a `PATH` directory; the current directory is never searched. Without them video is off and the server says why.
+`stralith.exe` or in a `PATH` directory; the current directory is never searched. Without them video is off and the server says why.
 GPU decoding needs an FFmpeg build with NVDEC (the distribution packages and the gyan.dev and BtbN builds have it); without it
 frames decode on the CPU.
 
@@ -119,7 +119,7 @@ export LD_LIBRARY_PATH="$(dirname "$(ls /usr/lib/wsl/drivers/nv_dispi.inf_amd64_
   free; when that is near zero, a larger page file lets it load.
 - Large pages need "Lock pages in memory" (Administrators). Without it the engine uses 4 KiB pages and says so at start.
 - No shared arena files and no cgroup limits. `--ple-io direct` reads through the file cache.
-- `basalt serve` runs the Python server as a child.
+- `stralith serve` runs the Python server as a child.
 - A display-attached GPU can hit the driver's timeout (TDR). Raise `TdrDelay` under `HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`.
 - A card that drives the desktop has VRAM that moves between starts, so greedy output can differ run to run. Pin `expert-cache` and raise
   `vram-reserve-mib` for reproducible output.
@@ -165,7 +165,7 @@ On Arm64 the CUDA architecture defaults to 121 and CUDA 13.4 or newer is needed,
 
 The executables land in `bin/` whatever the generator is (a Visual Studio generator would otherwise put them in `bin/Release`, away from `data/`).
 
-`-DBASALT_MODELS` builds some models only, as everywhere ([building](building.md#building-only-some-models)).
+`-DSTRALITH_MODELS` builds some models only, as everywhere ([building](building.md#building-only-some-models)).
 
 If tests fail to create fixtures, point `TEMP` and `TMP` into the build tree. CUDA 13.2+ headers need `/Zc:preprocessor`; the CMakeLists
 passes it to nvcc's host compiler.
@@ -183,7 +183,7 @@ ctest --test-dir build -R "^ninja_header_deps$" --no-tests=error --output-on-fai
 For Ninja Multi-Config, add `--config Release` to the build and `-C Release` to CTest. A `STALE` entry means the dependency
 log no longer matches the object. Rebuild the test target first.
 
-If Ninja reports `#deps 0` or omits `basalt/platform/compiler.hpp`, configure in a fresh build folder and build from the
+If Ninja reports `#deps 0` or omits `stralith/platform/compiler.hpp`, configure in a fresh build folder and build from the
 same Developer command prompt, keeping the compiler language and code page unchanged. With the English MSVC language
 pack installed, you can run `set VSLANG=1033` before both steps. If using a compiler cache, retry without it. Repeat
 the check in the new folder, then rebuild all targets there. Until the check passes, use `cmake --build build --clean-first`

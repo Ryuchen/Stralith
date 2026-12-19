@@ -1,7 +1,7 @@
 // src/models/ernie55/session_decode.cpp - ERNIE-5.5-Flash session: decode windows, the drafter's calls, prefill chunks and resampling.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 model::Result ErnieSession::draft_begin(int32_t anchor, int64_t pos, int n) {
     if (!drafter_) return {model::Status::NotImplemented, "ernie55: no dspark drafter loaded"};
@@ -204,7 +204,7 @@ model::Result ErnieSession::prefill_chunk(const model::PrefillRequest& r) {
                           prefill::mmq::fits(kTypeMXFP4, g_.n_latent);
     if (want_mmq && prompt_rows_ == 0) {
         if (!open_prompt(total, err)) {
-            basalt::log::warn("basalt ernie55", "prompt MMQ staging unavailable (%s); falling back to decode path",
+            stralith::log::warn("stralith ernie55", "prompt MMQ staging unavailable (%s); falling back to decode path",
                               err.c_str());
             err.clear();
         }
@@ -289,4 +289,4 @@ model::Result ErnieSession::copy_logits(int row, float* out) {
     return {};
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

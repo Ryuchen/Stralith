@@ -1,5 +1,5 @@
 // src/kernels/cuda/native_mmvq_mx.cu - native_mmvq for MXFP8 (type 46) and BF16 (type 30) rows on tensor cores, against
-// the Q8_1 activations of every other native_mmvq type (see include/basalt/kernels/native_mmvq.hpp).
+// the Q8_1 activations of every other native_mmvq type (see include/stralith/kernels/native_mmvq.hpp).
 //
 // The arithmetic of nvfp4_grouped_mma.cuh's MXFP8 experts (mx_tile_mma): a block of 16 weight rows, its 8 warps taking
 // the rows' 32-value blocks u = warp + 8 j in turn; each block is two k16 MMAs from zero on exact operands (E4M3 codes
@@ -8,8 +8,8 @@
 // ((w1 + w5) + (w3 + w7)). The K order within a block (thread t takes values 4 t .. 4 t + 3 and 16 + 4 t .. 16 + 4 t + 3)
 // is the same permutation for the weights and the activations, so each MMA is a plain dot product. An output's sums never
 // meet another column's, so a column's bits are the same at any column count and in any pass of columns.
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
 #include "mx_mma.cuh"
 
 #include <cuda_runtime.h>
@@ -18,7 +18,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int kMxBlock = 132;   // block_mxfp8: 4 UE8M0 scales, then 128 E4M3 codes
@@ -160,4 +160,4 @@ void native_bf16_mmvq(const void* weights, const void* x_q8_1, float* y, int n_i
     launch<30>(weights, x_q8_1, y, n_in, n_out, ncols, stream);
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

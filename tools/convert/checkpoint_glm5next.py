@@ -2,7 +2,7 @@
 for `tools/convert/convert.py --sections-from BASE.basalt --checkpoint DIR --out MODEL.basalt`.
 
   experts / experts.layout  each routed expert's calibrated NVFP4 gate_proj | up_proj | down_proj rows
-                            moved bit for bit into Basalt's GGML_TYPE_NVFP4 (type 40) blocks with the
+                            moved bit for bit into Stralith's GGML_TYPE_NVFP4 (type 40) blocks with the
                             FP32 tail {s_gate, s_up, s_down, 0} from weight_scale_2 (`checkpoint._expert_job`).
   everything else           tokenizer/*, dense, dense.index, gguf, mtp/*, and vision/* (if present) are
                             copied byte for byte from BASE.basalt.

@@ -1,9 +1,9 @@
 // tests/models/qwen4exp/mtp_store_span_test.cpp - the draft pages a slot copy takes from a sequence that ran on past
 // the copy's end: only the pages its ring still keeps, refused once the window at the end has left it, also after the
 // sequence rolled back to the copy's end (host only).
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
 
 #include <cstdio>
 #include <string>
@@ -17,7 +17,7 @@ void check(bool ok, const char* what) {
 }  // namespace
 
 int main() {
-    using basalt::core::MtpDrafter;
+    using stralith::core::MtpDrafter;
     constexpr int64_t ps = 64, window = 32768, ring = (window + 16384 + 4 * 8 + 64 + ps - 1) / ps + 1, pages = 4096;
     const int64_t cells = 155648, n1 = cells / ps;   // the checkpoint ends on a page boundary
     // the first cell a sequence read from cell 0 and decoded on to `hi` still holds
@@ -96,14 +96,14 @@ int main() {
     // the bounce's first row: a chunk wholly before the window is skipped whole, one inside it is copied from its start,
     // and a straddling chunk starts at a whole prefill group, never past the window's first row
     constexpr int64_t G = 64;
-    check(basalt::core::split_bounce_first_row(1000, 0, 256, G) == 256, "a chunk wholly before the window: r0 = T");
-    check(basalt::core::split_bounce_first_row(100, 1000, 256, G) == 0, "a chunk wholly inside the window: r0 = 0");
-    check(basalt::core::split_bounce_first_row(1000, 1000, 256, G) == 0, "a chunk starting at the window's first row: r0 = 0");
-    const int64_t r = basalt::core::split_bounce_first_row(150, 0, 256, G);
+    check(stralith::core::split_bounce_first_row(1000, 0, 256, G) == 256, "a chunk wholly before the window: r0 = T");
+    check(stralith::core::split_bounce_first_row(100, 1000, 256, G) == 0, "a chunk wholly inside the window: r0 = 0");
+    check(stralith::core::split_bounce_first_row(1000, 1000, 256, G) == 0, "a chunk starting at the window's first row: r0 = 0");
+    const int64_t r = stralith::core::split_bounce_first_row(150, 0, 256, G);
     check(r == 128 && r % G == 0 && r <= 150, "a straddling chunk: a whole group, never past first_needed - p0");
 
-    const int64_t page = basalt::kernels::qsa_real_shapes().page_size;
-    constexpr int64_t group = basalt::kernels::kVerifySegMaxT;
+    const int64_t page = stralith::kernels::qsa_real_shapes().page_size;
+    constexpr int64_t group = stralith::kernels::kVerifySegMaxT;
     constexpr int64_t reach = window + 64;
     check(page == 4, "production draft page size");
     check(MtpDrafter::prompt_first_needed(cells, 0) == 0 &&
@@ -117,7 +117,7 @@ int main() {
     s = MtpDrafter::store_span(end, held, page, window, keep);
     check(first == held && s.ok && s.first == 3, "the first needed cell is on the oldest retained page");
     check(!MtpDrafter::store_span(end, held + 1, page, window, keep).ok, "losing the first needed cell refuses the copy");
-    using basalt::core::split_bounce_first_row;
+    using stralith::core::split_bounce_first_row;
     check(split_bounce_first_row(0, page, 2 * group, group) == 0, "catch-up keeps every group");
     check(split_bounce_first_row(first, page, group, group) == group, "a group ending at the boundary is skipped");
     check(split_bounce_first_row(first - 1, page, group, group) == 0, "a group crossing the boundary is kept");
@@ -130,10 +130,10 @@ int main() {
     check(mtp.prefill_store(0, nullptr, nullptr, 0, page, err) &&
           mtp.prefill_store(0, nullptr, nullptr, group - 1, page, err, first) && err.empty(),
           "empty and fully trimmed chunks need no residual or token rows");
-    basalt::prefill::Prefill sp;
+    stralith::prefill::Prefill sp;
     check(!sp.draft_kv(mtp, -1, 0, nullptr, nullptr, 63, 0, err) && err.empty(),
           "an ineligible writer declines before trying to select an invalid store");
-    basalt::core::QsaState* state = nullptr;
+    stralith::core::QsaState* state = nullptr;
     check(!mtp.kv_state_for_store(-1, state, err) && !err.empty() && !state, "a store selection error reaches the writer");
     std::printf("mtp_store_span_test: %s\n", failures ? "FAIL" : "OK");
     return failures ? 1 : 0;

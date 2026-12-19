@@ -4,12 +4,12 @@
 // (dequantized weights times the tail, the unrounded activation) and against the decode path's grouped kernel on the
 // same blobs; one expert of the launch takes no rows. Without tails swiglu_split_clamped is the plain clamped SwiGLU
 // (checked against a CPU float reference). Prints microbench lines.
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 #include "models/deepseek41/engram_rows.hpp"
 #include "models/deepseek41/kernels/test_util.hpp"
 #include "models/deepseek41/pack.hpp"
@@ -28,12 +28,12 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::deepseek41;
+using namespace stralith::models::deepseek41;
 using dstest::check;
 using dstest::Dev;
-namespace mmq = basalt::prefill::mmq;
-namespace kg = basalt::kernels;
-namespace kc = basalt::kernels::cpu;
+namespace mmq = stralith::prefill::mmq;
+namespace kg = stralith::kernels;
+namespace kc = stralith::kernels::cpu;
 
 namespace {
 

@@ -3,18 +3,18 @@
 // the int8-row form.
 #pragma once
 
-#include "basalt/kernels/native_mmvq.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 constexpr int kMaxCols = 8;
 constexpr int kQ81 = 36;   // bytes of a q8_1 block: half2 (d, d * sum), 32 codes
@@ -359,4 +359,4 @@ __device__ __forceinline__ float dtc_out(float v, const uint8_t* w, int n_out, s
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

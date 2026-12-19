@@ -5,9 +5,9 @@
 
 #include "attn_mma.cuh"
 
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -17,10 +17,10 @@
 #include <stdexcept>
 #include <string>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kWarps = 4;
 constexpr int kTile = 32;
@@ -211,4 +211,4 @@ __device__ __forceinline__ uint4 fp8x8_to_f16x8(uint2 u) {
 }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

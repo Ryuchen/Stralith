@@ -4,18 +4,18 @@
 
 #include "dense_tc_dot.cuh"
 
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 struct PairMat {
     const uint8_t* w;
@@ -280,4 +280,4 @@ __global__ void __launch_bounds__(32) dense_tc_l2_kernel(const uint8_t* __restri
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

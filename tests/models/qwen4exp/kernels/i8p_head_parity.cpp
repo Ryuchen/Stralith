@@ -6,9 +6,9 @@
 //
 //   build/i8p_head_parity [n_out] [seeds] [--bench]
 // --bench: us per call at the real head's 248320 rows (median of 21 graph replays), the int8 rows' product beside.
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/models/qwen4exp/kernels/i8p_head.hpp"
-#include "basalt/prefill/i8_gemm.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/models/qwen4exp/kernels/i8p_head.hpp"
+#include "stralith/prefill/i8_gemm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -34,8 +34,8 @@ namespace {
         }                                                                                        \
     } while (0)
 
-namespace i8 = basalt::prefill::i8;
-using namespace basalt::kernels;
+namespace i8 = stralith::prefill::i8;
+using namespace stralith::kernels;
 
 constexpr int K = 2048, TM = 8, TW = 40, TB = 144;   // the warp-a-row kernels' widest window, the widest checked
 

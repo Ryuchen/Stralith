@@ -1,10 +1,10 @@
 // src/core/conversation_store_load.cpp - reading a conversation back from the store: checked files, K/V reads left in their files, load.
-#include "basalt/core/conversation_store.hpp"
+#include "stralith/core/conversation_store.hpp"
 #include "conversation_store_format.hpp"
 
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/system.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,7 +17,7 @@
 #include <new>
 
 
-namespace basalt::core {
+namespace stralith::core {
 
 namespace {
 
@@ -70,7 +70,7 @@ public:
             if (end == Read::kFault) store_.drop_read(name_, entry_id_, part, error);
             return false;
         }
-        for (const auto& f : opened_) basalt::platform::touch_file(store_.dir_ + "/" + f.name);
+        for (const auto& f : opened_) stralith::platform::touch_file(store_.dir_ + "/" + f.name);
         std::lock_guard<std::mutex> lk(store_.mu_);
         store_.stats_.read_bytes += got;
         return true;
@@ -139,7 +139,7 @@ void ConversationStore::drop_read(const std::string& name, uint64_t entry_id, co
     if (!part.empty()) error += " (" + part + ")";
     std::lock_guard<std::mutex> lk(mu_);
     if (!part.empty()) {
-        basalt::platform::remove_file(dir_ + "/" + part);
+        stralith::platform::remove_file(dir_ + "/" + part);
         parts_.erase(part);
     }
     bool dropped_self = false;
@@ -276,7 +276,7 @@ bool ConversationStore::load(const Match& m, SavedConversation& out, std::string
         f.rf = std::make_unique<ReadFd>(path);
         uint64_t file_bytes = 0;
         std::string why;
-        const bool ok = f.rf->fd >= 0 && basalt::platform::file_size(path, file_bytes) &&
+        const bool ok = f.rf->fd >= 0 && stralith::platform::file_size(path, file_bytes) &&
                         read_index(f.rf->fd, file_bytes, f.h, f.tab, f.hashes, why) && f.h.identity == identity_ &&
                         f.h.file_kind == kind && f.h.key == key;
         opened.push_back(std::move(f));
@@ -527,7 +527,7 @@ bool ConversationStore::load(const Match& m, SavedConversation& out, std::string
     } else {
         for (auto& f : opened) {
             f.rf->close();
-            basalt::platform::touch_file(dir_ + "/" + f.name);
+            stralith::platform::touch_file(dir_ + "/" + f.name);
         }
     }
     std::lock_guard<std::mutex> lk(mu_);
@@ -537,4 +537,4 @@ bool ConversationStore::load(const Match& m, SavedConversation& out, std::string
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

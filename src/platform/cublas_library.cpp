@@ -1,10 +1,10 @@
-// src/platform/cublas_library.cpp - see include/basalt/platform/cublas_library.hpp.
+// src/platform/cublas_library.cpp - see include/stralith/platform/cublas_library.hpp.
 //
 // Each function below is defined with the declaration cublas_api.h or cublasLt.h gives it (the compiler rejects a
 // definition whose parameters differ from that C declaration; the C++ overloads the headers add beside some of them
 // are left alone), and forwards to the same function in the loaded library.
-// The list is the functions Basalt calls: a call to another one fails to link, and it is added here.
-#include "basalt/platform/cublas_library.hpp"
+// The list is the functions Stralith calls: a call to another one fails to link, and it is added here.
+#include "stralith/platform/cublas_library.hpp"
 
 #include <cublasLt.h>
 #include <cublas_v2.h>
@@ -12,12 +12,12 @@
 #include <initializer_list>
 #include <string>
 
-#include "basalt/log.hpp"
-#include "basalt/platform/dynlib.hpp"
-#include "basalt/platform/process.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/dynlib.hpp"
+#include "stralith/platform/process.hpp"
 
 // X(library, function, parameters, arguments); library 0 is cuBLAS, 1 is cuBLASLt.
-#define BASALT_CUBLAS_FUNCTIONS(X)                                                                                        \
+#define STRALITH_CUBLAS_FUNCTIONS(X)                                                                                        \
     X(0, cublasCreate_v2, (cublasHandle_t * handle), (handle))                                                            \
     X(0, cublasDestroy_v2, (cublasHandle_t handle), (handle))                                                             \
     X(0, cublasGetProperty, (libraryPropertyType type, int* value), (type, value))                                       \
@@ -82,14 +82,14 @@
       (matLayout, type, rows, cols, ld))                                                                                  \
     X(1, cublasLtMatrixLayoutDestroy, (cublasLtMatrixLayout_t matLayout), (matLayout))
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 namespace {
 
 struct Table {
-#define BASALT_CUBLAS_ENTRY(lib, name, params, args) cublasStatus_t(CUBLASWINAPI* name) params = nullptr;
-    BASALT_CUBLAS_FUNCTIONS(BASALT_CUBLAS_ENTRY)
-#undef BASALT_CUBLAS_ENTRY
+#define STRALITH_CUBLAS_ENTRY(lib, name, params, args) cublasStatus_t(CUBLASWINAPI* name) params = nullptr;
+    STRALITH_CUBLAS_FUNCTIONS(STRALITH_CUBLAS_ENTRY)
+#undef STRALITH_CUBLAS_ENTRY
 };
 
 struct Loaded {
@@ -116,14 +116,14 @@ Loaded load() {
             return s;
         }
     }
-#define BASALT_CUBLAS_RESOLVE(lib, name, params, args)                                                                    \
+#define STRALITH_CUBLAS_RESOLVE(lib, name, params, args)                                                                    \
     s.table.name = s.libs[lib].sym<decltype(s.table.name)>(#name);                                                             \
     if (s.table.name == nullptr) {                                                                                        \
-        s.info.problem = files[lib] + " has no " #name ", which this Basalt calls";                                     \
+        s.info.problem = files[lib] + " has no " #name ", which this Stralith calls";                                     \
         return s;                                                                                                         \
     }
-    BASALT_CUBLAS_FUNCTIONS(BASALT_CUBLAS_RESOLVE)
-#undef BASALT_CUBLAS_RESOLVE
+    STRALITH_CUBLAS_FUNCTIONS(STRALITH_CUBLAS_RESOLVE)
+#undef STRALITH_CUBLAS_RESOLVE
     s.info.path = s.libs[0].path();
     s.table.cublasGetProperty(MAJOR_VERSION, &s.info.major);
     s.table.cublasGetProperty(MINOR_VERSION, &s.info.minor);
@@ -141,7 +141,7 @@ const Loaded& state() {
 const Table& table() {
     const Loaded& s = state();
     if (!s.info.loaded) {
-        basalt::log::error("basalt", "%s", cublas_missing_line(s.info).c_str());
+        stralith::log::error("stralith", "%s", cublas_missing_line(s.info).c_str());
         hard_exit(1);
     }
     return s.table;
@@ -163,10 +163,10 @@ std::string cublas_missing_line(const CublasLibrary& lib) {
            " toolkit or its cuBLAS package from https://developer.nvidia.com/cuda-downloads and " + where;
 }
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform
 
 // The forwarders: the C functions the cuBLAS headers declare.
-#define BASALT_CUBLAS_FORWARD(lib, name, params, args)                                                                    \
-    extern "C" cublasStatus_t CUBLASWINAPI name params { return basalt::platform::table().name args; }
-BASALT_CUBLAS_FUNCTIONS(BASALT_CUBLAS_FORWARD)
-#undef BASALT_CUBLAS_FORWARD
+#define STRALITH_CUBLAS_FORWARD(lib, name, params, args)                                                                    \
+    extern "C" cublasStatus_t CUBLASWINAPI name params { return stralith::platform::table().name args; }
+STRALITH_CUBLAS_FUNCTIONS(STRALITH_CUBLAS_FORWARD)
+#undef STRALITH_CUBLAS_FORWARD

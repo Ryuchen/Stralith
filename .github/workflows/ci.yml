@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           # The models come from cmake/models.cmake, so a new model needs no edit here.
-          builtin=$(sed -n 's/^set(BASALT_BUILTIN_MODELS \(.*\))$/\1/p' cmake/models.cmake)
-          [ -n "$builtin" ] || { echo "no BASALT_BUILTIN_MODELS in cmake/models.cmake" >&2; exit 1; }
+          builtin=$(sed -n 's/^set(STRALITH_BUILTIN_MODELS \(.*\))$/\1/p' cmake/models.cmake)
+          [ -n "$builtin" ] || { echo "no STRALITH_BUILTIN_MODELS in cmake/models.cmake" >&2; exit 1; }
           to_json() { python3 -c 'import json,sys; print(json.dumps(sorted(set(sys.argv[1:]))))' "$@"; }
           all_models=$(to_json $builtin)
           if [ "$EVENT" != pull_request ]; then
@@ -73,7 +73,7 @@ jobs:
             owner=""
             for m in $builtin; do
               case "$f" in
-                src/models/$m/*|include/basalt/models/$m/*|tests/models/$m/*|tests/data/$m/*|data/bench/$m/*) owner=$m ;;
+                src/models/$m/*|include/stralith/models/$m/*|tests/models/$m/*|tests/data/$m/*|data/bench/$m/*) owner=$m ;;
               esac
             done
             if [ -n "$owner" ]; then touched_models="$touched_models $owner"; else shared_native=true; fi
@@ -170,7 +170,7 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DWERROR="$WERROR"
-          -DBASALT_MODELS=all
+          -DSTRALITH_MODELS=all
           -DBUILD_TESTING=ON
           -DCMAKE_CUDA_ARCHITECTURES=${{ runner.arch == 'ARM64' && '121' || '120' }}
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
@@ -192,7 +192,7 @@ jobs:
           # a fixture setup test is pulled into a label set by the tests that need it, so the union is what counts
           sort -u cpu.txt gpu.txt > labelled.txt
           if [ -n "$(comm -23 all.txt labelled.txt)" ]; then
-            echo "tests with no cpu or gpu label (register them with basalt_cpu_test or basalt_gpu_test):" >&2
+            echo "tests with no cpu or gpu label (register them with stralith_cpu_test or stralith_gpu_test):" >&2
             comm -23 all.txt labelled.txt >&2
             exit 1
           fi
@@ -215,7 +215,7 @@ jobs:
           path: build/Testing/Temporary/
           if-no-files-found: ignore
 
-  # A build of one model compiles and tests none of the others (-DBASALT_MODELS).
+  # A build of one model compiles and tests none of the others (-DSTRALITH_MODELS).
   build-single-model:
     needs: changes
     if: needs.changes.outputs.native == 'true' && needs.changes.outputs.models != '[]'
@@ -246,7 +246,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=Release
           -DWERROR=ON
           -DBUILD_TESTING=ON
-          -DBASALT_MODELS=${{ matrix.model }}
+          -DSTRALITH_MODELS=${{ matrix.model }}
           -DCMAKE_CUDA_ARCHITECTURES=120
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache

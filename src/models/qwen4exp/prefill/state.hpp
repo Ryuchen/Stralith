@@ -3,23 +3,23 @@
 #include "common.hpp"
 #include "staging.hpp"
 #include "peer.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_stream.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/core/peer_experts.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_stream.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/core/peer_experts.hpp"
 #include <algorithm>
 #include <atomic>
 #include <vector>
 #include <memory>
 #include <future>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 struct Prefill::Impl {
@@ -153,7 +153,7 @@ struct Prefill::Impl {
     uint64_t region_bytes = 0;
     PrefillStats* stats = nullptr;
     // KV streaming: one layer's whole K/V, staged from the host copy per layer and chunk (identity layout)
-    basalt::kernels::KvHostPools stage;
+    stralith::kernels::KvHostPools stage;
     int32_t* ident_table = nullptr;
     // layer split: the device, and the hand-off to the next stage (two pinned chunk buffers, used in turn)
     int device = -1;
@@ -180,4 +180,4 @@ struct Prefill::Impl {
     } warm;
 };
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

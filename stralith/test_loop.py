@@ -42,7 +42,7 @@ def test_modes_have_separate_cache_roots(tmp_path, monkeypatch):
 
 def test_mismatched_native_execution_fails():
     profile = {"loop": 2, "drafter": "mtp"}
-    log = ("loop adapter v3, T=2 of 3 trained\nbasalt mtp: draft layer loaded\n"
+    log = ("loop adapter v3, T=2 of 3 trained\nstralith mtp: draft layer loaded\n"
            + "128 generated in 800 ms, drafts accepted 65 of 80\n" * 3)
     assert confirm_backend(log, profile)["accepted"] == 195
     for wrong in ("", log.replace("T=2", "T=1"), log.replace("mtp", "dflash2"),

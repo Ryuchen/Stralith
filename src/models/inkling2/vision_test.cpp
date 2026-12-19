@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-using namespace basalt;
-using namespace basalt::models::inkling2;
+using namespace stralith;
+using namespace stralith::models::inkling2;
 
 namespace {
 

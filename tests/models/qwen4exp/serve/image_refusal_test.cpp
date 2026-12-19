@@ -16,7 +16,7 @@ bool has(const std::string& s, const char* part) { return s.find(part) != std::s
 }  // namespace
 
 int main() {
-    using basalt::models::qwen4exp::serve::image_lend_refusal;
+    using stralith::models::qwen4exp::serve::image_lend_refusal;
     constexpr uint64_t gib = 1ull << 30;
     // more than the live slots hold: cache_slots_for answers live + 1, and the line gives the bytes, not that count
     const std::string over = image_lend_refusal(446, 445, (uint64_t) (3.53 * gib), 445, (int64_t) (2.5 * gib));

@@ -1,20 +1,20 @@
 #pragma once
 
-#include "basalt/models/qwen4exp/shape.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
 #include "common.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/gr.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/gr.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/fused_gr.hpp"
 #include <string>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 
 struct Verifier::WindowRecorder {
     WindowRecorder(Verifier& v, int T, cudaStream_t cs, std::string& err) : v_(v), T(T), cs(cs), err(err) {}
@@ -58,8 +58,8 @@ struct Verifier::WindowRecorder {
     // (the fused read is built for Flash-Next's widths only)
     // the fused read: Flash-Next's widths, and the 2048-wide shape's build of it (no router there)
     const bool dec_hc = kernels::hc_fused_supported() && !g.dense() &&
-                        (basalt::models::qwen4exp::shape_is_flash() ||
-                         basalt::models::qwen4exp::shape_index() == basalt::models::qwen4exp::kA3bShape);
+                        (stralith::models::qwen4exp::shape_is_flash() ||
+                         stralith::models::qwen4exp::shape_index() == stralith::models::qwen4exp::kA3bShape);
     // the dense chain's kernels (pdl.hpp) may start during the previous kernel's tail.  Only where that previous kernel
     // is one of them or another plain kernel; never with the profile's stamps.
     const bool pdl = v_.pdl_rec_ && !v_.prof_on_;
@@ -87,4 +87,4 @@ struct Verifier::WindowRecorder {
     bool fuse_head_gr = false;
 };
 
-}  // namespace basalt::core
+}  // namespace stralith::core

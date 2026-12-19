@@ -2,7 +2,7 @@
 // deal (src/models/qwen4exp/load/peer_deal.hpp with model::deal_experts): the experts the main card lacks lead, the copies
 // of its experts follow coldest first and take only the room left, a card's copies are counted apart from the experts it
 // adds, and a main card that holds every expert still gets copies dealt (the peer holds copies only).
-#include "basalt/model/multi_gpu.hpp"
+#include "stralith/model/multi_gpu.hpp"
 #include "models/qwen4exp/load/peer_deal.hpp"
 
 #include <cstdint>
@@ -12,10 +12,10 @@
 #include <vector>
 
 namespace {
-using basalt::models::qwen4exp::engine_local::LayerExpert;
-using basalt::models::qwen4exp::engine_local::PeerDealList;
-using basalt::models::qwen4exp::engine_local::peer_deal_list;
-using basalt::models::qwen4exp::engine_local::peer_pick;
+using stralith::models::qwen4exp::engine_local::LayerExpert;
+using stralith::models::qwen4exp::engine_local::PeerDealList;
+using stralith::models::qwen4exp::engine_local::peer_deal_list;
+using stralith::models::qwen4exp::engine_local::peer_pick;
 
 int failures = 0;
 
@@ -62,17 +62,17 @@ void copies_alone_when_the_main_card_holds_every_expert() {
     CHECK(peer_deal_list(profile(), [](int32_t, int32_t) { return true; }, false).experts.empty());   // exclusive: none
 
     // room for three: the three coldest copies, all of them copies; a card with no room holds nothing
-    std::vector<int> owner = basalt::model::deal_experts(unit_bytes(d, 10), {30}, {1.0});
+    std::vector<int> owner = stralith::model::deal_experts(unit_bytes(d, 10), {30}, {1.0});
     auto pick = peer_pick(d, owner, 0);
     CHECK(pick.experts.size() == 3 && pick.copies == 3);
-    owner = basalt::model::deal_experts(unit_bytes(d, 10), {5}, {1.0});
+    owner = stralith::model::deal_experts(unit_bytes(d, 10), {5}, {1.0});
     CHECK(peer_pick(d, owner, 0).experts.empty());
 }
 
 void copies_take_only_the_room_left() {
     const PeerDealList d = peer_deal_list(profile(), main_holds, true);
     // room for seven experts: the five the main card lacks, then the two coldest copies
-    std::vector<int> owner = basalt::model::deal_experts(unit_bytes(d, 10), {70}, {1.0});
+    std::vector<int> owner = stralith::model::deal_experts(unit_bytes(d, 10), {70}, {1.0});
     CHECK(owner.size() == d.experts.size());
     for (size_t j = 0; j < d.own; ++j) CHECK(owner[j] == 0);
     CHECK(owner[5] == 0 && owner[6] == 0 && owner[7] == -1);
@@ -82,7 +82,7 @@ void copies_take_only_the_room_left() {
     CHECK((int64_t) pick.experts.size() - pick.copies == (int64_t) d.own);   // what the card adds to the GPUs' experts
 
     // room for three: the hottest the main card lacks, no copy before every one of those is dealt
-    owner = basalt::model::deal_experts(unit_bytes(d, 10), {30}, {1.0});
+    owner = stralith::model::deal_experts(unit_bytes(d, 10), {30}, {1.0});
     pick = peer_pick(d, owner, 0);
     CHECK(pick.experts.size() == 3);
     CHECK(pick.copies == 0);
@@ -92,7 +92,7 @@ void copies_take_only_the_room_left() {
 
 void each_card_counts_its_own_copies() {
     const PeerDealList d = peer_deal_list(profile(), main_holds, true);
-    const std::vector<int> owner = basalt::model::deal_experts(unit_bytes(d, 10), {40, 40}, {0.5, 0.5});
+    const std::vector<int> owner = stralith::model::deal_experts(unit_bytes(d, 10), {40, 40}, {0.5, 0.5});
     auto a = peer_pick(d, owner, 0), b = peer_pick(d, owner, 1);
     CHECK(a.experts.size() + b.experts.size() == d.experts.size());   // every expert dealt once
     CHECK(a.copies + b.copies == (int64_t) (d.experts.size() - d.own));

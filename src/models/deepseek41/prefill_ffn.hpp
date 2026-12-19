@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 class PeerShare;
 struct ShareRates;
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 class DsModel;
 class LayerOps;
@@ -82,4 +82,4 @@ public:
 std::unique_ptr<PrefillFfn> make_prefill_ffn(const DsModel& model, LayerOps& ops, int max_tokens, std::string& err,
                                              int card = 0);
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

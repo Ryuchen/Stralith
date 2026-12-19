@@ -1,31 +1,31 @@
 #include "state.hpp"
 #include "layout.hpp"
-#include "basalt/prefill/i8_gemm.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_stream.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_k8v5.hpp"
-#include "basalt/models/qwen4exp/decode/layer.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
-#include "basalt/models/qwen4exp/prefill/gemm.hpp"
-#include "basalt/models/qwen4exp/prefill/moe_fused.hpp"
-#include "basalt/models/qwen4exp/prefill/moe_fused_iq.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/prefill/moe_mxfp8.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
-#include "basalt/log.hpp"
+#include "stralith/prefill/i8_gemm.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_stream.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_k8v5.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_select.hpp"
+#include "stralith/models/qwen4exp/prefill/gemm.hpp"
+#include "stralith/models/qwen4exp/prefill/moe_fused.hpp"
+#include "stralith/models/qwen4exp/prefill/moe_fused_iq.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/log.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -34,7 +34,7 @@
 #include <memory>
 #include <utility>
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using namespace detail;
 
 namespace detail {
@@ -44,7 +44,7 @@ double g_pinned_share = 1.0;
 // Whether the fused experts' buffers apply: a streamed chunk of a pack the fused kernels cover.
 bool fused_ring() {
     if (!fused::enabled()) return false;
-    const basalt::kernels::cpu::ExpertLayout& lay = basalt::kernels::cpu::expert_layout();
+    const stralith::kernels::cpu::ExpertLayout& lay = stralith::kernels::cpu::expert_layout();
     if (!lay.native) return true;
     // EVERY layer: fused_layout() shrinks the MoE buffers to the fused path's needs, so a layer the native kernels do
     // not cover would run MMQ in them at the full chunk and overflow them.  A pack with such a layer keeps MMQ's
@@ -58,17 +58,17 @@ bool fused_ring() {
 }
 
 // the staging pool of a streamed session: every page of one layer (same sequence in init and bytes_needed)
-void take_stage(Alloc& o, const core::SessionState& ss, const basalt::kernels::QsaShapes& s,
-                basalt::kernels::KvHostPools& st, bool& ok) {
+void take_stage(Alloc& o, const core::SessionState& ss, const stralith::kernels::QsaShapes& s,
+                stralith::kernels::KvHostPools& st, bool& ok) {
     const core::QsaState& q0 = ss.qsa_states[ss.qsa_primary()];
     if (q0.kv_mode != 1) return;
     const size_t rows = (size_t) q0.n_pages * s.n_head_kv * s.page_size;
     if (q0.kv_k8v5) {
-        st.k_q80 = o.take<uint8_t>(rows * basalt::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim), ok);
-        st.v_q51 = o.take<uint8_t>(rows * basalt::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim), ok);
+        st.k_q80 = o.take<uint8_t>(rows * stralith::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim), ok);
+        st.v_q51 = o.take<uint8_t>(rows * stralith::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim), ok);
     } else if (q0.kv_q4) {
-        st.k_q4 = o.take<uint8_t>(rows * basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
-        st.v_q4 = o.take<uint8_t>(rows * basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
+        st.k_q4 = o.take<uint8_t>(rows * stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
+        st.v_q4 = o.take<uint8_t>(rows * stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
     } else if (q0.kv_int8) {
         st.k_q = o.take<int8_t>(rows * s.head_dim, ok);
         st.v_q = o.take<int8_t>(rows * s.head_dim, ok);
@@ -79,8 +79,8 @@ void take_stage(Alloc& o, const core::SessionState& ss, const basalt::kernels::Q
         st.v_pool = o.take<uint16_t>(rows * s.head_dim, ok);
     }
 }
-basalt::kernels::QsaAttnPools pools_of(const basalt::kernels::KvHostPools& h, const int32_t* table) {
-    basalt::kernels::QsaAttnPools p;
+stralith::kernels::QsaAttnPools pools_of(const stralith::kernels::KvHostPools& h, const int32_t* table) {
+    stralith::kernels::QsaAttnPools p;
     p.k_pool = h.k_pool; p.v_pool = h.v_pool; p.k_q = h.k_q; p.v_q = h.v_q; p.k_scale = h.k_scale; p.v_scale = h.v_scale;
     p.k_q4 = h.k_q4; p.v_q4 = h.v_q4; p.k_q80 = h.k_q80; p.v_q51 = h.v_q51;
     p.page_table = table;
@@ -125,10 +125,10 @@ uint64_t hc_set_bytes(size_t T, bool hc_bf16, uint64_t moe_bytes) {
 // The QSA layer's rows in BF16 and the attention without an FP32 output: the default int8 / FP16 KV (no rotation, no
 // hybrid, no Q4 or K8V5 pools) or NVFP4 on the union kernels' geometry.  The other KV forms keep the FP32 rows and the decode
 // kernels' fallbacks.
-bool qsa_bf16_layout(const core::SessionState& ss, const basalt::kernels::QsaShapes& s, int64_t cap) {
+bool qsa_bf16_layout(const core::SessionState& ss, const stralith::kernels::QsaShapes& s, int64_t cap) {
     const core::QsaState& q = ss.qsa_states[ss.qsa_primary()];
     const bool fp4_ok = q.kv_fp4 && !q.kv_hybrid && !q.kv_k8v5 &&
-                        basalt::kernels::qsa_prompt_union_nvfp4_ready() &&
+                        stralith::kernels::qsa_prompt_union_nvfp4_ready() &&
                         (q.kv_mode == 1 ||
                          (q.k_q4 && q.v_q4 && (((uintptr_t) q.k_q4 | (uintptr_t) q.v_q4) & 15) == 0));
     const bool kv_ok = (!q.kv_rot && !q.kv_hybrid && !q.kv_q4 && !q.kv_k8v5) || fp4_ok;
@@ -142,13 +142,13 @@ bool qsa_bf16_layout(const core::SessionState& ss, const basalt::kernels::QsaSha
 constexpr int64_t kSelectSlice = 64;
 uint64_t qsa_attn_bytes(size_t T, int64_t max_blocks, bool bf) {
     const uint64_t rows = bf ? std::max<uint64_t>((uint64_t) T * ZV * sizeof(uint16_t),
-                                                   basalt::kernels::qsa_prompt_union_scratch_bytes((int64_t) T) + 512)
+                                                   stralith::kernels::qsa_prompt_union_scratch_bytes((int64_t) T) + 512)
                              : (uint64_t) T * ZV * sizeof(float);
-    return std::max(rows, basalt::kernels::qsa_block_topk_part_scratch_bytes(std::min<int64_t>((int64_t) T, kSelectSlice),
+    return std::max(rows, stralith::kernels::qsa_block_topk_part_scratch_bytes(std::min<int64_t>((int64_t) T, kSelectSlice),
                                                                               max_blocks));
 }
 uint64_t qsa_set_bytes(size_t T, int64_t cap, int64_t max_blocks, int64_t sel_batch, int64_t attn_batch,
-                       const basalt::kernels::QsaShapes& s, bool bf) {
+                       const stralith::kernels::QsaShapes& s, bool bf) {
     Alloc a; a.count_only = true; bool ok = true;
     if (bf) {
         a.take<uint16_t>(T * 512, ok); a.take<uint16_t>(T * 512, ok); a.take<uint16_t>(T * 2 * ZV, ok); a.take<uint16_t>(T * ZV, ok);
@@ -163,15 +163,15 @@ uint64_t qsa_set_bytes(size_t T, int64_t cap, int64_t max_blocks, int64_t sel_ba
     a.take<uint16_t>(T * ZV, ok);
     a.take<int32_t>(T * (size_t) cap, ok);
     a.take<float>((size_t) sel_batch * (size_t) max_blocks, ok);
-    a.take<float>((size_t) attn_batch * basalt::kernels::qsa_decode_attn_scratch_floats(cap, s), ok);
+    a.take<float>((size_t) attn_batch * stralith::kernels::qsa_decode_attn_scratch_floats(cap, s), ok);
     return a.used;
 }
 const MmqPlan& mmq_plan() {
     static const MmqPlan plan = [] {
         MmqPlan p;
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         // Prefill::peer_bytes calls mmq_plan() during cache sizing before sync_dims(g) updates N/FF.
-        const auto& sh = basalt::models::qwen4exp::active_shape();
+        const auto& sh = stralith::models::qwen4exp::active_shape();
         const int64_t plan_n = sh.embd;
         const int64_t plan_ff = lay.native && !lay.fmt.empty() ? lay.fmt[0].n_ff : sh.ff;
         const bool on = mmq::built();
@@ -197,7 +197,7 @@ const MmqPlan& mmq_plan() {
             if (!mmq::fits(gt, ut == gt ? 2 * plan_ff : plan_ff) || !mmq::fits(ut, plan_ff) || !mmq::fits(dt, plan_n)) {
                 // Q6_K experts never take the FP16 path: a build without their MMQ instance refuses the pack
                 if (gt == 14 || dt == 14) {
-                    basalt::log::error("basalt", "prefill: layer %lld has Q6_K experts and no MMQ kernel takes them", (long long) l);
+                    stralith::log::error("stralith", "prefill: layer %lld has Q6_K experts and no MMQ kernel takes them", (long long) l);
                     std::exit(1);
                 }
                 p.fallback = true;
@@ -229,7 +229,7 @@ struct MoeBufs { size_t gu, h, xq, hq; };
 // in Xq (the layer's token planes) and Hq (H planes).
 bool fp4_pack() {
     static const bool any = [] {
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         if (!lay.native) return false;
         for (const auto& f : lay.fmt)
             if (f.gu_type == GGML_TYPE_NVFP4 && f.d_type == GGML_TYPE_NVFP4 && f.tail != 0) return true;
@@ -247,7 +247,7 @@ size_t fp4_h_bytes(size_t rows) {
 // Every layer's experts are NVFP4 on the FP4 path, so a chunk of FP4_MIN_TOKENS or more never runs MMQ.
 bool fp4_every_layer() {
     static const bool all = [] {
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         const MmqPlan& mp = mmq_plan();
         if (!lay.native || lay.fmt.empty() || !mp.any || mp.layer.size() < lay.fmt.size()) return false;
         for (size_t l = 0; l < lay.fmt.size(); ++l)
@@ -396,7 +396,7 @@ bool Prefill::carve(size_t T, void* alloc) {
     m.grs = o.take<float>(T * HC, ok);   // the row scales: written by the hc read, read by the next mix
     m.mixed = o.take<float>(T * N, ok); m.mixed_bf = o.take<uint16_t>(T * N, ok);
     m.mixed_h = o.take<uint16_t>(T * N, ok); m.bo = o.take<uint16_t>(T * N, ok);
-    m.steps_dev = o.take<int32_t>(T * basalt::kernels::kStepCount, ok);
+    m.steps_dev = o.take<int32_t>(T * stralith::kernels::kStepCount, ok);
     // the int8 image of a product's activations (prefill/i8_gemm.hpp), as wide as the widest product input
     m.act_i8 = o.take<uint8_t>(act_plane_bytes(T, m.g->native_dense), ok);
     m.gemm.bind_i8(m.act_i8, act_plane_bytes(T, m.g->native_dense));
@@ -404,11 +404,11 @@ bool Prefill::carve(size_t T, void* alloc) {
         m.nat = o.take<float>(native_floats(), ok);
         m.gemm.bind_native(m.nat, (int64_t) native_floats());
     }
-    basalt::kernels::QsaShapes s = basalt::kernels::qsa_real_shapes();
+    stralith::kernels::QsaShapes s = stralith::kernels::qsa_real_shapes();
     s.n_head = g.n_head; s.n_head_kv = g.n_head_kv; s.head_dim = g.head_dim; s.idx_n_head = g.idx_q_heads;
     s.idx_dim = g.idx_key_dim;
     s.idx_top_k = g.idx_top_k; s.idx_block = g.idx_block; s.n_rot = g.n_rot;
-    m.cap = basalt::kernels::qsa_selection_width(basalt::kernels::kTopkMaxCells, s);
+    m.cap = stralith::kernels::qsa_selection_width(stralith::kernels::kTopkMaxCells, s);
     m.max_blocks = ss.qsa_states[ss.qsa_primary()].max_cells / s.idx_block + 2;
     m.qsa_bf16 = qsa_bf16_layout(ss, s, m.cap);
     {
@@ -468,7 +468,7 @@ bool Prefill::carve(size_t T, void* alloc) {
             m.attn = (float*) b.take<uint8_t>(m.attn_bytes, ok); m.attn_h = b.take<uint16_t>(T * ZV, ok);
             m.sel_ids = b.take<int32_t>(T * (size_t) m.cap, ok);
             m.sel_scores = b.take<float>((size_t) m.sel_batch * (size_t) m.max_blocks, ok);
-            m.attn_scratch = b.take<float>((size_t) m.attn_batch * basalt::kernels::qsa_decode_attn_scratch_floats(m.cap, s), ok);
+            m.attn_scratch = b.take<float>((size_t) m.attn_batch * stralith::kernels::qsa_decode_attn_scratch_floats(m.cap, s), ok);
         }
         Alloc c;
         c.base = base; c.cap = region; c.owned = &m.owned;
@@ -506,7 +506,7 @@ bool Prefill::carve(size_t T, void* alloc) {
         m.used_of[i] = i;
     }
     m.ple_emb = o.take<float>(T * N, ok);
-    m.ple_norm = o.take<float>((size_t) basalt::kernels::ple_hc_dim(), ok);
+    m.ple_norm = o.take<float>((size_t) stralith::kernels::ple_hc_dim(), ok);
     take_stage(o, ss, s, m.stage, ok);
     m.T = (int64_t) T;
     return ok;
@@ -571,14 +571,14 @@ uint64_t Prefill::bytes_needed(const core::ModelGeometry& g, const core::Session
     // activations (the other hyper-connection rows live in the region).
     f(T * D);
     f(T * HC); f(T * HC); f(T * N); o.take<uint16_t>(T * N, ok); o.take<uint16_t>(T * N, ok); o.take<uint16_t>(T * N, ok);
-    o.take<int32_t>(T * basalt::kernels::kStepCount, ok);
+    o.take<int32_t>(T * stralith::kernels::kStepCount, ok);
     o.take<uint8_t>(act_plane_bytes(T, g.native_dense), ok);
     if (g.native_dense) f(native_floats());
-    basalt::kernels::QsaShapes s = basalt::kernels::qsa_real_shapes();
+    stralith::kernels::QsaShapes s = stralith::kernels::qsa_real_shapes();
     s.n_head = g.n_head; s.n_head_kv = g.n_head_kv; s.head_dim = g.head_dim; s.idx_n_head = g.idx_q_heads;
     s.idx_dim = g.idx_key_dim;
     s.idx_top_k = g.idx_top_k; s.idx_block = g.idx_block; s.n_rot = g.n_rot;
-    const int64_t cap = basalt::kernels::qsa_selection_width(basalt::kernels::kTopkMaxCells, s);
+    const int64_t cap = stralith::kernels::qsa_selection_width(stralith::kernels::kTopkMaxCells, s);
     const int64_t max_blocks = ss.qsa_states[ss.qsa_primary()].max_cells / s.idx_block + 2;
     o.take<uint8_t>((size_t) std::max({gdn_set_bytes(T, g.native_dense), qsa_set_bytes(T, cap, max_blocks, 256, 32, s, qsa_bf16_layout(ss, s, cap)),
                                        moe_set_bytes(T, g.n_expert, fused_layout(T, true), fp4_fused_layout(T, true)),
@@ -593,8 +593,8 @@ uint64_t Prefill::bytes_needed(const core::ModelGeometry& g, const core::Session
     }
     for (int i = 0; i < ring_slots(T); ++i) o.take<uint8_t>((size_t) MAXBLOB(), ok);
     f(T * N);
-    f((size_t) basalt::kernels::ple_hc_dim());
-    basalt::kernels::KvHostPools stage;
+    f((size_t) stralith::kernels::ple_hc_dim());
+    stralith::kernels::KvHostPools stage;
     take_stage(o, ss, s, stage, ok);
     return o.used + kSizingSlack;
 }
@@ -637,4 +637,4 @@ bool Prefill::layout_fits(const core::ModelGeometry& g, core::SessionState& ss, 
 
 int64_t Prefill::ring_slots_for(int64_t chunk) { return ring_slots((size_t) chunk); }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

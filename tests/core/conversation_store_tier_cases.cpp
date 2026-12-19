@@ -2,7 +2,7 @@
 // the store, K/V left in files, read buffers lost and the compressed and fp16 pooled rows.
 #include "conversation_store_fixture.hpp"
 
-using namespace basalt::core;
+using namespace stralith::core;
 
 namespace conversation_store_test {
 // A write() asked from the progress of a write on the same thread is refused at once instead of waiting for itself;
@@ -81,16 +81,16 @@ void ram_tier_to_store(const std::string& dir, uint64_t id) {
             if (!names.empty()) name = names[0];
         }
         remove_dir(dir + "-name");
-        return in + "/" + name + "." + std::to_string((long long) basalt::platform::process_id()) + ".tmp";
+        return in + "/" + name + "." + std::to_string((long long) stralith::platform::process_id()) + ".tmp";
     };
     const std::string blocker = blocker_of(dir, image(d_ids, {1000}));
-    CHECK(basalt::platform::make_dirs(blocker));
+    CHECK(stralith::platform::make_dirs(blocker));
     const size_t parked_bytes = cache.bytes();
     moved = conversation_cache_to_store(cache, st, 4096, stored, [] { return false; });
     CHECK(!moved.admitted && moved.left == 0 && moved.written == 0 && moved.bytes == 0);
     CHECK(cache.size() == 3 && cache.bytes() == parked_bytes && parked(d_ids) && parked(e_ids));
     CHECK(st.stats().written == 2 && !st.holds(d_ids, {}, true));
-    basalt::platform::remove_file(blocker);
+    stralith::platform::remove_file(blocker);
     // nothing in the way: one write per call, e first (the longest parked), then d; the short one stays whatever the
     // condition
     moved = conversation_cache_to_store(cache, st, 4096, stored, [] { return false; });
@@ -112,14 +112,14 @@ void ram_tier_to_store(const std::string& dir, uint64_t id) {
         Store other;
         CHECK(other.open(dir + "-slot", id, 1ull << 30, err));
         const std::string c_blocker = blocker_of(dir + "-slot", c);
-        CHECK(basalt::platform::make_dirs(c_blocker));
+        CHECK(stralith::platform::make_dirs(c_blocker));
         ConversationCache slots(1ull << 30, 8);
         slots.put_slot(SavedConversation(c), 4);
         moved = conversation_cache_to_store(slots, other, 4096, [](const SavedConversation&) { return false; },
                                             [] { return false; });
         CHECK(moved.left == 0 && moved.written == 0 && slots.size() == 1 && slots.slot_size() == 1 &&
               slots.slot_bytes() == SavedConversation(c).bytes());
-        basalt::platform::remove_file(c_blocker);
+        stralith::platform::remove_file(c_blocker);
     }
     remove_dir(dir + "-slot");
     // a store whose budget is smaller than the conversation takes none of it
@@ -182,12 +182,12 @@ void kv_left_in_files(const std::string& dir, uint64_t id) {
         CHECK(st.put(image(next, {1000, ids.size()}), 1ull << 30));
         st.flush();
         uint64_t sz = 0;
-        CHECK(st.stats().files == 1 && !xname.empty() && basalt::platform::file_size(dir + "/" + xname[0], sz));
+        CHECK(st.stats().files == 1 && !xname.empty() && stralith::platform::file_size(dir + "/" + xname[0], sz));
         CHECK(files_of(dir, 'b').size() == 2 + 3);
         std::vector<ConversationKv> got;
         CHECK(kv && read_kv(*kv, part.kv, got, err) && same_kv(got, whole.kv));
         kv.reset();
-        CHECK(!xname.empty() && !basalt::platform::file_size(dir + "/" + xname[0], sz));
+        CHECK(!xname.empty() && !stralith::platform::file_size(dir + "/" + xname[0], sz));
         CHECK(files_of(dir, 0).size() == 1 && files_of(dir, 'b').size() == 3);
         remove_dir(dir);
     }
@@ -204,12 +204,12 @@ void kv_left_in_files(const std::string& dir, uint64_t id) {
         CHECK(st.stats().files == 1);   // the sink refused: the files are as good as they were
         check_kv_read(st, m);
         const std::vector<std::string> blocks = files_of(dir, 'b');
-        std::FILE* f = blocks.empty() ? nullptr : basalt::platform::open_file_utf8(dir + "/" + blocks[0], "r+b");
+        std::FILE* f = blocks.empty() ? nullptr : stralith::platform::open_file_utf8(dir + "/" + blocks[0], "r+b");
         CHECK(f != nullptr);
         if (f) {
-            basalt::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
+            stralith::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
             const int ch = std::fgetc(f);
-            basalt::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
+            stralith::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
             std::fputc(ch ^ 0x33, f);
             std::fclose(f);
         }
@@ -225,18 +225,18 @@ void kv_left_in_files(const std::string& dir, uint64_t id) {
 
 }  // namespace conversation_store_test
 
-namespace basalt::core {
+namespace stralith::core {
 struct ConversationStoreFixture {
     // the read buffers as an allocation that failed leaves them; how many there were
     static size_t lose_read_buffers(ConversationStore& st) {
         for (auto& b : st.read_bufs_) {
-            basalt::platform::DirectFile::free_aligned(b->p);
+            stralith::platform::DirectFile::free_aligned(b->p);
             b->p = nullptr;
         }
         return st.read_bufs_.size();
     }
 };
-}  // namespace basalt::core
+}  // namespace stralith::core
 
 namespace conversation_store_test {
 
@@ -294,12 +294,12 @@ void bad_block_after_its_reader_left(const std::string& dir, uint64_t id) {
     CHECK(st.put(image(next, {1000, ids.size()}), 1ull << 30));
     st.flush();
     CHECK(st.stats().files == 2 && st.best(q.data(), q.size(), {}, true).tokens == (int64_t) y.live.ids.size());
-    std::FILE* f = blocks.empty() ? nullptr : basalt::platform::open_file_utf8(dir + "/" + blocks[0], "r+b");
+    std::FILE* f = blocks.empty() ? nullptr : stralith::platform::open_file_utf8(dir + "/" + blocks[0], "r+b");
     CHECK(f != nullptr);
     if (f) {
-        basalt::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
+        stralith::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
         const int ch = std::fgetc(f);
-        basalt::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
+        stralith::platform::fseek64(f, 3 * 4096 + 100, SEEK_SET);
         std::fputc(ch ^ 0x33, f);
         std::fclose(f);
     }

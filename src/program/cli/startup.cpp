@@ -4,23 +4,23 @@
 #include "help.hpp"
 #include "serve.hpp"
 
-#include "basalt_version.h"
-#include "basalt/core/model_file.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/flag_table.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/process.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/program/grammar/tool_form.hpp"
-#include "basalt/program/model_registry.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith_version.h"
+#include "stralith/core/model_file.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/flag_table.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/process.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/program/grammar/tool_form.hpp"
+#include "stralith/program/model_registry.hpp"
+#include "stralith/program/options.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-namespace basalt::program::cli {
+namespace stralith::program::cli {
 
 namespace {
 
@@ -28,20 +28,20 @@ namespace {
 // logging (used when `-h`/`--help` also appears in argv and may be a help request rather than a flag value).
 std::optional<int> resolve_adapter(const std::string& path, const model::ModelAdapter*& adapter,
                                    program::PackIdentity& identity, bool quiet = false) {
-    basalt::core::ModelFile file;
+    stralith::core::ModelFile file;
     std::string err;
     if (!file.open(path, err, true) || !file.load_meta(err)) {
         if (quiet) return std::nullopt;
-        basalt::log::error("basalt", "--model: %s", err.c_str());
+        stralith::log::error("stralith", "--model: %s", err.c_str());
         return 2;
     }
-    const basalt::core::Json* kv = file.meta().get("gguf_kv");
-    const basalt::core::Json* arch = kv ? kv->get("general.architecture") : nullptr;
+    const stralith::core::Json* kv = file.meta().get("gguf_kv");
+    const stralith::core::Json* arch = kv ? kv->get("general.architecture") : nullptr;
     const std::string name = arch && arch->is_string() ? arch->s : std::string();
     adapter = model::find_adapter(name);
     if (adapter == nullptr) {
         if (quiet) return std::nullopt;
-        basalt::log::error("basalt", "--model: %s", model::unavailable_architecture(name).c_str());
+        stralith::log::error("stralith", "--model: %s", model::unavailable_architecture(name).c_str());
         return 2;
     }
     identity = program::identify_pack(file);
@@ -67,13 +67,13 @@ std::optional<int> find_model(int argc, char** argv, const model::ModelAdapter*&
 
 // What the flags left unset: each id is the pack's own token.
 void pack_tokens(const model::ModelAdapter& adapter, CommonOptions& o) {
-    basalt::core::ModelFile file;
+    stralith::core::ModelFile file;
     std::string err;
     std::vector<uint8_t> text;
-    basalt::core::Json vocab;
-    if (!file.open(o.model, err, true) || !file.load_meta(err) || !basalt::core::read_range(file.range("tokenizer/vocab.json"), text, err) ||
-        !basalt::core::parse_json((const char*) text.data(), text.size(), vocab, err)) {
-        basalt::log::warn("basalt", "the pack's vocabulary cannot be read (%s): no end-of-turn or turn token", err.c_str());
+    stralith::core::Json vocab;
+    if (!file.open(o.model, err, true) || !file.load_meta(err) || !stralith::core::read_range(file.range("tokenizer/vocab.json"), text, err) ||
+        !stralith::core::parse_json((const char*) text.data(), text.size(), vocab, err)) {
+        stralith::log::warn("stralith", "the pack's vocabulary cannot be read (%s): no end-of-turn or turn token", err.c_str());
         return;
     }
     // a name with one `*` matches the first token whose text has that start and end (a model whose special tokens carry a suffix
@@ -81,7 +81,7 @@ void pack_tokens(const model::ModelAdapter& adapter, CommonOptions& o) {
     auto id_of = [&](const std::string& name) -> int64_t {
         const size_t star = name.find('*');
         if (star == std::string::npos) {
-            const basalt::core::Json* v = vocab.get(name);
+            const stralith::core::Json* v = vocab.get(name);
             return v != nullptr ? (int64_t) v->u64() : -1;
         }
         const std::string head = name.substr(0, star), tail = name.substr(star + 1);
@@ -110,7 +110,7 @@ std::optional<int> start(int argc, char** argv, std::unique_ptr<CommonOptions>& 
     // turns "it crashed at step 7" into "it crashed somewhere", and the difference is a debugging session.
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
-        std::printf("v%s\n", BASALT_VERSION);
+        std::printf("v%s\n", STRALITH_VERSION);
         return 0;
     }
     if (argc == 2 && std::strcmp(argv[1], "--list-flags") == 0) {   // the server's flag check: before anything touches CUDA
@@ -120,17 +120,17 @@ std::optional<int> start(int argc, char** argv, std::unique_ptr<CommonOptions>& 
     if (argc >= 2 && std::strcmp(argv[1], "serve") == 0) return serve_subcommand(argc, argv);
     if (argc >= 2 && std::strcmp(argv[1], "doctor") == 0) return doctor_subcommand(argc, argv);
     if (argc >= 2 && std::strcmp(argv[1], "config") == 0) return config_subcommand(argc, argv);
-    basalt::platform::install_crash_handler();
+    stralith::platform::install_crash_handler();
     // if memory runs out the kernel ends this process first, not the rest of the machine
-    basalt::platform::prefer_oom_victim();
+    stralith::platform::prefer_oom_victim();
     // the CPU expert pool keeps its speed while the window is in the background
-    if (!basalt::platform::keep_full_speed())
-        basalt::log::warn("basalt", "full-speed scheduling refused: decode slows while the window is in the background");
+    if (!stralith::platform::keep_full_speed())
+        stralith::log::warn("stralith", "full-speed scheduling refused: decode slows while the window is in the background");
     // Kernels load on first use: loading every kernel of the engine and of cuBLAS at context creation holds a few
     // hundred MiB of device memory for code that never runs.  The expert cache's sizing keeps back room for what loads
     // later (`kLazyKernelsMib`).  CUDA_MODULE_LOADING=EAGER restores the up-front load; batched serving sets it (below).
     const bool module_loading_set = std::getenv("CUDA_MODULE_LOADING") != nullptr;
-    if (!module_loading_set) basalt::platform::set_env("CUDA_MODULE_LOADING", "LAZY");
+    if (!module_loading_set) stralith::platform::set_env("CUDA_MODULE_LOADING", "LAZY");
     program::PackIdentity identity;
     if (const auto code = find_model(argc, argv, adapter, identity)) return *code;
     auto fill_adapter_meta = [&](CommonOptions& opts) {
@@ -158,40 +158,40 @@ std::optional<int> start(int argc, char** argv, std::unique_ptr<CommonOptions>& 
         pack_tokens(*adapter, o);
         // nothing would end a reply
         if (o.eos_ids.empty() && o.generates && (o.serve || (o.max_new > 0 && o.stop_eos))) {
-            basalt::log::error("basalt", "this pack names no end-of-text token: give --eos-ids");
+            stralith::log::error("stralith", "this pack names no end-of-text token: give --eos-ids");
             return 2;
         }
-        basalt::core::ModelFile file;
+        stralith::core::ModelFile file;
         std::string ferr;
         const bool file_ok = !o.model.empty() && file.open(o.model, ferr, true) && file.load_meta(ferr);
-        basalt::program::grammar::set_tool_form(file_ok ? adapter->tool_form(file) : adapter->tool_form());
-        basalt::program::grammar::set_reply_form(file_ok ? adapter->reply_form(file) : adapter->reply_form());
+        stralith::program::grammar::set_tool_form(file_ok ? adapter->tool_form(file) : adapter->tool_form());
+        stralith::program::grammar::set_reply_form(file_ok ? adapter->reply_form(file) : adapter->reply_form());
     }
     // Batched serving reads a prompt on its own thread while verify windows run.  A lazy kernel load on that thread
     // synchronizes the context and can wait on a window kernel that waits on the load, so batched serving of a model that
     // reads beside windows loads every kernel up front.  An explicit CUDA_MODULE_LOADING wins.
     if (o.serve && o.batch >= 2 && (adapter == nullptr || adapter->reads_beside(o)) && !module_loading_set)
-        basalt::platform::set_env("CUDA_MODULE_LOADING", "EAGER");
+        stralith::platform::set_env("CUDA_MODULE_LOADING", "EAGER");
     // cuBLAS allocates a default workspace pool with each handle. A model whose handles all run on workspaces of their
     // own never uses it, so it gets the smallest pool the cuBLAS guide names. Such a handle keeps that only while it sets
     // its workspace after every cublasSetStream (which resets the handle to the default pool). An explicit
     // CUBLAS_WORKSPACE_CONFIG wins.
     if (adapter != nullptr && adapter->blas_own_workspaces() && std::getenv("CUBLAS_WORKSPACE_CONFIG") == nullptr)
-        basalt::platform::set_env("CUBLAS_WORKSPACE_CONFIG", ":16:8");
+        stralith::platform::set_env("CUBLAS_WORKSPACE_CONFIG", ":16:8");
     return std::nullopt;
 }
 
 std::optional<int> prepare_model_process(const CommonOptions& o) {
     if (o.model.empty()) {
-        basalt::log::error("basalt generate", "--model FILE.basalt is required");
+        stralith::log::error("stralith generate", "--model FILE.basalt is required");
         usage();
         return 2;
     }
     // a load that exhausts the RAM ends here instead of swapping the machine to a halt; stopped at READY
-    if (o.serve) basalt::platform::start_memory_watchdog(1ull << 30);
+    if (o.serve) stralith::platform::start_memory_watchdog(1ull << 30);
     // the serve protocol's pipes carry bytes, so its newlines are the engine's own
-    if (o.serve) basalt::platform::set_stdio_binary();
+    if (o.serve) stralith::platform::set_stdio_binary();
     return std::nullopt;
 }
 
-}  // namespace basalt::program::cli
+}  // namespace stralith::program::cli

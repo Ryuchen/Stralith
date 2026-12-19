@@ -28,13 +28,13 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      # Comments are posted as the GitHub App (basalt-code-review-bot), as review.yml does.
+      # Comments are posted as the GitHub App (stralith-code-review-bot), as review.yml does.
       - name: Bot token
         id: bot
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.BASALT_REVIEW_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BASALT_REVIEW_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.STRALITH_REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STRALITH_REVIEW_APP_PRIVATE_KEY }}
           permission-pull-requests: write
 
       - name: Screenshot check
@@ -49,7 +49,7 @@ jobs:
 
           repo, pr = os.environ["REPO"], os.environ["PR"]
           bot_logins = {x for x in (os.environ.get("BOT_LOGIN"), "github-actions[bot]") if x}
-          marker = "<!-- basalt-ui-screenshot -->"
+          marker = "<!-- stralith-ui-screenshot -->"
           ui = re.compile(r"^serve/web/")
           # A Markdown or HTML image, or a file GitHub hosts for an upload (images and videos both land there).
           shot = re.compile(r"!\[[^\]]*\]\([^)]+\)|<img\s|<video\s|github\.com/user-attachments/assets/|"

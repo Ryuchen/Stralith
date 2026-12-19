@@ -8,11 +8,11 @@
 // stages V in shared memory, then sums four output channels. For deep INT8 reads, a block instead shares its slice's K/V tiles
 // across consecutive rows of the same conversation. Both paths merge a row's slices with its sink, gate the heads and round to
 // the output projection's q8_1 blocks.
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 #include "window_plan.hpp"
 #include "attn_mma.cuh"
 #include "prep.cuh"
@@ -43,7 +43,7 @@
 #include "attn_mma_split.cuh"
 #include "attn_window.cuh"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 int opt_in_device() {
     int dev = 0;
@@ -56,11 +56,11 @@ size_t attention_decode_scratch(int rows, int64_t max_keys) {
     return slots * (2 + kHeadDim) * sizeof(float);
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2
 
 #include "attn_mma_plan.cuh"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 void attention_decode_int8_init() { (void) mma_device(opt_in_device()); }
 
@@ -279,4 +279,4 @@ void attention_window(const AttnPrep& pa, const AttnArgs& a, int rows, int64_t m
     check("attention_window");
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

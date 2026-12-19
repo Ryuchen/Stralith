@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_batch.cpp - Session hooks for the batch driver.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 bool Session::batch_stage0_capable() const {
     return split_ && m_.card_device(0) != m_.card_device(1) && active_state_ && !big_.rows && !cs_[1].big.rows &&
@@ -188,4 +188,4 @@ bool Session::batch_end(std::optional<cudaError_t> synced) {
     return synced == cudaSuccess;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

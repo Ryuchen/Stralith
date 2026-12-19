@@ -80,12 +80,12 @@ int main(int argc, char** argv) {
         }
     }
 
-    const basalt::kernels::QsaShapes S = basalt::kernels::qsa_real_shapes();
+    const stralith::kernels::QsaShapes S = stralith::kernels::qsa_real_shapes();
     const int64_t NH = S.n_head, NKV = S.n_head_kv, HD = S.head_dim, IDXN = S.idx_n_head, IDXD = S.idx_dim,
                   R = S.idx_block, TOPK = S.idx_top_k;
-    const int64_t MAXC = basalt::kernels::kTopkMaxCells;
-    const float EPS = basalt::kernels::qsa_rms_eps();
-    const double THETA = basalt::kernels::qsa_freq_base();
+    const int64_t MAXC = stralith::kernels::kTopkMaxCells;
+    const float EPS = stralith::kernels::qsa_rms_eps();
+    const double THETA = stralith::kernels::qsa_freq_base();
     std::mt19937 rng(20260916u);
     std::normal_distribution<double> gauss(0.0, 1.0);
     auto rnd = [&](double s) { return (float) (gauss(rng) * s); };
@@ -162,14 +162,14 @@ int main(int argc, char** argv) {
         // so the kernel indexed a 1100-page table as if it had 3 pages and ran off the pool - which is what an
         // illegal memory access reported.  A test that feeds one geometry and expects another is measuring
         // itself; the fix is to build the shapes per case.
-        basalt::kernels::QsaShapes Sc = S;
+        stralith::kernels::QsaShapes Sc = S;
         Sc.page_size = c.page_size;
         const size_t pool_n = (size_t) c.n_pages * NKV * c.page_size * HD;
         Dev<uint16_t> dk(pool_n), dv(pool_n);
         Dev<int32_t> dtab;
         dtab.put(c.table);
         for (int64_t t = 0; t < TCELLS; ++t)
-            basalt::kernels::kv_append(dk.p, dv.p, dtab.p, t, dkcur_all.p + (size_t) t * NKV * HD,
+            stralith::kernels::kv_append(dk.p, dv.p, dtab.p, t, dkcur_all.p + (size_t) t * NKV * HD,
                                        dvcur_all.p + (size_t) t * NKV * HD, Sc, nullptr);
         const std::vector<uint16_t> hk = dk.get(pool_n), hv = dv.get(pool_n);
 
@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
         dids.put(ids);
         const size_t scr_n = ids.size() * NKV * HD;
         Dev<uint16_t> dks(scr_n), dvs(scr_n);
-        basalt::kernels::kv_gather(dk.p, dv.p, dtab.p, dids.p, (int64_t) ids.size(), Sc, dks.p, dvs.p, nullptr);
+        stralith::kernels::kv_gather(dk.p, dv.p, dtab.p, dids.p, (int64_t) ids.size(), Sc, dks.p, dvs.p, nullptr);
         const std::vector<uint16_t> gk = dks.get(scr_n), gv = dvs.get(scr_n);
         int gm = 0;
         for (size_t j = 0; j < ids.size(); ++j)
@@ -257,7 +257,7 @@ int main(int argc, char** argv) {
     // blocks start past 2000, where a 2000-row table ended and the rotation read past it.
     const int64_t ROPE_ROWS = std::max<int64_t>(SEL_T, POS_BASE + NT);
     std::vector<float> cos_tab((size_t) (ROPE_ROWS * S.n_rot / 2)), sin_tab(cos_tab.size());
-    basalt::kernels::build_rope_table((int) S.n_rot, THETA, (int) ROPE_ROWS, cos_tab.data(), sin_tab.data());
+    stralith::kernels::build_rope_table((int) S.n_rot, THETA, (int) ROPE_ROWS, cos_tab.data(), sin_tab.data());
     Dev<float> dw_kn, dcos, dsin;
     dw_kn.put(w_kn);
     dcos.put(cos_tab);
@@ -271,14 +271,14 @@ int main(int argc, char** argv) {
     // `cudaMemcpy` per cell here; the layer keeps this buffer and updates it per token.
     Dev<int32_t> dpos(1);
     {
-        basalt::kernels::QsaIndexerBuffers bufs{dtail.p, ddead.p, dpooled.p, basalt::kernels::qsa_real_shapes().idx_dim, dblockpos.p};
+        stralith::kernels::QsaIndexerBuffers bufs{dtail.p, ddead.p, dpooled.p, stralith::kernels::qsa_real_shapes().idx_dim, dblockpos.p};
         Dev<float> draw((size_t) IDXD);
         for (int64_t t = 0; t < NT; ++t) {      // one cell at a time: the tail is a ring and the spare row MOVES
             check(cudaMemcpy(draw.p, &raw_flat[(size_t) t * IDXD], (size_t) IDXD * 4, cudaMemcpyHostToDevice),
                   "raw");
             const int32_t tpos = (int32_t) t;
             check(cudaMemcpy(dpos.p, &tpos, 4, cudaMemcpyHostToDevice), "pos");
-            basalt::kernels::indexer_key_append(draw.p, dpos.p, POS_BASE, dw_kn.p, EPS, bufs, S, dcos.p, dsin.p,
+            stralith::kernels::indexer_key_append(draw.p, dpos.p, POS_BASE, dw_kn.p, EPS, bufs, S, dcos.p, dsin.p,
                                                 nullptr);
         }
         const std::vector<float> got = dpooled.get(pooled_n), got_dead = ddead.get((size_t) IDXD);
@@ -410,7 +410,7 @@ int main(int argc, char** argv) {
         dqi.put(q_idx);
         dbias.put(bias);
         dsc.alloc((size_t) n_kv);
-        basalt::kernels::qsa_index(dp.p, n_bid, dqi.p, dbias.p, S, n_kv, dsc.p, nullptr);
+        stralith::kernels::qsa_index(dp.p, n_bid, dqi.p, dbias.p, S, n_kv, dsc.p, nullptr);
         const std::vector<float> got = dsc.get((size_t) n_kv);
         const std::vector<double> want =
             ref_indexer_scores(p64, n_bid, q_idx64, IDXN, IDXD, bias, n_kv, Alt{});
@@ -462,9 +462,9 @@ int main(int argc, char** argv) {
     {
         const int64_t max_n = 20480;
         const int64_t max_blocks = max_n / R + 1;
-        const int64_t cap = basalt::kernels::qsa_selection_width(max_n, S);
+        const int64_t cap = stralith::kernels::qsa_selection_width(max_n, S);
         Dev<float> pooled, query, scores((size_t) max_n);
-        Dev<int32_t> ids((size_t) cap), step(basalt::kernels::kStepCount);
+        Dev<int32_t> ids((size_t) cap), step(stralith::kernels::kStepCount);
         pooled.put(std::vector<float>((size_t) max_blocks * IDXD, 0.0f));
         query.put(std::vector<float>((size_t) IDXN * IDXD, 0.0f));
 
@@ -473,8 +473,8 @@ int main(int argc, char** argv) {
         cudaGraphExec_t exec;
         check(cudaStreamCreate(&stream), "tail stream");
         check(cudaStreamBeginCapture(stream, cudaStreamCaptureModeThreadLocal), "tail capture begin");
-        basalt::kernels::qsa_index_step(pooled.p, query.p, nullptr, S, step.p, max_blocks, scores.p, stream);
-        basalt::kernels::topk_512_step(scores.p, S, cap, step.p, ids.p, stream);
+        stralith::kernels::qsa_index_step(pooled.p, query.p, nullptr, S, step.p, max_blocks, scores.p, stream);
+        stralith::kernels::topk_512_step(scores.p, S, cap, step.p, ids.p, stream);
         check(cudaStreamEndCapture(stream, &graph), "tail capture end");
         check(cudaGraphInstantiate(&exec, graph, 0), "tail instantiate");
 
@@ -483,18 +483,18 @@ int main(int argc, char** argv) {
             2052, 2053, 2054, 2055, 2056, 2057, 2058, 2059, 2060,
             4095, 4096, 4097, 8191, 8192, 8193, 20477, 20478, 20479, 20480};
         for (const int64_t n : counts) {
-            const int64_t width = basalt::kernels::qsa_selection_width(n, S);
+            const int64_t width = stralith::kernels::qsa_selection_width(n, S);
             const int64_t tail = n % R;
             std::vector<int32_t> want;
             for (int64_t j = 0; j < width - tail; ++j) want.push_back((int32_t) j);
             for (int64_t j = n - tail; j < n; ++j) want.push_back((int32_t) j);
 
-            basalt::kernels::qsa_index(pooled.p, n / R, query.p, nullptr, S, n, scores.p, nullptr);
-            basalt::kernels::topk_512(scores.p, n, S, cap, ids.p, nullptr);
+            stralith::kernels::qsa_index(pooled.p, n / R, query.p, nullptr, S, n, scores.p, nullptr);
+            stralith::kernels::topk_512(scores.p, n, S, cap, ids.p, nullptr);
             require("tail static n=" + std::to_string(n), ids.get((size_t) width) == want);
 
-            std::vector<int32_t> values(basalt::kernels::kStepCount);
-            basalt::kernels::qsa_step_fill(values.data(), n - 1, S);
+            std::vector<int32_t> values(stralith::kernels::kStepCount);
+            stralith::kernels::qsa_step_fill(values.data(), n - 1, S);
             step.put(values);
             check(cudaGraphLaunch(exec, stream), "tail replay");
             check(cudaStreamSynchronize(stream), "tail replay sync");
@@ -514,7 +514,7 @@ int main(int argc, char** argv) {
 
     // ================= 4. topk_512, against an independent sort =================
     {
-        const int64_t CAP = basalt::kernels::qsa_selection_width(MAXC, S);
+        const int64_t CAP = stralith::kernels::qsa_selection_width(MAXC, S);
         Dev<float> dsc;
         Dev<int32_t> dids;
         dsc.alloc((size_t) MAXC);
@@ -523,8 +523,8 @@ int main(int argc, char** argv) {
 
         auto one = [&](const std::string& name, int64_t n_kv) {
             dsc.put(std::vector<float>(sc.begin(), sc.begin() + n_kv));
-            basalt::kernels::topk_512(dsc.p, n_kv, S, CAP, dids.p, nullptr);
-            const int64_t width = basalt::kernels::qsa_selection_width(n_kv, S);
+            stralith::kernels::topk_512(dsc.p, n_kv, S, CAP, dids.p, nullptr);
+            const int64_t width = stralith::kernels::qsa_selection_width(n_kv, S);
             const std::vector<int32_t> g = dids.get((size_t) width);
             const std::vector<int32_t> want = ref_select(as_d(std::vector<float>(sc.begin(), sc.begin() + n_kv)),
                                                          n_kv, TOPK, false);
@@ -623,9 +623,9 @@ int main(int argc, char** argv) {
         for (int64_t j = 0; j < N - 1; ++j) no_loud[(size_t) j] = (int32_t) j;
 
         // the scratch is written directly here (no pool), so this section is about the attention alone
-        basalt::kernels::qsa_attend(dq.p, dks.p, dvs.p, N, S, dattn.p, dwt.p, nullptr);
+        stralith::kernels::qsa_attend(dq.p, dks.p, dvs.p, N, S, dattn.p, dwt.p, nullptr);
         const std::vector<double> out_all = as_d(dattn.get((size_t) NH * HD));
-        basalt::kernels::qsa_attend(dq.p, dks.p, dvs.p, N - 1, S, dattn.p, nullptr, nullptr);
+        stralith::kernels::qsa_attend(dq.p, dks.p, dvs.p, N - 1, S, dattn.p, nullptr, nullptr);
         const std::vector<double> out_sel = as_d(dattn.get((size_t) NH * HD));
         const std::vector<double> wts = as_d(dwt.get((size_t) NH * N));
 

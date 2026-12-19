@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-#include "basalt/kernels/iq_kernels.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 class StqPeerPrefill {
 public:
@@ -74,4 +74,4 @@ private:
     Impl* m_ = nullptr;
 };
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

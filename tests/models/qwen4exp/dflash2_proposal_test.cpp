@@ -1,12 +1,12 @@
-#include "basalt/models/qwen4exp/decode/dflash2.hpp"
+#include "stralith/models/qwen4exp/decode/dflash2.hpp"
 
 #include <algorithm>
 #include <cstdio>
 
-using basalt::core::Dflash2Drafter;
-using basalt::core::bind_batch_drawn_row;
-using basalt::kernels::CandidateDraw;
-using basalt::kernels::SamplerParams;
+using stralith::core::Dflash2Drafter;
+using stralith::core::bind_batch_drawn_row;
+using stralith::kernels::CandidateDraw;
+using stralith::kernels::SamplerParams;
 
 namespace {
 int failures = 0;

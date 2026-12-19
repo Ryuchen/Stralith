@@ -1,36 +1,36 @@
 // src/models/inkling2/model_loans.cpp - Inkling 2's expert loans, promotion, room accounting and refill.
 #include "models/inkling2/model_internal.hpp"
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device.hpp"
 #include "models/inkling2/caches.hpp"
 #include "models/inkling2/model.hpp"
 
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/peer_share.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/model/multi_gpu.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/peer_share.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/model/multi_gpu.hpp"
 #include "models/inkling2/loan_layout.hpp"
 #include "models/inkling2/plan_charge.hpp"
 #include "models/inkling2/prompt.hpp"
@@ -49,7 +49,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 // The loan's uploads queued after one decode window: well under a window's time on the bus, so they overlap decode.
 constexpr uint64_t kLoanBytesPerWindow = 192 * kMiB;
@@ -91,7 +91,7 @@ uint64_t InklingModel::promote_pairs(const std::vector<size_t>& pairs, uint64_t 
         }
         if (!mapped_ok && !out_of_memory) {   // the range may hold a mapping nothing tracks
             wedge();
-            basalt::log::error("basalt inkling2", "an expert copy's page could not be mapped; restart the engine");
+            stralith::log::error("stralith inkling2", "an expert copy's page could not be mapped; restart the engine");
             return moved;
         }
         if (!mapped_ok) {   // the card had less free memory than counted: the copies stop here and the count follows the card
@@ -99,9 +99,9 @@ uint64_t InklingModel::promote_pairs(const std::vector<size_t>& pairs, uint64_t 
             break;
         }
         uint8_t* ptr = copies_va_ + start;
-        if (basalt::core::device_copy(ptr, copy_source(pair), stride, cudaMemcpyDefault) != cudaSuccess) {
+        if (stralith::core::device_copy(ptr, copy_source(pair), stride, cudaMemcpyDefault) != cudaSuccess) {
             wedge();
-            basalt::log::error("basalt inkling2", "an expert copy upload failed; restart the engine");
+            stralith::log::error("stralith inkling2", "an expert copy upload failed; restart the engine");
             return moved;
         }
         if (!publish_copy(pair, ptr)) return moved;
@@ -122,21 +122,21 @@ uint64_t InklingModel::promote_pairs(const std::vector<size_t>& pairs, uint64_t 
 
 void InklingModel::note_shortage(const std::string& where) {
     if (std::exchange(map_short_, false))
-        basalt::log::warn("basalt inkling2", "elastic spill: placement changed by a memory shortage at %s", where.c_str());
+        stralith::log::warn("stralith inkling2", "elastic spill: placement changed by a memory shortage at %s", where.c_str());
 }
 
 void InklingModel::log_copy_change(const char* event, int64_t before, uint64_t to_map, bool always, bool warning) const {
     const int64_t after = card_copies();
     if (before == after && !always && !wedged()) return;
     size_t free_b = 0, total_b = 0;
-    const std::string free_mib = basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess
+    const std::string free_mib = stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess
         ? std::to_string(free_b / kMiB) : "unknown";
-    const auto log = warning || wedged() ? basalt::log::warn : basalt::log::info;
+    const auto log = warning || wedged() ? stralith::log::warn : stralith::log::info;
     // which experts have a copy, paid or loaned, as one number: equal runs log equal sets
     uint64_t set = 1469598103934665603ull;
     for (size_t pair = 0; pair < copy_.size(); ++pair)
         if (copy_[pair]) set = (set ^ (pair * 2 + (loan_flag_.empty() ? 0 : loan_flag_[pair]))) * 1099511628211ull;
-    log("basalt inkling2", "elastic spill: %s; expert copies %lld -> %lld%s (%lld loaned after); "
+    log("stralith inkling2", "elastic spill: %s; expert copies %lld -> %lld%s (%lld loaned after); "
         "%s MiB free, %.2f MiB paid mapped, %.2f MiB to map; copy set %016llx",
         event, (long long) before, (long long) after, wedged() ? " (tracked; placement unconfirmed)" : "",
         (long long) loaned(), free_mib.c_str(), (double) copy_maps_.size() * copy_lay_.gran / kMiB, (double) to_map / kMiB,
@@ -272,9 +272,9 @@ bool InklingModel::demote(uint64_t bytes, uint64_t& freed) {
         if (dst != copy_[pair]) {
             // Device copies cannot overlap; the original RAM blob is still available.
             const bool overlaps = dst + stride > static_cast<uint8_t*>(copy_[pair]);
-            if (basalt::core::device_copy(dst, overlaps ? copy_source(pair) : copy_[pair], stride, cudaMemcpyDefault) != cudaSuccess) {
+            if (stralith::core::device_copy(dst, overlaps ? copy_source(pair) : copy_[pair], stride, cudaMemcpyDefault) != cudaSuccess) {
                 wedge();
-                basalt::log::error("basalt inkling2", "expert copy compaction failed; restart the engine");
+                stralith::log::error("stralith inkling2", "expert copy compaction failed; restart the engine");
                 return false;
             }
             if (!publish_copy(pair, dst)) return false;
@@ -306,9 +306,9 @@ int InklingModel::rebalance(int max_swaps) {
         uint8_t* ptr = static_cast<uint8_t*>(copy_[swap.out]);
         const auto at = std::lower_bound(copy_lay_.at.begin(), copy_lay_.at.end(), (uint64_t) (ptr - copies_va_));
         if (!publish_copy(swap.out, nullptr)) break;
-        if (basalt::core::device_copy(ptr, copy_source(swap.in), copy_stride(swap.in), cudaMemcpyDefault) != cudaSuccess) {
+        if (stralith::core::device_copy(ptr, copy_source(swap.in), copy_stride(swap.in), cudaMemcpyDefault) != cudaSuccess) {
             wedge();
-            basalt::log::error("basalt inkling2", "an expert copy swap failed; restart the engine");
+            stralith::log::error("stralith inkling2", "an expert copy swap failed; restart the engine");
             break;
         }
         if (!publish_copy(swap.in, ptr)) break;
@@ -328,7 +328,7 @@ bool InklingModel::set_prompt_arena(uint8_t* base, uint64_t bytes) {
     if (!base) {
         // freed only once no upload writes it and no reader of a loaned copy can still run
         if (!drain_loan_upload() || !recall_loan(nullptr))
-            basalt::log::error("basalt inkling2", "the prompt arena goes while expert copies are still loaned in it");
+            stralith::log::error("stralith inkling2", "the prompt arena goes while expert copies are still loaned in it");
         if (loan_stuck_) return false;
         loan_arena_ = nullptr;
         loan_arena_bytes_ = 0;
@@ -396,7 +396,7 @@ bool InklingModel::queue_loan(uint64_t budget) {
         loan_inflight_ = true;
         if (cudaMemcpyAsync(ptr, copy_source(pair), stride, cudaMemcpyDefault, copy) != cudaSuccess) {
             wedge();
-            basalt::log::error("basalt inkling2", "a prompt loan upload could not be queued; restart the engine");
+            stralith::log::error("stralith inkling2", "a prompt loan upload could not be queued; restart the engine");
             return false;
         }
         ++loan_next_;
@@ -404,7 +404,7 @@ bool InklingModel::queue_loan(uint64_t budget) {
     }
     if (bytes > 0 && cudaEventRecord((cudaEvent_t) loan_event_, copy) != cudaSuccess) {
         wedge();
-        basalt::log::error("basalt inkling2", "a prompt loan completion event could not be queued; restart the engine");
+        stralith::log::error("stralith inkling2", "a prompt loan completion event could not be queued; restart the engine");
         return false;
     }
     return true;
@@ -437,9 +437,9 @@ bool InklingModel::publish_loan(void* stream, int64_t at) {
     loan_publish_at_ = -1;
     if (!queue_loan(~0ull)) return false;
     // the whole plan becomes visible here, at a position the token stream fixes, however long its uploads took
-    if (loan_inflight_ && basalt::core::window_sync::host_sync((cudaEvent_t) loan_event_) != cudaSuccess) {
+    if (loan_inflight_ && stralith::core::window_sync::host_sync((cudaEvent_t) loan_event_) != cudaSuccess) {
         wedge();
-        basalt::log::error("basalt inkling2", "a prompt loan upload failed; restart the engine");
+        stralith::log::error("stralith inkling2", "a prompt loan upload failed; restart the engine");
         return false;
     }
     loan_inflight_ = false;
@@ -480,7 +480,7 @@ bool InklingModel::drain_loan_upload() {
     loan_stuck_ = true;
     core::gpu_left_running().store(true);
     wedge();
-    basalt::log::error("basalt inkling2", "a prompt loan upload could not be drained; restart the engine");
+    stralith::log::error("stralith inkling2", "a prompt loan upload could not be drained; restart the engine");
     return false;
 }
 
@@ -514,7 +514,7 @@ bool InklingModel::recall_loan(void* stream, const std::string& event) {
     if (cudaStreamSynchronize(st) != cudaSuccess) {   // the cleared entries are not confirmed: a reader may still run
         loan_stuck_ = true;
         wedge();
-        basalt::log::error("basalt inkling2", "the prompt loan's copies could not be recalled");
+        stralith::log::error("stralith inkling2", "the prompt loan's copies could not be recalled");
         log_copy_change((event + " failed").c_str(), before);
         return false;
     }
@@ -528,7 +528,7 @@ bool InklingModel::recall_loan(void* stream, const std::string& event) {
     if (queued > 0) ++epoch_;
     if (loaned() > 0) {
         wedge();
-        basalt::log::error("basalt inkling2", "%lld prompt loan copies could not be recalled", (long long) loaned());
+        stralith::log::error("stralith inkling2", "%lld prompt loan copies could not be recalled", (long long) loaned());
         log_copy_change((event + " failed").c_str(), before);
         return false;
     }
@@ -591,7 +591,7 @@ bool InklingModel::lend_room(uint64_t bytes, std::string& err) {
     const uint64_t clamp = image_lend_clamp(spare_ != 0, elastic_keep());
     const uint64_t want = bytes + image_lend_keep(held_free(clamp), room0, clamp);
     size_t free_b = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free_b, &total_b);
+    stralith::core::gpu_mem_info(&free_b, &total_b);
     if (has_spill_ && room0 < want && promoted() > 0) {
         const int64_t before = promoted();
         const int64_t before_total = card_copies();
@@ -604,13 +604,13 @@ bool InklingModel::lend_room(uint64_t bytes, std::string& err) {
             err = "the expert copies could not go back to RAM for the image encoder";
             return false;
         }
-        basalt::core::gpu_mem_info(&free_b, &total_b);
+        stralith::core::gpu_mem_info(&free_b, &total_b);
     }
     for (size_t i = ranges_.size(); i-- > 0 && free_b < want;) {
         Range& r = ranges_[i];
         if (!r.handle) continue;
         std::unique_ptr<uint8_t[]> keep(new (std::nothrow) uint8_t[r.own]);
-        if (!keep || basalt::core::device_copy(keep.get(), r.va, r.own, cudaMemcpyDeviceToHost) != cudaSuccess) {
+        if (!keep || stralith::core::device_copy(keep.get(), r.va, r.own, cudaMemcpyDeviceToHost) != cudaSuccess) {
             err = "no RAM for the experts the image encoder borrows from";
             break;
         }
@@ -620,7 +620,7 @@ bool InklingModel::lend_room(uint64_t bytes, std::string& err) {
         }
         r.handle = 0;
         lent_ranges_.push_back({i, std::move(keep)});
-        basalt::core::gpu_mem_info(&free_b, &total_b);
+        stralith::core::gpu_mem_info(&free_b, &total_b);
     }
     lend_ms_ += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     if (free_b >= want) return true;
@@ -637,9 +637,9 @@ void InklingModel::refill() {
     for (auto it = lent_ranges_.rbegin(); it != lent_ranges_.rend(); ++it) {
         Range& r = ranges_[it->range];
         if (!(r.handle = core::vmm::map(r.va, r.own)) ||
-            basalt::core::device_copy(r.va, it->bytes.get(), r.own, cudaMemcpyHostToDevice) != cudaSuccess) {
+            stralith::core::device_copy(r.va, it->bytes.get(), r.own, cudaMemcpyHostToDevice) != cudaSuccess) {
             // nothing may run on these experts now: the card is out of memory it just had
-            basalt::log::error("basalt inkling2", "the experts lent to the image encoder cannot come back to the card");
+            stralith::log::error("stralith inkling2", "the experts lent to the image encoder cannot come back to the card");
             std::abort();
         }
         back += r.own;
@@ -663,7 +663,7 @@ void InklingModel::refill() {
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     if (layers > 0 || lend_copies_ > 0)
-        basalt::log::info("basalt inkling2", "image encoder: borrowed %lld expert copies and %zu layers' experts (%.2f GiB) in %.0f ms, "
+        stralith::log::info("stralith inkling2", "image encoder: borrowed %lld expert copies and %zu layers' experts (%.2f GiB) in %.0f ms, "
                           "back in %.0f ms (%lld copies)",
                           (long long) lend_copies_, layers, (double) back / (double) kGiB, lend_ms_, ms, (long long) (promoted() - before));
     lend_ms_ = 0;
@@ -671,4 +671,4 @@ void InklingModel::refill() {
     lend_keep_ = 0;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

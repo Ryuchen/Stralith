@@ -8,8 +8,8 @@
 // shared reads completed shows up only under such timing. --stress N: that repeat count (default 100; 0 only with
 // --bench, which skips the repeat). --bench: after the checks, the prompt read's int8 shapes at 16739 tokens and a K
 // sweep over 12288 rows on the 128 x 256 tiles, per epilogue; a fit of the time a tile against its K stages splits it
-// into a cost a stage and a fixed cost a tile. BASALT_I8_RASTER applies as in the engine.
-#include "basalt/prefill/i8_gemm.hpp"
+// into a cost a stage and a fixed cost a tile. STRALITH_I8_RASTER applies as in the engine.
+#include "stralith/prefill/i8_gemm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace i8 = basalt::prefill::i8;
+namespace i8 = stralith::prefill::i8;
 
 #define CK(x) do { cudaError_t e_ = (x); if (e_) { std::printf("CUDA %s @%d\n", cudaGetErrorString(e_), __LINE__); std::exit(1); } } while (0)
 
@@ -334,8 +334,8 @@ int per_cta(const std::vector<int64_t>& rows) {
 
 int run_bench() {
     std::mt19937 rng(11);
-    const char* rs = std::getenv("BASALT_I8_RASTER");
-    std::printf("bench: T %lld, BASALT_I8_RASTER %s\n", (long long) kT, rs && *rs ? rs : "unset");
+    const char* rs = std::getenv("STRALITH_I8_RASTER");
+    std::printf("bench: T %lld, STRALITH_I8_RASTER %s\n", (long long) kT, rs && *rs ? rs : "unset");
     Pool pool;
     const int64_t kMaxK = 4096, kMaxRows = 12288;
     void* act = pool.get(i8::plane_bytes(kT, kMaxK));

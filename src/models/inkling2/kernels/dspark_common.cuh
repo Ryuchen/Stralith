@@ -2,9 +2,9 @@
 // width and the Q8_0 row size, the launch-error check, the warp reductions and the block sum.
 #pragma once
 
-#include "basalt/kernels/head_proxy.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/head_proxy.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -13,13 +13,13 @@
 #include <stdexcept>
 #include <string>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace px = basalt::kernels::px;
-using basalt::kernels::launch_pdl;
-using basalt::kernels::pdl_launch_dependents;
-using basalt::kernels::pdl_wait;
+namespace px = stralith::kernels::px;
+using stralith::kernels::launch_pdl;
+using stralith::kernels::pdl_launch_dependents;
+using stralith::kernels::pdl_wait;
 
 constexpr int kThreads = 256;
 constexpr int kPer = kWidth / kThreads;   // 9
@@ -60,4 +60,4 @@ __device__ __forceinline__ float block_sum(float v, float* red) {
 }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

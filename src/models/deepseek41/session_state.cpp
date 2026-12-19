@@ -1,7 +1,7 @@
 // src/models/deepseek41/session_state.cpp - Session state: running state, memory limits, expert counts and map, cell save and restore, KV trim and room.
 #include "models/deepseek41/session_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 model::Result Session::running_state(int64_t pos, bool save, core::RunningState& s) {
     if (!ops_) return {model::Status::NotImplemented, "no state yet"};
@@ -182,7 +182,7 @@ uint64_t Session::kv_room_wanted(int64_t) {
         core::OnDevice here(cs_[(size_t) c].dev);
         core::ExpertTier* t = op_[(size_t) c]->expert_tier(e);
         size_t free_b = 0, total_b = 0;
-        if (t && basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) want += t->closed_wanted(free_b);
+        if (t && stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess) want += t->closed_wanted(free_b);
     }
     return want;
 }
@@ -196,7 +196,7 @@ void Session::kv_room_take() {
         core::ExpertTier* t = op_[(size_t) c]->expert_tier(e);
         if (!t || t->closed_wanted(0) == 0) continue;
         cudaDeviceSynchronize();
-        if (!t->reclaim(e)) basalt::log::warn("basalt deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
+        if (!t->reclaim(e)) stralith::log::warn("stralith deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
         t->grow();
     }
 }
@@ -215,4 +215,4 @@ std::vector<Session::CardKv> Session::kv_unmapped_by_card() const {
     return out;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -1,10 +1,10 @@
-// src/ngram/ple_reader.cpp - see include/basalt/ngram/ple_reader.hpp.
-#include "basalt/ngram/ple_reader.hpp"
+// src/ngram/ple_reader.cpp - see include/stralith/ngram/ple_reader.hpp.
+#include "stralith/ngram/ple_reader.hpp"
 
-#include "basalt/core/spin_wait.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
+#include "stralith/core/spin_wait.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -21,7 +21,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace basalt::ngram {
+namespace stralith::ngram {
 
 using platform::Completion;
 using platform::DirectFile;
@@ -780,4 +780,4 @@ uint64_t PleReader::cache_size() const {
     return impl_->cache.used;
 }
 
-}  // namespace basalt::ngram
+}  // namespace stralith::ngram

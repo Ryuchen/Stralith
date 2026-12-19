@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::deepseek41::prefillp {
+namespace stralith::models::deepseek41::prefillp {
 
 constexpr int kMaxChunk = 16384;
 constexpr int kHomeChunk = 8192;                   // the chunk a prompt keeps at the full context beside a tier's homes
@@ -292,4 +292,4 @@ inline uint64_t stq_peer_reserve_bytes(const StqPeerDims& d) {
     return fp > 0 ? fp + kStqPeerSlackBytes + kStqPeerTierSlackBytes : 0;
 }
 
-}  // namespace basalt::models::deepseek41::prefillp
+}  // namespace stralith::models::deepseek41::prefillp

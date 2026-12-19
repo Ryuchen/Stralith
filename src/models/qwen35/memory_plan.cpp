@@ -2,14 +2,14 @@
 // and the gpu-mode split's plan, from the pack's tensor table alone.
 #include "models/qwen35/loaded.hpp"
 #include "models/qwen35/sizing.hpp"
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/core/start_refusal.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/core/start_refusal.hpp"
+#include "stralith/core/vmm.hpp"
 
 #include <memory>
 
-namespace basalt::models::qwen35 {
+namespace stralith::models::qwen35 {
 
 // gpu-mode split (plan_cards, split_spec): the layers cut by the shares over each layer's weights and cells, every card
 // keeping its margin and the main card its reserve; no KV pool
@@ -179,4 +179,4 @@ void plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
 }
 
 
-}  // namespace basalt::models::qwen35
+}  // namespace stralith::models::qwen35

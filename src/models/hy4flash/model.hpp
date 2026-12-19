@@ -4,16 +4,16 @@
 // card 0 runs the first layers, card 1 the rest with the output head and the drafter (cards(), card_of()).
 #pragma once
 
-#include "basalt/model/batch_rows.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/ram_table.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/memory_plan.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/model/split_hooks.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/ngram/ple_reader.hpp"
+#include "stralith/model/batch_rows.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/ram_table.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/memory_plan.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/model/split_hooks.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/ngram/ple_reader.hpp"
 #include "models/hy4flash/dfly.hpp"   // DFLY HOOK
 #include "models/hy4flash/pack.hpp"
 #include "models/hy4flash/vision_encoder.hpp"   // [vision]
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 struct DevTensor {
     void* ptr = nullptr;
@@ -206,4 +206,4 @@ private:
 /// KV pool as its conversation grows (kv_back).
 std::unique_ptr<model::ModelSession> make_session(Hy4Model& model, std::string& err);
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

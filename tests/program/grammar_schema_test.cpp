@@ -2,8 +2,8 @@
 // tool-call text through the parsed grammar.
 #include "grammar_schema_fixture.hpp"
 #include "tool_form_fixture.hpp"
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/grammar/schema.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/schema.hpp"
 
 #include <cstdio>
 #include <string>
@@ -136,7 +136,7 @@ static void test_tools() {
     CHECK(call_ok(g, "<tool_call>\n<function=ping>\n</function>\n</tool_call>\n<tool_call>\n<function=ping>\n</function>\n</tool_call>"));
     // stays inactive until the trigger
     Triggers tr;
-    tr.words = {basalt::program::grammar::tool_form().trigger};
+    tr.words = {stralith::program::grammar::tool_form().trigger};
     GrammarState s(g, tr);
     CHECK(!s.active());
     CHECK(s.accept("I will check the weather. Let me <call"));

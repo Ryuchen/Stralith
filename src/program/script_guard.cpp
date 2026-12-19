@@ -1,12 +1,12 @@
 // src/program/script_guard.cpp - Unicode script classification and leakage guard for --serve.
-#include "basalt/program/script_guard.hpp"
+#include "stralith/program/script_guard.hpp"
 
 #include <limits>
 
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/json_scan.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/json_scan.hpp"
 
-namespace basalt::program {
+namespace stralith::program {
 
 namespace {
 
@@ -182,4 +182,4 @@ void ScriptGuard::begin(CommonOptions::ScriptFilter mode, const ScriptVocab* sv,
     on = banned_mask != 0;
 }
 
-}  // namespace basalt::program
+}  // namespace stralith::program

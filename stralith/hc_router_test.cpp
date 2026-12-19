@@ -1,6 +1,6 @@
 // Compare the three router outputs byte-for-byte on the local SM120 build.
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
 #include <cuda_runtime_api.h>
 #include <bit>
 #include <cstdio>
@@ -13,7 +13,7 @@ static void check(cudaError_t rc) {
 }
 
 int main() {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     constexpr int width = 2048, experts = 256, max_t = 8;
     constexpr int qbytes = width / 32 * 36;
     std::mt19937 rng(42);

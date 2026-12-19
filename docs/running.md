@@ -1,6 +1,6 @@
 # Running the server
 
-Settings: [configuration](configuration/index.md). Diagnostic flags: `bin/basalt --help`. The engine version: `bin/basalt --version`. Several models: [models and the router](configuration/models.md).
+Settings: [configuration](configuration/index.md). Diagnostic flags: `bin/stralith --help`. The engine version: `bin/stralith --version`. Several models: [models and the router](configuration/models.md).
 
 ## Start-up
 
@@ -117,17 +117,17 @@ Each request ends with one `done` line:
 
 ### Request timing fields
 
-The API's `timings` object and the matching `done`-line values are request-level wall-clock totals, not single-window CUDA timings. `prompt_ms` covers prompt reading; `decode_ms` covers decoding after prompt setup, including host time and gaps between decode windows or engine passes that belong to the request. A request that moves between solo and batch execution accumulates the applicable parts, so compare these fields with other request-level measurements. Use the engine log or `basalt-bench` window metrics when you need a per-window or kernel-oriented rate.
+The API's `timings` object and the matching `done`-line values are request-level wall-clock totals, not single-window CUDA timings. `prompt_ms` covers prompt reading; `decode_ms` covers decoding after prompt setup, including host time and gaps between decode windows or engine passes that belong to the request. A request that moves between solo and batch execution accumulates the applicable parts, so compare these fields with other request-level measurements. Use the engine log or `stralith-bench` window metrics when you need a per-window or kernel-oriented rate.
 
 When the engine reports decode windows, `timings.decode_windows` counts them and `timings.decode_window_tokens` counts output tokens from those passes. Dividing the latter by the former gives the server log's `dl` before rounding. The counts include prompt-lookup windows and are independent of draft acceptance.
 
-The engine's own `basalt ...` lines go to `~/.cache/basalt/<id>/engine.log`, one folder per model file (`<id>` is 16 hex digits
+The engine's own `stralith ...` lines go to `~/.cache/stralith/<id>/engine.log`, one folder per model file (`<id>` is 16 hex digits
 taken from the file); `[server] engine log: PATH` names it at start. A log of 10 MiB or more moves to `engine.log.1` at the
 next start. Each line starts with the local time the server received it, `MM-DD HH:MM:SS`. When RAM admission closes, the engine says so once
 at warn level with the free RAM, the amount it needed and which tier closed, and again when it opens, with the count of refusals; the
-stats page and `/metrics` (`basalt_conversation_parking_refused_total`) carry the count since startup. An engine that dies of a fault or an unhandled exception writes a `basalt crash: error: ...` line (the fault, the stage
+stats page and `/metrics` (`stralith_conversation_parking_refused_total`) carry the count since startup. An engine that dies of a fault or an unhandled exception writes a `stralith crash: error: ...` line (the fault, the stage
 it was in) and the server's warning quotes it with the exit status. The folder also holds the conversation
-cache. Nothing is unpacked from the model file: the server reads the tokenizer from its sections, and the engine and `basalt-vision`
+cache. Nothing is unpacked from the model file: the server reads the tokenizer from its sections, and the engine and `stralith-vision`
 read the vision projector inside it.
 
 ## The stats page
@@ -152,7 +152,7 @@ the page always shows:
   of 640 experts sampled evenly from every layer (`experts_map`): its colour is where the expert lives now, its brightness how often
   decode looked it up lately, an ember edge a lookup off the GPUs in the last second. A dense model shows its weights by bytes.
   Experts on the SSD turn the heading amber.
-- With no model loaded, a slow field of basalt columns on its own (8 frames a second, paused while the tab is hidden, one still
+- With no model loaded, a slow field of stralith columns on its own (8 frames a second, paused while the tab is hidden, one still
   frame under reduced motion).
 
 Under it, the tabs (the number keys in order, `L` for the logs, or `#tab=req|stats|slots|hw|logs` in the address):
@@ -189,7 +189,7 @@ The engine's own figures, which the server asks for with `STATS` once the engine
   last request boundary. An eviction can still be mapped, and a refill can own a slot before its mapping is published.
   `unaccounted` subtracts the union of mapped and transferring slots and the loaned slots from the allocation. The cumulative
   `skipped_refills` counts cover refusals during primary-to-peer reassignment and reset with the engine.
-- **Prometheus:** `GET /metrics` returns Prometheus text exposition format (`text/plain; version=0.0.4`) when `Accept` asks for `text/plain` or `application/openmetrics-text`, or with `?format=prometheus` (JSON otherwise, so the stats page is unchanged). Every metric is named `basalt_*` (requests, tokens, latency histograms, draft acceptance overall and per position, expert lookups by tier, conversation cache, engine state, GPU/VRAM parts and RAM parts); a dashboard made for another engine's names can use Prometheus relabeling. [Metrics for sizing a server](metrics.md) lists the queue time, KV refusal, preemption, KV fill and high-water-mark metrics, with ready queries for sizing context against concurrency.
+- **Prometheus:** `GET /metrics` returns Prometheus text exposition format (`text/plain; version=0.0.4`) when `Accept` asks for `text/plain` or `application/openmetrics-text`, or with `?format=prometheus` (JSON otherwise, so the stats page is unchanged). Every metric is named `stralith_*` (requests, tokens, latency histograms, draft acceptance overall and per position, expert lookups by tier, conversation cache, engine state, GPU/VRAM parts and RAM parts); a dashboard made for another engine's names can use Prometheus relabeling. [Metrics for sizing a server](metrics.md) lists the queue time, KV refusal, preemption, KV fill and high-water-mark metrics, with ready queries for sizing context against concurrency.
 
 The header word reads `Thinking`, `Answering` or `Tool call` (`live.phase`) while exactly one request runs. The conversation cache
 figures come from the engine's `conversation cache:` lines and clear when the engine unloads, sleeps or restarts; a model that prints
@@ -316,7 +316,7 @@ curl -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8080/v
 
 The dump works also while a request decodes; it needs no gap between requests. A refusal answers `409` with the reason
 (the recorder is off without `--trace-ring`, or a dump is still being written), `503` when the engine cannot be asked
-and `504` when it did not answer in time. `basalt serve --debug` turns the recorder on for every model; `--trace-dir`
+and `504` when it did not answer in time. `stralith serve --debug` turns the recorder on for every model; `--trace-dir`
 says where the dumps go, and `--trace-gap-ms` lets a long decode gap dump it on its own
 ([diagnostics](configuration/diagnostics.md)).
 
@@ -341,7 +341,7 @@ time (it then clears when it reaches the command).
 
 ## Memory floors
 
-Basalt refuses settings that would leave the machine without memory, and never shrinks what you asked for:
+Stralith refuses settings that would leave the machine without memory, and never shrinks what you asked for:
 
 - `--vram-reserve-mib` below 256 is raised to 256 on Windows and WSL2 (128 on Linux), and the start log says so: less free VRAM makes the driver page GPU memory.
 - `--ram-reserve-mib` (default 2048) is the RAM left free for the rest of the system. The engine allocates its host buffers
@@ -367,7 +367,7 @@ Basalt refuses settings that would leave the machine without memory, and never s
 
 ## Vision: `--vision`
 
-`--vision off | dynamic | cpu | <GPU number>` (config: `"vision"` in a model entry or in the top-level `engine`; not in `server`). The encoder is Basalt's own, and all modes give bitwise
+`--vision off | dynamic | cpu | <GPU number>` (config: `"vision"` in a model entry or in the top-level `engine`; not in `server`). The encoder is Stralith's own, and all modes give bitwise
 identical embeddings. All of them read the projector in place from the model file's `vision/mmproj` section. The text can still
 differ between modes: the sidecar's VRAM cost shrinks the expert cache, and which experts run on the GPU or the CPU shifts the
 last bits of the logits, so a greedy answer can fork after some tokens (`dynamic` does the same with a different cache size).
@@ -375,12 +375,12 @@ last bits of the logits, so a greedy answer can fork after some tokens (`dynamic
 | Mode | Encoder runs | VRAM cost | Fresh-image latency |
 | --- | --- | --- | --- |
 | `off` | none | none | |
-| GPU number | sidecar `bin/basalt-vision` on that card | a slice of its expert cache | GPU encode |
+| GPU number | sidecar `bin/stralith-vision` on that card | a slice of its expert cache | GPU encode |
 | `dynamic` | inside the engine, on the main GPU | none at rest (some pinned RAM) | GPU encode |
 | `cpu` | sidecar on the CPU | none | much slower |
 
 `--vision-exe PATH` (config: `"vision-exe"` in a model entry) names the sidecar executable of a GPU-number or `cpu` mode; the
-default is `basalt-vision` (with the engine's suffix, `.exe` on Windows) beside the engine binary.
+default is `stralith-vision` (with the engine's suffix, `.exe` on Windows) beside the engine binary.
 
 `dynamic` borrows the cache's last slots per image and refills them afterwards, so the cache is identical after. On a
 layer split (`gpu-mode split`) it lends the main card's slots and the later cards keep their own caches; the picture's rows

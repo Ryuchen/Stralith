@@ -3,8 +3,8 @@
 // tensor-core indexer.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/models/ernie55/kernels.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>

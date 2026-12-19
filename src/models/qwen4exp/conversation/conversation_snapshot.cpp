@@ -1,9 +1,9 @@
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/qwen4exp/decode/conversation_snapshot.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_k8v5.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/qwen4exp/decode/conversation_snapshot.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_k8v5.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
 #include "conversation_checked.hpp"
 #include <cuda_runtime.h>
 
@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-namespace basalt::core {
+namespace stralith::core {
 namespace {
 struct Layout {
     int format;
@@ -20,7 +20,7 @@ struct Layout {
 };
 
 bool valid_extent(const QsaState& st, int64_t upto, std::string& error) {
-    const int64_t page = basalt::kernels::qsa_real_shapes().page_size;
+    const int64_t page = stralith::kernels::qsa_real_shapes().page_size;
     if (upto < 0 || upto > st.max_cells || upto > std::numeric_limits<int64_t>::max() - (page - 1)) {
         error = "conversation snapshot: invalid K/V extent";
         return false;
@@ -38,7 +38,7 @@ bool layout(const QsaState& st, const ModelGeometry& g, int64_t upto, bool index
         error = "conversation snapshot: K8V5 requires an identity layout and distinct format flags";
         return false;
     }
-    const auto s = basalt::kernels::qsa_real_shapes();
+    const auto s = stralith::kernels::qsa_real_shapes();
     const bool int8_keys = st.kv_int8 || st.kv_hybrid;
     if (g.n_head_kv <= 0 || g.head_dim <= 0 || g.head_dim > INT32_MAX || g.idx_key_dim <= 0 ||
         (st.kv_q4 && g.head_dim % 32) || (st.kv_k8v5 && g.head_dim % 32) ||
@@ -47,8 +47,8 @@ bool layout(const QsaState& st, const ModelGeometry& g, int64_t upto, bool index
         return false;
     }
     const int64_t cells = ((upto + s.page_size - 1) / s.page_size) * s.page_size;
-    const size_t per = st.kv_k8v5 ? (size_t) basalt::kernels::kv_k8v5_key_bytes_per_head(g.head_dim)
-                      : st.kv_q4 ? (size_t) basalt::kernels::kv_q4_bytes_per_head((int) g.head_dim)
+    const size_t per = st.kv_k8v5 ? (size_t) stralith::kernels::kv_k8v5_key_bytes_per_head(g.head_dim)
+                      : st.kv_q4 ? (size_t) stralith::kernels::kv_q4_bytes_per_head((int) g.head_dim)
                                  : (size_t) g.head_dim * (int8_keys ? 1 : 2);
     // Include the moving spare row, not only completed blocks. The checkpoint
     // restore reconstructs that row when rewinding to an earlier prefix.
@@ -72,14 +72,14 @@ bool layout(const QsaState& st, const ModelGeometry& g, int64_t upto, bool index
     l.value_scales = l.scales;
     if (st.kv_hybrid) {
         if (!product(l.value_data, {(uint64_t) cells, (uint64_t) g.n_head_kv,
-                                   (uint64_t) basalt::kernels::kv_q4_bytes_per_head((int) g.head_dim)})) {
+                                   (uint64_t) stralith::kernels::kv_q4_bytes_per_head((int) g.head_dim)})) {
             error = "conversation snapshot: hybrid V byte count overflow";
             return false;
         }
         l.value_scales = 0;
     } else if (st.kv_k8v5) {
         if (!product(l.value_data, {(uint64_t) cells, (uint64_t) g.n_head_kv,
-                                   basalt::kernels::kv_k8v5_value_bytes_per_head(g.head_dim)})) {
+                                   stralith::kernels::kv_k8v5_value_bytes_per_head(g.head_dim)})) {
             error = "conversation snapshot: K8V5 V byte count overflow";
             return false;
         }
@@ -141,7 +141,7 @@ bool transfer(void* dst, const void* src, size_t n, std::string& error) {
     if (!n) return true;
     if (!src || !dst) { error = "conversation snapshot: missing state buffer"; return false; }
     // Default handles both device allocations and device-mapped host pool aliases.
-    const cudaError_t e = basalt::core::device_copy(dst, src, n, cudaMemcpyDefault);
+    const cudaError_t e = stralith::core::device_copy(dst, src, n, cudaMemcpyDefault);
     if (e == cudaSuccess) return true;
     error = std::string("conversation snapshot copy: ") + cudaGetErrorString(e);
     return false;
@@ -255,7 +255,7 @@ bool conversation_kv_save(ConversationKv& image, const QsaState& st, const Model
     for (size_t i = 0; i < dst.size(); ++i) {
         // Recopy the partial page and the indexer's moving spare row. Completed
         // pages/rows strictly before the first rewritten token remain identical.
-        const size_t keep = i == 4 ? (index ? size_t(unchanged_tokens / basalt::kernels::qsa_real_shapes().idx_block) * g.idx_key_dim * 4 : 0)
+        const size_t keep = i == 4 ? (index ? size_t(unchanged_tokens / stralith::kernels::qsa_real_shapes().idx_block) * g.idx_key_dim * 4 : 0)
                                   : l.cells ? (sizes[i] / size_t(l.cells)) * size_t(whole_cells) : 0;
         if (keep > dst[i]->size()) { error = "conversation snapshot: missing reusable prefix"; return false; }
         dst[i]->resize_for_overwrite(sizes[i], pool, compact_growth);   // every new byte is copied in below
@@ -350,12 +350,12 @@ namespace {
 bool settle_resident(const QsaState& st, const ModelGeometry& g, int64_t upto, std::string& error) {
     // VRAM slots still contain the outgoing conversation. Resolve must refill
     // them from the restored authoritative pools before any attention reads.
-    if (st.kv_mode == 1) basalt::kernels::kv_stream_reset(st.map, nullptr);
+    if (st.kv_mode == 1) stralith::kernels::kv_stream_reset(st.map, nullptr);
     if (st.kv_mode == 2 && upto > 0) {
-        auto shapes = basalt::kernels::qsa_real_shapes();
+        auto shapes = stralith::kernels::qsa_real_shapes();
         shapes.n_head_kv = g.n_head_kv; shapes.head_dim = g.head_dim;
         const int64_t end = (upto + shapes.page_size - 1) / shapes.page_size;
-        basalt::kernels::kv_ring_restore(qsa_attn_pools(st), st.host, qsa_kv_format(st),
+        stralith::kernels::kv_ring_restore(qsa_attn_pools(st), st.host, qsa_kv_format(st),
                                         std::max<int64_t>(0, end - st.n_slots), end, st.n_slots, shapes, nullptr);
     }
     const auto status = cudaGetLastError();
@@ -511,4 +511,4 @@ bool conversation_kv_verify(const ConversationKv& image, const QsaState& st, con
     return true;
 }
 
-} // namespace basalt::core
+} // namespace stralith::core

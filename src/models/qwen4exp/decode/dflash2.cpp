@@ -1,24 +1,24 @@
 // src/models/qwen4exp/decode/dflash2.cpp - the DFlash2 drafter's runtime: bind, commit, draft and take.
-#include "basalt/models/qwen4exp/decode/dflash2.hpp"
+#include "stralith/models/qwen4exp/decode/dflash2.hpp"
 
-#include "basalt/core/device_take.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/qwen4exp/kernels/q80_vhead.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/head_topk.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/window_segs.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/qwen4exp/decode/dflash2_checks.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/core/device_take.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/kernels/q80_vhead.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/head_topk.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/window_segs.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/qwen4exp/decode/dflash2_checks.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -27,8 +27,8 @@
 #include <optional>
 #include <vector>
 
-namespace basalt::core {
-namespace wg = basalt::kernels::wgemm;
+namespace stralith::core {
+namespace wg = stralith::kernels::wgemm;
 
 namespace {
 
@@ -213,7 +213,7 @@ bool Dflash2Drafter::rings_for(int sess, std::string& err) {
         rs[l].v = (uint16_t*) (base + (2 * l + 1) * one);
     }
     if (sess > 0)
-        basalt::log::info("basalt dflash2", "session %d's ring set: %.1f MiB on the device", sess, (double) bytes / 1048576.0);
+        stralith::log::info("stralith dflash2", "session %d's ring set: %.1f MiB on the device", sess, (double) bytes / 1048576.0);
     return true;
 }
 
@@ -495,8 +495,8 @@ bool Dflash2Drafter::draft(int sess, int32_t anchor, int64_t pos, cudaStream_t s
 }
 
 int Dflash2Drafter::batch_block(int count) const {
-    const int rows = basalt::kernels::kVerifyMaxT / std::max(1, count);
-    const int per = rows >= 2 && basalt::kernels::kVerifyMaxT % std::max(1, count) != 0 ? rows + 1 : rows;
+    const int rows = stralith::kernels::kVerifyMaxT / std::max(1, count);
+    const int per = rows >= 2 && stralith::kernels::kVerifyMaxT % std::max(1, count) != 0 ? rows + 1 : rows;
     return std::max(2, std::min(c_.block, 1 + per));
 }
 
@@ -696,7 +696,7 @@ bool Dflash2Drafter::draft_pass(const int* sess, const int32_t* anchor, const in
                 launched_graph = true;
             } else {
                 const cudaError_t le = cudaGetLastError();
-                basalt::log::warn("basalt dflash2", "batch draft graph launch failed (%s); falling back to eager",
+                stralith::log::warn("stralith dflash2", "batch draft graph launch failed (%s); falling back to eager",
                                   cudaGetErrorString(le));
                 cudaGraphExecDestroy(bg->exec);
                 bg->exec = nullptr;
@@ -706,8 +706,8 @@ bool Dflash2Drafter::draft_pass(const int* sess, const int32_t* anchor, const in
         } else if (bg != nullptr && !bg->tried) {
             bg->tried = true;
             size_t vfree = 0, vtot = 0;
-            const int64_t min_mb = (int64_t) basalt::core::exp_flag("df_graph_min_mb", 450);
-            const bool vram_ok = basalt::core::gpu_mem_info(&vfree, &vtot) == cudaSuccess &&
+            const int64_t min_mb = (int64_t) stralith::core::exp_flag("df_graph_min_mb", 450);
+            const bool vram_ok = stralith::core::gpu_mem_info(&vfree, &vtot) == cudaSuccess &&
                                  (min_mb <= 0 || vfree >= (size_t) min_mb * 1048576ull);
             if (!vram_ok) {
                 (void) cudaGetLastError();
@@ -736,7 +736,7 @@ bool Dflash2Drafter::draft_pass(const int* sess, const int32_t* anchor, const in
                             return false;
                         }
                         bg->exec = exec;
-                        basalt::log::info("basalt dflash2", "captured batch draft graph (count=%d, %zu nodes, %ld PDL)",
+                        stralith::log::info("stralith dflash2", "captured batch draft graph (count=%d, %zu nodes, %ld PDL)",
                                           count, nnodes, pdl_n);
                         if (cudaGraphLaunch(exec, s) == cudaSuccess) launched_graph = true;
                     } else {
@@ -804,4 +804,4 @@ bool Dflash2Drafter::take(cudaStream_t s, int32_t* ids, float* conf, int max_n, 
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

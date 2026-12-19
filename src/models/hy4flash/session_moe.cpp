@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_moe.cpp - Session FFN and MoE: tier opening, the MoE head and tail, replayed and batched layers, and the fp4 checks.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 bool Session::ffn(int l, int R, std::string& err, bool fuse_tail) {
     q8_sc_reset();
@@ -17,7 +17,7 @@ bool Session::ffn(int l, int R, std::string& err, bool fuse_tail) {
             mlp_ = ml0 + (size_t) off * E;
             float *gate = gu_, *up = gu_ + (size_t) n * g_.n_ff;
             if (!win(n) && xq_xn_ && q8_ok(wg, E, g_.n_ff, n) && q8_ok(wu, E, g_.n_ff, n)) {
-                namespace q8 = basalt::prefill::q8;
+                namespace q8 = stralith::prefill::q8;
                 q8::quantize(xn_, n, E, E, xq_xn_, stream_);
                 const q8::Segment segs[2] = {
                     {static_cast<const int8_t*>(wg->ptr), g_.n_ff, q8_sc_get(wg, E, g_.n_ff), gate, g_.n_ff},
@@ -32,9 +32,9 @@ bool Session::ffn(int l, int R, std::string& err, bool fuse_tail) {
                 gemm_n(wg, gate, g_.n_ff, n);
                 gemm_n(wu, up, g_.n_ff, n);
             }
-            namespace mmq = basalt::prefill::mmq;
+            namespace mmq = stralith::prefill::mmq;
             if (!win(n) && q8_ok(wdn, g_.n_ff, E, n)) {
-                namespace q8 = basalt::prefill::q8;
+                namespace q8 = stralith::prefill::q8;
                 swiglu_q8_planes(gate, up, n, g_.n_ff, mmq_xq_, stream_);
                 q8::gemm(static_cast<const int8_t*>(wdn->ptr), q8_sc_get(wdn, g_.n_ff, E),
                          E, g_.n_ff, mmq_xq_, n, mlp_, E, q8::Epilogue::Store, stream_);
@@ -112,7 +112,7 @@ bool Session::moe(int l, int R, std::string& err, bool fuse_tail) {
     ra.k = K;
     ra.weight_scale = g_.expert_scale;
     ra.gate = bk::RouterGate::Sigmoid;
-    const bool prompt = !win(R) && basalt::prefill::mmq::built();
+    const bool prompt = !win(R) && stralith::prefill::mmq::built();
     moe_head(l, R, prompt);
     if (prompt) {
         if (!moe_prompt(l, tl, R, lay, err)) return false;
@@ -132,7 +132,7 @@ bool Session::moe(int l, int R, std::string& err, bool fuse_tail) {
 // The router, routed_down and, for a window, its first group to the host; the shared expert behind them, which runs while
 // the host places the experts. No position in it: a decode window replays it from a graph.
 void Session::moe_head(int l, int R, bool prompt) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int E = g_.n_embd, K = g_.n_used, L = g_.n_latent;
     bk::RouterArgs ra;
     ra.n_expert = g_.n_expert;
@@ -166,7 +166,7 @@ void Session::moe_head(int l, int R, bool prompt) {
     const DevTensor* wsg = T(l, "ffn_gate_shexp.weight");
     const DevTensor* wsu = T(l, "ffn_up_shexp.weight");
     if (prompt && q8_ok(wrd, E, L, R) && q8_ok(wsg, E, g_.n_ff_exp, R) && q8_ok(wsu, E, g_.n_ff_exp, R)) {
-        namespace q8 = basalt::prefill::q8;
+        namespace q8 = stralith::prefill::q8;
         uint16_t* sc_rd = q8_sc_get(wrd, E, L);
         uint16_t* sc_sg = q8_sc_get(wsg, E, g_.n_ff_exp);
         uint16_t* sc_su = q8_sc_get(wsu, E, g_.n_ff_exp);
@@ -210,7 +210,7 @@ void Session::moe_head(int l, int R, bool prompt) {
     }
     const DevTensor* wsdn = T(l, "ffn_down_shexp.weight");
     if (prompt && q8_ok(wsdn, g_.n_ff_exp, E, R)) {
-        namespace q8 = basalt::prefill::q8;
+        namespace q8 = stralith::prefill::q8;
         uint16_t* sc_dn = q8_sc_get(wsdn, g_.n_ff_exp, E);
         const int max_r = q8_max_rows(g_.n_ff_exp);
         for (int r0 = 0; r0 < R; r0 += max_r) {
@@ -351,7 +351,7 @@ bool Session::layer_batched(int l, int64_t pos0, int R, const bk::HcPlainArgs& h
 
 // Whether layer `l` can run its prompt routed experts on the GPU-grouped 2-term W4A8 FP4 tensor-core kernels.
 bool Session::fp4_bufs_fit(int R) const {
-    namespace fp4 = basalt::prefill::fp4;
+    namespace fp4 = stralith::prefill::fp4;
     const int64_t np = (int64_t) R * g_.n_used;
     const size_t out_b = ((size_t) np * std::max(g_.n_ff_exp, g_.n_latent) * 2 + 255) & ~(size_t) 255;
     const size_t a4h_b = (fp4::a4_bytes(np, 2 * g_.n_ff_exp, g_.n_expert) + 255) & ~(size_t) 255;
@@ -377,4 +377,4 @@ bool Session::fp4_all_main(int l, int R) const {
     return true;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

@@ -1,19 +1,19 @@
 #pragma once
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/expert.hpp"
-#include "basalt/kernels/cpu/iq_avx512.hpp"
-#include "basalt/kernels/cpu/iq_avx2.hpp"
-#include "basalt/kernels/cpu/nvfp4_avx2.hpp"
-#include "basalt/kernels/cpu/mxfp4_avx2.hpp"
-#include "basalt/kernels/cpu/kq_avx2.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/expert.hpp"
+#include "stralith/kernels/cpu/iq_avx512.hpp"
+#include "stralith/kernels/cpu/iq_avx2.hpp"
+#include "stralith/kernels/cpu/nvfp4_avx2.hpp"
+#include "stralith/kernels/cpu/mxfp4_avx2.hpp"
+#include "stralith/kernels/cpu/kq_avx2.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
 
-#include "basalt/ggml/ggml.h"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/platform/compiler.hpp"
 
 #include <cuda_runtime.h>
 
@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace cpu = basalt::kernels::cpu;
+namespace cpu = stralith::kernels::cpu;
 
 namespace native_expert_parity_test {
 
@@ -51,7 +51,7 @@ constexpr int64_t H = 2560, FF = 640;
 
 // The x86 build's AVX2 or AVX-512 NVFP4 table; an Arm64 build has neither (and returns before asking).
 inline const ggml_type_traits_cpu* x86_table(bool avx2, ggml_type t) {
-    if constexpr (basalt::platform::kX86) {
+    if constexpr (stralith::platform::kX86) {
         return avx2 ? ggml_get_type_traits_cpu_avx2(t) : ggml_get_type_traits_cpu_avx512(t);
     } else {
         (void) avx2;

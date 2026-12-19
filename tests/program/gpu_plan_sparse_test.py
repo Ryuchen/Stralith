@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """tests/program/gpu_plan_sparse_test.py - --gpu-plan's memory section reads only a pack's header, meta and small
-sections: `gpu_plan_sparse_test.py BASALT READ_GUARD_SO PACK...` copies each pack's header, meta, dense.index,
+sections: `gpu_plan_sparse_test.py STRALITH READ_GUARD_SO PACK...` copies each pack's header, meta, dense.index,
 experts.layout, the MTP drafter's index and draft vocabulary and the tokenizer sections into a sparse file of the same size (every other byte a hole), runs
-`BASALT --model COPY --serve --gpu-plan` on it under read_guard.c (which ends the process on a read of any other byte),
+`STRALITH --model COPY --serve --gpu-plan` on it under read_guard.c (which ends the process on a read of any other byte),
 and checks that the memory section is there and lays out the same weights as the plan of the whole pack, and that the
 run read each kept section a few times at most (the start's own reads and the planner's once, not once per plan of the
 largest-context search). Exit 77 skips (no pack given)."""
@@ -34,8 +34,8 @@ def sections(path):
     return out
 
 
-def plan(basalt, model, env=None, *args):
-    r = subprocess.run([basalt, "--model", model, "--serve", "--gpu-plan", *args],
+def plan(stralith, model, env=None, *args):
+    r = subprocess.run([stralith, "--model", model, "--serve", "--gpu-plan", *args],
                        capture_output=True, text=True, env=env, timeout=300)
     if r.returncode != 0:
         raise SystemExit(f"--gpu-plan on {model} exited {r.returncode}: {r.stderr.strip()[-2000:]}")
@@ -54,8 +54,8 @@ def over_read(stderr):
     return out
 
 
-def qwen_kv_bytes(basalt, model, env, resident, slots=1):
-    p, _ = plan(basalt, model, env, "--gpu", "0", "--kv", "int8", "--spec", "0", "--max-running", str(slots),
+def qwen_kv_bytes(stralith, model, env, resident, slots=1):
+    p, _ = plan(stralith, model, env, "--gpu", "0", "--kv", "int8", "--spec", "0", "--max-running", str(slots),
                 "--max-context", "262144", "--kv-resident", str(resident))
     # The alternative formats inherit the requested window. K8V4 cannot stream.
     k8v4 = p["memory"]["largest_context"]["k8v4"]
@@ -68,7 +68,7 @@ def main():
     if len(sys.argv) < 4:
         print("no pack given", file=sys.stderr)
         return 77
-    basalt, guard, packs = sys.argv[1], sys.argv[2], sys.argv[3:]
+    stralith, guard, packs = sys.argv[1], sys.argv[2], sys.argv[3:]
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         for pack in packs:
@@ -87,8 +87,8 @@ def main():
                         keep.append((off, (off + size + ALIGN - 1) // ALIGN * ALIGN))
             env = dict(os.environ, LD_PRELOAD=guard, READ_GUARD_FILE=copy, READ_GUARD_TALLY="1",
                        READ_GUARD_RANGES=",".join(f"{a}-{b}" for a, b in keep))
-            sparse, log = plan(basalt, copy, env)
-            whole, _ = plan(basalt, pack)
+            sparse, log = plan(stralith, copy, env)
+            whole, _ = plan(stralith, pack)
             over = over_read(log)
             m, w = sparse.get("memory"), whole.get("memory")
             if m is None:
@@ -108,23 +108,23 @@ def main():
                 print(f"ok {pack}: {m['verdict']}, weights {[c['weights'] for c in m['cards']]}")
                 if sparse["arch"] == "qwen4exp":
                     args = ("--gpu", "0", "--kv", "k8v4", "--spec", "0", "--max-context", "262144", "--kv-resident")
-                    unstreamed, _ = plan(basalt, copy, env, *args, "0")
+                    unstreamed, _ = plan(stralith, copy, env, *args, "0")
                     if unstreamed["memory"] is None:
                         print(f"FAIL {pack}: K8V4 without streaming has no plan")
                         failed += 1
-                    invalid, _ = plan(basalt, copy, env, *args, "65536")
+                    invalid, _ = plan(stralith, copy, env, *args, "65536")
                     if invalid["memory"] is not None or "--kv-resident" not in invalid["memory_reason"]:
                         print(f"FAIL {pack}: K8V4 with streaming should be unavailable")
                         failed += 1
                     # Two positive windows keep elastic KV out of the comparison.
-                    streamed = qwen_kv_bytes(basalt, copy, env, 65536)
-                    full = qwen_kv_bytes(basalt, copy, env, 262144)
+                    streamed = qwen_kv_bytes(stralith, copy, env, 65536)
+                    full = qwen_kv_bytes(stralith, copy, env, 262144)
                     if not 0 < streamed < full:
                         print(f"FAIL {pack}: streamed KV {streamed} bytes, fully resident KV {full} bytes")
                         failed += 1
                     # Each additional slot keeps its own state and borrows the solo session's scratch and RoPE.
-                    two = qwen_kv_bytes(basalt, copy, env, 65536, 2)
-                    four = qwen_kv_bytes(basalt, copy, env, 65536, 4)
+                    two = qwen_kv_bytes(stralith, copy, env, 65536, 2)
+                    four = qwen_kv_bytes(stralith, copy, env, 65536, 4)
                     if not 0 < two - streamed < streamed or four - streamed != 3 * (two - streamed):
                         print(f"FAIL {pack}: KV bytes for 1, 2 and 4 slots: {streamed}, {two}, {four}")
                         failed += 1

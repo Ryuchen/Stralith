@@ -1,10 +1,10 @@
 #pragma once
 
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
 
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/models/qwen4exp/kernels/rope.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/models/qwen4exp/kernels/rope.hpp"
 
 #include <cuda_runtime.h>
 
@@ -21,8 +21,8 @@
 
 namespace qsa_parity_test {
 
-using basalt::kernels::f16_from_f32;
-using basalt::kernels::f32_from_f16;
+using stralith::kernels::f16_from_f32;
+using stralith::kernels::f32_from_f16;
 
 inline void check(cudaError_t e, const char* what) {
     if (e != cudaSuccess) {
@@ -314,7 +314,7 @@ inline std::vector<double> ref_gate(const std::vector<double>& attn, const std::
 struct QsaCtx {
     const bool& dense;
     const bool& bench;
-    const basalt::kernels::QsaShapes& S;
+    const stralith::kernels::QsaShapes& S;
     const int64_t& NH;
     const int64_t& NKV;
     const int64_t& HD;

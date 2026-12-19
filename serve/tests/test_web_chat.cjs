@@ -39,7 +39,7 @@ assert.ok(r("- **b** item").includes("<li><strong>b</strong> item</li>"));
 /* ---- Salty: the system prompt, the tools and the loop ---- */
 const root = path.join(__dirname, "..", "..");
 assert.ok(!fs.existsSync(path.join(root, "serve", "web", "chat-primer.md")), "the static primer is gone");
-assert.ok(SALTY_PROMPT.length <= 1500 && /^You are Salty/.test(SALTY_PROMPT) && !/short for|Basalty/i.test(SALTY_PROMPT), `prompt is ${SALTY_PROMPT.length} chars`);
+assert.ok(SALTY_PROMPT.length <= 1500 && /^You are Salty/.test(SALTY_PROMPT) && !/short for|Stralithy/i.test(SALTY_PROMPT), `prompt is ${SALTY_PROMPT.length} chars`);
 assert.deepEqual(SALTY_TOOLS.map(t => t.function.name), ["live_state", "search_docs", "read_doc"]);
 assert.ok(SALTY_TOOLS.every(t => t.type === "function" && t.function.parameters.type === "object"));
 assert.deepEqual(SALTY_TOOLS[2].function.parameters.required, ["path"]);
@@ -172,8 +172,8 @@ assert.equal(lp.msgs[1].error, "boom");
 // the tool results as text
 assert.equal(chatSearchText({ results: [{ path: "a.md", heading: "H", snippet: "s" }] }), "a.md#H\ns");
 assert.match(chatSearchText({ results: [] }), /No matching/);
-assert.match(chatLiveState("Live server state", { config_path: "/c/basalt.json", config: { version: 2, models: [{ model: "m", kv: "fp8" }] }, command_line: ["--config", "/c/basalt.json"] }),
-  /^Live server state\n\nConfig file \/c\/basalt.json, as written:\n\{"version":2,"models":\[\{"model":"m","kv":"fp8"\}\]\}\n\nCommand line: --config \/c\/basalt.json$/);
+assert.match(chatLiveState("Live server state", { config_path: "/c/stralith.json", config: { version: 2, models: [{ model: "m", kv: "fp8" }] }, command_line: ["--config", "/c/stralith.json"] }),
+  /^Live server state\n\nConfig file \/c\/stralith.json, as written:\n\{"version":2,"models":\[\{"model":"m","kv":"fp8"\}\]\}\n\nCommand line: --config \/c\/stralith.json$/);
 assert.equal(chatLiveState("S", { command_line: ["--model", "/m/a b.gguf", "--kv", "int8"] }), 'S\n\nStarted without a config file.\n\nCommand line: --model "/m/a b.gguf" --kv int8');
 assert.match(chatLiveState("S", { error: "HTTP 401" }), /not available \(HTTP 401\)/);
 
@@ -201,7 +201,7 @@ for (const empty of [null, undefined, {}, { engine: {} }, { engine: { model: "m"
 assert.ok(!chatSnapshotInput(state, "{not json", "t").bench && !chatSnapshotInput(state, null, "t").bench);
 assert.equal(chatSnapshot({}), "Live server state");
 // one model loaded: today's lines plus the other configured models' status, and the model the chat talks to
-const one = { ...state, models: [{ id: "qwen4", status: { value: "loaded" }, context_length: 8192, basalt: { gpus: 1, gpu_ids: [0] } },
+const one = { ...state, models: [{ id: "qwen4", status: { value: "loaded" }, context_length: 8192, stralith: { gpus: 1, gpu_ids: [0] } },
   { id: "gemma", status: { value: "unloaded" } }, { id: "big", status: { value: "unloaded" }, parked_mib: 12288 }, { id: "bad", status: { value: "failed", error: "KV does not fit" } }] };
 const single = chatSnapshot(chatSnapshotInput(one, null, "12:00", "qwen4"));
 for (const want of ["The chat talks to: qwen4", "Other configured models:\n- gemma: unloaded\n- big: parked in RAM (12.0 GiB)\n- bad: failed (KV does not fit)\nLoaded model: qwen4 (NVFP4)",
@@ -211,8 +211,8 @@ assert.ok(!/- qwen4|Combined|Recent requests/.test(single) && !BAD.test(single),
 // two loaded: every model listed with its own status, cards, slots and rate; the sum on its own line; the shown model's details
 const two = { ...state, live: { state: "generating", tok_s: 120.5, slots: { total: 2, active: 1 },
     models: [{ model: "qwen4", state: "generating", tok_s: 80.2, generated: 50, elapsed_s: 1 }, { model: "gemma", state: "generating", tok_s: 40.3 }] },
-  models: [{ id: "qwen4", status: { value: "loaded" }, context_length: 8192, running: 1, queued: 0, basalt: { gpus: 1, gpu_ids: [0], slots: 2 } },
-    { id: "gemma", status: { value: "loaded" }, context_length: 4096, running: 1, queued: 2, basalt: { gpus: 2, gpu_ids: [1, 0] } },
+  models: [{ id: "qwen4", status: { value: "loaded" }, context_length: 8192, running: 1, queued: 0, stralith: { gpus: 1, gpu_ids: [0], slots: 2 } },
+    { id: "gemma", status: { value: "loaded" }, context_length: 4096, running: 1, queued: 2, stralith: { gpus: 2, gpu_ids: [1, 0] } },
     { id: "nap", status: { value: "loaded" }, asleep: true, running: 0, queued: 0 }, { id: "off", status: { value: "unloaded" } }, { id: "up", status: { value: "loading" } }],
   loaded_requests: [{ model: "gemma", output_tokens: 300, decode_tok_s: 41.04, prompt_tokens: 1000, reused: 250 }, { model: "qwen4", output_tokens: 20 },
     { model: "gemma", output_tokens: 5 }, { model: "gemma", output_tokens: 6 }] };
@@ -236,7 +236,7 @@ assert.ok(!BAD.test(chatSnapshot({ model: undefined, gpus: [{ name: undefined, u
   const enSrc = fs.readFileSync(path.join(webDir, "i18n-en.js"), "utf8");
   const enCtx = { window: {} };
   vm.runInNewContext(enSrc, enCtx);
-  const enDict = enCtx.window.BASALT_LOCALES.en;
+  const enDict = enCtx.window.STRALITH_LOCALES.en;
 
   const makeI18n = (lang = "en", tag = "en-US", suffix = "") => ({
     lang,
@@ -321,7 +321,7 @@ assert.ok(!BAD.test(chatSnapshot({ model: undefined, gpus: [{ name: undefined, u
       },
       addEventListener() {},
     };
-    const store = new Map([["basalt.chat", JSON.stringify({ msgs: initialMsgs, think: true, ctx: false, open: false, draft: "" })]]);
+    const store = new Map([["stralith.chat", JSON.stringify({ msgs: initialMsgs, think: true, ctx: false, open: false, draft: "" })]]);
     const rafs = [];
     let rafId = 0, parseCount = 0;
     const ctx = {
@@ -421,12 +421,12 @@ assert.ok(!BAD.test(chatSnapshot({ model: undefined, gpus: [{ name: undefined, u
     assert.ok(seenUrls.some(u => u === "http://127.0.0.1:9080/v1/chat/completions"), seenUrls.join(","));
   }
 
-  // Bug 5b: minimal harness without BTLock falls back to sessionStorage.getItem("basalt.key")
+  // Bug 5b: minimal harness without BTLock falls back to sessionStorage.getItem("stralith.key")
   {
     const seenAuth = [];
     const h = bootChat({
       btLock: undefined,
-      sessionStorage: { getItem: k => (k === "basalt.key" ? "stored-chat-key" : null), setItem() {} },
+      sessionStorage: { getItem: k => (k === "stralith.key" ? "stored-chat-key" : null), setItem() {} },
       onFetch: async (url, opts) => {
         seenAuth.push([url, opts.headers.Authorization || null]);
         return { ok: true, status: 200, json: async () => ({ results: [] }) };
@@ -607,7 +607,7 @@ assert.ok(!BAD.test(chatSnapshot({ model: undefined, gpus: [{ name: undefined, u
     h.ctx.BTBar.snapshot = () => ({ engine: { max_context: 8192 }, models });
     h.ctx.BTBar.model = () => (models.find(m => m.status.value === "loaded" && !m.asleep) || {}).id || "";
     const mdl = h.aside.querySelector(".mdl"), pk = h.aside.querySelector(".pk");
-    const stored = () => JSON.parse(h.ctx.sessionStorage.getItem("basalt.chat")).pick;
+    const stored = () => JSON.parse(h.ctx.sessionStorage.getItem("stralith.chat")).pick;
     const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
     h.ctx.BTChat.toggle();
     assert.equal(pk.hidden, true, "one loaded (a parked one does not count): no menu");

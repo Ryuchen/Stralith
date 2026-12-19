@@ -7,13 +7,13 @@
 // card's first and the second card's after them, and one kernel sums each token's picks in k order.
 #include "models/glm5next/prompt_moe.hpp"
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/prefill/peer_share.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/prefill/peer_share.hpp"
 
 #include "models/glm5next/kernels/expert_sum.hpp"
 #include "models/glm5next/model.hpp"
@@ -22,11 +22,11 @@
 #include <algorithm>
 #include <numeric>
 
-namespace basalt::models::glm5next {
+namespace stralith::models::glm5next {
 
 namespace {
 
-namespace mmq = basalt::prefill::mmq;
+namespace mmq = stralith::prefill::mmq;
 
 // The bytes the products read past the last staged expert: a matrix whose rows are not whole 256-value tiles is read on
 // to the next tile (zeros there, as a stray scale could be a NaN).
@@ -755,4 +755,4 @@ bool PromptMoe::routed_ring(int il, int T, const float* x, const int32_t* ids, c
     return finish(il, T, w, out, !peer_e.empty(), err);
 }
 
-}  // namespace basalt::models::glm5next
+}  // namespace stralith::models::glm5next

@@ -3,22 +3,22 @@
 #include "models/inkling2/dflash2_internal.hpp"
 #include "models/inkling2/draft_vocab.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device_take.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/prefill/fp4_dense.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/models/inkling2/dflash2_kernels.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device_take.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/prefill/fp4_dense.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/models/inkling2/dflash2_kernels.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 
 #include <cuda_runtime.h>
 
@@ -29,11 +29,11 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
-namespace bp = basalt::prefill;
+namespace bk = stralith::kernels;
+namespace bp = stralith::prefill;
 
 constexpr int kTypeF32 = 0;
 constexpr int kTypeQ8_0 = 8;
@@ -89,14 +89,14 @@ model::Result load_draft_vocab(int n_vocab, std::vector<int32_t>& ids) {
     std::string path = dflash2_vocab_file();
     const bool given = !path.empty();
     if (path == "none") return {};
-    if (!given) path = basalt::platform::install_root() + "/data/draft-vocab/inkling2-dflash2.txt";
+    if (!given) path = stralith::platform::install_root() + "/data/draft-vocab/inkling2-dflash2.txt";
     std::string note;
     const std::string err = inkling2::read_draft_vocab(path, given, n_vocab, kDf2TopChunk, kDf2Rescore, ids, note);
     if (!err.empty()) return {model::Status::Error, "inkling2: dflash2 drafter: --draft-vocab " + path + ": " + err};
     if (!note.empty())
-        basalt::log::info("basalt inkling2", "drafter head: whole vocabulary (%s is %s)", path.c_str(), note.c_str());
+        stralith::log::info("stralith inkling2", "drafter head: whole vocabulary (%s is %s)", path.c_str(), note.c_str());
     else if (!ids.empty())
-        basalt::log::info("basalt inkling2", "drafter head: %d of %d tokens (%s)", (int) ids.size(), n_vocab, path.c_str());
+        stralith::log::info("stralith inkling2", "drafter head: %d of %d tokens (%s)", (int) ids.size(), n_vocab, path.c_str());
     return {};
 }
 
@@ -245,7 +245,7 @@ model::Result dflash2_plan(const Pack& pack, core::LoadPlan& reads, int file, in
     }
     if (!ok) return fail(err.empty() ? "out of device memory" : err);
 
-    basalt::log::info("basalt inkling2",
+    stralith::log::info("stralith inkling2",
                       "drafter: DFlash 2, %d non-causal sliding-window layers (window %d) reading target visits %d, %d, %d, "
                       "%.2f GiB on the GPU (NVFP4 block/head/KV planes, Q8 convs & fc, rank-%d selector)",
                       d.n_layers, d.window, d.targets[0], d.targets[1], d.targets[2],
@@ -369,7 +369,7 @@ model::Result Dflash2Weights::finish(const void* head_q8, const uint16_t* emb, c
             }
         }
         check(cudaStreamSynchronize(s), "converting DFlash 2 planes failed");
-        basalt::log::info("basalt inkling2", "drafter: DFlash 2 block products in NVFP4 planes, %.1f MiB freed",
+        stralith::log::info("stralith inkling2", "drafter: DFlash 2 block products in NVFP4 planes, %.1f MiB freed",
                           (double) freed / (double) (1ull << 20));
     } catch (const std::exception& e) {
         return {model::Status::Error, std::string("inkling2: dflash2 drafter: ") + e.what()};
@@ -410,7 +410,7 @@ const Dflash2Weights::SharedScratch* Dflash2Weights::ensure_shared_scratch(std::
     s.ring_bounds = (int32_t*) alloc_z(2 * 4);
     if (ok) {
         const int32_t rb[2] = {0, (int32_t) cells};
-        if (basalt::core::device_copy(s.ring_bounds, rb, sizeof(rb), cudaMemcpyHostToDevice) != cudaSuccess) ok = false;
+        if (stralith::core::device_copy(s.ring_bounds, rb, sizeof(rb), cudaMemcpyHostToDevice) != cudaSuccess) ok = false;
     }
 
     s.x = f(R * E);
@@ -449,4 +449,4 @@ const Dflash2Weights::SharedScratch* Dflash2Weights::ensure_shared_scratch(std::
     return &s;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

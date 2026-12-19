@@ -446,12 +446,12 @@ __global__ void __launch_bounds__(THREADS) verify_attn_merge(AttnArgs a) {
         // (the same butterflies: each warp its 32 elements' lane bits, then each thread the high bits of its column)
         __shared__ float xs[HD];
         const int lane = d & 31;
-        xs[d] = basalt::kernels::fwht256_lane_bits(o, lane, 0.0625f);
+        xs[d] = stralith::kernels::fwht256_lane_bits(o, lane, 0.0625f);
         __syncthreads();
         float reg[8];
 #pragma unroll
         for (int j = 0; j < 8; ++j) reg[j] = xs[j * 32 + lane];
-        basalt::kernels::fwht256_high_bits(reg);
+        stralith::kernels::fwht256_high_bits(reg);
         o = reg[d >> 5];
     }
     store_merge(a, (size_t) qi * n_head + h, d, o);

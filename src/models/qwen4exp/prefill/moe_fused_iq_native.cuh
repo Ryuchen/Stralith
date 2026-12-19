@@ -9,11 +9,11 @@
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 
-namespace basalt::prefill::fused {
+namespace stralith::prefill::fused {
 namespace {
 
 // One work item = (TR routed rows of expert e - one or two of group()'s 64-row tiles -, a block of WR weight rows);
@@ -255,4 +255,4 @@ native_kernel(const Batch b, const NativeGeom geo, const Tables tb, const uint8_
 #endif
 }
 }  // namespace
-}  // namespace basalt::prefill::fused
+}  // namespace stralith::prefill::fused

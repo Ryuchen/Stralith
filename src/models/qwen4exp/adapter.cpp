@@ -1,26 +1,26 @@
 // Flash-Next adapter. Decode, prefill and the drafter stay on the engine's own paths (core/verify, prefill,
 // mtp); this adapter owns the architecture guard, the geometry and the side-table/tokenizer descriptions.
-#include "basalt/model/memory_plan.hpp"
+#include "stralith/model/memory_plan.hpp"
 #include "models/qwen4exp/adapter.hpp"
 #include "models/qwen4exp/cli/options.hpp"
 #include "models/qwen4exp/load/engine_local.hpp"
 #include "models/qwen4exp/meta.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 #include "unicode_flags.hpp"
-#include "basalt/models/qwen4exp/options.hpp"
-#include "basalt/program/qwen_forms.hpp"
-#include "basalt/core/elastic_kv.hpp"
+#include "stralith/models/qwen4exp/options.hpp"
+#include "stralith/program/qwen_forms.hpp"
+#include "stralith/core/elastic_kv.hpp"
 
-#ifdef BASALT_QWEN4EXP_HAS_KERNEL_STACK
+#ifdef STRALITH_QWEN4EXP_HAS_KERNEL_STACK
 #include "qwen4exp_kernel_stack.hpp"
 #endif
 
-namespace basalt::models::qwen4exp {
+namespace stralith::models::qwen4exp {
 namespace {
 
 constexpr const char* kPrefix = "qwen4exp.";
@@ -57,7 +57,7 @@ public:
     bool reads_beside(const program::CommonOptions&) const override { return false; }
     // the prompt path's Gemm handles (prefill/gemm.cu) and the image encoder's set their workspace after their stream
     bool blas_own_workspaces() const override { return true; }
-#ifdef BASALT_QWEN4EXP_HAS_KERNEL_STACK
+#ifdef STRALITH_QWEN4EXP_HAS_KERNEL_STACK
     size_t kernel_stack_limit_bytes() const override { return kKernelStackLimitBytes; }
 #endif
 
@@ -109,4 +109,4 @@ public:
 
 std::unique_ptr<model::ModelAdapter> make_adapter() { return std::make_unique<Adapter>(); }
 
-}  // namespace basalt::models::qwen4exp
+}  // namespace stralith::models::qwen4exp

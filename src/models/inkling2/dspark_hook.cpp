@@ -1,25 +1,25 @@
 // src/models/inkling2/dspark_hook.cpp - the DSpark drafter's per-session hook.
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "models/inkling2/dspark.hpp"
 #include "models/inkling2/dspark_internal.hpp"
 #include "models/inkling2/dflash2.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -29,10 +29,10 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kDumpBlocks = 24;            // blocks --diag-dump writes
 
@@ -61,7 +61,7 @@ DsparkHook::~DsparkHook() {
     for (cudaGraphExec_t g : g_head_tail_)
         if (g) cudaGraphExecDestroy(g);
     if (dump_) {
-        basalt::log::info("basalt inkling2", "--diag-dump: %lld drafts, %lld screened picks differ from the exact head's",
+        stralith::log::info("stralith inkling2", "--diag-dump: %lld drafts, %lld screened picks differ from the exact head's",
                           (long long) dump_drafts_, (long long) dump_differ_);
         std::fclose(dump_);
     }
@@ -210,7 +210,7 @@ bool DsparkHook::init(const DsparkWeights* w, const Geometry& g, int64_t context
         dump_logits_ = f((size_t) kDsDrafts * (size_t) w->n_vocab);
         const std::string path = dump + "/dspark.bin";
         dump_ = std::fopen(path.c_str(), "wb");
-        if (!dump_) basalt::log::warn("basalt inkling2", "--diag-dump: cannot write %s", path.c_str());
+        if (!dump_) stralith::log::warn("stralith inkling2", "--diag-dump: cannot write %s", path.c_str());
     }
     if (!ok) {
         err = "out of device memory for the drafter";
@@ -267,7 +267,7 @@ void DsparkHook::commit(const int32_t* pos_d, int rows, void* stream, int row0) 
     }
 }
 
-void DsparkHook::commit_prompt(const int32_t* pos_d, int rows, basalt::prefill::mmq::Context& mmq, const PromptScratch& s,
+void DsparkHook::commit_prompt(const int32_t* pos_d, int rows, stralith::prefill::mmq::Context& mmq, const PromptScratch& s,
                                void* stream) {
     if (df2_) {
         df2_->commit_prompt(pos_d, rows, mmq, s, stream);
@@ -279,7 +279,7 @@ void DsparkHook::commit_prompt(const int32_t* pos_d, int rows, basalt::prefill::
         return;
     }
     (void) mmq;
-    namespace pq8 = basalt::prefill::q8;
+    namespace pq8 = stralith::prefill::q8;
     const DsparkGeometry& d = w_->geo;
     DsMixArgs ma;
     ma.alpha = w_->alpha;
@@ -319,7 +319,7 @@ void DsparkHook::note(int64_t pos0, int rows) {
         std::vector<float> h((size_t) kDsTargets * rows * kE), row((size_t) kDsTargets * kE);
         cudaDeviceSynchronize();
         for (int k = 0; k < kDsTargets; ++k)
-            basalt::core::device_copy(h.data() + (size_t) k * rows * kE, tap(k), (size_t) rows * kE * 4, cudaMemcpyDeviceToHost);
+            stralith::core::device_copy(h.data() + (size_t) k * rows * kE, tap(k), (size_t) rows * kE * 4, cudaMemcpyDeviceToHost);
         const int32_t n = rows;
         std::fputc('C', dump_);
         std::fwrite(&pos0, 8, 1, dump_);
@@ -434,7 +434,7 @@ bool DsparkHook::stage_graph(int k, int n, void* stream) {
         if (ci != cudaSuccess) {
             (void) cudaGetLastError();
             g = nullptr;
-            basalt::log::warn("basalt inkling2", "drafter: a graph of its block failed (%s); it runs without graphs", cudaGetErrorString(ci));
+            stralith::log::warn("stralith inkling2", "drafter: a graph of its block failed (%s); it runs without graphs", cudaGetErrorString(ci));
             return false;
         }
     }
@@ -603,8 +603,8 @@ model::Result DsparkHook::draft_end(int32_t* ids, float* conf, int max_n, int& n
         const size_t V = (size_t) w_->n_vocab;
         const int32_t m = got;
         std::vector<float> hf((size_t) kDsBlock * kE), base((size_t) m * V);
-        basalt::core::device_copy(hf.data(), h_, hf.size() * 4, cudaMemcpyDeviceToHost);
-        basalt::core::device_copy(base.data(), dump_logits_, base.size() * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(hf.data(), h_, hf.size() * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(base.data(), dump_logits_, base.size() * 4, cudaMemcpyDeviceToHost);
         for (int i = 0; i < m; ++i) {   // the screened pick against the exact head's first argmax
             const float* l = base.data() + (size_t) i * V;
             const size_t best = (size_t) (std::max_element(l, l + V) - l);
@@ -613,7 +613,7 @@ model::Result DsparkHook::draft_end(int32_t* ids, float* conf, int max_n, int& n
             ++dump_differ_;
             double z = 0;
             for (size_t v = 0; v < V; ++v) z += std::exp((double) l[v] - l[best]);
-            basalt::log::info("basalt inkling2", "--diag-dump: block at %lld draft %d: screened %d (logit %.4f), exact %zu (logit %.4f, p %.3f)",
+            stralith::log::info("stralith inkling2", "--diag-dump: block at %lld draft %d: screened %d (logit %.4f), exact %zu (logit %.4f, p %.3f)",
                               (long long) block_pos_, i, ids_h_[i], l[ids_h_[i]], best, l[best], 1.0 / z);
         }
         std::fputc('B', dump_);
@@ -741,7 +741,7 @@ bool DsparkHook::save_cells(std::vector<core::ConversationKv>& kv, int64_t posit
     if (cudaStreamSynchronize((cudaStream_t) stream) != cudaSuccess) return false;
     const auto down = [&](const void* dev, core::ConversationBuffer& to) {
         return to.visit(0, to.size(), [&](uint8_t* p, size_t n, size_t at) {
-            return basalt::core::device_copy(p, (const uint8_t*) dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
+            return stralith::core::device_copy(p, (const uint8_t*) dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
         });
     };
     for (const Cache& c : cache_) {
@@ -781,7 +781,7 @@ bool DsparkHook::restore_cells(const std::vector<core::ConversationKv>& kv, size
     if (cudaStreamSynchronize((cudaStream_t) stream) != cudaSuccess) return false;
     const auto up = [&](void* dev, const core::ConversationBuffer& from, size_t run) {
         return from.visit(0, run, [&](const uint8_t* p, size_t n, size_t off) {
-            return basalt::core::device_copy((uint8_t*) dev + off, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
+            return stralith::core::device_copy((uint8_t*) dev + off, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
         });
     };
     for (const Cache& c : cache_) {
@@ -804,4 +804,4 @@ bool DsparkHook::restore_cells(const std::vector<core::ConversationKv>& kv, size
     return true;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

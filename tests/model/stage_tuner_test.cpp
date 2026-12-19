@@ -1,13 +1,13 @@
 // tests/model/stage_tuner_test.cpp - the stage cut that follows a read: a read the stage card is the long pole of moves the cut
 // toward the main card, a balanced read and matched cards keep it, the cut never gives the stage more than the shares did,
 // a short read, a given share or --reproducible changes nothing.
-#include "basalt/model/stage_tuner.hpp"
+#include "stralith/model/stage_tuner.hpp"
 
 #include <algorithm>
 #include <cstdio>
 
-using basalt::model::StageTuner;
-using basalt::model::link_stage_cuts;
+using stralith::model::StageTuner;
+using stralith::model::link_stage_cuts;
 
 static int g_fail = 0;
 #define CHECK(c)                                                              \
@@ -84,12 +84,12 @@ int main() {
     }
     // the run's rule: the default shares and one stage tune the cut, a given share, more stages or --reproducible keep it
     {
-        CHECK(basalt::model::stage_tuning_on(false, 1, false));
-        CHECK(!basalt::model::stage_tuning_on(true, 1, false));
-        CHECK(!basalt::model::stage_tuning_on(false, 2, false));
-        CHECK(!basalt::model::stage_tuning_on(false, 1, true));
+        CHECK(stralith::model::stage_tuning_on(false, 1, false));
+        CHECK(!stralith::model::stage_tuning_on(true, 1, false));
+        CHECK(!stralith::model::stage_tuning_on(false, 2, false));
+        CHECK(!stralith::model::stage_tuning_on(false, 1, true));
         for (const bool repro : {false, true}) {   // the same slow-stage reads move the cut only without --reproducible
-            StageTuner t(end, 32, basalt::model::stage_tuning_on(false, 1, repro));
+            StageTuner t(end, 32, stralith::model::stage_tuning_on(false, 1, repro));
             double total, stage;
             for (const double b : {0.28, 0.5}) {
                 measure(t, t.cut(), end, 0.07, b, chunks, total, stage);

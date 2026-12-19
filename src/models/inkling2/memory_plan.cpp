@@ -3,14 +3,14 @@
 // least KV pool beside them, the experts that leave for RAM (plan_spill), and gpu-mode peer's deal or the layer split's cut.
 #include "models/inkling2/sizing.hpp"
 
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/kv_floor.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/program/flag_rules.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/kv_floor.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/program/flag_rules.hpp"
 #include "models/inkling2/dspark.hpp"
 #include "models/inkling2/model_internal.hpp"
 #include "models/inkling2/prompt.hpp"
@@ -18,7 +18,7 @@
 
 #include <algorithm>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 uint64_t driver_floor() { return (platform::gpu_memory_pages() ? 256 : 128) * kMiB; }
 
@@ -304,4 +304,4 @@ void plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     for (const auto& [l, e] : spill.ram) p.host.expert_bytes += stride[(size_t) l];
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

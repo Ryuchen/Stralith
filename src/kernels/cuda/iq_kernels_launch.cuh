@@ -6,19 +6,19 @@
 #include "iq_kernels_mma.cuh"
 #include "iq_kernels_quant.cuh"
 
-#include "basalt/kernels/iq_kernels.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
 
 #include <cuda_runtime.h>
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // the types dq_dispatch dequantizes; every host entry point accepts them for every role, and a down-only format
@@ -270,4 +270,4 @@ void launch_down(dim3 grid, cudaStream_t s, const unsigned long long* grp_ptr, c
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

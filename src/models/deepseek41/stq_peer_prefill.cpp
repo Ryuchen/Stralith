@@ -10,9 +10,9 @@
 // fused-plan and token-index staging (host writes, streams read) - no in-flight staging is ever overwritten.
 #include "models/deepseek41/stq_peer_prefill.hpp"
 
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
 #include "models/deepseek41/prefill_ffn.hpp"   // gather_f32_to_f16, swiglu_interleaved_clamped_f16
 #include "models/deepseek41/prefill_plan.hpp"
 
@@ -26,10 +26,10 @@
 #include <thread>
 #include <vector>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
-using basalt::core::OnDevice;
+using stralith::core::OnDevice;
 
 constexpr int kFusedRows = prefillp::kStqPeerFusedRows;
 constexpr int64_t kChunkCandidates[3] = {2048, 1024, prefillp::kStqPeerMinChunkRows};
@@ -52,7 +52,7 @@ prefillp::StqPeerDims to_plan_dims(const StqPeerPrefill::Dims& d) {
     pd.max_rows = d.max_rows;
     pd.max_blob_bytes = d.max_blob_bytes;
     pd.fused_scratch_bytes =
-        (d.n_embd > 0 && d.n_ff > 0) ? (uint64_t) basalt::kernels::exl3_expert_scratch_bytes(kFusedRows, d.n_embd, d.n_ff) : 0;
+        (d.n_embd > 0 && d.n_ff > 0) ? (uint64_t) stralith::kernels::exl3_expert_scratch_bytes(kFusedRows, d.n_embd, d.n_ff) : 0;
     pd.fused_plan_bytes = kFusedPlanBytes;
     return pd;
 }
@@ -167,7 +167,7 @@ struct StqPeerPrefill::Impl {
         size_t free_b = 0, total_b = 0;
         {
             OnDevice od(peer_device);
-            if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) {
+            if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) {
                 err = "deepseek41: stq peer prefill: gpu_mem_info failed on the peer card";
                 return false;
             }
@@ -212,7 +212,7 @@ struct StqPeerPrefill::Impl {
                   dv(dq_gu_[0], 2 * (size_t) ff * (size_t) n * 2) && dv(dq_gu_[1], 2 * (size_t) ff * (size_t) n * 2) &&
                   dv(dq_dn_[0], (size_t) n * (size_t) ff * 2) && dv(dq_dn_[1], (size_t) n * (size_t) ff * 2) &&
                   dv(d_out_[0], (size_t) cr * (size_t) n * 4) && dv(d_out_[1], (size_t) cr * (size_t) n * 4) &&
-                  dv(d_fused_scr_, basalt::kernels::exl3_expert_scratch_bytes(kFusedRows, n, ff)) &&
+                  dv(d_fused_scr_, stralith::kernels::exl3_expert_scratch_bytes(kFusedRows, n, ff)) &&
                   dv(d_fused_plan_, kFusedPlanBytes) && pv(h_fused_plan_[0], sizeof(FusedPlan)) &&
                   pv(h_fused_plan_[1], sizeof(FusedPlan)) && pv(h_tok_[0], (size_t) d.max_rows * 4) &&
                   pv(h_tok_[1], (size_t) d.max_rows * 4);
@@ -387,7 +387,7 @@ struct StqPeerPrefill::Impl {
         if (blob_slot >= 0 && !ck(cudaStreamWaitEvent(comp_st_, blob_ready_ev_[blob_slot], 0), "comp wait blob"))
             return false;
         FusedPlan* const dp = d_fused_plan_ + b;
-        basalt::kernels::exl3_expert_grouped(e.L, &dp->ptr, dp->start, &dp->ng, d_ident_, d_tok_ + tok_off, 1, e.n,
+        stralith::kernels::exl3_expert_grouped(e.L, &dp->ptr, dp->start, &dp->ng, d_ident_, d_tok_ + tok_off, 1, e.n,
                                              d_x_, d_fused_scr_, d_out_[ob], comp_st_, 1, job.clamp_limit);
         if (!ck(cudaEventRecord(plan_safe_ev_[b], comp_st_), "record plan_safe")) return false;
         if (blob_slot >= 0 && !ck(cudaEventRecord(blob_free_ev_[blob_slot], comp_st_), "record blob_free"))
@@ -428,8 +428,8 @@ struct StqPeerPrefill::Impl {
         if (!ck(cudaStreamWaitEvent(dq_st_, dq_free_ev_[dq], 0), "wait dq_free")) return false;
         if (blob_slot >= 0 && !ck(cudaStreamWaitEvent(dq_st_, blob_ready_ev_[blob_slot], 0), "dq wait blob"))
             return false;
-        basalt::kernels::exl3_dequant_gu_f16(e.L, blob_dev, dq_gu_[dq], dq_st_);
-        basalt::kernels::exl3_dequant_down_f16(e.L, blob_dev, dq_dn_[dq], dq_st_);
+        stralith::kernels::exl3_dequant_gu_f16(e.L, blob_dev, dq_gu_[dq], dq_st_);
+        stralith::kernels::exl3_dequant_down_f16(e.L, blob_dev, dq_dn_[dq], dq_st_);
         if (!ck(cudaEventRecord(dq_ready_ev_[dq], dq_st_), "record dq_ready")) return false;
         if (blob_slot >= 0 && !ck(cudaEventRecord(blob_free_ev_[blob_slot], dq_st_), "record blob_free"))
             return false;
@@ -634,4 +634,4 @@ bool StqPeerPrefill::join(void* main_stream, std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

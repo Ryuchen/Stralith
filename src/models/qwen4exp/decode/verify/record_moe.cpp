@@ -1,39 +1,39 @@
 #include "common.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/log.hpp"
 #include "record.hpp"
 #include "expert_plan.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/models/qwen4exp/kernels/native_moe.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
-#include "basalt/models/qwen4exp/kernels/gr.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/shared_expert.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/moe_ffn.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/kernels/native_moe.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/models/qwen4exp/kernels/cvec.hpp"
+#include "stralith/models/qwen4exp/kernels/gr.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/shared_expert.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
 #include <exception>
 #include <string>
 
-namespace basalt::core {
+namespace stralith::core {
 using namespace verify_detail;
 
 // post(l, group): experts, combine
 bool Verifier::WindowRecorder::post(int64_t l) {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     if (g.dense()) return layer_tail(l);   // the feed-forward ran in `pre`
     const int n = T;
     const uint32_t ring = (uint32_t) (l - v_.lb_ + 1);
@@ -49,9 +49,9 @@ bool Verifier::WindowRecorder::post(int64_t l) {
     const int32_t* p_start2 = pl + ptr_off + 4 * capx;
     float* hit_out = v_.hit_out_;
     float* parts_out = v_.parts_;
-    const auto& lay = basalt::kernels::cpu::expert_layout();
+    const auto& lay = stralith::kernels::cpu::expert_layout();
     const bool v8_stq = lay.native && lay.has_per_expert(l) && v_.v8_descs_ != nullptr &&
-                        basalt::kernels::cpu::stq_pair_supported(lay.gu_type(l, 0));
+                        stralith::kernels::cpu::stq_pair_supported(lay.gu_type(l, 0));
     const Exl3ExpertDesc* v8_layer_descs =
         v8_stq ? (const Exl3ExpertDesc*) v_.v8_descs_ + (size_t) l * (size_t) g.n_expert : nullptr;
     // the VRAM groups now; the PCIe groups once the copy engine has landed them in staging.
@@ -75,23 +75,23 @@ bool Verifier::WindowRecorder::post(int64_t l) {
     auto tiles = [&](const unsigned long long* gp, const int32_t* gs, const int32_t* gn, const int32_t* gd,
                      const int32_t* gt, float* dst_buf) {
         const auto& f = lay.fmt[(size_t) l];
-        basalt::kernels::moe::Experts ex;
+        stralith::kernels::moe::Experts ex;
         ex.n_expert = (int) g.n_expert;
         ex.hidden = (int) f.n_embd;
         ex.ff = (int) f.n_ff;
         ex.type = tty;
-        const basalt::kernels::moe::TilePlan tp{gp, gs, gn, gd, gt, n * (int) K};
+        const stralith::kernels::moe::TilePlan tp{gp, gs, gn, gd, gt, n * (int) K};
         uint16_t* h16 = static_cast<uint16_t*>(v_.hit_scratch_);
         // dm_route_kernel excludes duplicate expert IDs within a token, so each
         // device group fits one eight-entry tile. Other planners retain the scan.
-        static const bool direct = basalt::core::exp_flag("stralith_nvfp4", 0) != 0;
+        static const bool direct = stralith::core::exp_flag("stralith_nvfp4", 0) != 0;
         if (direct && dm && tty == 40 && !v_.batch_rec_ && n <= 8) {
-            if (l == 0 && n == 1) basalt::log::info("stralith", "NVFP4 short tiles enabled");
-            basalt::kernels::moe::nvfp4_short_tiles(ex, tp, v_.mixed_, h16, dst_buf, cs);
+            if (l == 0 && n == 1) stralith::log::info("stralith", "NVFP4 short tiles enabled");
+            stralith::kernels::moe::nvfp4_short_tiles(ex, tp, v_.mixed_, h16, dst_buf, cs);
             return;
         }
-        basalt::kernels::moe::gate_up_tile(ex, tp, v_.mixed_, n, v_.xh16_, h16, cs);
-        basalt::kernels::moe::down_tile(ex, tp, h16, dst_buf, cs);
+        stralith::kernels::moe::gate_up_tile(ex, tp, v_.mixed_, n, v_.xh16_, h16, cs);
+        stralith::kernels::moe::down_tile(ex, tp, h16, dst_buf, cs);
     };
     if (dm) {   // CUDA0's entries straight into their parts rows; the other tiers are read by the combine
         stamp(l, 19);
@@ -99,7 +99,7 @@ bool Verifier::WindowRecorder::post(int64_t l) {
         const NativeExpertLayout L = native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff, 0.0f, f.up_type);
         // the grouped call's activation: the layer input's float rows (the route kernel's xm) or the q8_1 rows, by the
         // layer's activation kind (as native_expert_act_rows)
-        const void* gx = f.gu_act == basalt::kernels::cpu::kNativeActF32 ? (const void*) v_.mixed_ : (const void*) v_.nat_xq_;
+        const void* gx = f.gu_act == stralith::kernels::cpu::kNativeActF32 ? (const void*) v_.mixed_ : (const void*) v_.nat_xq_;
         DmPlan* P = v_.dm_->plan;
         if (tty != 0) {   // MXFP8: CUDA0's groups (P->counts[0]) on the tiles, from the layer input's float rows
             v_.landed_glue_ = false;
@@ -117,7 +117,7 @@ bool Verifier::WindowRecorder::post(int64_t l) {
                 ga.landed_stop = v_.dm_->m_w + 60;
             }
             dec_moe_glue(L, ga, v_.hit_scratch_, parts_out, (int) cap, cs);
-        } else if (v_.dm_->vram >= 0 && f.gu_act != basalt::kernels::cpu::kNativeActF32) {   // the persistent kernel reads q8_1 rows
+        } else if (v_.dm_->vram >= 0 && f.gu_act != stralith::kernels::cpu::kNativeActF32) {   // the persistent kernel reads q8_1 rows
             v_.landed_glue_ = false;
             dec_moe_vram(L, P, v_.nat_xq_, v_.dm_->vscr, parts_out, v_.dm_->vsync, cs, v_.dm_->vram,
                          (int) cap);
@@ -223,8 +223,8 @@ bool Verifier::WindowRecorder::post(int64_t l) {
                 // the shared expert's gate row
                 for (const char* nm : {"hc_ffn_down.weight", "hc_ffn_inject.weight", "hc_ffn_up.weight"}) {
                     const WeightRef* w = nv.get(nm);
-                    basalt::kernels::Hc8View hv;
-                    if (w != nullptr && basalt::kernels::hc8_view(w->data, hv)) add(hv.q, hv.bytes);
+                    stralith::kernels::Hc8View hv;
+                    if (w != nullptr && stralith::kernels::hc8_view(w->data, hv)) add(hv.q, hv.bytes);
                 }
                 for (const char* nm : {"ffn_gate_inp.weight", "ffn_gate_inp_shexp.weight"}) {
                     const WeightRef* w = nv.get(nm);
@@ -278,17 +278,17 @@ bool Verifier::WindowRecorder::post(int64_t l) {
 // the widest window whose combine layer l's first read forms once a token: the FP8 read's stream route, else one token
 int Verifier::WindowRecorder::comb_columns(int64_t l) const {
     const WeightRef* wd = l < g.n_layers ? LayerView(wt, l).get("hc_attn_down.weight") : nullptr;
-    return wd != nullptr && N == 2048 && basalt::kernels::hc_fp8_mix_has(wd->data) ? basalt::kernels::kHcFp8StreamColumns : 1;
+    return wd != nullptr && N == 2048 && stralith::kernels::hc_fp8_mix_has(wd->data) ? stralith::kernels::kHcFp8StreamColumns : 1;
 }
 
 void Verifier::WindowRecorder::flush_comb() {
     comb_def = false;
-    basalt::kernels::native_moe_combine_multi(v_.parts_, v_.w_, v_.shared_, v_.bo_, g.n_embd, K, T, cs);
+    stralith::kernels::native_moe_combine_multi(v_.parts_, v_.w_, v_.shared_, v_.bo_, g.n_embd, K, T, cs);
 }
 
 // the layer's output is written (the last layer's, when the head does not fuse it) and a control vector applied
 bool Verifier::WindowRecorder::layer_tail(int64_t l) {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     const int n = T;
     if (l == g.n_layers - 1) {
         if (!fuse_head_gr) {
@@ -303,7 +303,7 @@ bool Verifier::WindowRecorder::layer_tail(int64_t l) {
 
 // a dense model's feed-forward: gate and up on the ffn read's rows, silu(gate) * up, down, into the layer's output
 bool Verifier::WindowRecorder::dense_ffn(int64_t l, const LayerView& v) {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     const int n = T;
     const WeightRef *wg = need(v, "ffn_gate.weight", err), *wu = need(v, "ffn_up.weight", err),
                     *wd = need(v, "ffn_down.weight", err);
@@ -328,4 +328,4 @@ bool Verifier::WindowRecorder::dense_ffn(int64_t l, const LayerView& v) {
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

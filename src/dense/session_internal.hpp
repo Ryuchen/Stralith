@@ -1,27 +1,27 @@
 // src/dense/session_internal.hpp - a conversation of the dense stack as a model::ModelSession.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "internal.hpp"
 
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/expert_map.hpp"
-#include "basalt/core/head_draws.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/log.hpp"
-#include "basalt/program/expert_spill.hpp"
-#include "basalt/vision/encoder_cuda.hpp"
-#include "basalt/vision/preprocess.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/expert_map.hpp"
+#include "stralith/core/head_draws.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/log.hpp"
+#include "stralith/program/expert_spill.hpp"
+#include "stralith/vision/encoder_cuda.hpp"
+#include "stralith/vision/preprocess.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
-namespace basalt::dense {
+namespace stralith::dense {
 
 // The session's own helpers: their namespace keeps these names apart from the same names in the dense stack's other files.
 namespace session_detail {
@@ -205,4 +205,4 @@ private:
     std::vector<std::unique_ptr<void, DevFree>> owned_;
 };
 
-}  // namespace basalt::dense
+}  // namespace stralith::dense

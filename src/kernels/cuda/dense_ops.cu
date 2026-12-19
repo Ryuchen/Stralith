@@ -1,11 +1,11 @@
-// src/kernels/cuda/dense_ops.cu - see include/basalt/kernels/dense_ops.hpp.
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/kv_cells.cuh"
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/pdl.hpp"
+// src/kernels/cuda/dense_ops.cu - see include/stralith/kernels/dense_ops.hpp.
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/kv_cells.cuh"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/pdl.hpp"
 #define GGML_COMMON_DECL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 #include "philox.cuh"
 
 #include <cooperative_groups.h>
@@ -30,7 +30,7 @@
 #include "dense_ops_candidates.cuh"
 #include "dense_ops_attn_gate.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 
 void rms_norm_rows(const float* x, const float* w, float* out, int64_t rows, int64_t cols, float eps, void* stream,
                    int64_t ld_out) {
@@ -99,7 +99,7 @@ void swiglu_clamped(const float* g, const float* u, float limit, float* h, int64
 
 void bf16_rows_dot(const float* x, const uint16_t* w, float* y, int64_t T, int64_t N, int64_t K, void* stream, bool tiles) {
     if (T <= 0) return;
-    if (K % 8 != 0) { basalt::log::error("basalt", "bf16_rows_dot: K %lld", (long long) K); std::exit(1); }
+    if (K % 8 != 0) { stralith::log::error("stralith", "bf16_rows_dot: K %lld", (long long) K); std::exit(1); }
     if (tiles && N <= 64 && K >= 1024 && K % RT_KC == 0) {   // few outputs over a long K: a warp per 8 outputs, x staged once
         bf16_rows_dot_tiles_kernel<<<dim3((unsigned) ((T + RD_T - 1) / RD_T), (unsigned) ((N + 8 * RT_W - 1) / (8 * RT_W))), 32 * RT_W, 0,
                                      (cudaStream_t) stream>>>(x, w, y, T, N, K);
@@ -113,7 +113,7 @@ void bf16_rows_dot(const float* x, const uint16_t* w, float* y, int64_t T, int64
 
 void f32_rows_dot(const float* x, const float* w, float* y, int64_t T, int64_t N, int64_t K, void* stream) {
     if (T <= 0) return;
-    if (K % FD_K != 0) { basalt::log::error("basalt", "f32_rows_dot: K %lld", (long long) K); std::exit(1); }
+    if (K % FD_K != 0) { stralith::log::error("stralith", "f32_rows_dot: K %lld", (long long) K); std::exit(1); }
     if (K % 32 == 0 && (((uintptr_t) x | (uintptr_t) w) & 15) == 0) {
         if (T < 1024) {
             f32_rows_dot_cpasync_kernel<16, 32, 32, 3, 8, 8, 6>
@@ -136,7 +136,7 @@ void gdn_gating_proj(const float* x, const uint16_t* w_ab, const float* dt, cons
                      int64_t T, int64_t HV, int64_t K, void* stream) {
     if (T <= 0) return;
     if ((HV != 48 && HV != 32) || K % (32 * GP_AHEAD * GP_S) != 0) {
-        basalt::log::error("basalt", "gdn_gating_proj: HV %lld K %lld", (long long) HV, (long long) K);
+        stralith::log::error("stralith", "gdn_gating_proj: HV %lld K %lld", (long long) HV, (long long) K);
         std::exit(1);
     }
     const dim3 grid((unsigned) ((T + GP_TT - 1) / GP_TT), 1, GP_S);
@@ -148,7 +148,7 @@ void gdn_gating_proj(const uint16_t* x, const uint16_t* w_ab, const float* dt, c
                      int64_t T, int64_t HV, int64_t K, void* stream) {
     if (T <= 0) return;
     if ((HV != 48 && HV != 32) || K % (32 * GP_AHEAD * GP_S) != 0) {
-        basalt::log::error("basalt", "gdn_gating_proj: HV %lld K %lld", (long long) HV, (long long) K);
+        stralith::log::error("stralith", "gdn_gating_proj: HV %lld K %lld", (long long) HV, (long long) K);
         std::exit(1);
     }
     const dim3 grid((unsigned) ((T + GP_TT - 1) / GP_TT), 1, GP_S);
@@ -158,12 +158,12 @@ void gdn_gating_proj(const uint16_t* x, const uint16_t* w_ab, const float* dt, c
     check("gdn_gating_proj");
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels
 
 #include "dense_ops_attn_prep_entry.cuh"
 #include "dense_ops_candidates_entry.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 
 void attn_gate(const float* attn, const float* q_full, float* out, int64_t T, int n_head, void* stream) {
     const int64_t n = T * n_head * HD;
@@ -175,7 +175,7 @@ void attn_gate(const float* attn, const float* q_full, float* out, int64_t T, in
 void attn_gate_e4m3(const float* attn, const float* q_full, int64_t T, int n_head, uint8_t* codes, float* scales, void* stream) {
     if (T <= 0) return;
     if (n_head * HD > 256 * 4 * 8) {
-        basalt::log::error("basalt", "attn_gate_e4m3: %d heads", n_head);
+        stralith::log::error("stralith", "attn_gate_e4m3: %d heads", n_head);
         std::abort();
     }
     attn_gate_token_kernel<float><<<(unsigned) T, 256, 0, (cudaStream_t) stream>>>(attn, q_full, n_head, codes, scales);
@@ -185,7 +185,7 @@ void attn_gate_e4m3(const uint16_t* attn, const uint16_t* q_full, int64_t T, int
                     void* stream) {
     if (T <= 0) return;
     if (n_head * HD > 256 * 4 * 8) {
-        basalt::log::error("basalt", "attn_gate_e4m3: %d heads", n_head);
+        stralith::log::error("stralith", "attn_gate_e4m3: %d heads", n_head);
         std::abort();
     }
     attn_gate_token_kernel<__nv_bfloat16, __nv_bfloat16><<<(unsigned) T, 256, 0, (cudaStream_t) stream>>>(
@@ -195,7 +195,7 @@ void attn_gate_e4m3(const uint16_t* attn, const uint16_t* q_full, int64_t T, int
 void attn_gate_e4m3(const float* attn, const uint16_t* q_full, int64_t T, int n_head, uint8_t* codes, float* scales, void* stream) {
     if (T <= 0) return;
     if (n_head * HD > 256 * 4 * 8) {
-        basalt::log::error("basalt", "attn_gate_e4m3: %d heads", n_head);
+        stralith::log::error("stralith", "attn_gate_e4m3: %d heads", n_head);
         std::abort();
     }
     attn_gate_token_kernel<__nv_bfloat16><<<(unsigned) T, 256, 0, (cudaStream_t) stream>>>(
@@ -206,7 +206,7 @@ void attn_gate_bf16(const uint16_t* attn, const uint16_t* q_full, int64_t T, int
                     void* stream) {
     if (T <= 0) return;
     if (n_head * HD > 256 * 4 * 8) {
-        basalt::log::error("basalt", "attn_gate_bf16: %d heads", n_head);
+        stralith::log::error("stralith", "attn_gate_bf16: %d heads", n_head);
         std::abort();
     }
     attn_gate_token_kernel<__nv_bfloat16, __nv_bfloat16, false><<<(unsigned) T, 256, 0, (cudaStream_t) stream>>>(
@@ -218,7 +218,7 @@ void attn_gate_bf16(const float* attn, const uint16_t* q_full, int64_t T, int n_
                     void* stream) {
     if (T <= 0) return;
     if (n_head * HD > 256 * 4 * 8) {
-        basalt::log::error("basalt", "attn_gate_bf16: %d heads", n_head);
+        stralith::log::error("stralith", "attn_gate_bf16: %d heads", n_head);
         std::abort();
     }
     attn_gate_token_kernel<__nv_bfloat16, float, false><<<(unsigned) T, 256, 0, (cudaStream_t) stream>>>(
@@ -247,4 +247,4 @@ void dequant_q8_1_rows(const void* xq, float* out, int64_t n, void* stream) {
 }
 
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

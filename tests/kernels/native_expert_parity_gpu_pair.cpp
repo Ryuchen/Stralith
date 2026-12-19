@@ -285,7 +285,7 @@ int check_blob(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, int se
     }
     // (c) the GPU: one group holding the NT entries
     {
-        const auto L = basalt::kernels::native_expert_layout(f.gu_type, f.d_type, H, FF, limit);
+        const auto L = stralith::kernels::native_expert_layout(f.gu_type, f.d_type, H, FF, limit);
         void *dblob, *dx, *dxq, *dscr;
         float* dout;
         unsigned long long* dptr;
@@ -293,7 +293,7 @@ int check_blob(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, int se
         cudaMalloc(&dblob, blob.size());
         cudaMalloc(&dx, x.size() * 4);
         cudaMalloc(&dxq, (size_t) NT * H / 32 * 36);
-        cudaMalloc(&dscr, basalt::kernels::native_expert_scratch_bytes(NT, FF));
+        cudaMalloc(&dscr, stralith::kernels::native_expert_scratch_bytes(NT, FF));
         cudaMalloc((void**) &dout, (size_t) NT * H * 4);
         cudaMalloc((void**) &dptr, 8);
         cudaMalloc((void**) &dstart, 8);
@@ -310,20 +310,20 @@ int check_blob(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, int se
         cudaMemcpy(ddst, idx, NT * 4, cudaMemcpyHostToDevice);
         cudaMemcpy(dtok, idx, NT * 4, cudaMemcpyHostToDevice);
         auto gpu_run = [&](float* out) {   // the limited layer goes through the clamped kernel, as the model does
-            if (limit > 0.f) basalt::kernels::native_expert_grouped_clamped(L, limit, dptr, dstart, dn, ddst, dtok, 1, NT, dxq, dscr, out, s);
-            else             basalt::kernels::native_expert_grouped(L, dptr, dstart, dn, ddst, dtok, 1, NT, dxq, dscr, out, s);
+            if (limit > 0.f) stralith::kernels::native_expert_grouped_clamped(L, limit, dptr, dstart, dn, ddst, dtok, 1, NT, dxq, dscr, out, s);
+            else             stralith::kernels::native_expert_grouped(L, dptr, dstart, dn, ddst, dtok, 1, NT, dxq, dscr, out, s);
         };
-        basalt::kernels::quantize_q8_1_rows((const float*) dx, NT, H, dxq, s);
+        stralith::kernels::quantize_q8_1_rows((const float*) dx, NT, H, dxq, s);
         gpu_run(dout);
         cudaStreamSynchronize(s);
         cudaMemcpy(got_g.data(), dout, got_g.size() * 4, cudaMemcpyDeviceToHost);
         {   // the kernels that decode a weight part once for the NT entries, bitwise vs the per-entry ones (
             // the formats without a decode-once split take the per-entry kernels either way)
             std::vector<float> old_g(got_g.size());
-            const bool was = basalt::kernels::iq_old_kernels();
-            basalt::kernels::iq_set_old_kernels(!was);
+            const bool was = stralith::kernels::iq_old_kernels();
+            stralith::kernels::iq_set_old_kernels(!was);
             gpu_run(dout);
-            basalt::kernels::iq_set_old_kernels(was);
+            stralith::kernels::iq_set_old_kernels(was);
             cudaStreamSynchronize(s);
             cudaMemcpy(old_g.data(), dout, old_g.size() * 4, cudaMemcpyDeviceToHost);
             const bool same = std::memcmp(old_g.data(), got_g.data(), got_g.size() * 4) == 0;
@@ -348,8 +348,8 @@ int check_blob(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, int se
                 {(const uint8_t*) dblob, f.gu_type, &G}, {(const uint8_t*) dblob + f.up_off, f.gu_type, &U},
                 {(const uint8_t*) dblob + f.down_off, f.d_type, &D}};
             for (const auto& m : mats) {
-                basalt::kernels::iq_dequant_f32(m.type, m.src, FF * H, dq, s);
-                basalt::kernels::iq_dequant_f16(m.type, m.src, FF * H, dh, s);
+                stralith::kernels::iq_dequant_f32(m.type, m.src, FF * H, dq, s);
+                stralith::kernels::iq_dequant_f16(m.type, m.src, FF * H, dh, s);
                 cudaStreamSynchronize(s);
                 cudaMemcpy(got_dq.data(), dq, got_dq.size() * 4, cudaMemcpyDeviceToHost);
                 cudaMemcpy(got_h.data(), dh, got_h.size() * 2, cudaMemcpyDeviceToHost);
@@ -360,7 +360,7 @@ int check_blob(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, int se
                 }
             }
             // the gate matrix as an embedding table of FF rows of H values
-            basalt::kernels::iq_embed_rows(f.gu_type, dblob, f.gu_row, dtk, FF, H, dq, s);
+            stralith::kernels::iq_embed_rows(f.gu_type, dblob, f.gu_row, dtk, FF, H, dq, s);
             cudaStreamSynchronize(s);
             cudaMemcpy(got_dq.data(), dq, got_dq.size() * 4, cudaMemcpyDeviceToHost);
             size_t emb_differ = 0;
@@ -562,8 +562,8 @@ int check_q5_1_min(cudaStream_t s) {
     cudaMalloc((void**) &dy, rows * 4);
     cudaMemcpy(dw, wq.data(), wq.size(), cudaMemcpyHostToDevice);
     cudaMemcpy(dx, x.data(), n * 4, cudaMemcpyHostToDevice);
-    basalt::kernels::quantize_q8_1_rows((const float*) dx, 1, n, dxq, s);
-    basalt::kernels::iq_mmvq(GGML_TYPE_Q5_1, dw, dxq, dy, n, rows, 1, s);
+    stralith::kernels::quantize_q8_1_rows((const float*) dx, 1, n, dxq, s);
+    stralith::kernels::iq_mmvq(GGML_TYPE_Q5_1, dw, dxq, dy, n, rows, 1, s);
     cudaStreamSynchronize(s);
     std::vector<float> gpu(rows);
     std::vector<uint8_t> xq((size_t) n / 32 * 36);
@@ -605,8 +605,8 @@ int check_bf16_embd(cudaStream_t s) {
     constexpr int kBf16 = 30;
     const int64_t H = 2560, V = 61, NT = 97;
     int failures = 0;
-    if (!basalt::kernels::embed_type_supported(kBf16) || basalt::kernels::iq_supported(kBf16) ||
-        basalt::kernels::iq_row_bytes(kBf16, H) != (size_t) H * 2) {
+    if (!stralith::kernels::embed_type_supported(kBf16) || stralith::kernels::iq_supported(kBf16) ||
+        stralith::kernels::iq_row_bytes(kBf16, H) != (size_t) H * 2) {
         std::printf("bf16 embedding: type support / row bytes wrong\n");
         return 1;
     }
@@ -628,7 +628,7 @@ int check_bf16_embd(cudaStream_t s) {
     cudaMemcpy(dtok, tok.data(), tok.size() * 4, cudaMemcpyHostToDevice);
     auto widen = [](uint16_t b) { const uint32_t u = (uint32_t) b << 16; float f; std::memcpy(&f, &u, 4); return f; };
     std::vector<float> got((size_t) (out_rows * H));
-    basalt::kernels::iq_embed_rows(kBf16, dt, (size_t) H * 2, dtok, NT, H, dout, s);
+    stralith::kernels::iq_embed_rows(kBf16, dt, (size_t) H * 2, dtok, NT, H, dout, s);
     cudaStreamSynchronize(s);
     cudaMemcpy(got.data(), dout, (size_t) (NT * H) * 4, cudaMemcpyDeviceToHost);
     size_t rows_differ = 0;
@@ -637,7 +637,7 @@ int check_bf16_embd(cudaStream_t s) {
             const float want = widen(table[(size_t) (tok[(size_t) r] * H + d)]);
             if (std::memcmp(&got[(size_t) (r * H + d)], &want, 4) != 0) { ++rows_differ; break; }
         }
-    basalt::kernels::iq_dequant_f32(kBf16, dt, V * H, dout, s);
+    stralith::kernels::iq_dequant_f32(kBf16, dt, V * H, dout, s);
     cudaStreamSynchronize(s);
     cudaMemcpy(got.data(), dout, table.size() * 4, cudaMemcpyDeviceToHost);
     size_t values_differ = 0;
@@ -656,12 +656,12 @@ int check_bf16_embd(cudaStream_t s) {
 int check_q6k_embd(cudaStream_t s) {
     constexpr int kQ6K = 14;
     const int64_t H = 2560, V = 61, NT = 97;
-    if (!basalt::kernels::embed_type_supported(kQ6K) ||
-        basalt::kernels::iq_row_bytes(kQ6K, H) != (size_t) (H / 256) * 210) {
+    if (!stralith::kernels::embed_type_supported(kQ6K) ||
+        stralith::kernels::iq_row_bytes(kQ6K, H) != (size_t) (H / 256) * 210) {
         std::printf("q6_K embedding: type support / row bytes wrong\n");
         return 1;
     }
-    const size_t rb = basalt::kernels::iq_row_bytes(kQ6K, H);
+    const size_t rb = stralith::kernels::iq_row_bytes(kQ6K, H);
     std::mt19937 rng(614);
     std::vector<uint8_t> table(V * rb);
     for (auto& b : table) b = (uint8_t) (rng() & 0xff);
@@ -683,7 +683,7 @@ int check_q6k_embd(cudaStream_t s) {
     cudaMemcpy(dt, table.data(), table.size(), cudaMemcpyHostToDevice);
     cudaMemcpy(dtok, tok.data(), tok.size() * 4, cudaMemcpyHostToDevice);
     std::vector<float> got((size_t) ((NT > V ? NT : V) * H));
-    basalt::kernels::iq_embed_rows(kQ6K, dt, rb, dtok, NT, H, dout, s);
+    stralith::kernels::iq_embed_rows(kQ6K, dt, rb, dtok, NT, H, dout, s);
     cudaStreamSynchronize(s);
     cudaMemcpy(got.data(), dout, (size_t) (NT * H) * 4, cudaMemcpyDeviceToHost);
     size_t gather_differ = 0;
@@ -694,7 +694,7 @@ int check_q6k_embd(cudaStream_t s) {
             gather_differ += std::memcmp(&a, &b, 4) != 0;
             max_diff = (std::max)(max_diff, (double) std::fabs(a - b));
         }
-    basalt::kernels::iq_dequant_f32(kQ6K, dt, V * H, dout, s);
+    stralith::kernels::iq_dequant_f32(kQ6K, dt, V * H, dout, s);
     cudaStreamSynchronize(s);
     cudaMemcpy(got.data(), dout, ref.size() * 4, cudaMemcpyDeviceToHost);
     size_t flat_differ = 0;

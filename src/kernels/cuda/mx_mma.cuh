@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels::mxmma {
+namespace stralith::kernels::mxmma {
 
 /// MXFP8's UE8M0 block scale: 2^(u - 127), 0xFF (NaN) as 0, 0 as 2^-127.
 __device__ __forceinline__ float ue8m0_f32(uint32_t u) {
@@ -50,4 +50,4 @@ __device__ __forceinline__ void mma_bf16_k16(float (&d)[4], const uint32_t (&a)[
 }
 #endif
 
-}  // namespace basalt::kernels::mxmma
+}  // namespace stralith::kernels::mxmma

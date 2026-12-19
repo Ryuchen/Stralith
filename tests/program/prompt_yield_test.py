@@ -131,7 +131,7 @@ def main() -> int:
     args, extra = parser.parse_known_args()
     if extra and extra[0] == "--":
         extra = extra[1:]
-    with tempfile.TemporaryDirectory(prefix="basalt_prompt_yield_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_prompt_yield_") as tmp:
         image_token, image_start, image_end = 200054, 32, 288
         image = changed_image = None
         if args.image:

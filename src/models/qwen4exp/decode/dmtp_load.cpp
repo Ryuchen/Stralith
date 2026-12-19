@@ -1,25 +1,25 @@
 // src/models/qwen4exp/decode/dmtp_load.cpp - the DMTP drafter's config, byte plan and load.
-#include "basalt/models/qwen4exp/decode/dmtp.hpp"
+#include "stralith/models/qwen4exp/decode/dmtp.hpp"
 
-#include "basalt/core/loader.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/head_topk.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q80_screen.hpp"
-#include "basalt/kernels/window_segs.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/qwen4exp/decode/dmtp_checks.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/models/qwen4exp/kernels/dmtp_ops.hpp"
-#include "basalt/models/qwen4exp/kernels/q80_vhead.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/head_topk.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q80_screen.hpp"
+#include "stralith/kernels/window_segs.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/qwen4exp/decode/dmtp_checks.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/kernels/dmtp_ops.hpp"
+#include "stralith/models/qwen4exp/kernels/q80_vhead.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -28,9 +28,9 @@
 #include <fstream>
 #include <vector>
 
-namespace basalt::core {
-namespace wg = basalt::kernels::wgemm;
-namespace dk = basalt::kernels;
+namespace stralith::core {
+namespace wg = stralith::kernels::wgemm;
+namespace dk = stralith::kernels;
 
 namespace {
 
@@ -284,10 +284,10 @@ void DmtpDrafter::case_write(int64_t pos) {
     const bool ok = (bool) f;
     f.close();
     if (ok)
-        basalt::log::info("basalt dmtp", "case: %d context rows, block at %lld -> %s", t_ctx, (long long) pos,
+        stralith::log::info("stralith dmtp", "case: %d context rows, block at %lld -> %s", t_ctx, (long long) pos,
                           case_path_.c_str());
     else
-        basalt::log::error("basalt dmtp", "case: writing %s failed", case_path_.c_str());
+        stralith::log::error("stralith dmtp", "case: writing %s failed", case_path_.c_str());
     case_path_.clear();   // one case per run: the commits stop being shadowed
     case_pos_.clear();
     case_n_ = 0;
@@ -568,9 +568,9 @@ bool DmtpDrafter::load(const FileRange& section, const FileRange& vocab, const J
     kernels::gqa_warmup();   // opt HD=256 NTL=2 into extended dynamic SMEM before draft graph capture
     if (cudaGetLastError() != cudaSuccess) { err = "dmtp: load failed on the device"; return false; }
     if (wf == DmtpWeights::Nvfp4)
-        basalt::log::info("basalt dmtp", "dmtp: projections rounded at load to NVFP4 (fc, convolutions, mixers and conditioner Q8)");
+        stralith::log::info("stralith dmtp", "dmtp: projections rounded at load to NVFP4 (fc, convolutions, mixers and conditioner Q8)");
     loaded_ = true;
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

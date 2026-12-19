@@ -141,7 +141,7 @@ def main() -> int:
             eng.stop()
         return (toks, *eng.misses())
 
-    with tempfile.TemporaryDirectory(prefix="basalt_copy_eviction_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_copy_eviction_") as tmp:
         alone, lookups0, cpu0 = run("alone", [(0, args.tokens, short)], Path(tmp))
         beside, lookups1, cpu1 = run("beside", [(1, 8, long_ids), (0, args.tokens, short)], Path(tmp))
 

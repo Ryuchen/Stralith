@@ -74,7 +74,7 @@ class ParserAndConfig(unittest.TestCase):
 
     def test_a_config_file_can_set_them(self):
         with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "basalt.json"
+            path = Path(d) / "stralith.json"
             path.write_text(json.dumps({"version": 2, "server": {"web-host": "127.0.0.1", "web-port": 9001},
                                         "models": [{"model": "m.basalt"}]}), encoding="utf-8")
             cfg = load_config_file(str(path), build_parser())
@@ -106,7 +106,7 @@ class Start(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for server, why in (({"port": port, "web-port": port}, "--web-port must differ from --port"),
                                 ({"port": port, "web-host": "127.0.0.1"}, "--web-host needs --web-port N")):
-                path = Path(d) / "basalt.json"
+                path = Path(d) / "stralith.json"
                 path.write_text(json.dumps({"version": 2, "server": server, "models": [{"model": "m.basalt"}]}),
                                 encoding="utf-8")
                 code, err = _start_refused("--config", str(path))

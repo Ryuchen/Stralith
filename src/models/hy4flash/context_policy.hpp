@@ -3,13 +3,13 @@
 // the address range they may grow into and refuses a context whose first positions the card cannot back.
 #pragma once
 
-#include "basalt/core/elastic_kv.hpp"
+#include "stralith/core/elastic_kv.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <string>
 
-namespace basalt::models::hy4flash::ctxp {
+namespace stralith::models::hy4flash::ctxp {
 
 constexpr int64_t kMinContext = 1024;
 constexpr int64_t kLegacyContext = 8192;   ///< the maximum of a pack that names no context length
@@ -61,4 +61,4 @@ inline Plan plan_context(int64_t requested, int64_t native, uint64_t free_bytes,
     return p;
 }
 
-}  // namespace basalt::models::hy4flash::ctxp
+}  // namespace stralith::models::hy4flash::ctxp

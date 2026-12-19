@@ -1,6 +1,6 @@
 # DeepSeek-V4.1-Flash
 
-Runs with the same command as any model: `basalt serve PACK`. What it supports next to the others: [models](index.md). Rounding and
+Runs with the same command as any model: `stralith serve PACK`. What it supports next to the others: [models](index.md). Rounding and
 quality: [precision](../precision/deepseek41.md).
 
 ## Pack
@@ -42,9 +42,9 @@ STQ-Trellis (`PAIR1`, `experts.layout` v8) packs quantize each routed expert ind
 Run on one GPU, two GPUs in `split` mode (matched pairs), or two or more GPUs in `peer` mode (asymmetric pairs or 3+ cards):
 
 ```sh
-bin/basalt serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt
-bin/basalt serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt --gpu 0,1 --gpu-mode split
-bin/basalt serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt --gpu 0,1 --gpu-mode peer
+bin/stralith serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt
+bin/stralith serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt --gpu 0,1 --gpu-mode split
+bin/stralith serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt --gpu 0,1 --gpu-mode peer
 ```
 
 ## Memory
@@ -141,13 +141,13 @@ distribution and verifies them with lossless rejection sampling against the targ
 and conversation without changing the output distribution; seeded and greedy runs use deterministic argmax drafting. Each
 window takes the drafts that pay: of the windows of 1 to 6 rows, the one with the most expected tokens per millisecond, from those
 chances (calibrated by how often drafts of that chance were accepted) and the round times this machine measured for each window
-size (`include/basalt/spec/draft_policy.hpp`). The block drafts at most one token more than the last window used, and at least 2.
+size (`include/stralith/spec/draft_policy.hpp`). The block drafts at most one token more than the last window used, and at least 2.
 `--spec N` caps the window (default 6: the last accepted token plus the whole block; at most 8). `--spec 0` turns it off. Each
 drafter stage keeps its 32 most routed experts (`--draft-experts`, default 32; 64, 96, 128 or 0 for all), ranked by
 `data/profiles/deepseek41-dspark-3x128.prof`, the same file for a pack with fewer routed experts of its own. The start line:
 
 ```
-basalt deepseek41: drafter on GPU 0: 2.41 GiB, 32 of 128 experts per stage, windows of at most 6 tokens (--spec 0: off)
+stralith deepseek41: drafter on GPU 0: 2.41 GiB, 32 of 128 experts per stage, windows of at most 6 tokens (--spec 0: off)
 ```
 
 ### What it costs

@@ -68,9 +68,9 @@ int main() {
         return 0;
     }
 
-    basalt::models::glm5next::Pack p;
+    stralith::models::glm5next::Pack p;
     std::string err;
-    const bool ok = basalt::models::glm5next::open_pack(path, p, err);
+    const bool ok = stralith::models::glm5next::open_pack(path, p, err);
     check(ok, "open_pack succeeds");
     if (!ok) {
         std::printf("open_pack error: %s\n", err.c_str());
@@ -180,9 +180,9 @@ int main() {
             }
             check(written, "the patched copy was written");
             if (written) {
-                basalt::models::glm5next::Pack q;
+                stralith::models::glm5next::Pack q;
                 std::string qerr;
-                check(!basalt::models::glm5next::open_pack(copy, q, qerr),
+                check(!stralith::models::glm5next::open_pack(copy, q, qerr),
                       "a pack whose experts are fp32 is refused at the open");
                 check(qerr.find("F32 (gate/up)") != std::string::npos, "the refusal names the type");
                 check(qerr.find("layer 1") != std::string::npos, "the refusal names the layer");
@@ -216,9 +216,9 @@ int main() {
                 }
                 check(written, "the renamed copy was written");
                 if (written) {
-                    basalt::models::glm5next::Pack q;
+                    stralith::models::glm5next::Pack q;
                     std::string qerr;
-                    check(!basalt::models::glm5next::open_pack(copy, q, qerr),
+                    check(!stralith::models::glm5next::open_pack(copy, q, qerr),
                           "a pack with a renamed geometry key is refused at the open");
                     check(qerr.find("block_count") != std::string::npos, "the refusal names the missing key");
                     if (!qerr.empty()) std::printf("      refusal: %s\n", qerr.c_str());

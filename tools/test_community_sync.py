@@ -21,7 +21,7 @@ import community_sync as cs  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 KEY_ID = "r2-key-id"
 SECRET = "r2-SECRET-456"
-PRESET = "basalt-bench --community"
+PRESET = "stralith-bench --community"
 ENV = {"R2_ACCESS_KEY_ID": KEY_ID, "R2_SECRET_ACCESS_KEY": SECRET, "CLOUDFLARE_ACCOUNT_ID": "a"}
 
 
@@ -66,7 +66,7 @@ class Snapshot(unittest.TestCase):
                 ("d", "m", '{}')]
         self.assertEqual(json.loads(cs.snapshot(PRESET, rows)),
                          {"preset": PRESET, "runs": [{}, {"date": "2026-01-01"}, {"date": "2026-02-01"}, {"date": "2026-02-01"}]})
-        self.assertEqual(cs.snapshot(PRESET, []), b'{"preset":"basalt-bench --community","runs":[]}')
+        self.assertEqual(cs.snapshot(PRESET, []), b'{"preset":"stralith-bench --community","runs":[]}')
 
     def test_the_real_runs_each_once_unchanged(self):
         runs = real_runs()

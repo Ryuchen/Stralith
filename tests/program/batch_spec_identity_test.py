@@ -117,7 +117,7 @@ def main() -> int:
     flag = "--max-running"
     slot_counts = [int(x) for x in args.slots.split(",") if x.strip()]
 
-    with tempfile.TemporaryDirectory(prefix="basalt_batch_spec_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_batch_spec_") as tmp:
         tmp_dir = Path(tmp)
         ref_eng = Engine(
             [args.engine, "--model", args.model, "--serve", flag, "1", "--prompt-cache", "0", *extra],

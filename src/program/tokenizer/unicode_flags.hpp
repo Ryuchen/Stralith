@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace basalt::program::tokenizer {
+namespace stralith::program::tokenizer {
 
 enum CptFlag : uint16_t {
     kNumber = 0x0002,       // \p{N}
@@ -97,4 +97,4 @@ const uint16_t* cpt_flag_table();
 /// The end of the third regex's match at `p` in [p, end); `p` when it does not match there.
 size_t match_words(const std::vector<uint32_t>& cps, const std::vector<uint16_t>& fl, size_t p, size_t end);
 
-}  // namespace basalt::program::tokenizer
+}  // namespace stralith::program::tokenizer

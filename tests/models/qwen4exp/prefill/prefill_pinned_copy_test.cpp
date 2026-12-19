@@ -4,8 +4,8 @@
 #include <string>
 #include <string_view>
 
-using basalt::prefill::detail::PinnedCopyDecision;
-using basalt::prefill::detail::StreamEntry;
+using stralith::prefill::detail::PinnedCopyDecision;
+using stralith::prefill::detail::StreamEntry;
 
 namespace {
 

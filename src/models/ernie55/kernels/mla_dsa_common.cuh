@@ -2,18 +2,18 @@
 // table, the warp reductions, the RoPE pair rotation and the E2M1 quantizer.
 #pragma once
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cmath>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kDsaFp8RowBytes = layout::kDsaFp8RowBytes;
 constexpr int kIdxFp4RowBytes = layout::kIdxFp4RowBytes;
@@ -59,4 +59,4 @@ __device__ __forceinline__ uint8_t quant_e2m1(float x) {
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

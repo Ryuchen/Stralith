@@ -5,22 +5,22 @@
 // The stage structure follows llama.cpp's DeepSeek-V4.1 DSpark graph (MIT, Copyright (c) 2023-2026 The ggml authors).
 #pragma once
 
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "models/deepseek41/dspark.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/models/deepseek41/attn.hpp"
-#include "basalt/models/deepseek41/attn_index.hpp"
-#include "basalt/models/deepseek41/kernels.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/models/deepseek41/attn.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/kernels.hpp"
 #include "models/deepseek41/dspark_kernels.hpp"
 #include "models/deepseek41/model.hpp"
 #include "models/deepseek41/ops.hpp"
@@ -31,7 +31,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 namespace dspark_detail {
 
@@ -209,4 +209,4 @@ struct DsparkDrafter::Impl {
     }
 };
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

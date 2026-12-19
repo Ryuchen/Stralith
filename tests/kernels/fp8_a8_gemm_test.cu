@@ -15,8 +15,8 @@
 // --stress N: that repeat count (default 100; 0 only with --bench, which skips the repeat).  --bench: the call timed at
 // 200, 300, 1024, 4096 and 16743 tokens, us a call.  --tiers (with --bench): at each of those lengths, tile schedules
 // timed through the same launcher, each checked bitwise against the public entry.  Exit 77 without a GPU.
-#include "basalt/kernels/fp8_gemm.hpp"
-#include "basalt/kernels/fp8_tma/fp8_gemm.cuh"
+#include "stralith/kernels/fp8_gemm.hpp"
+#include "stralith/kernels/fp8_tma/fp8_gemm.cuh"
 
 #include <cuda_fp8.h>
 #include <cuda_runtime.h>
@@ -32,8 +32,8 @@
 #include <vector>
 
 namespace {
-namespace bk = basalt::kernels;
-namespace ft = basalt::kernels::fp8_tma;
+namespace bk = stralith::kernels;
+namespace ft = stralith::kernels::fp8_tma;
 
 constexpr int K = 8192, ROWS = 256, TMAX = 16743, GUARD = 64, ZERO_TOKEN = 5;
 constexpr uint32_t SENTINEL = 0x7fc0dead;

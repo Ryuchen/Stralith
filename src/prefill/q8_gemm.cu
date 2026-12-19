@@ -1,9 +1,9 @@
-// src/prefill/q8_gemm.cu - see include/basalt/prefill/q8_gemm.hpp.
+// src/prefill/q8_gemm.cu - see include/stralith/prefill/q8_gemm.hpp.
 // Blackwell TMA + int8 tensor-core GEMM for block-32 Q8_0 matrices in planes:
 // - Large shapes (>= 12 waves at 128x128): 16-warp unified 128x128 double-buffered TMA kernel (70 KiB SMEM, 128 regs, 0 spills).
 // - Smaller / narrower shapes: 2-CTA/SM warp-specialized 64x64 TMA kernel (35 KiB SMEM, ldmatrix.x4 A & B, 0 spills).
 // - Quantizer: vectorized 128-element warp quantizer (4 blocks of 32 floats per warp via float4/char4).
-#include "basalt/prefill/q8_gemm.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
 
 #include <cuda.h>
 #include <cuda_bf16.h>
@@ -14,9 +14,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::prefill::q8 {
+namespace stralith::prefill::q8 {
 namespace {
 
 constexpr int BK = 128, ST = 2;
@@ -30,7 +30,7 @@ constexpr int smem_bytes() {
 void ck(const char* what) {
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "prefill q8: %s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "prefill q8: %s: %s", what, cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -569,7 +569,7 @@ void tmap(TmaDesc* out, const void* base, int64_t rows, int64_t cols, int box_ro
               CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE)
           : CUDA_ERROR_NOT_FOUND;
     if (rc != CUDA_SUCCESS) {
-        basalt::log::error("basalt", "prefill q8: tensor map for [%lld x %lld] failed (rc=%d)", (long long) rows,
+        stralith::log::error("stralith", "prefill q8: tensor map for [%lld x %lld] failed (rc=%d)", (long long) rows,
                            (long long) cols, (int) rc);
         std::exit(1);
     }
@@ -593,7 +593,7 @@ size_t scale_plane_bytes(int64_t rows, int64_t cols) {
 void transpose_scales(const uint16_t* row_major, int64_t rows, int64_t cols, uint16_t* col_major, void* stream) {
     if (rows <= 0 || cols <= 0) return;
     if (cols % 32 != 0) {
-        basalt::log::error("basalt", "prefill q8: transpose_scales cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill q8: transpose_scales cols %lld", (long long) cols);
         std::exit(1);
     }
     const int64_t nb = cols >> 5;
@@ -607,7 +607,7 @@ void transpose_scales(const uint16_t* row_major, int64_t rows, int64_t cols, uin
 void quantize(const float* x, int64_t rows, int64_t cols, int64_t ld, void* act, void* stream) {
     if (rows <= 0) return;
     if (cols % 64 != 0) {
-        basalt::log::error("basalt", "prefill q8: quantize cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill q8: quantize cols %lld", (long long) cols);
         std::exit(1);
     }
     const int64_t nblocks = rows * (cols >> 5);
@@ -626,7 +626,7 @@ void quantize(const float* x, int64_t rows, int64_t cols, int64_t ld, void* act,
 void quantize_h(const uint16_t* x, bool bf16, int64_t rows, int64_t cols, int64_t ld, void* act, void* stream) {
     if (rows <= 0) return;
     if (cols % 64 != 0) {
-        basalt::log::error("basalt", "prefill q8: quantize cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill q8: quantize cols %lld", (long long) cols);
         std::exit(1);
     }
     const int64_t nblocks = rows * (cols >> 5);
@@ -644,7 +644,7 @@ void from_q8_0(const void* blocks, int64_t row0, int64_t rows, int64_t cols, int
                void* stream) {
     if (rows <= 0) return;
     if (cols % 32 != 0) {
-        basalt::log::error("basalt", "prefill q8: from_q8_0 cols %lld", (long long) cols);
+        stralith::log::error("stralith", "prefill q8: from_q8_0 cols %lld", (long long) cols);
         std::exit(1);
     }
     const int64_t nb = cols >> 5, sc_ld = scale_plane_ld(rows);
@@ -662,7 +662,7 @@ void gemm_segmented(const Segment* seg, int nseg, int64_t w_cols, const void* ac
                     void* stream) {
     if (rows <= 0 || nseg < 1) return;
     if (nseg > MAX_SEG || w_cols % 64 != 0) {
-        basalt::log::error("basalt", "prefill q8: %d segments of %lld columns", nseg, (long long) w_cols);
+        stralith::log::error("stralith", "prefill q8: %d segments of %lld columns", nseg, (long long) w_cols);
         std::exit(1);
     }
     static std::atomic<bool> configured[64];
@@ -679,7 +679,7 @@ void gemm_segmented(const Segment* seg, int nseg, int64_t w_cols, const void* ac
         if (s.rows <= 0 || s.rows % 2 != 0 || !s.w_scales_t || ((uintptr_t) s.w & 15) != 0 ||
             ((uintptr_t) s.w_scales_t & 15) != 0 || ((uintptr_t) s.dst & (epi == Epilogue::StoreBF16 ? 3 : 7)) != 0 || s.ld_dst % 2 != 0 ||
             s.ld_dst < s.rows) {
-            basalt::log::error("basalt", "prefill q8: segment %d: [%lld x %lld] matrix, ld %lld", i, (long long) s.rows,
+            stralith::log::error("stralith", "prefill q8: segment %d: [%lld x %lld] matrix, ld %lld", i, (long long) s.rows,
                                (long long) w_cols, (long long) s.ld_dst);
             std::exit(1);
         }
@@ -724,4 +724,4 @@ void gemm(const int8_t* w, const uint16_t* w_scales_t, int64_t w_rows, int64_t w
     gemm_segmented(&s, 1, w_cols, act, rows, epi, stream);
 }
 
-}  // namespace basalt::prefill::q8
+}  // namespace stralith::prefill::q8

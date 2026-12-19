@@ -1,16 +1,16 @@
 // tests/core/loader_test_device.cpp - the loader cases that need a CUDA device or force the pinned-memory fallback.
 #include "loader_test_fixture.hpp"
 
-#include "basalt/core/loader.hpp"
+#include "stralith/core/loader.hpp"
 
-#include "basalt/core/load_progress.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/ram_table.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/ram_table.hpp"
+#include "stralith/log.hpp"
 
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
 
 #include <cuda_runtime.h>
 
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::core;
+using namespace stralith::core;
 
 namespace loader_test {
 
@@ -205,7 +205,7 @@ void device(const TestFile& f) {
         for (uint64_t i = 0; i < (4u << 20) / 2 && ok; ++i) {
             uint16_t h;
             std::memcpy(&h, f.bytes.data() + 8192 + i * 2, 2);
-            const float v = basalt::kernels::f32_from_f16(h);
+            const float v = stralith::kernels::f32_from_f16(h);
             ok = std::memcmp(wide.data() + i * 4, &v, 4) == 0;
         }
         check(ok, "device widened elements");
@@ -264,11 +264,11 @@ void cards_first(const TestFile& f) {
     if (!has_device()) return;
     constexpr uint64_t kLen = 16u << 20;   // one staging piece each: every placement is a line of the bar
     void* d = nullptr;
-    uint8_t* h = (uint8_t*) basalt::platform::alloc_aligned(kLen, 4096);
+    uint8_t* h = (uint8_t*) stralith::platform::alloc_aligned(kLen, 4096);
     if (cudaMalloc(&d, kLen) != cudaSuccess || h == nullptr) {
         check(false, "cards first: buffers");
         cudaFree(d);
-        basalt::platform::free_aligned(h);
+        stralith::platform::free_aligned(h);
         return;
     }
     LoadPlan plan;
@@ -304,10 +304,10 @@ void cards_first(const TestFile& f) {
     for (std::string l; std::getline(in, l);) {
         unsigned long long a = 0, b = 0;
         char into[32] = {};
-        if (l.rfind("basalt load: share ", 0) == 0) shares.push_back(l.substr(19));
-        else if (l == "basalt load: stages cuda0, ram") seq.push_back("stages");
-        else if (std::sscanf(l.c_str(), "basalt load: into %31s", into) == 1) seq.push_back(into);
-        else if (std::sscanf(l.c_str(), "basalt load: weights %llu %llu", &a, &b) == 2) seq.push_back(std::to_string(a));
+        if (l.rfind("stralith load: share ", 0) == 0) shares.push_back(l.substr(19));
+        else if (l == "stralith load: stages cuda0, ram") seq.push_back("stages");
+        else if (std::sscanf(l.c_str(), "stralith load: into %31s", into) == 1) seq.push_back(into);
+        else if (std::sscanf(l.c_str(), "stralith load: weights %llu %llu", &a, &b) == 2) seq.push_back(std::to_string(a));
     }
     in.close();
     const std::vector<std::string> want = {"0", "stages", "cuda0", std::to_string(kLen), "ram", std::to_string(2 * kLen)};
@@ -319,7 +319,7 @@ void cards_first(const TestFile& f) {
     std::filesystem::remove(path, ec);
     std::filesystem::remove(after, ec);
     cudaFree(d);
-    basalt::platform::free_aligned(h);
+    stralith::platform::free_aligned(h);
 }
 
 // Forced pinned-memory failure exercises both fallback paths end to end:
@@ -334,7 +334,7 @@ void pinned_fallback(const TestFile& f) {
         MappedTable out;
         std::string err;
         const bool ok = alloc_mapped_or_vram(
-            it.bytes, it, "basalt test", "the token embedding", [](uint64_t) -> void* { return nullptr; }, out, err,
+            it.bytes, it, "stralith test", "the token embedding", [](uint64_t) -> void* { return nullptr; }, out, err,
             always_fail_pin);
         check(!ok && !err.empty() && out.host == nullptr && out.dev == nullptr && !out.in_vram(),
               "mapped fallback: both pin and VRAM failure reports an error");
@@ -401,7 +401,7 @@ void pinned_fallback(const TestFile& f) {
         for (uint64_t i = 0; i < kConvIn / 2 && conv_ok; ++i) {
             uint16_t h;
             std::memcpy(&h, f.bytes.data() + conv.off + i * 2, 2);
-            const float v = basalt::kernels::f32_from_f16(h);
+            const float v = stralith::kernels::f32_from_f16(h);
             conv_ok = std::memcmp(conv_back.data() + i * 4, &v, 4) == 0;
         }
         check(conv_ok, "pinned fallback: widened conversion bytes match");
@@ -438,7 +438,7 @@ void pinned_fallback(const TestFile& f) {
             void* p = nullptr;
             return cudaMalloc(&p, b) == cudaSuccess ? p : nullptr;
         };
-        check(alloc_mapped_or_vram(kEmbdBytes, it, "basalt test", "the token embedding", alloc_vram, embd, err,
+        check(alloc_mapped_or_vram(kEmbdBytes, it, "stralith test", "the token embedding", alloc_vram, embd, err,
                                    always_fail_pin),
               "mapped fallback: VRAM fallback succeeds");
         check(embd.in_vram() && embd.host == nullptr && embd.dev != nullptr && embd.device == cur_dev &&
@@ -464,7 +464,7 @@ void pinned_fallback(const TestFile& f) {
         pit.off = kOff;
         pit.bytes = kEmbdBytes;
         MappedTable pinned_embd;
-        check(alloc_mapped_or_vram(kEmbdBytes, pit, "basalt test", "the token embedding", alloc_vram, pinned_embd, err),
+        check(alloc_mapped_or_vram(kEmbdBytes, pit, "stralith test", "the token embedding", alloc_vram, pinned_embd, err),
               "mapped fallback: normal pinned path succeeds");
         check(!pinned_embd.in_vram() && pinned_embd.host != nullptr && pinned_embd.dev != nullptr &&
                   pit.host == static_cast<uint8_t*>(pinned_embd.host) && pit.dev == nullptr,
@@ -486,12 +486,12 @@ void pinned_fallback(const TestFile& f) {
     std::ifstream in(path);
     int loader_warns = 0, embd_warns = 0;
     for (std::string line; std::getline(in, line);) {
-        basalt::log::Parsed p;
-        if (!basalt::log::parse(line, p) || p.level != basalt::log::Level::warning) continue;
-        if (p.tag == "basalt loader" && p.text.find("cannot pin ") != std::string::npos &&
+        stralith::log::Parsed p;
+        if (!stralith::log::parse(line, p) || p.level != stralith::log::Level::warning) continue;
+        if (p.tag == "stralith loader" && p.text.find("cannot pin ") != std::string::npos &&
             p.text.find("falling back to pageable staging") != std::string::npos)
             ++loader_warns;
-        if (p.tag == "basalt test" && p.text.find("cannot pin 2 MiB for the token embedding, kept in VRAM instead") != std::string::npos)
+        if (p.tag == "stralith test" && p.text.find("cannot pin 2 MiB for the token embedding, kept in VRAM instead") != std::string::npos)
             ++embd_warns;
     }
     in.close();

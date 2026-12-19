@@ -3,17 +3,17 @@
 // (model::plan_tier) from the tier's own spec and reserve.
 #include "models/deepseek41/model.hpp"
 
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/model/pack_json.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/models/vram_reserve.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/model/pack_json.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/models/vram_reserve.hpp"
 #include "models/deepseek41/context_policy.hpp"
 
 #include <algorithm>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 void DsModel::plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     const model::LoadRequest& req = ask.req;
@@ -130,4 +130,4 @@ void DsModel::plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     model::plan_tier_card(c, t, g.n_layers, "deepseek41: not enough device memory for the expert tier", p, req.gpus.mode == program::GpuMode::Peer ? &peers : nullptr);
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

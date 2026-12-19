@@ -1,6 +1,6 @@
 # Hy4-flash
 
-Tencent's Hy4-flash (`tencent/Hy4-flash`). Runs with the same command as any model: `basalt serve PACK`. What it supports next
+Tencent's Hy4-flash (`tencent/Hy4-flash`). Runs with the same command as any model: `stralith serve PACK`. What it supports next
 to the others: [models](index.md). Rounding and quality: [precision](../precision/hy4-flash.md).
 
 ## Pack
@@ -125,7 +125,7 @@ refused with the modes it runs.
 
 On when the pack has the DFly2 drafter. One block pass drafts up to 5 tokens and states each one's chance of acceptance, and the
 draft policy picks the window by expected tokens per millisecond, as for DeepSeek
-(`include/basalt/spec/draft_policy.hpp`). The heads run one draft at a time, each draft's chance before its pass over the
+(`include/stralith/spec/draft_policy.hpp`). The heads run one draft at a time, each draft's chance before its pass over the
 vocabulary's rows, and stop at the first draft no window could hold. `--spec N` caps the window (default 6: the last accepted
 token plus the whole block); `--spec 0` turns it off.
 
@@ -137,7 +137,7 @@ target's own Q8_0 head through a 2-bit copy of every row (116 MB): the rows near
 target scores them. It works with either `--kv`. The start line:
 
 ```
-basalt hy4flash: drafter: 5 layers reading target layers 25..41, 0.66 GiB on the GPU (Q8_0 and Q4_0 projections)
+stralith hy4flash: drafter: 5 layers reading target layers 25..41, 0.66 GiB on the GPU (Q8_0 and Q4_0 projections)
 ```
 
 ## Parallel slots

@@ -1,14 +1,14 @@
 // tests/kernels/cpu/iq_avx2_test.hpp - what the split iq_avx2_test translation units share.
 #pragma once
 
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/expert.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/iq_avx2.hpp"
-#include "basalt/kernels/cpu/iq_avx512.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/swiglu.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/expert.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/iq_avx2.hpp"
+#include "stralith/kernels/cpu/iq_avx512.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/swiglu.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -23,7 +23,7 @@
 
 
 namespace iq_avx2_test {
-namespace cpu = basalt::kernels::cpu;
+namespace cpu = stralith::kernels::cpu;
 
 constexpr int H = cpu::H, FF = cpu::FF, MAXT = cpu::MAXT;
 

@@ -20,8 +20,8 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-#include "basalt/models/qwen4exp/kernels/native_router.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/native_router.hpp"
+#include "stralith/kernels/pdl.hpp"
 #include "resident_plan.cuh"
 #include <cuda_runtime.h>
 #include <cfloat>
@@ -30,7 +30,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 __device__ __forceinline__ float warp_sum(float value) {
 #pragma unroll

@@ -5,14 +5,14 @@
 // INT8, FP16 and NVFP4 pools; then the NVFP4 store check (a batch window's rows land in their own slot's 4-bit pools,
 // solo parity per slot) and a microbench line per kernel (one segment call vs one call per segment).
 //   qsa_seg_parity [iters]
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_seg.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
-#include "basalt/models/qwen4exp/kernels/rope_scaling.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_seg.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_select.hpp"
+#include "stralith/models/qwen4exp/kernels/rope_scaling.hpp"
 #include "nvfp4_oracle.hpp"
 
 #include <cuda_fp16.h>
@@ -27,7 +27,7 @@
 #include <random>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 int g_fail = 0;
@@ -88,9 +88,9 @@ Slot make_slot(std::mt19937& rng) {
     {
         std::vector<float> vals(ROWS * (HD / 32) * 32);
         for (auto& v : vals) v = nd(rng);
-        std::vector<basalt::kernels::block_q4_0> blks(ROWS * (HD / 32));
+        std::vector<stralith::kernels::block_q4_0> blks(ROWS * (HD / 32));
         for (size_t b = 0; b < blks.size(); ++b) nvfp4::block_from_values(vals.data() + b * 32, blks[b]);
-        std::vector<uint8_t> bytes(blks.size() * sizeof(basalt::kernels::block_q4_0));
+        std::vector<uint8_t> bytes(blks.size() * sizeof(stralith::kernels::block_q4_0));
         std::memcpy(bytes.data(), blks.data(), bytes.size());
         up(x.k4, bytes); up(x.v4, bytes); up(x.hk4, bytes); up(x.hv4, bytes);
     }

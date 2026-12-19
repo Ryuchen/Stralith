@@ -4,9 +4,9 @@
 
 #include "sampler_sort.cuh"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/log.hpp"
 
 #include <cub/device/device_radix_sort.cuh>
 #include <cuda_runtime.h>
@@ -21,7 +21,7 @@
 #include <mutex>
 #include <vector>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---- THE WIDE PATH: a list longer than 64 entries (top_k 0 = the whole vocabulary).  A row's penalised logits become
@@ -444,7 +444,7 @@ void sample_wide(const float* logits, int n_tokens, int n_vocab, const int* hist
                  const SamplerParams& p, int k, int* out, const int* query, int n_query, float* qprob, void* stream) {
     WideBuffers w{};
     if (!wide_buffers(stream, n_vocab, w)) {
-        basalt::log::error("basalt", "sample_tokens: no memory for a %d-entry list (top_k %d)", k, p.top_k);
+        stralith::log::error("stralith", "sample_tokens: no memory for a %d-entry list (top_k %d)", k, p.top_k);
         std::exit(1);
     }
     const cudaStream_t cs = (cudaStream_t) stream;
@@ -466,7 +466,7 @@ void sample_wide(const float* logits, int n_tokens, int n_vocab, const int* hist
             pr, k, w.keys_in, w.ids_in, w.rows);
         // each row's sort on a stream of its own, joined before the terms
         if (R > 1 && cudaEventRecord(w.fork, cs) != cudaSuccess) {
-            basalt::log::error("basalt", "sample_tokens sort: cannot fork the rows' sorts");
+            stralith::log::error("stralith", "sample_tokens sort: cannot fork the rows' sorts");
             std::exit(1);
         }
         for (int t = 0; t < R; ++t) {
@@ -479,13 +479,13 @@ void sample_wide(const float* logits, int n_tokens, int n_vocab, const int* hist
                                                      w.ids_in + o, w.ids + o, n_vocab, 0, 32, ss);
             if (se == cudaSuccess && t > 0) se = cudaEventRecord(w.join[t - 1], ss);
             if (se != cudaSuccess) {
-                basalt::log::error("basalt", "sample_tokens sort: %s", cudaGetErrorString(se));
+                stralith::log::error("stralith", "sample_tokens sort: %s", cudaGetErrorString(se));
                 std::exit(1);
             }
         }
         for (int t = 1; t < R; ++t)
             if (cudaStreamWaitEvent(cs, w.join[t - 1], 0) != cudaSuccess) {
-                basalt::log::error("basalt", "sample_tokens sort: cannot join the rows' sorts");
+                stralith::log::error("stralith", "sample_tokens sort: cannot join the rows' sorts");
                 std::exit(1);
             }
         const dim3 grid(kWideChunks / 32, (unsigned) R), tgrid(kWideChunks / kWideTermChunks, (unsigned) R);
@@ -506,11 +506,11 @@ void sample_wide(const float* logits, int n_tokens, int n_vocab, const int* hist
                                                   qprob != nullptr ? n_query : 0, qprob);
     }
     if (cudaEventRecordWithFlags(w.done, cs, stream_capturing(stream) ? cudaEventRecordExternal : 0) != cudaSuccess) {
-        basalt::log::error("basalt", "sample_tokens: cannot mark the wide pass done");
+        stralith::log::error("stralith", "sample_tokens: cannot mark the wide pass done");
         std::exit(1);
     }
 }
 
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

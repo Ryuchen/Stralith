@@ -65,7 +65,7 @@ def compare(runs, candidate_key="adaptive"):
         for r in report["results"]:
             if not r["test"].startswith("tg "):
                 continue
-            require(r.get("token_ids_sha256") and r["tokens"] > 0, "Rebuild basalt-bench for token hashes")
+            require(r.get("token_ids_sha256") and r["tokens"] > 0, "Rebuild stralith-bench for token hashes")
             groups.setdefault(r["test"], []).append(r)
     require(set(groups) == {"tg conv", "tg struct", "tg prose"}, "Missing decode fixture")
     result = {}
@@ -183,11 +183,11 @@ def native(binary, model, out, *, compare_mtp=False, compare_moe=False, compare_
     comparison = bool(experiments) or compare_combined or profile_combined or compare_hc
     if experiments:
         flag, key = experiments[0]
-    bench = binary.with_name("basalt-bench.exe")
+    bench = binary.with_name("stralith-bench.exe")
     with (out / "hardware.txt").open("wb") as f:
         subprocess.run([bench, "--hardware"], stdout=f, check=True)
     runs, reports = {}, {}
-    original = binary.with_name("basalt-v05.exe")
+    original = binary.with_name("stralith-v05.exe")
     if comparison:
         with original.open("rb") as f:
             require(file_digest(f, "sha256").hexdigest() ==

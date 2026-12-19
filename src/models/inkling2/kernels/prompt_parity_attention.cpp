@@ -3,20 +3,20 @@
 // staging into the ring.
 #include "prompt_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/models/inkling2/prompt_kernels.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/prompt_kernels.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -33,10 +33,10 @@
 #include <random>
 
 
-using namespace basalt::models::inkling2;
-namespace bk = basalt::kernels;
-namespace mmq = basalt::prefill::mmq;
-namespace fp4 = basalt::prefill::fp4;
+using namespace stralith::models::inkling2;
+namespace bk = stralith::kernels;
+namespace mmq = stralith::prefill::mmq;
+namespace fp4 = stralith::prefill::fp4;
 
 namespace {
 

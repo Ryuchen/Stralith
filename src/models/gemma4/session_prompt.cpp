@@ -2,7 +2,7 @@
 // and its rows.
 #include "models/gemma4/session_internal.hpp"
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 // A prompt read in pieces of the canonical grid (each ends at the next multiple of kChunk of the absolute position): a
 // piece of more rows than a decode window runs the prompt path, a shorter one decode windows, so a prompt's rows take
@@ -108,4 +108,4 @@ model::Result Session::prefill_embeddings(const float* rows, int n_rows, int64_t
     return {};
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

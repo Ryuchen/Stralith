@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---- split-D: a tile whose union passed the cap, one CTA per (query, KV head) over the query's own cells ----
@@ -338,7 +338,7 @@ __global__ void __launch_bounds__(256, 2)
     if constexpr (GATE) {
         if (rq.codes == nullptr) return;
         __shared__ float red[8];
-        pmax = basalt::prefill::i8::block_amax<256>(pmax, red);
+        pmax = stralith::prefill::i8::block_amax<256>(pmax, red);
         if (t == 0) rq.pamax[(size_t) qi * n_kv_heads + head] = pmax;
         if (!rowq_last(rq, qi, n_kv_heads)) return;
         rowq_emit(rq, o16, qi, n_kv_heads, t, 256);
@@ -346,4 +346,4 @@ __global__ void __launch_bounds__(256, 2)
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

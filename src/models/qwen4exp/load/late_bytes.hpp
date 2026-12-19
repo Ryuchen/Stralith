@@ -3,17 +3,17 @@
 // it (memory_plan); neither reads a loaded object.
 #pragma once
 
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
 
 #include <cstdint>
 
-namespace basalt::models::qwen4exp::generate {
+namespace stralith::models::qwen4exp::generate {
 
 /// The start's facts after its sessions, before its cache.
 struct LateAsk {
-    const basalt::core::ModelGeometry* g = nullptr;
-    const basalt::core::NativeHead::Form* head = nullptr;   ///< the native head's form; null without one
+    const stralith::core::ModelGeometry* g = nullptr;
+    const stralith::core::NativeHead::Form* head = nullptr;   ///< the native head's form; null without one
     int64_t n_vocab = 0;
     int64_t k = 0;               ///< the routed experts a token reads
     int64_t max_cells = 0;       ///< the main session's cells (its first QSA state's)
@@ -59,4 +59,4 @@ uint64_t batch_graph_budget(int rows, int64_t left, bool batch_windows);
 /// budget) rather than as the budget it sizes beside.
 LateBytes late_bytes(const LateAsk& a, int rows, uint64_t graph_budget, bool taken);
 
-}  // namespace basalt::models::qwen4exp::generate
+}  // namespace stralith::models::qwen4exp::generate

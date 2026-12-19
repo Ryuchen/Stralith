@@ -3,14 +3,14 @@
 // work.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "../cpu_expert_drain.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -32,8 +32,8 @@
 #include <utility>
 #include <vector>
 
-using namespace basalt::models::inkling2;
-namespace bk = basalt::kernels;
+using namespace stralith::models::inkling2;
+namespace bk = stralith::kernels;
 
 namespace inkling2_kernels_parity_detail {
 
@@ -224,7 +224,7 @@ void test_cpu_abort() {
     // that returned earlier would report the call in flight), the call's results are discarded, and no call enters after
     // the close; a call still in flight at the bound, one whose sync failed, or one that left a fork unjoined leaves
     // completion unconfirmed.
-    auto& unconfirmed = basalt::core::gpu_left_running();
+    auto& unconfirmed = stralith::core::gpu_left_running();
     const bool previous = unconfirmed.exchange(false);
     bool gate_ok = true;
     {

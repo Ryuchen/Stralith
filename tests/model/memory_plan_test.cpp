@@ -1,15 +1,15 @@
 // tests/model/memory_plan_test.cpp - the memory section of --gpu-plan: the largest-context search, the verdict, the JSON
 // memory_json builds from a planner's answer, and the multi-card steps every planner shares (plan_split's cut and each
 // card's part, plan_peers' deal) over made-up lists of up to 8 cards (a planner of a made-up model here; CPU only).
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/memory_plan.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/memory_plan.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <string>
 
-using namespace basalt::model;
+using namespace stralith::model;
 
 static int g_fail = 0;
 #define CHECK(c)                                                                  \
@@ -29,14 +29,14 @@ constexpr uint64_t kMiB = 1ull << 20;
 class Planner final : public ModelAdapter {
 public:
     const char* arch() const override { return "made-up"; }
-    std::string validate(const basalt::GgufFile&) const override { return {}; }
-    ModelDesc describe(const basalt::GgufFile&) const override { return {}; }
+    std::string validate(const stralith::GgufFile&) const override { return {}; }
+    ModelDesc describe(const stralith::GgufFile&) const override { return {}; }
     TokenizerSpec tokenizer_spec() const override { return {}; }
     int max_slots() const override { return 1; }
-    basalt::program::GpuModes gpu_modes() const override { return {}; }
+    stralith::program::GpuModes gpu_modes() const override { return {}; }
     TokenNames token_names() const override { return {}; }
     PreTokenizer pretokenizer() const override { return {}; }
-    basalt::program::grammar::ToolForm tool_form() const override { return {}; }
+    stralith::program::grammar::ToolForm tool_form() const override { return {}; }
     KvFormats kv_formats() const override { return {{"fp16"}, {"fp8"}}; }
     void plan_memory(const MemoryAsk& ask, MemoryPlan& p) const override {
         if (ask.cards.empty()) {
@@ -74,14 +74,14 @@ public:
 class ReadPlanner final : public ModelAdapter {
 public:
     const char* arch() const override { return "made-up"; }
-    std::string validate(const basalt::GgufFile&) const override { return {}; }
-    ModelDesc describe(const basalt::GgufFile&) const override { return {}; }
+    std::string validate(const stralith::GgufFile&) const override { return {}; }
+    ModelDesc describe(const stralith::GgufFile&) const override { return {}; }
     TokenizerSpec tokenizer_spec() const override { return {}; }
     int max_slots() const override { return 1; }
-    basalt::program::GpuModes gpu_modes() const override { return {}; }
+    stralith::program::GpuModes gpu_modes() const override { return {}; }
     TokenNames token_names() const override { return {}; }
     PreTokenizer pretokenizer() const override { return {}; }
-    basalt::program::grammar::ToolForm tool_form() const override { return {}; }
+    stralith::program::grammar::ToolForm tool_form() const override { return {}; }
     KvFormats kv_formats() const override { return planner_.kv_formats(); }
     void plan_memory(const MemoryAsk& ask, MemoryPlan& p) const override {
         struct Read {
@@ -112,7 +112,7 @@ MemoryAsk ask(const std::string& kv, int64_t context) {
 constexpr uint64_t kGiB = 1ull << 30;
 
 // cards with this much free each (GiB), main first, in gpu-mode `mode`
-GpuCards gpu_cards(basalt::program::GpuMode mode, const std::vector<double>& free_gib, std::vector<CardRoom>& rooms) {
+GpuCards gpu_cards(stralith::program::GpuMode mode, const std::vector<double>& free_gib, std::vector<CardRoom>& rooms) {
     GpuCards c;
     c.mode = mode;
     rooms.clear();
@@ -165,20 +165,20 @@ bool split_whole(const MemoryPlan& p, const SplitCut& cut, size_t n) {
 class SplitPlanner final : public ModelAdapter {
 public:
     const char* arch() const override { return "made-up-split"; }
-    std::string validate(const basalt::GgufFile&) const override { return {}; }
-    ModelDesc describe(const basalt::GgufFile&) const override { return {}; }
+    std::string validate(const stralith::GgufFile&) const override { return {}; }
+    ModelDesc describe(const stralith::GgufFile&) const override { return {}; }
     TokenizerSpec tokenizer_spec() const override { return {}; }
     int max_slots() const override { return 1; }
-    basalt::program::GpuModes gpu_modes() const override { return {0, 8, 0}; }
+    stralith::program::GpuModes gpu_modes() const override { return {0, 8, 0}; }
     TokenNames token_names() const override { return {}; }
     PreTokenizer pretokenizer() const override { return {}; }
-    basalt::program::grammar::ToolForm tool_form() const override { return {}; }
+    stralith::program::grammar::ToolForm tool_form() const override { return {}; }
     KvFormats kv_formats() const override { return {{"fp16"}}; }
     void plan_memory(const MemoryAsk& ask, MemoryPlan& p) const override {
         std::vector<double> free;
         for (const CardRoom& r : ask.cards) free.push_back((double) r.free / (double) kGiB);
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Split, free, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Split, free, rooms);
         SplitKv kv;
         p.kv = ask.kv;
         p.context = ask.context;
@@ -201,14 +201,14 @@ public:
     int64_t floor = 0;
     int slots = 16;
     const char* arch() const override { return "made-up"; }
-    std::string validate(const basalt::GgufFile&) const override { return {}; }
-    ModelDesc describe(const basalt::GgufFile&) const override { return {}; }
+    std::string validate(const stralith::GgufFile&) const override { return {}; }
+    ModelDesc describe(const stralith::GgufFile&) const override { return {}; }
     TokenizerSpec tokenizer_spec() const override { return {}; }
     int max_slots() const override { return 4; }
-    basalt::program::GpuModes gpu_modes() const override { return {}; }
+    stralith::program::GpuModes gpu_modes() const override { return {}; }
     TokenNames token_names() const override { return {}; }
     PreTokenizer pretokenizer() const override { return {}; }
-    basalt::program::grammar::ToolForm tool_form() const override { return {}; }
+    stralith::program::grammar::ToolForm tool_form() const override { return {}; }
     KvFormats kv_formats() const override { return {{"fp16"}}; }
     void plan_memory(const MemoryAsk& ask, MemoryPlan& p) const override {
         p.kv = ask.kv;
@@ -250,8 +250,8 @@ public:
 
 int main() {
     // a cudaMalloc's device memory: whole 2 MiB pages past 1 MiB, 512-byte steps of shared pages below
-    CHECK(basalt::core::cuda_malloc_bytes(4) == 512 && basalt::core::cuda_malloc_bytes(513) == 1024);
-    CHECK(basalt::core::cuda_malloc_bytes(1ull << 20) == 1ull << 20 && basalt::core::cuda_malloc_bytes((1ull << 20) + 1) == 2ull << 20);
+    CHECK(stralith::core::cuda_malloc_bytes(4) == 512 && stralith::core::cuda_malloc_bytes(513) == 1024);
+    CHECK(stralith::core::cuda_malloc_bytes(1ull << 20) == 1ull << 20 && stralith::core::cuda_malloc_bytes((1ull << 20) + 1) == 2ull << 20);
     // the largest multiple of the step that holds, the ends included
     CHECK(largest_context(1024, 262144, 1024, [](int64_t c) { return c <= 50000; }) == 49152);
     CHECK(largest_context(1024, 262144, 1024, [](int64_t) { return true; }) == 262144);
@@ -342,7 +342,7 @@ int main() {
     // split over 4 cards of 24 GiB: the cut by their free memory gives each about a quarter of the layers
     {
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Split, {24, 24, 24, 24}, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Split, {24, 24, 24, 24}, rooms);
         SplitKv kv;
         MemoryPlan p;
         const SplitCut cut = plan_split(c, rooms, split_bytes(rooms, kv), kv, p);
@@ -352,7 +352,7 @@ int main() {
     // 8 cards of mixed sizes: a bigger card takes more layers, every card some, nothing past a card's room
     {
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Split, {32, 16, 16, 16, 12, 12, 8, 8}, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Split, {32, 16, 16, 16, 12, 12, 8, 8}, rooms);
         SplitKv kv;
         MemoryPlan p;
         const SplitCut cut = plan_split(c, rooms, split_bytes(rooms, kv), kv, p);
@@ -362,7 +362,7 @@ int main() {
     // 4 cards of 8 GiB cannot hold 68 GiB: refused with the cut's words, no card
     {
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Split, {8, 8, 8, 8}, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Split, {8, 8, 8, 8}, rooms);
         SplitKv kv;
         MemoryPlan p;
         plan_split(c, rooms, split_bytes(rooms, kv), kv, p);
@@ -384,7 +384,7 @@ int main() {
     // what it keeps and the reserve
     {
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Peer, {32, 24, 16, 16}, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Peer, {32, 24, 16, 16}, rooms);
         PeerSpec s;
         s.deal = PeerDeal::Experts;
         s.reserve = 128 * kMiB;
@@ -406,7 +406,7 @@ int main() {
     // 8 cards, few experts: each of the seven peers takes some, all of them dealt
     {
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Peer, {32, 16, 16, 16, 16, 16, 16, 16}, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Peer, {32, 16, 16, 16, 16, 16, 16, 16}, rooms);
         PeerSpec s;
         s.deal = PeerDeal::Experts;
         s.reserve = 128 * kMiB;
@@ -421,7 +421,7 @@ int main() {
     // a peer with no room for an expert: refused in the start's words, the cards still listed
     {
         std::vector<CardRoom> rooms;
-        const GpuCards c = gpu_cards(basalt::program::GpuMode::Peer, {32, 16, 16, 0.2}, rooms);
+        const GpuCards c = gpu_cards(stralith::program::GpuMode::Peer, {32, 16, 16, 0.2}, rooms);
         PeerSpec s;
         s.deal = PeerDeal::Experts;
         s.reserve = 128 * kMiB;
@@ -483,7 +483,7 @@ int main() {
     // homes the same on every second card, and the main card's tier leaves them to the second cards
     {
         std::vector<CardRoom> rooms;
-        const GpuCards gc = gpu_cards(basalt::program::GpuMode::Peer, {6, 8, 8, 8}, rooms);
+        const GpuCards gc = gpu_cards(stralith::program::GpuMode::Peer, {6, 8, 8, 8}, rooms);
         TierAsk t;
         t.blob.assign(12, 4 * kMiB);
         t.n_expert = 64;
@@ -526,11 +526,11 @@ int main() {
         const std::string on = json(0, 1 << 20);
         CHECK(has(on, "\"kv\":{\"bytes\":" + std::to_string(base)) && has(on, "\"verdict\":\"ram\""));
         // full: 16 conversations of the whole 1M context, 16 GiB, past what the card has: refused
-        const std::string full = json(basalt::core::kKvFloorFull, 1 << 20);
+        const std::string full = json(stralith::core::kKvFloorFull, 1 << 20);
         CHECK(has(full, "\"verdict\":\"no\"") && has(full, "--kv-pool full (16x1048576) needs 16384 MiB of KV"));
         CHECK(has(full, "limit is --kv-pool "));
         // a shorter context: the floor of 16 x 256K is 4 GiB of KV, the card holds it and the experts take what is left
-        const std::string small = json(basalt::core::kKvFloorFull, 262144);
+        const std::string small = json(stralith::core::kKvFloorFull, 262144);
         CHECK(has(small, "\"kv\":{\"bytes\":" + std::to_string(4096 * kMiB)) && small.find("\"verdict\":\"no\"") == std::string::npos);
         CHECK(has(small, "\"experts\":{\"count\":24,") && has(on, "\"experts\":{\"count\":39,"));   // (16 - 5 - 1 - 4) GiB, and 64 MiB of KV
         CHECK(has(small, "\"full\":4294967296"));
@@ -541,7 +541,7 @@ int main() {
         CHECK(has(json(1000, 262144), "\"kv\":{\"bytes\":" + std::to_string(base)));
         CHECK(has(json(5000000, 262144), "\"kv\":{\"bytes\":" + std::to_string(4096 * kMiB)));
         // the limit a refusal names starts: full does not fit at 1M, its count of tokens does
-        m.floor = basalt::core::kKvFloorFull;
+        m.floor = stralith::core::kKvFloorFull;
         MemoryPlan p;
         m.plan_memory(ask("fp16", 1 << 20), p);
         const size_t at = p.why.find("limit is --kv-pool ");
@@ -569,7 +569,7 @@ int main() {
         a.held = 16 * kMiB;
         std::vector<KvFloorLaid> laid;
         CHECK(plan_kv_floor(0, {a, b}, laid).empty() && laid.size() == 2 && laid[0].bytes == 0 && laid[0].extra == 0);
-        CHECK(plan_kv_floor(basalt::core::kKvFloorFull, {a, b}, laid).empty());   // 256 MiB each
+        CHECK(plan_kv_floor(stralith::core::kKvFloorFull, {a, b}, laid).empty());   // 256 MiB each
         CHECK(laid[0].bytes == 256 * kMiB && laid[0].extra == 240 * kMiB && laid[1].extra == 256 * kMiB && laid[0].one_conv == 64 * kMiB);
         CardMemory c;
         c.kv = 16 * kMiB;
@@ -577,12 +577,12 @@ int main() {
         lay_kv_floor(c, laid[0], &t);
         CHECK(c.kv == 256 * kMiB && c.kv_full == 256 * kMiB && t.kv_floor == 256 * kMiB && t.kv_floor_one_conv == 64 * kMiB);
         b.free = 600 * kMiB;   // 88 MiB beside the 512 MiB that open after: the second card is named, with its count
-        const std::string e = plan_kv_floor(basalt::core::kKvFloorFull, {a, b}, laid);
+        const std::string e = plan_kv_floor(stralith::core::kKvFloorFull, {a, b}, laid);
         CHECK(has(e, "CUDA1: --kv-pool full (4x65536) needs 256 MiB of KV, 88 MiB available") && !has(e, "CUDA0:"));
         b.free = 1024 * kMiB;
         a.budget = 200 * kMiB;
         a.unmapped = 8 * kMiB;   // the slots' buffers out of the budget: 192 MiB for the floor
-        CHECK(has(plan_kv_floor(basalt::core::kKvFloorFull, {a, b}, laid), "CUDA0: --kv-pool full (4x65536) needs 256 MiB of KV, 192 MiB available"));
+        CHECK(has(plan_kv_floor(stralith::core::kKvFloorFull, {a, b}, laid), "CUDA0: --kv-pool full (4x65536) needs 256 MiB of KV, 192 MiB available"));
         CHECK(plan_kv_floor(192 * 1024, {a, b}, laid).empty() && !plan_kv_floor(192 * 1024 + 1, {a, b}, laid).empty());
     }
     if (g_fail == 0) std::printf("memory_plan_test: ok\n");

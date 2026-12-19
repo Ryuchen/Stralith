@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <string>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 /// Why an image of `need` encoder bytes, `k` slots by `cache_slots_for`, does not fit the `room` slots that can be
 /// lent from a cache of `live_slots` live slots (`live_bytes`).  `cache_slots_for` answers one past the live count
@@ -24,4 +24,4 @@ inline std::string image_lend_refusal(int64_t k, int64_t room, uint64_t need, in
     return buf;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

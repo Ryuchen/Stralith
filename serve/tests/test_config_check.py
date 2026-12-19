@@ -19,7 +19,7 @@ class ConfigCheck(unittest.TestCase):
         self.here = Path(self.dir.name)
 
     def write(self, text) -> str:
-        path = self.here / "basalt_config.json"
+        path = self.here / "stralith_config.json"
         path.write_text(text if isinstance(text, str) else json.dumps(text), encoding="utf-8")
         return str(path)
 

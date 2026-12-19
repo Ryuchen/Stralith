@@ -2,36 +2,36 @@
 #include "../../../../../stralith/lora.hpp"
 #endif
 #include "common.hpp"
-#include "basalt/log.hpp"
-#include "basalt/core/diag.hpp"
+#include "stralith/log.hpp"
+#include "stralith/core/diag.hpp"
 #include "record.hpp"
 #include "expert_plan.hpp"
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_k8v5.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q8.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/native_rope.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_mid.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_k8v5.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q8.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/native_rope.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_mid.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_select.hpp"
 
-namespace basalt::core {
+namespace stralith::core {
 using namespace verify_detail;
 
 bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     const int n = T;
-    static const bool projection = basalt::core::exp_flag("stralith_proj", 0) != 0;
+    static const bool projection = stralith::core::exp_flag("stralith_proj", 0) != 0;
     const bool fuse = projection && !v_.batch_rec_ && N == 2048;
     float* xm = v_.mixed_;
     // ======================= QSA =======================
@@ -163,7 +163,7 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
         {
             PdlScope pz(pdl, true);
             if (pair_kv) {
-                if (qi == 0 && n == 1) basalt::log::info("stralith", "paired KV enabled");
+                if (qi == 0 && n == 1) stralith::log::info("stralith", "paired KV enabled");
                 const int rows = (int) (NKV * HD);
                 dense_tc_pair(wk->native_type, wk->native_data, v_.kcur_, rows, wv->native_type, wv->native_data,
                               v_.vcur_, rows, v_.xq_, (int) N, n, v_.qs_[0]);
@@ -367,7 +367,7 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
 #ifdef STRALITH_LOCAL
     keep_gated |= stralith::active(l, stralith::O);
 #endif
-    if (q8_only && qi == 0 && n == 1) basalt::log::info("stralith", "QSA direct Q8 enabled");
+    if (q8_only && qi == 0 && n == 1) stralith::log::info("stralith", "QSA direct Q8 enabled");
     if (chunk_attn)
         qsa_dec_attn(v_.qcur_, pools, v_.sel_, v_.step_, v_.cap_, s,
                      v_.attn_scratch_, q8_only ? nullptr : v_.attn_, n, cs,
@@ -398,4 +398,4 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

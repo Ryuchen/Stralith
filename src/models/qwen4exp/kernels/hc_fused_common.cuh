@@ -3,10 +3,10 @@
 // and HC_FUSED_LR before it includes hc_fused.cu (hc_fused_a3b.cu does); the defaults are Flash-Next's.
 #pragma once
 
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
 
 #include <cuda.h>
 #include <cuda_bf16.h>
@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // the widths: Flash-Next's, or another shape's where a translation unit defines them before including this file
@@ -201,4 +201,4 @@ static_assert(alignof(CUtensorMap) >= 64, "CUtensorMap lost its alignas: the bui
 static_assert(offsetof(HcLaunch, tm) % 64 == 0, "the TMA descriptors must sit on the map boundary");
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

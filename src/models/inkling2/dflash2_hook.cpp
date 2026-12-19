@@ -3,22 +3,22 @@
 #include "models/inkling2/dflash2_internal.hpp"
 #include "models/inkling2/draft_vocab.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device_take.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/prefill/fp4_dense.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/models/inkling2/dflash2_kernels.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device_take.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/prefill/fp4_dense.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/models/inkling2/dflash2_kernels.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 
 #include <cuda_runtime.h>
 
@@ -29,11 +29,11 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
-namespace bk = basalt::kernels;
-namespace bp = basalt::prefill;
+namespace bk = stralith::kernels;
+namespace bp = stralith::prefill;
 
 constexpr int kSlice = 8;
 
@@ -155,14 +155,14 @@ void Dflash2Hook::commit(const int32_t* pos_d, int rows, void* stream, int row0)
     }
 }
 
-void Dflash2Hook::commit_prompt(const int32_t* pos_d, int rows, basalt::prefill::mmq::Context& mmq,
+void Dflash2Hook::commit_prompt(const int32_t* pos_d, int rows, stralith::prefill::mmq::Context& mmq,
                                 const DsparkHook::PromptScratch& ps, void* stream) {
     if (!w_ || rows <= 0) return;
     if (rows <= kSoloCommitMax) {
         commit(pos_d, rows, stream);
         return;
     }
-    namespace pm = basalt::prefill::mmq;
+    namespace pm = stralith::prefill::mmq;
     const Dflash2Geometry& d = w_->geo;
     const auto& scr = w_->shared_scr_;
     const int64_t cap = cache_[0].cap;
@@ -353,7 +353,7 @@ bool Dflash2Hook::stage_graph(int k, int n, void* stream) {
         if (ci != cudaSuccess) {
             (void) cudaGetLastError();
             g = nullptr;
-            basalt::log::warn("basalt inkling2", "dflash2: block graph failed (%s); running without graphs",
+            stralith::log::warn("stralith inkling2", "dflash2: block graph failed (%s); running without graphs",
                               cudaGetErrorString(ci));
             return false;
         }
@@ -844,4 +844,4 @@ model::Result Dflash2Batch::take(int slot, int pending, int32_t* ids, float* con
     return {};
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

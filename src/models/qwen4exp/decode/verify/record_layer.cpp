@@ -1,47 +1,47 @@
 #include "common.hpp"
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 #include "record.hpp"
 #include "expert_plan.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/models/qwen4exp/kernels/native_router.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/models/qwen4exp/kernels/ple_dev.hpp"
-#include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
-#include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
-#include "basalt/kernels/gdn_window.hpp"
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/models/qwen4exp/kernels/gr.hpp"
-#include "basalt/models/qwen4exp/kernels/native_ple_postops.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/moe_ffn.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/ple.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_dec_fused.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/models/qwen4exp/kernels/shared_expert.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/models/qwen4exp/kernels/native_router.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/models/qwen4exp/kernels/ple_dev.hpp"
+#include "stralith/models/qwen4exp/kernels/fused_gr.hpp"
+#include "stralith/models/qwen4exp/kernels/mid_chain.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/models/qwen4exp/kernels/cvec.hpp"
+#include "stralith/kernels/gdn_window.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/models/qwen4exp/kernels/gr.hpp"
+#include "stralith/models/qwen4exp/kernels/native_ple_postops.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/ple.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_fused.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/models/qwen4exp/kernels/shared_expert.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 #include <algorithm>
 #include <exception>
 #include <string>
 
-namespace basalt::core {
+namespace stralith::core {
 using namespace verify_detail;
 
 // --exp hc_pf_next: a read ends by pulling the next read's int8-row w_down and w_up into L2 (the weights are constant data), so
 // the next read's dependent hops run against L2 rather than DRAM
-static void hc_pf_next(basalt::kernels::HcFusedArgs& h, const WeightRef* wd, const WeightRef* wu) {
-    static const bool on = basalt::core::exp_flag("hc_pf_next", 0) != 0;
+static void hc_pf_next(stralith::kernels::HcFusedArgs& h, const WeightRef* wd, const WeightRef* wu) {
+    static const bool on = stralith::core::exp_flag("hc_pf_next", 0) != 0;
     if (!on || wd == nullptr || wu == nullptr || wd->i8 == nullptr || wu->i8 == nullptr) return;
     const size_t db = (size_t) wd->ne0 * (size_t) wd->ne1, ub = (size_t) wu->ne0 * (size_t) wu->ne1;
     if ((const char*) wd->i8_scales != (const char*) wd->i8 + db || (const char*) wu->i8_scales != (const char*) wu->i8 + ub) return;
@@ -51,7 +51,7 @@ static void hc_pf_next(basalt::kernels::HcFusedArgs& h, const WeightRef* wd, con
 
 // pre(l, group): up to the ring
 bool Verifier::WindowRecorder::pre(int64_t l) {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     const int n = T;
     stamp(l, 0);
     const LayerView v(wt, l);
@@ -163,7 +163,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     // the recurrence and the output projection, bitwise the kernels it replaces
     bool mid_ok = false;
     MidChainArgs ma;
-    static const bool fuse = basalt::core::exp_flag("stralith_proj", 0) != 0;
+    static const bool fuse = stralith::core::exp_flag("stralith_proj", 0) != 0;
     if (dec_hc && read_q8 && !is_qsa_layer(g, l) && (!v_.prof_on_ || fuse) && !v_.batch_rec_ && !gs_split &&
         n <= v_.mid_max_t_ && dec_gdnf_mode() != 0 && (dense_tc_mask() & 4)) {
         const WeightRef *wqkv = v.get("attn_qkv.weight"), *wg = v.get("attn_gate.weight"),
@@ -199,7 +199,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
                 ma.type_z == kNativeI8Row && ma.type_o == kNativeI8Row &&
                 dense_sk_supported((int) ZV, n, (int) N, 0, ma.wo, nullptr, ma.rec.yq)) {
                 ma.out = true;
-                if (l == 0 && n == 1) basalt::log::info("stralith", "GDN fused output enabled");
+                if (l == 0 && n == 1) stralith::log::info("stralith", "GDN fused output enabled");
             }
         }
     }
@@ -237,7 +237,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
             h.pf[0] = wn[1]->data; h.pf_bytes[0] = (size_t) HC * N * sizeof(float);
             hc_pf_next(h, wd[1], wu[1]);
             {   // --exp head_pf=MB: the last layer's first read pulls the head's first rows into L2, which the screen reads first
-                static const int64_t head_pf_mb = basalt::core::exp_flag("head_pf", 0);
+                static const int64_t head_pf_mb = stralith::core::exp_flag("head_pf", 0);
                 if (head_pf_mb > 0 && l == g.n_layers - 1 && v_.head_ != nullptr && v_.head_->weights() != nullptr) {
                     h.pf[3] = v_.head_->weights();
                     h.pf_bytes[3] = (size_t) head_pf_mb << 20;
@@ -303,7 +303,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     if (ple_side && l == 0 && !ple_fork()) return false;   // after layer 0's middle: no mid chain before layer 1's join
     // A persistent chain has no internal stamps. Do not bill it all to out-proj.
     stamp(l, mid_ok ? 15 : 16);
-    static const bool hc_route = basalt::core::exp_flag("stralith_hc", 0) != 0;
+    static const bool hc_route = stralith::core::exp_flag("stralith_hc", 0) != 0;
     const bool a3b = hc_route && dm && dec_hc && !v_.batch_rec_ && n <= 8 && N == 2048 &&
                      NE == 256 && K == 8 && router_multi && hc_fp8_mix_has(wd[1]->data);
     bool routed = false;   // the fused read ran the router too
@@ -316,9 +316,9 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     // the read writes the q8_1 rows, post's gate/up launch plans CUDA0's share
     glue_on = false;
     if (pk_ring && v_.dm_->ptab0 != nullptr && dec_hc && router_hc && hc_fused_q8_rows_ok() && n <= kVerifySegMaxT) {   // (the read's published counts are one tile's)
-        const auto& f = basalt::kernels::cpu::expert_layout().fmt[(size_t) l];
+        const auto& f = stralith::kernels::cpu::expert_layout().fmt[(size_t) l];
         glue_on = v_.dm_->vram < 0 && v_.tile_type(l) == 0 && dec_moe_glue_ok(native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff, 0.0f, f.up_type));
-        if (!glue_on && f.gu_act != basalt::kernels::cpu::kNativeActF32)   // float-row layers have no glue by design
+        if (!glue_on && f.gu_act != stralith::kernels::cpu::kNativeActF32)   // float-row layers have no glue by design
             note_fallback("glue off for the layer's experts", f.gu_type, f.d_type);
     }
     // the read's router items also dot the shared expert's gate input and write its q8_1 rows: its side branch is
@@ -388,7 +388,7 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
         try {
             PdlScope ps(pdl);   // after the hc read's last kernel (the fork adds no node on this stream)
             if (router_q8) {
-                if (l == 0 && n == 1) basalt::log::info("stralith", "HC router Q8 enabled");
+                if (l == 0 && n == 1) stralith::log::info("stralith", "HC router Q8 enabled");
                 a3b_router_q8(v_.mixed_, (const uint16_t*) w_router->data, v_.logits_,
                               (const uint16_t*) w_gi->data, v_.sh_g_, sh_fork ? v_.sh_xq_ : v_.xq_, n, cs, sh_stream);
             } else if (sh_pair) {
@@ -455,11 +455,11 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
         ra.stats = v_.dm_->wstat;
         // dm_route_kernel owns one aligned 256-float chunk per block. The 512-expert
         // fused router publishes before the routing decision and retains its full rows.
-        static const bool sparse = basalt::core::exp_flag("stralith_rows", 0) != 0;
+        static const bool sparse = stralith::core::exp_flag("stralith_rows", 0) != 0;
         ra.cpu_rows_only = sparse && !glue_on && !ra.res1 && !ra.n_x && ra.k <= 32 &&
                            ra.n_embd % 256 == 0 && g.n_layers <= 64;
         if (ra.cpu_rows_only) {
-            if (!v_.dm_->sparse_layers) basalt::log::info("stralith", "selective CPU rows enabled");
+            if (!v_.dm_->sparse_layers) stralith::log::info("stralith", "selective CPU rows enabled");
             v_.dm_->sparse_layers |= uint64_t(1) << l;
         }
         ra.peer_cap = 0;
@@ -534,12 +534,12 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
     // dm: the route kernel wrote nat_xq_ (q8_1 rows); a float-row layer's grouped call and a tile layer's gate/up read
     // mixed_, which stays live until post
     if (dm || v_.tile_type(l) != 0) {}
-    else if (basalt::kernels::cpu::expert_layout().native)
-        native_expert_act_rows(basalt::kernels::cpu::expert_layout().fmt[(size_t) l], xm, n, v_.nat_xq_, cs);
+    else if (stralith::kernels::cpu::expert_layout().native)
+        native_expert_act_rows(stralith::kernels::cpu::expert_layout().fmt[(size_t) l], xm, n, v_.nat_xq_, cs);
     else
         quantize_q8_0_scaled(xm, v_.hit_xq_, v_.hit_xs_, (int64_t) n * N, cs);
     stamp(l, 18);
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

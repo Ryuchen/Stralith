@@ -5,10 +5,10 @@
 //   - SiTU-GLU (beta * tanh(g / beta) * sigmoid(g) * linear_beta * tanh(u / linear_beta))
 //   - Split-feature MoE router (sigmoid(l0) + sigmoid(l1) + bias + top-K + renorm + learnable per-expert scale)
 //   - VHA PostMix, sigmoid output gate, LayerNorm, orthonormal Hadamard-128, weighted sum, RoPE tables
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -24,7 +24,7 @@
 // where the section stands; a part built as a .cu of its own would load at its own first use, which can fall inside
 // a decode window.
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // ---- RoPE tables ----------------------------------------------------------------------------------------------
 
@@ -67,12 +67,12 @@ RopeTable rope_table_yarn(float freq_base, float factor, float beta_fast, float 
     return make_rope_table(freq_base, freq_scale, 1.0f, attn_factor, beta_fast, beta_slow, n_ctx_orig);
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55
 
 #include "ops_mhc.cuh"
 #include "ops_elementwise.cuh"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 size_t mhc_workspace_bytes(int n_tokens) {
     return (size_t) n_tokens * kHcSplits * kSlots * sizeof(float);
@@ -252,6 +252,6 @@ void add_f32(float* dst, const float* src, int64_t n, void* stream) {
     bk::launch_pdl(add_f32_kernel, dim3((unsigned) ((n + 255) / 256)), dim3(256), 0, (cudaStream_t) stream, dst, src, n);
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55
 
 #include "ops_window.cuh"

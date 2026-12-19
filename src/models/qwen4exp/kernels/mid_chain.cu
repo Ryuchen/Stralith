@@ -1,4 +1,4 @@
-// src/models/qwen4exp/kernels/mid_chain.cu - see include/basalt/models/qwen4exp/kernels/mid_chain.hpp.
+// src/models/qwen4exp/kernels/mid_chain.cu - see include/stralith/models/qwen4exp/kernels/mid_chain.hpp.
 //
 // Its own translation unit: the device code of dense_tc.cu / gdn_window.cu / hc_fused.cu (and the helpers of
 // attn_chain_kernel.cuh's phase code) without their host sides.  Built WITHOUT fast math, like them.
@@ -10,15 +10,15 @@
 #define div_approx_ftz div_approx_ftz_rec
 #include "../../../kernels/cuda/gdn_window.cu"
 #undef div_approx_ftz
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/mid_chain.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <type_traits>
 
-using namespace basalt::kernels;
+using namespace stralith::kernels;
 // the wait helpers of the bound header: this translation unit keeps its own copies
 #define mkb_word mid_mkb_word
 #define mkb_give_up mid_mkb_give_up
@@ -31,9 +31,9 @@ using namespace basalt::kernels;
 #endif
 #define mkc MID_NS
 #include "attn_chain_kernel.cuh"
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 bool tmap_2d(CUtensorMap* m, const void* base, CUtensorMapDataType ty, uint64_t cols, uint64_t rows, uint64_t stride, uint32_t box_c, uint32_t box_r);
 }
 
@@ -267,7 +267,7 @@ __global__ void __launch_bounds__(CT, 1) k_mid(const __grid_constant__ MP p) {
                 if (!__all_sync(0xffffffffu, !act || ldacq(w) >= need)) {
                     const unsigned long long t0_ = mkb_now();
                     while (!__all_sync(0xffffffffu, !act || ldacq(w) >= need))
-                        if (mkb_now() - t0_ > basalt::kernels::kWaitPollNs && mkb_give_up(t0_, 2, __LINE__)) break;
+                        if (mkb_now() - t0_ > stralith::kernels::kWaitPollNs && mkb_give_up(t0_, 2, __LINE__)) break;
                 }
             }
         } else if (tid == 0) spin_ge(&c[C_PAIR], (unsigned) (2 * G));
@@ -578,7 +578,7 @@ __global__ void __launch_bounds__(CT, 1) k_mid(const __grid_constant__ MP p) {
 #define MID_FN(x) x
 #endif
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 #ifndef MID_VARIANT
 void mid_chain_init_a3b();
 bool mid_chain_supported_a3b(const MidChainArgs& a);
@@ -654,7 +654,7 @@ void MID_FN(mid_chain_init)() {
     cudaDeviceGetAttribute(&optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev);
     cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev);
     if (!hc_fused_supported() || sms < kMidMinCtas || optin < SMEM_MAX) {
-        basalt::log::warn("basalt", "mid_chain: device not covered (%d SMs, %d B optin smem; need %d, %d): the unfused kernels run", sms, optin, kMidMinCtas, SMEM_MAX);
+        stralith::log::warn("stralith", "mid_chain: device not covered (%d SMs, %d B optin smem; need %d, %d): the unfused kernels run", sms, optin, kMidMinCtas, SMEM_MAX);
         return;
     }
     d.ctas = sms < kMidCtas ? sms : kMidCtas;
@@ -676,7 +676,7 @@ void MID_FN(mid_chain_init)() {
     cudaDeviceSynchronize();
     d.ok = ok && cudaGetLastError() == cudaSuccess;
     if (!d.ok) {
-        basalt::log::error("basalt", "mid_chain: FATAL: kernel initialisation failed on a covered device (%s)", cudaGetErrorString(cudaGetLastError()));
+        stralith::log::error("stralith", "mid_chain: FATAL: kernel initialisation failed on a covered device (%s)", cudaGetErrorString(cudaGetLastError()));
         std::exit(1);
     }
 }
@@ -711,7 +711,7 @@ void MID_FN(mid_chain)(const MidChainArgs& a, void* stream) {
 #endif
     MidDev& d = mid_dev();
     if (!MID_FN(mid_chain_supported)(a)) {
-        basalt::log::error("basalt", "mid_chain: unsupported arguments or device");
+        stralith::log::error("stralith", "mid_chain: unsupported arguments or device");
         std::exit(1);
     }
     MP p{};
@@ -735,7 +735,7 @@ void MID_FN(mid_chain)(const MidChainArgs& a, void* stream) {
     p.rflag = a.rec_flags ? 1 : 0;
     CUtensorMap stm_map;
     if (!tmap_2d(&stm_map, a.rec.state, CU_TENSOR_MAP_DATA_TYPE_FLOAT32, (uint64_t) R_HV * S, S, (uint64_t) R_HV * S * 4, S, S)) {
-        basalt::log::error("basalt", "mid_chain: the state's tensor map failed");
+        stralith::log::error("stralith", "mid_chain: the state's tensor map failed");
         std::exit(1);
     }
     std::memcpy(&p.stm, &stm_map, sizeof stm_map);
@@ -746,9 +746,9 @@ void MID_FN(mid_chain)(const MidChainArgs& a, void* stream) {
     launch_pdl(mid_pick(a.T, a.type_q, a.type_z, a.type_o, a.stamps != nullptr), dim3(a.ctas > 0 ? a.ctas : d.ctas), dim3(CT), (size_t) SMEM_MAX, (cudaStream_t) stream, p);
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "mid_chain: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "mid_chain: %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

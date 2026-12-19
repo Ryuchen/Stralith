@@ -2,10 +2,10 @@
 // platform_memory_test (CPU only, no GPU, no model).
 #include "memory_test_fixture.hpp"
 
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/working_set.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/working_set.hpp"
 
-#include "basalt/platform/file.hpp"
+#include "stralith/platform/file.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -18,7 +18,7 @@
 #include <vector>
 
 #if defined(_WIN32)
-#include "basalt/platform/win.hpp"
+#include "stralith/platform/win.hpp"
 #include <psapi.h>   // QueryWorkingSetEx
 #else
 #include <fcntl.h>
@@ -34,7 +34,7 @@ namespace memory_test {
 // depends on kernel policy and is not what the seam promises, so this asserts every shape returns without faulting
 // and leaves bytes intact.
 int hugepages_hint_cases() {
-    using namespace basalt::platform;
+    using namespace stralith::platform;
     int fail = 0;
     constexpr uint64_t kHuge = 2ull << 20;
     constexpr uint64_t kBytes = 2 * kHuge;
@@ -75,7 +75,7 @@ int hugepages_hint_cases() {
 // The transparent-hugepage defrag decision the huge-page requests are gated on: the mode named by a sysfs line,
 // and which of those modes put a huge-page fault on synchronous reclaim and compaction.
 int thp_defrag_cases() {
-    using namespace basalt::platform;
+    using namespace stralith::platform;
     int fail = 0;
     struct Case {
         const char* line;
@@ -118,7 +118,7 @@ int thp_defrag_cases() {
 
 // Ready-hugepage buddyinfo parsing, CMA/cgroup/margin budgeting, and multi-allocation tracker for stalling defrag.
 int thp_budget_cases() {
-    using namespace basalt::platform;
+    using namespace stralith::platform;
     constexpr uint64_t MiB = 1ull << 20;
     constexpr uint64_t GiB = 1ull << 30;
     int fail = 0;
@@ -262,7 +262,7 @@ int thp_budget_cases() {
 // Collapsing a region filled on base pages into huge pages: the bytes survive, ranges without a whole 2 MiB part are
 // left alone, and where the kernel collapses (MADV_COLLAPSE) the range's pages are huge afterwards.
 int collapse_cases() {
-    using namespace basalt::platform;
+    using namespace stralith::platform;
     constexpr uint64_t kHuge = 2ull << 20, kBytes = 8ull << 20;
     int fail = 0;
     const bool null_ok = collapse_hugepages(nullptr, kBytes) == Collapse::Unavailable;
@@ -308,7 +308,7 @@ int collapse_cases() {
 
 // The working-set minimum as regions are locked and released in any order: it follows the bytes held now.
 int working_set_ledger_cases() {
-    using basalt::platform::WorkingSetLedger;
+    using stralith::platform::WorkingSetLedger;
     constexpr uint64_t MiB = uint64_t(1) << 20, GiB = uint64_t(1) << 30, slack = WorkingSetLedger::kSlack;
     int fail = 0;
     auto check = [&](bool ok, const char* what) {

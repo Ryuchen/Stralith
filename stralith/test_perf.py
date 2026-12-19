@@ -44,7 +44,7 @@ def test_abba(monkeypatch, tmp_path):
         (Path(args[-1]) / "engine.log").write_text("stralith GPU stages\ndm_wait over 200 windows")
 
     monkeypatch.setattr(perf.subprocess, "run", run)
-    perf.native(Path("bin/basalt.exe"), {"model": "fixture"}, tmp_path)
+    perf.native(Path("bin/stralith.exe"), {"model": "fixture"}, tmp_path)
     assert [a[a.index("--prefill-cpu-share")+1] for a in commands] == ["0.45", "0", "0", "0.45", "0.45"]
     assert all(a[a.index("--expert-cache")+1] == "5600" for a in commands)
     assert all("--profile" not in a for a in commands[:-1])
@@ -63,7 +63,7 @@ def test_abba(monkeypatch, tmp_path):
 ])
 def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     commands = []
-    (tmp_path / "basalt-v05.exe").touch()
+    (tmp_path / "stralith-v05.exe").touch()
     digest = Mock()
     digest.hexdigest.return_value = "ce8c2b8314e71232918b0c1d2789fa567667181c06933ccb3b9da85222ee5697"
     monkeypatch.setattr(perf, "file_digest", lambda *_: digest)
@@ -103,7 +103,7 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
         (args[-1] / "engine.log").write_text(log)
 
     monkeypatch.setattr(perf.subprocess, "run", run)
-    binary = tmp_path / "basalt.exe"
+    binary = tmp_path / "stralith.exe"
     perf.native(binary, {"model": "fixture"}, tmp_path, **{experiment: True})
     assert all(a[a.index("--prefill-cpu-share")+1] == "0.45" for a in commands)
     if experiment == "profile_combined":
@@ -121,12 +121,12 @@ def test_experiment_abba(monkeypatch, tmp_path, experiment, flag, key):
     assert [a[a.index("--exp")+1] if "--exp" in a else "" for a in commands] == expected
     engines = [a[a.index("--engine")+1].name for a in commands]
     if experiment == "profile_combined":
-        assert engines == ["basalt-v05.exe", "basalt.exe", "basalt.exe", "basalt-v05.exe"] * 2
+        assert engines == ["stralith-v05.exe", "stralith.exe", "stralith.exe", "stralith-v05.exe"] * 2
     elif experiment == "compare_hc":
-        assert [i for i, e in enumerate(engines) if e == "basalt-v05.exe"] == [2, 7]
+        assert [i for i, e in enumerate(engines) if e == "stralith-v05.exe"] == [2, 7]
     else:
         assert engines == (
-            ["basalt-v05.exe"] + ["basalt.exe"] * (len(expected)-2) + ["basalt-v05.exe"])
+            ["stralith-v05.exe"] + ["stralith.exe"] * (len(expected)-2) + ["stralith-v05.exe"])
     report = json.loads((tmp_path / "comparison.json").read_text())
     if experiment == "profile_combined":
         report = report["comparison"]

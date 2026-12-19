@@ -2,8 +2,8 @@
 // between the free list and the users, growth above the floor creates pages that give releases again, the floor never
 // shrinks, a reservoir holding nothing is inactive, one opened before its floor counts the pages already out toward it;
 // and the --kv-pool value parse (kv_floor.hpp).
-#include "basalt/core/kv_floor.hpp"
-#include "basalt/core/kv_reservoir.hpp"
+#include "stralith/core/kv_floor.hpp"
+#include "stralith/core/kv_reservoir.hpp"
 
 #include <cstdio>
 #include <set>
@@ -23,8 +23,8 @@ struct Fake {
     int alive = 0, created = 0, released = 0;
     int limit = 1 << 30;   // pages the "card" can give
     std::set<unsigned long long> live;
-    basalt::core::PageSource source() {
-        basalt::core::PageSource s;
+    stralith::core::PageSource source() {
+        stralith::core::PageSource s;
         s.create = [this](uint64_t, bool* oom) -> unsigned long long {
             if (oom) *oom = false;
             if (alive >= limit) {
@@ -45,7 +45,7 @@ struct Fake {
 }  // namespace
 
 int main() {
-    using basalt::core::KvReservoir;
+    using stralith::core::KvReservoir;
     constexpr uint64_t G = 2 << 20;
     std::string err;
     {   // not set: nothing held, nothing created
@@ -143,7 +143,7 @@ int main() {
     {   // the flag value
         int64_t v = 7;
         std::string e;
-        using namespace basalt::core;
+        using namespace stralith::core;
         check(parse_kv_floor("on", v, e) && v == 0, "on");
         check(parse_kv_floor("full", v, e) && v == kKvFloorFull, "full");
         check(parse_kv_floor("300000", v, e) && v == 300000, "a plain count");

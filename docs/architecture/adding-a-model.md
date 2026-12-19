@@ -1,12 +1,12 @@
 # Adding a model
 
-A model lives in `src/models/<arch>/` and `include/basalt/models/<arch>/`. Shared code never names it
+A model lives in `src/models/<arch>/` and `include/stralith/models/<arch>/`. Shared code never names it
 (`tools/check_model_layering.sh` checks this).
 
 ## What a model writes
 
-- An adapter (`include/basalt/model/adapter.hpp`): validate the file, describe it, make its `LoadedModel`, name its tokens,
-  pre-tokenizer and tool-call form. It is `basalt::models::<arch>::make_adapter()`, in the library `model_<arch>`.
+- An adapter (`include/stralith/model/adapter.hpp`): validate the file, describe it, make its `LoadedModel`, name its tokens,
+  pre-tokenizer and tool-call form. It is `stralith::models::<arch>::make_adapter()`, in the library `model_<arch>`.
 - A `ModelSession` with `decode_window`, `prefill_chunk` and the state calls it supports.
   A model whose conversations resume from checkpoints lists its running state in `running_state` (device regions, in a fixed
   order, and a host head) and takes the head back in `running_restored`; the shared engine copies it through page-locked blocks
@@ -25,9 +25,9 @@ A model lives in `src/models/<arch>/` and `include/basalt/models/<arch>/`. Share
   position and `mtp_rows` overwrites on every drafting window).
 - A dialect in `serve/models/`: prompt rendering, output parsing, stop texts.
 
-Registering it is one word: the id in `BASALT_BUILTIN_MODELS` (`cmake/models.cmake`), which adds it to `-DBASALT_MODELS`
+Registering it is one word: the id in `STRALITH_BUILTIN_MODELS` (`cmake/models.cmake`), which adds it to `-DSTRALITH_MODELS`
 ([building](../building.md#building-only-some-models)) and to the registration in `src/models/builtin.cpp`. Everything of the model in
-`CMakeLists.txt` (its libraries, kernels, tests and tools) sits under `if(BASALT_MODEL_<ARCH>)`, so a build without it compiles none of it.
+`CMakeLists.txt` (its libraries, kernels, tests and tools) sits under `if(STRALITH_MODEL_<ARCH>)`, so a build without it compiles none of it.
 
 The router then needs one config entry. Nothing in the server names a model.
 
@@ -39,14 +39,14 @@ cards any `gpu-mode` takes), `expertsInRam`, `pack` (a Hugging Face URL, or `nul
 
 A session forwards these to the shared pieces and writes none of them itself:
 
-- The requests on a window's head rows, `core::HeadDraws` (`basalt/core/head_draws.hpp`): a request's logit bias on the card, a row
+- The requests on a window's head rows, `core::HeadDraws` (`stralith/core/head_draws.hpp`): a request's logit bias on the card, a row
   drawn again under a grammar mask or a bias, and the logprobs of a window's rows. The session holds one, gives it its own
   allocation once (`init`), says where its last window left the rows in a `core::HeadRows` (logits, stream, the penalties' history,
   a row map when its rows are not in request order) and forwards `set_logit_bias`, `resample_row` and `row_logprobs`. Its own draw
   passes `bias()` to the sampler. The session words a failure with its own prefix.
-- The expert tier reports (`basalt/core/tier_reports.hpp`): `expert_counts`, `experts_by_card`, `expert_map` and the tier words of
+- The expert tier reports (`stralith/core/tier_reports.hpp`): `expert_counts`, `experts_by_card`, `expert_map` and the tier words of
   `info_words`, over the session's tiers in layer order (one for each card that runs layers).
-- Small load helpers: a device buffer into its owner's list (`core::device_take`), the meta readers of `basalt/model/pack_json.hpp`
+- Small load helpers: a device buffer into its owner's list (`core::device_take`), the meta readers of `stralith/model/pack_json.hpp`
   (`numbers`, `ints`, `num_or`, `int_array`, `tensor_layer`) and BF16 widening (`kernels::f32_from_bf16`).
 
 The prompt read, the windows and their draw, the caches with their parked form, and the placement stay the model's: each port's
@@ -108,14 +108,14 @@ Check a real pack with `model_registry_test PACK`, which prints the model and qu
 
 ## Fixtures, flags and loading
 
-- Benchmark token ids go in `data/bench/<arch>`. Quality is measured against a BF16 reference with the [quality suite](../precision/quality-suite.md) (`basalt-bench --quality REF.safetensors`; `--kld --kld-base FILE` runs the wikitext KLD gate).
+- Benchmark token ids go in `data/bench/<arch>`. Quality is measured against a BF16 reference with the [quality suite](../precision/quality-suite.md) (`stralith-bench --quality REF.safetensors`; `--kld --kld-base FILE` runs the wikitext KLD gate).
 - Flags are declared in `data/flags.toml`: a flag of some models names them in `models`, a flag every model takes but a few in
   `except`; `python3 tools/flags/gen.py` then writes the files made from the table. The parser reads the value; the adapter stores a
   flag of its own in `apply_flag` and checks the set in `finish_flags`. A flag a model lacks is the normal unknown-argument error.
   Token id flags default to the pack's tokens.
 - The start (`ModelAdapter::start`) runs in three steps. The model's `plan` decides and allocates everything, in the order its
   sizing depends on (weights, then what is sized from the memory left: caches, tiers, a peer's prompt stages), and queues every
-  range of the file it reads in one `LoadPlan` (`basalt/core/loader.hpp`), with copies of bytes the plan itself places (a second
+  range of the file it reads in one `LoadPlan` (`stralith/core/loader.hpp`), with copies of bytes the plan itself places (a second
   home, a stage's image) as memory sources; nothing is placed yet. The start announces the plan's bytes as the one total, places
   them in one unbuffered pass on a thread pool (the ranges bound for a card first, the main card then the others, each streamed
   through small pinned staging; then the ranges bound for RAM; the one bar names the stage and its own part: `loading model
@@ -126,7 +126,7 @@ Check a real pack with `model_registry_test PACK`, which prints the model and qu
   `plan` allocates it, the pass gives it its pages as it reads into it, and it is pinned once its reads have landed (in
   `attach`, or as a step of the plan, `LoadPlan::after_reads`, when the pass copies from it), so a start holds no RAM before
   its bytes arrive; a tier sized before that pin leaves the VRAM the pin maps on its card free (`pin_mapping_bytes`);
-  a peer's prompt stages take the shared `core::PromptStage` and its start lines (`basalt/core/prompt_stage.hpp`).
+  a peer's prompt stages take the shared `core::PromptStage` and its start lines (`stralith/core/prompt_stage.hpp`).
 - Conversations: `save_cells` and `restore_cells` give the RAM and disk tiers what they need.
 - Several GPUs: `ModelAdapter::gpu_modes()` states the most cards each `gpu-mode` takes (0: not run; the shared code refuses it
   before the load, listing the modes the model runs). A mode is a hook class the loaded model derives from, like batching:
@@ -142,8 +142,8 @@ Check a real pack with `model_registry_test PACK`, which prints the model and qu
   [continuous batching](continuous.md#porting-a-model).
 - A model with its own fast path derives from `serve::Runtime` and `serve::Request`; see `src/models/qwen4exp/`.
 - A dense model of GDN and gated attention layers (the Qwen3.5 family) needs only its pack read into `dense::Geometry` and
-  `dense::Weights` (`include/basalt/dense/model.hpp`): the shared dense stack runs the layers, the drafters (MTP layer or DFlash
+  `dense::Weights` (`include/stralith/dense/model.hpp`): the shared dense stack runs the layers, the drafters (MTP layer or DFlash
   2 block drafter), images and video, and gives the session engine its sessions. See `src/models/qwen35/`.
-- A Qwen chat model takes the shared pre-tokenizer, tool form and token names (`basalt/program/qwen_forms.hpp`) and the
+- A Qwen chat model takes the shared pre-tokenizer, tool form and token names (`stralith/program/qwen_forms.hpp`) and the
   shared Qwen dialect (`serve/models/qwen.py`).
 - Kernels: shared kernels stay in `src/kernels/`. Every new kernel gets a parity test and a microbench line.

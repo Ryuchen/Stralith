@@ -14,8 +14,8 @@
 //     neighbours and batches.
 // The read's routing (16739 tokens, top 8, uneven expert load) is checked on sampled rows.  `hash` lines give an FNV-1a
 // hash of each case's H and output for comparing builds.  --bench: that routing timed, us a layer.  Exit 77 without a GPU.
-#include "basalt/ggml/ggml.h"
-#include "basalt/prefill/moe_fp4.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/prefill/moe_fp4.hpp"
 
 #include <cuda_runtime.h>
 
@@ -36,7 +36,7 @@
 #include <vector>
 
 namespace {
-namespace fp4 = basalt::prefill::fp4;
+namespace fp4 = stralith::prefill::fp4;
 
 constexpr int N = 2048, FF = 512, E = 256, TOPK = 8;
 constexpr size_t GU_ROW = (size_t) N / 64 * 36, D_ROW = (size_t) FF / 64 * 36;

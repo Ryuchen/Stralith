@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 __global__ void embedding_gather_dev_kernel(const uint8_t* __restrict__ codes, const float* __restrict__ scales,
                                             const float* __restrict__ offsets, const int32_t* __restrict__ tokens,
@@ -142,4 +142,4 @@ __global__ void dense_steps_kernel(const int32_t* __restrict__ cells, int n, int
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

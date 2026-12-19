@@ -6,12 +6,12 @@
 //     build/ds41_peer_parity --bench    the checks, then a microbench line per format and share size, from the plan's
 //                                       word to the rows, alone and with a slot's copy in and out queued on the card
 //                                       just before it, and for experts fetched over the card's link, from the fetch
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/core/peer_experts.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/core/peer_experts.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace kg = basalt::kernels;
+namespace kg = stralith::kernels;
 
 namespace {
 
@@ -154,7 +154,7 @@ void one_pair(int gu, int d, bool bench, const float* h_x, float* h_rows, cudaSt
     ck(cudaMemcpy(main_rows.data(), dout, main_rows.size() * sizeof(float), cudaMemcpyDeviceToHost), "rows");
 
     // the second card: shares of every size, landing in rows other than their order
-    basalt::core::PeerExperts peer;
+    stralith::core::PeerExperts peer;
     std::string err;
     if (!peer.open_plain(1, 1, NB, H, FF, h_rows, err)) {
         std::printf("FAIL: open: %s\n", err.c_str());
@@ -335,7 +335,7 @@ void one_pair(int gu, int d, bool bench, const float* h_x, float* h_rows, cudaSt
 }
 
 void stq_v8_mixed(const float* h_x, float* h_rows, cudaStream_t s) {
-    namespace kc = basalt::kernels::cpu;
+    namespace kc = stralith::kernels::cpu;
     constexpr int kP15 = kc::kStqPairTypeBase + 0;    // n=24 (1.50 bpw)
     constexpr int kP175 = kc::kStqPairTypeBase + 2;   // n=28 (1.75 bpw)
     constexpr int kP20 = kc::kStqPairTypeBase + 4;    // n=32 (2.00 bpw)
@@ -431,7 +431,7 @@ void stq_v8_mixed(const float* h_x, float* h_rows, cudaStream_t s) {
     ck(cudaMemcpy(main_rows.data(), dout, main_rows.size() * sizeof(float), cudaMemcpyDeviceToHost), "stq rows");
 
     // Second card: PeerExperts with per-expert mixed STQ rates
-    basalt::core::PeerExperts peer;
+    stralith::core::PeerExperts peer;
     std::string err;
     if (!peer.open_plain(1, 1, NB, H, FF, h_rows, err)) {
         std::printf("FAIL: stq open: %s\n", err.c_str());

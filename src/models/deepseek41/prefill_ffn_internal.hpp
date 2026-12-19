@@ -9,27 +9,27 @@
 // matvec over columns of up to eight tokens.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/log.hpp"
 #include "models/deepseek41/prefill_ffn.hpp"
 
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/peer_share.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/peer_share.hpp"
 #include "models/deepseek41/model.hpp"
 #include "models/deepseek41/layer_ops.hpp"
 #include "models/deepseek41/ops.hpp"
 #include "models/deepseek41/prefill_plan.hpp"
 #include "models/deepseek41/stq_peer_prefill.hpp"
-#include "basalt/core/expert_tier.hpp"
+#include "stralith/core/expert_tier.hpp"
 
 #include <cublas_v2.h>
 #include <cuda_runtime.h>
@@ -44,7 +44,7 @@
 #include <thread>
 #include <vector>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 namespace prefill_ffn_detail {
 
@@ -63,9 +63,9 @@ struct alignas(32) StqFusedPlan {
 };
 
 // The scale tails of a launch's experts (NVFP4 only), either via per-expert device pointers or strided staging blobs.
-inline basalt::prefill::mmq::ClampedTails clamped_tails_of(const ExpertLayer& el, const void* const* w_ptrs,
+inline stralith::prefill::mmq::ClampedTails clamped_tails_of(const ExpertLayer& el, const void* const* w_ptrs,
                                                     const uint8_t* blobs, const int32_t* bounds, int n) {
-    basalt::prefill::mmq::ClampedTails t;
+    stralith::prefill::mmq::ClampedTails t;
     if (el.gu_type != kNvfp4) return t;
     t.ptrs = reinterpret_cast<const uint8_t* const*>(w_ptrs);
     t.blobs = blobs;
@@ -246,7 +246,7 @@ private:
     int32_t *h_ids_ = nullptr, *h_tok_[2] = {nullptr, nullptr}, *h_map_[2] = {nullptr, nullptr}, *h_bnd_[2] = {nullptr, nullptr};
     cudaEvent_t h_done_[2] = {nullptr, nullptr};
     uint8_t* act_ = nullptr;
-    basalt::prefill::mmq::Context ctx_;
+    stralith::prefill::mmq::Context ctx_;
     bool has_stq_ = false, all_stq_ = false;
     cublasHandle_t blas_ = nullptr;
     cudaStream_t dq_st_ = nullptr;
@@ -261,4 +261,4 @@ private:
     std::vector<std::unique_ptr<StqPeerPrefill>> stq_peers_;   // one per second card (--gpu-mode peer); null where open failed
 };
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

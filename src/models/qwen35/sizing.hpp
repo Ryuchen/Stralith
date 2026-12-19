@@ -3,7 +3,7 @@
 
 #include "models/qwen35/loaded.hpp"
 
-namespace basalt::models::qwen35 {
+namespace stralith::models::qwen35 {
 
 /// --vram-reserve-mib on this model: given as it is, none when unset (program/flag_rules.hpp).
 program::VramReserve vram_reserve(const model::LoadRequest& req);
@@ -35,4 +35,4 @@ model::SplitSpec plan_pack(const GgufFile& gg, const dense::Geometry& g, const d
 bool run_rope(const GgufFile& gg, dense::Geometry& g, const model::RopeFlags& rope, int64_t max_context, int64_t& longest,
               std::string& err);
 
-}  // namespace basalt::models::qwen35
+}  // namespace stralith::models::qwen35

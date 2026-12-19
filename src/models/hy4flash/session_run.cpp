@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_run.cpp - Session row runs: the join body, run_rows and run_body, the layer ranges and stages, the hand-off, positions and the rope table.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 bool Session::join_body(std::string& err) {
     Pending& pd = pend_;
@@ -421,7 +421,7 @@ bool Session::ensure_positions(int64_t positions, std::string& err) {
                 for (int c = 0; c < cards; ++c) {
                     ToCard tc(*this, c);
                     std::string r;
-                    if (!tier_->reclaim(r)) basalt::log::warn("basalt hy4flash", "the latent caches took expert slots on card %d at %lld positions: %s", c, (long long) positions, r.c_str());
+                    if (!tier_->reclaim(r)) stralith::log::warn("stralith hy4flash", "the latent caches took expert slots on card %d at %lld positions: %s", c, (long long) positions, r.c_str());
                 }
             }
             return true;
@@ -487,7 +487,7 @@ void Session::place_rope(int64_t pos0, int R) {
         void* p = nullptr;
         if (cudaMalloc(&p, (size_t) m_.context() * 12) != cudaSuccess) {
             cudaGetLastError();
-            basalt::log::warn("basalt hy4flash", "no device memory for the picture's rotary table: its rows read text positions");
+            stralith::log::warn("stralith hy4flash", "no device memory for the picture's rotary table: its rows read text positions");
             return;
         }
         bufs_.push_back(p);
@@ -511,7 +511,7 @@ void Session::place_rope(int64_t pos0, int R) {
         rope_pin_ = nullptr;
         rope_pin_n_ = 0;
         if (cudaMallocHost((void**) &rope_pin_, n3 * 4) != cudaSuccess) {   // (the table stays stale: positions then read old rows)
-            basalt::log::warn("basalt hy4flash", "the rope staging's pinned memory failed: %lld rows keep the old table",
+            stralith::log::warn("stralith hy4flash", "the rope staging's pinned memory failed: %lld rows keep the old table",
                               (long long) (n3 / 3));
             return;
         }
@@ -527,4 +527,4 @@ void Session::place_rope(int64_t pos0, int R) {
     rope_uploaded_ = pos0 + R;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

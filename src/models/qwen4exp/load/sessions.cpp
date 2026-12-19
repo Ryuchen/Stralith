@@ -1,17 +1,17 @@
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
-#include "basalt/core/elastic_kv.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/models/vram_reserve.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/elastic_kv.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/models/vram_reserve.hpp"
 #include "models/qwen4exp/cli/kv_batch.hpp"
 #include "context.hpp"
 #include "split_budget.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
 
 #include <cstdio>
 
-namespace basalt::models::qwen4exp::generate {
+namespace stralith::models::qwen4exp::generate {
 
 namespace {
 // Creates the stage device's context before the host arena registers pinned memory; spin scheduling and mapped host
@@ -33,7 +33,7 @@ bool stage_preflight(int device, std::string& err) {
     if (const cudaError_t e = cudaGetDevice(&previous); e != cudaSuccess) return fail("cudaGetDevice", e);
     if (const cudaError_t e = cudaSetDevice(device); e != cudaSuccess) return fail("cudaSetDevice", e);
     size_t free_bytes = 0, total_bytes = 0;
-    const cudaError_t e = basalt::core::gpu_mem_info(&free_bytes, &total_bytes);
+    const cudaError_t e = stralith::core::gpu_mem_info(&free_bytes, &total_bytes);
     cudaSetDevice(previous);
     return e == cudaSuccess ? true : fail("preflight free memory", e);
 }
@@ -45,7 +45,7 @@ int64_t elastic_kv_floor(Context& context) {
     auto& o = *context.o;
     auto& g = *context.g;
     const bool split_same = *context.split_same;
-    const int64_t kv_base = o.batch > 0 ? basalt::core::kElasticKvBaseBatch : basalt::core::kElasticKvBase;
+    const int64_t kv_base = o.batch > 0 ? stralith::core::kElasticKvBaseBatch : stralith::core::kElasticKvBase;
     // (a dense model has no expert cache to give the unbacked cells' VRAM to: its K/V is backed whole)
     return o.serve && !split_same && !g.dense() && o.kv_resident == 0 && !o.vram_elastic &&
            o.max_context > kv_base ? kv_base : 0;
@@ -84,22 +84,22 @@ int sessions(Context& context) {
         GpuStage& st = *stages.back();
         st.dev = split_devs[i];
         if (!stage_preflight(st.dev, err)) return fatal_start_error(err);
-        const basalt::core::OnDevice on(st.dev);
+        const stralith::core::OnDevice on(st.dev);
         std::set<std::string> skip_s = skip_base;
         uint64_t pool_s = pool_bytes;
         struct LayerRangeGuard {
             bool active = false;
-            ~LayerRangeGuard() { if (active) basalt::core::NativeDense::set_layer_range(-1, -1); }
+            ~LayerRangeGuard() { if (active) stralith::core::NativeDense::set_layer_range(-1, -1); }
         } layer_range_guard;
         if (stage_trim) {
             const int64_t lb = split_at[i], le = i + 1 < split_at.size() ? split_at[i + 1] : g.n_layers;
             add_foreign(lb, le, skip_s);
-            basalt::core::NativeDense::set_layer_range((int) lb, (int) le);
+            stralith::core::NativeDense::set_layer_range((int) lb, (int) le);
             layer_range_guard.active = true;
-            if (!basalt::core::WeightTable::pool_bytes(pack_files, pool_s, err, &skip_s)) {
+            if (!stralith::core::WeightTable::pool_bytes(pack_files, pool_s, err, &skip_s)) {
                 return fatal_start_error(err);
             }
-            basalt::log::info("basalt generate", "layer split: CUDA%d loads the dense weights of layers %lld-%lld only",
+            stralith::log::info("stralith generate", "layer split: CUDA%d loads the dense weights of layers %lld-%lld only",
                          st.dev, (long long) lb, (long long) le - 1);
         } else {
             skip_s = skip;
@@ -110,24 +110,24 @@ int sessions(Context& context) {
             if (arena_s != nullptr) cudaFree(arena_s);
             cudaGetLastError();
             size_t free_b = 0, total_b = 0;   // what that card had free
-            basalt::core::gpu_mem_info(&free_b, &total_b);
-            basalt::log::error("basalt generate", "layer split, CUDA%d weights: %s (%llu MiB needed, %llu MiB of %llu "
+            stralith::core::gpu_mem_info(&free_b, &total_b);
+            stralith::log::error("stralith generate", "layer split, CUDA%d weights: %s (%llu MiB needed, %llu MiB of %llu "
                                  "MiB free on that card)", st.dev,
                          err.empty() ? "the weight arena does not fit" : err.c_str(),
                          (unsigned long long) (pool_s >> 20), (unsigned long long) (free_b >> 20),
                          (unsigned long long) (total_b >> 20));
             return 1;
         }
-        if (basalt::core::hc_fp8_loaded()) {   // its layers' FP8 hyper-connection matrices (and the head's)
+        if (stralith::core::hc_fp8_loaded()) {   // its layers' FP8 hyper-connection matrices (and the head's)
             const int64_t lb = stage_trim ? split_at[i] : 0;
             const int64_t le = stage_trim && i + 1 < split_at.size() ? split_at[i + 1] : g.n_layers;
-            if (!basalt::core::hc_fp8_place(st.wt, lb, le, nullptr, *context.reads, err)) {
-                basalt::log::error("basalt generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
+            if (!stralith::core::hc_fp8_place(st.wt, lb, le, nullptr, *context.reads, err)) {
+                stralith::log::error("stralith generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
                 return 1;
             }
         }
         if (!st.dense.load(o.native_shards, st.wt, err, true, 0, -1, nullptr, 0, context.reads)) {
-            basalt::log::error("basalt generate", "layer split, CUDA%d native dense projections: %s", st.dev,
+            stralith::log::error("stralith generate", "layer split, CUDA%d native dense projections: %s", st.dev,
                          err.c_str());
             return 1;
         }
@@ -136,22 +136,22 @@ int sessions(Context& context) {
             const int64_t lb = split_at[i], le = i + 1 < split_at.size() ? split_at[i + 1] : g.n_layers;
             const uint64_t bytes = i8.bytes(lb, le, false);
             if ((bytes > 0 && cudaMalloc(&st.i8, bytes) != cudaSuccess) ||
-                cudaMalloc(&st.i8_q8_1, basalt::kernels::native_q8_1_bytes(8192)) != cudaSuccess) {
+                cudaMalloc(&st.i8_q8_1, stralith::kernels::native_q8_1_bytes(8192)) != cudaSuccess) {
                 cudaGetLastError();
-                basalt::log::error("basalt generate", "layer split, CUDA%d: no room for %.0f MiB of int8 projections", st.dev,
+                stralith::log::error("stralith generate", "layer split, CUDA%d: no room for %.0f MiB of int8 projections", st.dev,
                                    (double) bytes / 1048576.0);
                 return 1;
             }
             if (!i8.place(*context.model_file, st.wt, (uint8_t*) st.i8, lb, le, false, st.dev, st.i8_q8_1, *context.reads, err)) {
-                basalt::log::error("basalt generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
+                stralith::log::error("stralith generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
                 return 1;
             }
-            basalt::log::info("basalt generate", "layer split: CUDA%d holds %.0f MiB of int8 projections", st.dev,
+            stralith::log::info("stralith generate", "layer split: CUDA%d holds %.0f MiB of int8 projections", st.dev,
                               (double) bytes / 1048576.0);
         }
         // this stage's fused hyper-connection reads need its device's copies
-        if (!basalt::core::Verifier::prepare_hc8(st.wt, g, *context.reads, err)) {
-            basalt::log::error("basalt generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
+        if (!stralith::core::Verifier::prepare_hc8(st.wt, g, *context.reads, err)) {
+            stralith::log::error("stralith generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
             return 1;
         }
         // THE SESSION AND THE HEAD WAIT FOR THE SPLIT SEARCH.  `session_bytes` prices a stage's session by its LAYER
@@ -160,24 +160,24 @@ int sessions(Context& context) {
         if (cudaStreamCreateWithFlags(&st.stream, cudaStreamNonBlocking) != cudaSuccess ||
             cudaStreamCreateWithFlags(&st.adapt_stream, cudaStreamNonBlocking) != cudaSuccess ||
             cudaEventCreateWithFlags(&st.adapt_ev, cudaEventDisableTiming) != cudaSuccess) {
-            basalt::log::error("basalt generate", "layer split, CUDA%d: its streams failed", st.dev);
+            stralith::log::error("stralith generate", "layer split, CUDA%d: its streams failed", st.dev);
             return 1;
         }
         // a control vector (the speed projection): its tables on this device too - the stage's layers apply it here
-        if (!basalt::kernels::cvec_replicate(err)) {
-            basalt::log::error("basalt generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
+        if (!stralith::kernels::cvec_replicate(err)) {
+            stralith::log::error("stralith generate", "layer split, CUDA%d: %s", st.dev, err.c_str());
             return 1;
         }
         // --vision: this device's image-position table (the identity until a picture request), read by every rope
         // kernel its stage runs - set before any of its graphs is captured
         if (o.vision) {
             if (cudaMalloc(&st.mrope, mrope_host.size() * sizeof(int32_t)) != cudaSuccess ||
-                basalt::core::device_copy(st.mrope, mrope_host.data(), mrope_host.size() * sizeof(int32_t), cudaMemcpyHostToDevice) !=
+                stralith::core::device_copy(st.mrope, mrope_host.data(), mrope_host.size() * sizeof(int32_t), cudaMemcpyHostToDevice) !=
                     cudaSuccess) {
-                basalt::log::error("basalt generate", "layer split, CUDA%d: the image position table failed", st.dev);
+                stralith::log::error("stralith generate", "layer split, CUDA%d: the image position table failed", st.dev);
                 return 1;
             }
-            basalt::kernels::mrope_table_set(st.mrope);
+            stralith::kernels::mrope_table_set(st.mrope);
         }
         // its own PCIe share of the missed experts (the same rule as CUDA0's above: its link is probed)
         st.pcie_frac = o.pcie_frac;
@@ -185,12 +185,12 @@ int sessions(Context& context) {
             std::string how;
             const double bw = link_gbps(o.reproducible, &how);
             if (bw > 0.0 && !o.diag_fixed_experts) st.pcie_frac = pcie_frac_for_gbps(bw, 0.55);
-            basalt::log::info("basalt generate", "layer split: CUDA%d PCIe probe %.1f GB/s (%s) -> pcie_frac "
+            stralith::log::info("stralith generate", "layer split: CUDA%d PCIe probe %.1f GB/s (%s) -> pcie_frac "
                                  "%.2f", st.dev, bw, how.c_str(), st.pcie_frac);
         }
         size_t fb = 0, tb = 0;
-        basalt::core::gpu_mem_info(&fb, &tb);
-        basalt::log::info("basalt generate", "layer split: CUDA%d holds its weights; %.2f GiB free (its session "
+        stralith::core::gpu_mem_info(&fb, &tb);
+        stralith::log::info("stralith generate", "layer split: CUDA%d holds its weights; %.2f GiB free (its session "
                              "follows the split search)", st.dev, (double) fb / 1073741824.0);
     }
     GpuStage* const last_st = stages.empty() ? nullptr : stages.back().get();
@@ -222,18 +222,18 @@ int sessions(Context& context) {
     // not copied into slot 0.
     std::string slot_limit;
     if (multi_gpu && o.batch > 0 && elastic_kv_floor(context) > 0) {
-        basalt::core::qsa_set_kv_elastic(0);   // qsa_state_bytes drops the K/V pools from an elastic state's size
+        stralith::core::qsa_set_kv_elastic(0);   // qsa_state_bytes drops the K/V pools from an elastic state's size
         for (size_t k = 0; k <= stages.size() && o.batch > 0; ++k) {
             const int dev = k == 0 ? 0 : stages[k - 1]->dev;
             const int64_t lo = k == 0 ? 0 : stages[k - 1]->lb;
             const int64_t hi = k == 0 ? split_at[0] : stages[k - 1]->le;
-            const basalt::core::OnDevice on_k(dev);
+            const stralith::core::OnDevice on_k(dev);
             size_t fb = 0, tb = 0;
-            if (basalt::core::gpu_mem_info(&fb, &tb) != cudaSuccess) continue;
-            const uint64_t solo_b = basalt::core::session_bytes(g, o.max_context, K, lo, hi);
-            const uint64_t slot_b = basalt::core::slot_state_bytes(g, o.max_context, lo, hi);
+            if (stralith::core::gpu_mem_info(&fb, &tb) != cudaSuccess) continue;
+            const uint64_t solo_b = stralith::core::session_bytes(g, o.max_context, K, lo, hi);
+            const uint64_t slot_b = stralith::core::slot_state_bytes(g, o.max_context, lo, hi);
             if (solo_b + slot_b > (uint64_t) fb) {
-                basalt::log::warn("basalt generate", "split: a slot of the whole context does not fit beside one "
+                stralith::log::warn("stralith generate", "split: a slot of the whole context does not fit beside one "
                                      "conversation on CUDA%d (%lld > %lld MiB): serving one conversation, no batch slots",
                              dev, (long long) ((solo_b + slot_b) >> 20), (long long) (fb >> 20));
                 slot_limit = slot_limit_info("whole_context_slot_does_not_fit", dev, solo_b + slot_b, fb);
@@ -250,10 +250,10 @@ int sessions(Context& context) {
     // With slots a session's base is smaller: the slots' sessions are many, and an idle or short one would hold its
     // whole base out of the expert cache.
     const int64_t kv_floor = elastic_kv_floor(context);
-    basalt::core::qsa_set_kv_elastic(kv_floor);
+    stralith::core::qsa_set_kv_elastic(kv_floor);
     struct KvElasticGuard {
         bool active = true;
-        void reset() { if (active) { basalt::core::qsa_set_kv_elastic(0); active = false; } }
+        void reset() { if (active) { stralith::core::qsa_set_kv_elastic(0); active = false; } }
         ~KvElasticGuard() { reset(); }
     } kv_elastic_guard;
     // ---- THE KV FLOOR (--kv-pool full|N).  The sessions of a card take their K/V pages from one reservoir
@@ -262,19 +262,19 @@ int sessions(Context& context) {
     // the elastic KV every session's K/V is allocated whole at start and never given back: any floor is held already.
     struct KvReservoirGuard {
         std::vector<int> devs;
-        ~KvReservoirGuard() { for (const int d : devs) basalt::core::KvArena::set_card_reservoir(d, nullptr); }
+        ~KvReservoirGuard() { for (const int d : devs) stralith::core::KvArena::set_card_reservoir(d, nullptr); }
     } kv_reservoir_guard;
-    if (o.kv_floor != 0 && (kv_floor <= 0 || !basalt::core::vmm::supported())) {
-        basalt::log::info("basalt kv", "qwen4exp: --kv-pool %s: every session's KV is allocated whole at start and held, so "
-                             "the floor is held already", basalt::core::kv_floor_text(o.kv_floor).c_str());
+    if (o.kv_floor != 0 && (kv_floor <= 0 || !stralith::core::vmm::supported())) {
+        stralith::log::info("stralith kv", "qwen4exp: --kv-pool %s: every session's KV is allocated whole at start and held, so "
+                             "the floor is held already", stralith::core::kv_floor_text(o.kv_floor).c_str());
     } else if (o.kv_floor != 0) {
         for (size_t k = 0; k <= stages.size(); ++k) {
             const int dev = k == 0 ? 0 : stages[k - 1]->dev;
-            const basalt::core::OnDevice on_k(dev);
-            auto pool = std::make_unique<basalt::core::SharedKvPool>();
+            const stralith::core::OnDevice on_k(dev);
+            auto pool = std::make_unique<stralith::core::SharedKvPool>();
             if (std::string why; !pool->open_reservoir(why))
-                return fatal_start_error("--kv-pool " + basalt::core::kv_floor_text(o.kv_floor) + ", CUDA" + std::to_string(dev) + ": " + why);
-            basalt::core::KvArena::set_card_reservoir(dev, &pool->reservoir);
+                return fatal_start_error("--kv-pool " + stralith::core::kv_floor_text(o.kv_floor) + ", CUDA" + std::to_string(dev) + ": " + why);
+            stralith::core::KvArena::set_card_reservoir(dev, &pool->reservoir);
             kv_reservoir_guard.devs.push_back(dev);
             context.kv_pools.push_back(std::move(pool));
         }
@@ -284,69 +284,69 @@ int sessions(Context& context) {
     // held all 48 layers' state whatever layers it ran, which is the same disease the chunked-QSA-prefill PR
     // fixed in llama.cpp: allocation sized by the whole model instead of the device's own work.
     {
-        const basalt::core::OnDevice on0(0);
+        const stralith::core::OnDevice on0(0);
         const int64_t hi0 = multi_gpu ? split_at[0] : -1;
-        if (cudaMalloc(&sbuf, basalt::core::session_bytes(g, o.max_context, K, 0, hi0)) != cudaSuccess) {
-            basalt::log::error("basalt generate", "session state allocation failed");
+        if (cudaMalloc(&sbuf, stralith::core::session_bytes(g, o.max_context, K, 0, hi0)) != cudaSuccess) {
+            stralith::log::error("stralith generate", "session state allocation failed");
             return 1;
         }
-        solo_kv_bytes = basalt::core::session_bytes(g, o.max_context, K, 0, hi0);
-        if (basalt::core::session_init(g, o.max_context, K, sbuf, ss, 0, hi0) == 0) {
-            basalt::log::error("basalt generate", "session_init failed");
+        solo_kv_bytes = stralith::core::session_bytes(g, o.max_context, K, 0, hi0);
+        if (stralith::core::session_init(g, o.max_context, K, sbuf, ss, 0, hi0) == 0) {
+            stralith::log::error("stralith generate", "session_init failed");
             return 1;
         }
         if (g.n_qsa_layers() > 0 && ss.qsa_states[ss.qsa_primary()].kv_mode == 1)
-            basalt::log::info("basalt generate", "KV streaming: %lld of %lld cells per QSA layer in VRAM, the K/V in "
+            stralith::log::info("stralith generate", "KV streaming: %lld of %lld cells per QSA layer in VRAM, the K/V in "
                                  "%.2f GiB of pinned RAM",
                          (long long) (ss.qsa_states[ss.qsa_primary()].n_slots * 4),
-                         (long long) o.max_context, (double) basalt::core::qsa_kv_host_bytes() / 1073741824.0);
+                         (long long) o.max_context, (double) stralith::core::qsa_kv_host_bytes() / 1073741824.0);
         // the PLE block above built everything but the history, which session_init has just carved
         ss.ple.hist = ss.ple_hist;
         // generate mode starts from an empty sequence, and nothing else zeroes this state before the prompt path or
         // the verifier reads it (--serve zeroes it per request when nothing is reused)
-        basalt::core::session_zero(ss, g, nullptr, main_cs);
+        stralith::core::session_zero(ss, g, nullptr, main_cs);
         if (cudaDeviceSynchronize() != cudaSuccess) {
-            basalt::log::error("basalt generate", "zeroing the session state failed");
+            stralith::log::error("stralith generate", "zeroing the session state failed");
             return 1;
         }
         if (wt.find("blk.1.ple_key.weight") != nullptr) {
             if (!ss.ple.ready()) {
-                basalt::log::error("basalt generate", "the PLE run is not ready after construction");
+                stralith::log::error("stralith generate", "the PLE run is not ready after construction");
                 return 1;
             }
-            basalt::log::info("basalt generate", "PLE on, table %llu rows of %s",
+            stralith::log::info("stralith generate", "PLE on, table %llu rows of %s",
                          (unsigned long long) ple_table.rows(), o.model.c_str());
         }
     }
     for (size_t i = 0; i < stages.size(); ++i) {
         GpuStage& st = *stages[i];
-        const basalt::core::OnDevice on(st.dev);
+        const stralith::core::OnDevice on(st.dev);
         void* sbuf_s = nullptr;
-        if (cudaMalloc(&sbuf_s, basalt::core::session_bytes(g, o.max_context, K, st.lb, st.le)) != cudaSuccess ||
-            basalt::core::session_init(g, o.max_context, K, sbuf_s, st.ss, st.lb, st.le) == 0) {
+        if (cudaMalloc(&sbuf_s, stralith::core::session_bytes(g, o.max_context, K, st.lb, st.le)) != cudaSuccess ||
+            stralith::core::session_init(g, o.max_context, K, sbuf_s, st.ss, st.lb, st.le) == 0) {
             if (sbuf_s != nullptr) cudaFree(sbuf_s);
-            basalt::log::error("basalt generate", "layer split, CUDA%d: the session state failed", st.dev);
+            stralith::log::error("stralith generate", "layer split, CUDA%d: the session state failed", st.dev);
             return 1;
         }
-        basalt::core::LoadProgress::kv(basalt::core::LoadProgress::cuda(st.dev),
-                                       basalt::core::session_bytes(g, o.max_context, K, st.lb, st.le), o.max_context);
+        stralith::core::LoadProgress::kv(stralith::core::LoadProgress::cuda(st.dev),
+                                       stralith::core::session_bytes(g, o.max_context, K, st.lb, st.le), o.max_context);
         const bool last = i + 1 == stages.size();
-        const basalt::core::WeightRef* wo_s = st.wt.find("output.weight");
+        const stralith::core::WeightRef* wo_s = st.wt.find("output.weight");
         if (wo_s == nullptr ||
             (last && !st.head.load(o.native_shards, *context.model_file, g.n_embd, wo_s->ne1, *context.reads, err))) {
-            basalt::log::error("basalt generate", "layer split, CUDA%d head: %s%s", st.dev,
+            stralith::log::error("stralith generate", "layer split, CUDA%d head: %s%s", st.dev,
                          wo_s == nullptr ? "output.weight is missing" : err.c_str(),
                          wo_s == nullptr ? "" : vram_free_note().c_str());
             return 1;
         }
         if (last)
             context.after->push_back([&st](std::string& e) {
-                const basalt::core::OnDevice on(st.dev);
+                const stralith::core::OnDevice on(st.dev);
                 return st.head.finish(e);
             });
         size_t fb = 0, tb = 0;
-        basalt::core::gpu_mem_info(&fb, &tb);
-        basalt::log::info("basalt generate", "layer split: CUDA%d holds its weights, session [%lld, %lld)%s; "
+        stralith::core::gpu_mem_info(&fb, &tb);
+        stralith::log::info("stralith generate", "layer split: CUDA%d holds its weights, session [%lld, %lld)%s; "
                              "%.2f GiB free", st.dev, (long long) st.lb, (long long) st.le,
                      last ? " and the head" : "", (double) fb / 1073741824.0);
     }
@@ -364,7 +364,7 @@ int sessions(Context& context) {
         const char* off = !o.serve ? "it needs --serve" : o.batch < 1 ? "it needs 1 or more slots"
                         : split_same ? "it needs each stage of a layer split on its own GPU" : nullptr;
         if (off != nullptr) {
-            basalt::log::warn("basalt generate", "%d slots are off: %s", o.batch, off);
+            stralith::log::warn("stralith generate", "%d slots are off: %s", o.batch, off);
             o.batch = 0;
         }
     }
@@ -372,30 +372,30 @@ int sessions(Context& context) {
         bslot_ss.resize(1 + stages.size());
         slot_cap.assign((size_t) o.batch, o.max_context);
         slot0_is_solo = stages.empty();   // one GPU: the solo session's state is slot 0's
-        const basalt::core::WeightRef* wo0 = wt.find("output.weight");
+        const stralith::core::WeightRef* wo0 = wt.find("output.weight");
         const int64_t n_vocab0 = wo0 != nullptr ? wo0->ne1 : 0;
         const bool slot_windows = cli::kv_has_batch_kernels(o.kv, (int) o.kv_resident);
         const bool pf_borrow = *context.pf_borrow;
         const uint64_t pin_map_est = (o.serve && o.resident_cpu_experts && o.resident_pin)
-            ? basalt::core::pin_mapping_bytes(*context.expert_total_bytes) : 0;
+            ? stralith::core::pin_mapping_bytes(*context.expert_total_bytes) : 0;
         int fit = o.batch;   // the slots every stage could carve
         for (size_t k = 0; k < bslot_ss.size(); ++k) {
             const int dev = k == 0 ? 0 : stages[k - 1]->dev;
             const int64_t lo = k == 0 ? 0 : stages[k - 1]->lb;
             const int64_t hi = k == 0 ? (multi_gpu ? split_at[0] : -1) : stages[k - 1]->le;
-            const basalt::core::OnDevice on_k(dev);
+            const stralith::core::OnDevice on_k(dev);
             const auto& stage_prof = k == 0 ? profile : stages[k - 1]->profile;
-            const basalt::core::WeightTable& stage_wt = k == 0 ? wt : stages[k - 1]->wt;
-            const basalt::core::SessionState& stage_ss = k == 0 ? ss : stages[k - 1]->ss;
-            const basalt::core::NativeHead* stage_head =
+            const stralith::core::WeightTable& stage_wt = k == 0 ? wt : stages[k - 1]->wt;
+            const stralith::core::SessionState& stage_ss = k == 0 ? ss : stages[k - 1]->ss;
+            const stralith::core::NativeHead* stage_head =
                 k == 0 ? nullptr : (stages[k - 1]->head.loaded() ? &stages[k - 1]->head : nullptr);
-            const basalt::core::NativeHead::Form stage_form = stage_head != nullptr ? stage_head->form() : basalt::core::NativeHead::Form{};
-            const basalt::core::WeightRef* stage_wo = stage_wt.find("output.weight");   // a stage without the head has no windows' logits
+            const stralith::core::NativeHead::Form stage_form = stage_head != nullptr ? stage_head->form() : stralith::core::NativeHead::Form{};
+            const stralith::core::WeightRef* stage_wo = stage_wt.find("output.weight");   // a stage without the head has no windows' logits
             const int64_t stage_vocab = stage_wo != nullptr ? stage_wo->ne1 : 0;
             const bool last_stage = k + 1 == bslot_ss.size();
             std::vector<int64_t> stage_blobs;
             if (!g.dense() && !stage_prof.empty()) {
-                const auto& lay = basalt::kernels::cpu::expert_layout();
+                const auto& lay = stralith::kernels::cpu::expert_layout();
                 stage_blobs.reserve(stage_prof.size());
                 for (const auto& pr : stage_prof) stage_blobs.push_back((int64_t) lay.blob_size(pr.first, pr.second));
             }
@@ -404,18 +404,18 @@ int sessions(Context& context) {
             if (!g.dense() && o.serve) {
                 const int64_t min_chunk = o.prefill_auto ? 256 : explicit_loan_floor(o.prefill_chunk);
                 const uint64_t min_pf_bytes = o.prefill_chunk > 0
-                    ? basalt::prefill::Prefill::bytes_needed(g, stage_ss, min_chunk) : 0;
+                    ? stralith::prefill::Prefill::bytes_needed(g, stage_ss, min_chunk) : 0;
                 if (pf_borrow && !stage_blobs.empty()) {
                     const MinCache mc = min_working_cache(stage_blobs, min_pf_bytes, o.prefill_auto, kMinLendPct);
                     min_cache_b = mc.bytes;
                     if (mc.holds_all && o.prefill_chunk > 0)
-                        own_pf_b = basalt::prefill::Prefill::bytes_needed(
+                        own_pf_b = stralith::prefill::Prefill::bytes_needed(
                             g, stage_ss, o.prefill_auto ? 1024 : o.prefill_chunk);
                 } else {
-                    const uint64_t blob = basalt::kernels::cpu::expert_layout().max_blob;
+                    const uint64_t blob = stralith::kernels::cpu::expert_layout().max_blob;
                     min_cache_b = (blob + 255ull) / 256ull * 256ull;
                     if (o.prefill_chunk > 0)
-                        own_pf_b = basalt::prefill::Prefill::bytes_needed(g, stage_ss, o.prefill_chunk);
+                        own_pf_b = stralith::prefill::Prefill::bytes_needed(g, stage_ss, o.prefill_chunk);
                 }
                 if (k == 0 && o.expert_cache > 0 && !stage_blobs.empty()) {
                     uint64_t cap = 0;
@@ -425,20 +425,20 @@ int sessions(Context& context) {
                 }
             }
             auto keep_for_slots = [&](int n_slots) -> uint64_t {
-                constexpr int kSmallReserveMib = basalt::models::kQwen4expSmallCardReserveMib;
+                constexpr int kSmallReserveMib = stralith::models::kQwen4expSmallCardReserveMib;
                 const int res_mib = (n_slots <= 1 && !o.vram_reserve_given)
                     ? std::min(o.vram_reserve_mib, kSmallReserveMib) : o.vram_reserve_mib;
                 const uint64_t reserve_b = (uint64_t) std::max(res_mib, 0) << 20;
-                const int want = basalt::kernels::verify_window_rows(n_slots, o.spec);
-                const int rows = std::min(want, std::max({o.spec, std::min(n_slots, basalt::kernels::kVerifyHostMaxT), 2}));
+                const int want = stralith::kernels::verify_window_rows(n_slots, o.spec);
+                const int rows = std::min(want, std::max({o.spec, std::min(n_slots, stralith::kernels::kVerifyHostMaxT), 2}));
                 StagePostCache spc;
                 if (o.serve) {
-                    spc.verify_arena = stage_vocab > 0 ? basalt::core::Verifier::arena_bytes(
+                    spc.verify_arena = stage_vocab > 0 ? stralith::core::Verifier::arena_bytes(
                         g, stage_head != nullptr ? &stage_form : nullptr, stage_vocab, stage_ss.k,
                         stage_ss.qsa_states[stage_ss.qsa_primary()].max_cells, rows) : 0;
                     spc.verify_copies = (*context.pipe_batch_want && k == 1) ? 2 : 1;
                     if (slot_windows)
-                        spc.slots_arena = basalt::core::Verifier::slots_arena_bytes(g, stage_ss.k, n_slots, rows);
+                        spc.slots_arena = stralith::core::Verifier::slots_arena_bytes(g, stage_ss.k, n_slots, rows);
                     spc.start_runtime = serve::kStartRuntimeBytes;
                     if (o.prefill_chunk > 0) spc.prompt_late = serve::kPromptLateBytes;
                     spc.prompt_own = own_pf_b;
@@ -446,10 +446,10 @@ int sessions(Context& context) {
                         spc.residency_table = (uint64_t) (g.n_layers * g.n_expert) * sizeof(int32_t);
                     if (last_stage && n_vocab0 > 0) {
                         spc.head_hist = serve::kHistSlots * sizeof(int32_t);
-                        spc.wide_sampler = basalt::kernels::sampler_wide_bytes((int) n_vocab0);
+                        spc.wide_sampler = stralith::kernels::sampler_wide_bytes((int) n_vocab0);
                     }
                     if (slot_windows && n_slots >= 2 && kv_floor <= 0)
-                        spc.batch_graphs = (uint64_t) (basalt::core::Verifier::batch_graph_count(rows) * kBatchGraphReservePerCount);
+                        spc.batch_graphs = (uint64_t) (stralith::core::Verifier::batch_graph_count(rows) * kBatchGraphReservePerCount);
                     spc.pin_map = pin_map_est;
                 }
                 uint64_t extra = 0;
@@ -459,7 +459,7 @@ int sessions(Context& context) {
                         if (stages.empty()) extra += serve::kSoloGraphBytes * (slot0_is_solo ? 2ull : 1ull);
                         if (!o.mtp.empty() && o.spec >= 2) extra += serve::kDraftGraphBytes;
                         if (o.prompt_cache > 0)
-                            extra += basalt::core::conversation_checkpoint_bytes(ss, g) + basalt::core::kRunningHeadBytes;
+                            extra += stralith::core::conversation_checkpoint_bytes(ss, g) + stralith::core::kRunningHeadBytes;
                     }
                 }
                 return reserve_b + stage_post_cache_bytes(spc) + extra + min_cache_b;
@@ -468,20 +468,20 @@ int sessions(Context& context) {
             for (int b = 0; b < fit; ++b) {
                 // a slot past the first keeps only the state a sequence has (the scratch a window runs on is the verifier's)
                 const uint64_t bytes = k == 0 && b == 0 && slot0_is_solo
-                                           ? basalt::core::session_bytes(g, slot_cap[(size_t) b], K, lo, hi)
-                                           : basalt::core::slot_state_bytes(g, slot_cap[(size_t) b], lo, hi);
+                                           ? stralith::core::session_bytes(g, slot_cap[(size_t) b], K, lo, hi)
+                                           : stralith::core::slot_state_bytes(g, slot_cap[(size_t) b], lo, hi);
                 if (k == 0 && b == 0 && slot0_is_solo) {
                     bslot_ss[0].push_back(SlotSession(&ss, SlotDelete{false}));
-                    basalt::log::info("basalt generate", "slots: slot 0 on CUDA%d is the solo session (%.2f GiB)", dev,
+                    stralith::log::info("stralith generate", "slots: slot 0 on CUDA%d is the solo session (%.2f GiB)", dev,
                                  (double) bytes / 1073741824.0);
                     continue;
                 }
                 void* buf = nullptr;
                 // with the elastic KV a slot past the first costs nothing until it holds a position: its state and its
                 // first cells are ranges the first kv_back maps (and the last kv_trim gives back)
-                basalt::core::KvArena* lazy = nullptr;
+                stralith::core::KvArena* lazy = nullptr;
                 if (kv_floor > 0) {
-                    lazy = new basalt::core::KvArena();
+                    lazy = new stralith::core::KvArena();
                     std::string ae;
                     if (!lazy->open({bytes}, 1, slot_cap[(size_t) b], ae)) { delete lazy; lazy = nullptr; }
                     else buf = lazy->array(0);
@@ -490,10 +490,10 @@ int sessions(Context& context) {
                 // workspaces and minimum working expert cache on this card.
                 if (lazy == nullptr) {
                     size_t fb = 0, tb = 0;
-                    if (basalt::core::gpu_mem_info(&fb, &tb) == cudaSuccess) {
+                    if (stralith::core::gpu_mem_info(&fb, &tb) == cudaSuccess) {
                         const uint64_t keep_b = keep_for_slots(b + 1);
                         if (!slot_fits_vram((uint64_t) fb, bytes, keep_b)) {
-                            basalt::log::warn("basalt generate", "%d slots: slot %d's session does not fit on CUDA%d "
+                            stralith::log::warn("stralith generate", "%d slots: slot %d's session does not fit on CUDA%d "
                                                  "(%.2f GiB, %.2f GiB free, %.2f GiB kept for reserve, runtime buffers "
                                                  "and minimum expert cache); %d slot%s",
                                               o.batch, b, dev, (double) bytes / 1073741824.0, (double) fb / 1073741824.0,
@@ -506,17 +506,17 @@ int sessions(Context& context) {
                         (void) cudaGetLastError();
                     }
                 }
-                SlotSession u(new basalt::core::SessionState(), SlotDelete{true, dev, nullptr});
-                basalt::core::qsa_set_kv_lazy(lazy != nullptr);
+                SlotSession u(new stralith::core::SessionState(), SlotDelete{true, dev, nullptr});
+                stralith::core::qsa_set_kv_lazy(lazy != nullptr);
                 if ((lazy == nullptr && cudaMalloc(&buf, bytes) != cudaSuccess) ||
-                    basalt::core::slot_state_init(g, slot_cap[(size_t) b], K, buf, *u, k == 0 ? ss : stages[k - 1]->ss, lo, hi) == 0) {
+                    stralith::core::slot_state_init(g, slot_cap[(size_t) b], K, buf, *u, k == 0 ? ss : stages[k - 1]->ss, lo, hi) == 0) {
                     cudaGetLastError();
-                    basalt::core::qsa_set_kv_lazy(false);
+                    stralith::core::qsa_set_kv_lazy(false);
                     if (lazy != nullptr) delete lazy;
                     else if (buf != nullptr) cudaFree(buf);
                     size_t fb = 0, tb = 0;
-                    const bool measured = basalt::core::gpu_mem_info(&fb, &tb) == cudaSuccess;
-                    basalt::log::warn("basalt generate", "%d slots: slot %d's session does not fit on CUDA%d "
+                    const bool measured = stralith::core::gpu_mem_info(&fb, &tb) == cudaSuccess;
+                    stralith::log::warn("stralith generate", "%d slots: slot %d's session does not fit on CUDA%d "
                                          "(%.2f GiB, %.2f GiB free); %d slot%s", o.batch, b, dev,
                                  (double) bytes / 1073741824.0, (double) fb / 1073741824.0, b, b == 1 ? "" : "s");
                     slot_limit = slot_limit_info("slot_allocation_failed", dev, bytes,
@@ -524,29 +524,29 @@ int sessions(Context& context) {
                     fit = b;
                     break;
                 }
-                basalt::core::qsa_set_kv_lazy(false);
+                stralith::core::qsa_set_kv_lazy(false);
                 if (lazy != nullptr) {
                     u.get_deleter().arena = lazy;
                     u->kv_extra.push_back(lazy);
                     u->ple_prev[0] = u->ple_prev[1] = u->ple_token = -1;
                 } else {
                     u.get_deleter().buf = buf;
-                    basalt::core::slot_state_zero(*u, g, nullptr);
+                    stralith::core::slot_state_zero(*u, g, nullptr);
                 }
                 bslot_ss[k].push_back(std::move(u));
                 total += bytes;
-                basalt::log::info("basalt generate", "slots: slot %d on CUDA%d holds %lld tokens (%.2f GiB)", b, dev,
+                stralith::log::info("stralith generate", "slots: slot %d on CUDA%d holds %lld tokens (%.2f GiB)", b, dev,
                              (long long) slot_cap[(size_t) b], (double) bytes / 1073741824.0);
             }
             cudaDeviceSynchronize();
             size_t fb = 0, tb = 0;
-            basalt::core::gpu_mem_info(&fb, &tb);
-            basalt::log::info("basalt generate", "slots: %d slot sessions on CUDA%d (%.2f GiB in all); %.2f GiB free",
+            stralith::core::gpu_mem_info(&fb, &tb);
+            stralith::log::info("stralith generate", "slots: %d slot sessions on CUDA%d (%.2f GiB in all); %.2f GiB free",
                          (int) bslot_ss[k].size(), dev, (double) total / 1073741824.0, (double) fb / 1073741824.0);
         }
         for (auto& v : bslot_ss) if ((int) v.size() > fit) v.resize((size_t) fit);   // the same count on every stage
         if (fit < 1) {
-            basalt::log::warn("basalt generate", "slots are off: no slot session fits (a smaller "
+            stralith::log::warn("stralith generate", "slots are off: no slot session fits (a smaller "
                                  "--max-context, or KV streaming, --kv-resident, makes them smaller)");
             bslot_ss.clear();
             slot_cap.clear();
@@ -560,21 +560,21 @@ int sessions(Context& context) {
                     // what the slot backs now: its state, unless that is a range its first request maps, and its cells
                     const SlotSession& u = bslot_ss[k][(size_t) b];
                     const uint64_t sb = u.get_deleter().arena != nullptr ? 0
-                        : basalt::core::slot_state_bytes(g, slot_cap[(size_t) b], k == 0 ? 0 : stages[k - 1]->lb,
+                        : stralith::core::slot_state_bytes(g, slot_cap[(size_t) b], k == 0 ? 0 : stages[k - 1]->lb,
                                                          k == 0 ? (multi_gpu ? split_at[0] : -1) : stages[k - 1]->le);
-                    basalt::core::LoadProgress::kv(
-                        basalt::core::LoadProgress::cuda(k == 0 ? 0 : stages[k - 1]->dev),
-                        sb + basalt::core::session_kv_mapped_bytes(*u), slot_cap[(size_t) b], "slot");
+                    stralith::core::LoadProgress::kv(
+                        stralith::core::LoadProgress::cuda(k == 0 ? 0 : stages[k - 1]->dev),
+                        sb + stralith::core::session_kv_mapped_bytes(*u), slot_cap[(size_t) b], "slot");
                 }
             slot_cap.resize((size_t) fit);
             // the sessions' VRAM is the expert cache's: say what it costs (the slots carved on CUDA0 may be fewer than
             // were first carved when a later stage ran out)
             uint64_t kept = 0;
             for (int b = slot0_is_solo ? 1 : 0; b < o.batch; ++b)
-                kept += basalt::core::slot_state_bytes(g, slot_cap[(size_t) b], 0, multi_gpu ? split_at[0] : -1);
+                kept += stralith::core::slot_state_bytes(g, slot_cap[(size_t) b], 0, multi_gpu ? split_at[0] : -1);
             slot_kv_cuda0 = kept;
-            const uint64_t per_slot = basalt::core::slot_state_bytes(g, slot_cap[0], 0, multi_gpu ? split_at[0] : -1);
-            basalt::log::info("basalt generate", "%d slots: %.2f GiB of KV cache and state per slot (%lld tokens), "
+            const uint64_t per_slot = stralith::core::slot_state_bytes(g, slot_cap[0], 0, multi_gpu ? split_at[0] : -1);
+            stralith::log::info("stralith generate", "%d slots: %.2f GiB of KV cache and state per slot (%lld tokens), "
                                  "%.2f GiB in all; the slots beyond the solo one take %.2f GiB of VRAM on CUDA0 that "
                                  "the expert cache would otherwise hold", o.batch, (double) per_slot / 1073741824.0,
                          (long long) slot_cap[0], (double) (per_slot * (uint64_t) o.batch) / 1073741824.0,
@@ -585,36 +585,36 @@ int sessions(Context& context) {
     if (o.serve && !slot_limit.empty()) std::printf("INFO %s\n", slot_limit.c_str());
 
     // the drafter's K/V is elastic like the sessions' (MtpDrafter::load keeps it whole with a K/V per batch slot)
-    basalt::core::qsa_set_kv_elastic(kv_floor);
+    stralith::core::qsa_set_kv_elastic(kv_floor);
     if (!slot0_is_solo)
-        basalt::core::LoadProgress::kv(basalt::core::LoadProgress::cuda(0),
-                                       solo_kv_bytes + basalt::core::session_kv_mapped_bytes(ss), o.max_context);
+        stralith::core::LoadProgress::kv(stralith::core::LoadProgress::cuda(0),
+                                       solo_kv_bytes + stralith::core::session_kv_mapped_bytes(ss), o.max_context);
     // Secure MTP's CUDA0 allocations before the large host arena is registered with both CUDA contexts: the driver can
     // refuse the draft weights after mapping tens of GiB of host pages.
-    basalt::core::MtpDrafter mtp;
+    stralith::core::MtpDrafter mtp;
     if (!o.mtp.empty()) {
         if (o.spec < 2) o.mtp.clear();
         if (!o.mtp.empty()) mtp.set_prompt_len((int64_t) o.tokens.size());
         if (o.batch > 0) mtp.set_stores(o.batch, slot_cap, kv_floor > 0);   // a draft K/V per batch slot, backed with the slot's cells
         // the draft layer is the canonical model's MTP head (all its experts) even when the target is pruned: the model's
         // widths with the drafter's own expert count; `static` because MtpDrafter keeps a reference
-        static basalt::core::ModelGeometry draft_geometry;
-        draft_geometry = basalt::core::MtpDrafter::draft_geometry(basalt::core::MtpFiles::from(srcs), g);
+        static stralith::core::ModelGeometry draft_geometry;
+        draft_geometry = stralith::core::MtpDrafter::draft_geometry(stralith::core::MtpFiles::from(srcs), g);
         // say before the load that the draft layer is short of VRAM and what leaves it room: the cache is sized
         // before this, and a tight card can leave it nothing
         uint64_t mtp_load_u = 0;
         std::string perr;
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::MtpDrafter::plan_bytes(basalt::core::MtpFiles::from(srcs), draft_geometry, mtp_load_u, perr) &&
-            mtp_load_u > 0 && basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess &&
+        if (stralith::core::MtpDrafter::plan_bytes(stralith::core::MtpFiles::from(srcs), draft_geometry, mtp_load_u, perr) &&
+            mtp_load_u > 0 && stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess &&
             (uint64_t) free_b < mtp_load_u)
-            basalt::log::warn("basalt generate", "the draft layer's load needs %lld MiB and %lld MiB is free on this "
+            stralith::log::warn("stralith generate", "the draft layer's load needs %lld MiB and %lld MiB is free on this "
                                  "card; a smaller --expert-cache or a larger --vram-reserve-mib leaves it room",
                          (long long) (mtp_load_u >> 20), (long long) (free_b >> 20));
         // with a layer split across GPUs the drafter stays on CUDA0 (the fastest card) and reads the last stage's
         // residual rows through a relay
-        if (!o.mtp.empty() && !mtp.load(basalt::core::MtpFiles::from(srcs), draft_geometry, ss, o.spec, *context.reads, err, o.mtp_window)) {
-            basalt::log::error("basalt generate", "%s%s (the draft layer's load needs %lld MiB; a smaller "
+        if (!o.mtp.empty() && !mtp.load(stralith::core::MtpFiles::from(srcs), draft_geometry, ss, o.spec, *context.reads, err, o.mtp_window)) {
+            stralith::log::error("stralith generate", "%s%s (the draft layer's load needs %lld MiB; a smaller "
                                                  "--expert-cache or a larger --vram-reserve-mib leaves it room)",
                          err.c_str(), vram_free_note().c_str(), (long long) (mtp_load_u >> 20));
             return 1;
@@ -623,82 +623,82 @@ int sessions(Context& context) {
         // a slot's draft K/V ring is backed and given back with its cells (the solo session's, with its floor)
         if (o.batch > 0 && kv_floor > 0 && mtp.main_store() > 0) {
             for (int b = 0; b < o.batch; ++b)
-                if (basalt::core::KvArena* a = mtp.store_arena(b)) bslot_ss[0][(size_t) b]->kv_extra.push_back(a);
-            if (basalt::core::KvArena* a = mtp.store_arena(mtp.main_store())) {
+                if (stralith::core::KvArena* a = mtp.store_arena(b)) bslot_ss[0][(size_t) b]->kv_extra.push_back(a);
+            if (stralith::core::KvArena* a = mtp.store_arena(mtp.main_store())) {
                 ss.kv_extra.push_back(a);
-                if (!a->map(std::min<int64_t>(kv_floor, ss.max_cells), err)) { basalt::log::error("basalt generate", "%s", err.c_str()); return 1; }
+                if (!a->map(std::min<int64_t>(kv_floor, ss.max_cells), err)) { stralith::log::error("stralith generate", "%s", err.c_str()); return 1; }
             }
         }
     }
     // the block drafter (the pack's dflash2 section) in place of the MTP: one ring set per slot
-    basalt::core::Dflash2Drafter dflash2;
+    stralith::core::Dflash2Drafter dflash2;
     if (!o.dflash2.empty() && o.spec >= 2 &&
         !dflash2.load(srcs.dflash2, srcs.mtp_draft_vocab, model_file.meta(), g, std::max(o.batch, 1),
-                      basalt::models::qwen4exp::window_rows(o), err)) {
-        basalt::log::error("basalt generate", "%s%s", err.c_str(), vram_free_note().c_str());
+                      stralith::models::qwen4exp::window_rows(o), err)) {
+        stralith::log::error("stralith generate", "%s%s", err.c_str(), vram_free_note().c_str());
         return 1;
     }
     const bool df_on = dflash2.on();
     // the DMTP drafter (the pack's dmtp section): the MTP's T1 plus a block for T2..T7; one ring set per slot
-    basalt::core::DmtpDrafter dmtp;
+    stralith::core::DmtpDrafter dmtp;
     if (!o.dmtp.empty() && o.spec >= 2 &&
         !dmtp.load(srcs.dmtp, srcs.mtp_draft_vocab, model_file.meta(), g, std::max(o.batch, 1),
-                   std::min(o.max_context, (int64_t) 262144), basalt::core::dmtp_weights_of(o.dmtp_weights), err)) {
-        basalt::log::error("basalt generate", "%s%s", err.c_str(), vram_free_note().c_str());
+                   std::min(o.max_context, (int64_t) 262144), stralith::core::dmtp_weights_of(o.dmtp_weights), err)) {
+        stralith::log::error("stralith generate", "%s%s", err.c_str(), vram_free_note().c_str());
         return 1;
     }
     const bool dm_on = dmtp.on();
     kv_elastic_guard.reset();   // every later state: whole
     const bool mtp_on = !o.mtp.empty();
-    const basalt::core::QsaState* const mtp_kv = mtp_on ? &mtp.kv_state() : nullptr;   // the draft layer's K/V, if any
+    const stralith::core::QsaState* const mtp_kv = mtp_on ? &mtp.kv_state() : nullptr;   // the draft layer's K/V, if any
     // THE HEAD BEFORE THE CACHE, AND BEFORE THE ARENA.  The expert cache takes what is free minus the reserve, so
     // everything allocated after it comes out of the reserve.  Loaded first, the cache is sized around the native
     // head, and the head is not refused after the expert arena has registered tens of GiB of host pages, like the
     // drafter above.
-    const basalt::core::WeightRef* wo = wt.find("output.weight");
-    if (wo == nullptr) { basalt::log::error("basalt generate", "output.weight is missing"); return 1; }
+    const stralith::core::WeightRef* wo = wt.find("output.weight");
+    if (wo == nullptr) { stralith::log::error("stralith generate", "output.weight is missing"); return 1; }
     const int64_t n_vocab = wo->ne1;
     // --grammar on: the token texts the grammar walks, read from the pack's tokenizer files
-    std::optional<basalt::program::grammar::PackVocab> grammar_vocab;
+    std::optional<stralith::program::grammar::PackVocab> grammar_vocab;
     if (o.serve && o.grammar) {
         std::vector<uint8_t> vj, tj;
         std::string gerr;
-        basalt::program::grammar::PackVocab pv;
-        if (!basalt::core::read_range(model_file.range("tokenizer/vocab.json"), vj, gerr) ||
-            !basalt::core::read_range(model_file.range("tokenizer/token_type.json"), tj, gerr))
+        stralith::program::grammar::PackVocab pv;
+        if (!stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, gerr) ||
+            !stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, gerr))
             return fatal_start_error("--grammar on: the pack has no tokenizer files: " + gerr);
         std::vector<int32_t> ends;
         for (int64_t e : o.eos_ids) ends.push_back((int32_t) e);
-        if (!basalt::program::grammar::vocab_from_pack(std::string_view((const char*) vj.data(), vj.size()),
+        if (!stralith::program::grammar::vocab_from_pack(std::string_view((const char*) vj.data(), vj.size()),
                                                        std::string_view((const char*) tj.data(), tj.size()),
                                                        (size_t) n_vocab, ends, pv, gerr))
             return fatal_start_error("--grammar on: " + gerr);
         grammar_vocab = std::move(pv);
     }
-    basalt::core::NativeHead native_head;
-    basalt::core::NativeHead mtp_head;   // a layer split: the drafter's copy of the head on CUDA0
+    stralith::core::NativeHead native_head;
+    stralith::core::NativeHead mtp_head;   // a layer split: the drafter's copy of the head on CUDA0
     if (multi_gpu && mtp_on) {
         if (!mtp_head.load(o.native_shards, *context.model_file, g.n_embd, n_vocab, *context.reads, err)) {
-            basalt::log::error("basalt generate", "%s%s", err.c_str(), vram_free_note().c_str());
+            stralith::log::error("stralith generate", "%s%s", err.c_str(), vram_free_note().c_str());
             return 1;
         }
         context.after->push_back([&mtp_head](std::string& e) {
-            const basalt::core::OnDevice on(0);
+            const stralith::core::OnDevice on(0);
             return mtp_head.finish(e);
         });
     }
     if (!multi_gpu) {   // a layer split's head is on its last stage
         const auto head_t0 = std::chrono::steady_clock::now();
         if (!native_head.load(o.native_shards, *context.model_file, g.n_embd, n_vocab, *context.reads, err)) {
-            basalt::log::error("basalt generate", "%s%s", err.c_str(), vram_free_note().c_str());
+            stralith::log::error("stralith generate", "%s%s", err.c_str(), vram_free_note().c_str());
             return 1;
         }
         context.after->push_back([&native_head](std::string& e) {
-            const basalt::core::OnDevice on(0);
+            const stralith::core::OnDevice on(0);
             return native_head.finish(e);
         });
-        basalt::log::info("basalt generate", "native head: %s, %llu bytes, in %.1f s",
-                     native_head.i8p() != nullptr ? "int8 rows (bit planes)" : basalt::ggml_type_name((uint32_t) native_head.type()),
+        stralith::log::info("stralith generate", "native head: %s, %llu bytes, in %.1f s",
+                     native_head.i8p() != nullptr ? "int8 rows (bit planes)" : stralith::ggml_type_name((uint32_t) native_head.type()),
                      (unsigned long long) native_head.weight_bytes(),
                      std::chrono::duration<double>(std::chrono::steady_clock::now() - head_t0).count());
     }
@@ -706,7 +706,7 @@ int sessions(Context& context) {
     float* d_logits = nullptr;
     if (cudaMalloc(&d_logits, (size_t) n_vocab * 4) != cudaSuccess) {
         (void) cudaGetLastError();
-        basalt::log::error("basalt generate", "the logits buffer failed%s", vram_free_note().c_str());
+        stralith::log::error("stralith generate", "the logits buffer failed%s", vram_free_note().c_str());
         return 1;
     }
 

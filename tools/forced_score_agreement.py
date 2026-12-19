@@ -82,7 +82,7 @@ def main() -> int:
 
     ids = read_ids(Path(a.tokens_file))
     import tempfile
-    with tempfile.TemporaryDirectory(prefix="basalt-forced") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith-forced") as tmp:
         scratch = Path(tmp)
 
         # 1. the new build generates the stream

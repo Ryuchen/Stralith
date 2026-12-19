@@ -18,7 +18,7 @@ TRAP = "mkb_hang: layer 34 never rang (k_mid wait timed out)"
 FAKE = r'''
 import sys
 print("trap before ready: boot", flush=True)
-print("basalt serve: warning: conversation cache: parking refused", file=sys.stderr, flush=True)
+print("stralith serve: warning: conversation cache: parking refused", file=sys.stderr, flush=True)
 print("INFO engine=fake", flush=True)
 print("READY 4096 stop", flush=True)
 for raw in sys.stdin:
@@ -41,7 +41,7 @@ class MissingLogDir(unittest.TestCase):
             real = subprocess.Popen
             with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(
                     subprocess, "Popen", lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)):
-                engine = ProcessEngine("basalt", [], log=str(log))
+                engine = ProcessEngine("stralith", [], log=str(log))
                 self.addCleanup(engine.close)
             engine.close()
             self.assertIn("trap before ready: boot", log.read_text(encoding="utf-8"))
@@ -56,7 +56,7 @@ class UnparsedStdout(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out), mock.patch.object(
                     subprocess, "Popen", lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)):
-                engine = ProcessEngine("basalt", [], log=str(log))
+                engine = ProcessEngine("stralith", [], log=str(log))
                 self.addCleanup(engine.close)
                 list(engine.generate([1, 2, 3], 4, {}, threading.Event()))
             engine.close()
@@ -74,11 +74,11 @@ class UnparsedStdout(unittest.TestCase):
             real = subprocess.Popen
             with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(
                     subprocess, "Popen", lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)):
-                engine = ProcessEngine("basalt", [], log=str(log))
+                engine = ProcessEngine("stralith", [], log=str(log))
                 self.addCleanup(engine.close)
             engine.close()
             line = next(x for x in log.read_text(encoding="utf-8").splitlines() if "parking refused" in x)
-            self.assertRegex(line, STAMP.pattern + r"basalt serve: warning: conversation cache: parking refused$")
+            self.assertRegex(line, STAMP.pattern + r"stralith serve: warning: conversation cache: parking refused$")
             self.assertEqual(LevelReader().read(line), WARN)                      # the level reads through the stamp
 
     def test_the_helper_skips_protocol_and_blank_lines_and_a_missing_log(self):

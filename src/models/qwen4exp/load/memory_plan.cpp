@@ -2,21 +2,21 @@
 // the main card before it sizes the expert cache, the cache from what is left, the elastic KV's tail, the peers' experts as
 // the start deals them, or each card's layers and cache at the start's layer split, and the host's share, all from the
 // pack's metadata and small sections.
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/elastic_kv.hpp"
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/models/qwen4exp/decode/layer.hpp"
-#include "basalt/models/qwen4exp/decode/mtp.hpp"
-#include "basalt/models/qwen4exp/decode/session.hpp"
-#include "basalt/models/qwen4exp/decode/native_dense.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/program/image_loan.hpp"
-#include "basalt/model/memory_plan.hpp"
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/elastic_kv.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/decode/native_dense.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/program/image_loan.hpp"
+#include "stralith/model/memory_plan.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
 #include "context.hpp"
 #include "late_bytes.hpp"
 #include "pin_plan.hpp"
@@ -24,11 +24,11 @@
 #include "window_rows.hpp"
 #include "models/qwen4exp/cli/kv_batch.hpp"
 #include "models/qwen4exp/cli/options.hpp"
-#include "basalt/platform/file.hpp"
+#include "stralith/platform/file.hpp"
 #include "models/qwen4exp/serve/pool_floor_room.hpp"
 #include "models/qwen4exp/meta.hpp"
 
-namespace basalt::models::qwen4exp {
+namespace stralith::models::qwen4exp {
 namespace {
 
 constexpr uint64_t kMiB = 1ull << 20;
@@ -36,18 +36,18 @@ constexpr uint64_t kMiB = 1ull << 20;
 // The session sizes use the same KV format and resident window as run_engine. Clear both on the way out.
 struct KvSwitches {
     KvSwitches(const std::string& kv, int64_t resident) {
-        basalt::core::qsa_set_kv_int8(kv == "int8");
-        basalt::core::qsa_set_kv_fp4(kv == "nvfp4");
-        basalt::core::qsa_set_kv_hybrid(kv == "k8v4");
-        basalt::core::qsa_set_kv_k8v5(kv == "k8v5");
-        basalt::core::qsa_set_kv_resident(resident);
+        stralith::core::qsa_set_kv_int8(kv == "int8");
+        stralith::core::qsa_set_kv_fp4(kv == "nvfp4");
+        stralith::core::qsa_set_kv_hybrid(kv == "k8v4");
+        stralith::core::qsa_set_kv_k8v5(kv == "k8v5");
+        stralith::core::qsa_set_kv_resident(resident);
     }
     ~KvSwitches() {
-        basalt::core::qsa_set_kv_int8(false);
-        basalt::core::qsa_set_kv_fp4(false);
-        basalt::core::qsa_set_kv_hybrid(false);
-        basalt::core::qsa_set_kv_k8v5(false);
-        basalt::core::qsa_set_kv_resident(0);
+        stralith::core::qsa_set_kv_int8(false);
+        stralith::core::qsa_set_kv_fp4(false);
+        stralith::core::qsa_set_kv_hybrid(false);
+        stralith::core::qsa_set_kv_k8v5(false);
+        stralith::core::qsa_set_kv_resident(0);
     }
 };
 
@@ -88,7 +88,7 @@ model::KvFloorAt floor_at(const Options& o, const core::ModelGeometry& g, const 
     };
     const auto conv = [&o, &g, drafter, elastic, want, lo, hi, gran](bool own) {
         return [&o, &g, drafter, elastic, want, lo, hi, gran, own](int64_t q) {
-            const int64_t cells = serve::floor_conv_cells(o.batch, elastic, want, q, basalt::kernels::kVerifySegMaxT);
+            const int64_t cells = serve::floor_conv_cells(o.batch, elastic, want, q, stralith::kernels::kVerifySegMaxT);
             return core::session_kv_floor_bytes(g, want, lo, hi, own, gran, cells) + drafter(own, cells);
         };
     };
@@ -574,4 +574,4 @@ void plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     }
 }
 
-}  // namespace basalt::models::qwen4exp
+}  // namespace stralith::models::qwen4exp

@@ -5,7 +5,7 @@
 
 Each binary runs as `--serve` with BASE plus any flags after `--` (which replace BASE values). The bench fixtures'
 prompts (conv, struct, prose: comma-separated token ids per line; the model's own folder of them when the fixtures have
-one, as basalt-bench picks) run at temperature 0 and every token is compared.
+one, as stralith-bench picks) run at temperature 0 and every token is compared.
 For qwen4exp packs, adaptive swaps are off so placement cannot drift; pin the main card's tier too (`-- --expert-cache
 N`) when the builds' VRAM use differs, since auto-sized tiers change rounding. A second card's tier holds what fits:
 check that its expert count ("peer GPU 1: N experts" in both logs) matches.

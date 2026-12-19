@@ -1,13 +1,13 @@
 #include <algorithm>
-#include "basalt/core/conversation_store.hpp"
-#include "basalt/models/qwen4exp/decode/conversation_snapshot.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
-#include "basalt/models/qwen4exp/decode/layer.hpp"
-#include "basalt/models/qwen4exp/decode/session.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_k8v5.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/core/conversation_store.hpp"
+#include "stralith/models/qwen4exp/decode/conversation_snapshot.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_k8v5.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/system.hpp"
 #include <cuda_runtime.h>
 
 #include <array>
@@ -20,8 +20,8 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::core;
-using namespace basalt::kernels;
+using namespace stralith::core;
+using namespace stralith::kernels;
 
 namespace {
 int checks = 0;
@@ -125,17 +125,17 @@ bool equal(const ConversationKv& a,const ConversationKv& b) {
 // every file of a directory, by name; the directory is removed
 std::map<std::string, std::vector<uint8_t>> take_dir(const std::string& dir) {
     std::map<std::string, std::vector<uint8_t>> out;
-    std::vector<basalt::platform::DirFile> files;
-    if (!basalt::platform::list_files(dir, files)) return out;
+    std::vector<stralith::platform::DirFile> files;
+    if (!stralith::platform::list_files(dir, files)) return out;
     for (const auto& f : files) {
         std::vector<uint8_t>& b = out[f.name];
         b.resize((size_t) f.bytes);
-        std::FILE* fp = basalt::platform::open_file_utf8(dir + "/" + f.name, "rb");
+        std::FILE* fp = stralith::platform::open_file_utf8(dir + "/" + f.name, "rb");
         if (!fp || std::fread(b.data(), 1, b.size(), fp) != b.size()) b.clear();
         if (fp) std::fclose(fp);
-        basalt::platform::remove_file(dir + "/" + f.name);
+        stralith::platform::remove_file(dir + "/" + f.name);
     }
-    basalt::platform::remove_file(dir);
+    stralith::platform::remove_file(dir);
     return out;
 }
 
@@ -364,8 +364,8 @@ void full_session(int fmt, int mode, int experts) {
         const ConversationView flat{ids,images,with_checks?disk_checks:none,true};
         SavedConversation whole;
         check(conversation_snapshot_save(whole,flat,ss,g,draft.state,err),"capture A for the disk tier");
-        const std::string base=basalt::platform::temp_dir()+"/basalt-snapshot-disk-"+
-            std::to_string((long long)basalt::platform::process_id())+"-"+std::to_string(fmt)+std::to_string(mode)+
+        const std::string base=stralith::platform::temp_dir()+"/stralith-snapshot-disk-"+
+            std::to_string((long long)stralith::platform::process_id())+"-"+std::to_string(fmt)+std::to_string(mode)+
             std::to_string(experts);
         {
             ConversationStore queued,direct;

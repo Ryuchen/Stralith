@@ -1,10 +1,10 @@
 // tests/prefill/peer_take_test.cpp - the split of a layer's RAM experts between the main card and a second card (host only).
-#include "basalt/prefill/peer_share.hpp"
+#include "stralith/prefill/peer_share.hpp"
 
 #include <cstdio>
 
-using basalt::prefill::peer_take;
-using basalt::prefill::ShareRates;
+using stralith::prefill::peer_take;
+using stralith::prefill::ShareRates;
 
 static int g_fail = 0;
 #define CHECK(c)                                                          \

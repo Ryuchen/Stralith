@@ -1,4 +1,4 @@
-"""docs/configuration/basalt_config.schema.json: the JSON Schema of a config file, written from the flag table.
+"""docs/configuration/stralith_config.schema.json: the JSON Schema of a config file, written from the flag table.
 
 It holds what the table knows: which keys each part of the file takes and the JSON type of each value. The server's
 own checks of a value (a range, a file that must exist) and the engine's stay theirs. The keys are the documented
@@ -10,7 +10,7 @@ import json
 
 from serve.flag_table import facts
 
-PATH = "docs/configuration/basalt_config.schema.json"
+PATH = "docs/configuration/stralith_config.schema.json"
 VERSION = 2   # the config file's "version" (serve/config.py CONFIG_VERSION)
 SCALAR = {"type": ["string", "number"]}
 # the server options whose config value has a form of its own (serve/config.py option_words)
@@ -71,8 +71,8 @@ def schema(table: dict) -> dict:
     refs = [{"$ref": f"#/$defs/{name}"} for name in parts]
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "basalt_config.json",
-        "description": "The config file of basalt serve. Written from data/flags.toml by tools/flags/gen.py: edit the table.",
+        "title": "stralith_config.json",
+        "description": "The config file of stralith serve. Written from data/flags.toml by tools/flags/gen.py: edit the table.",
         "type": "object",
         "required": ["models"],
         "additionalProperties": False,

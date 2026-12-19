@@ -3,18 +3,18 @@
 
 #include "models/ernie55/dspark.hpp"
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 #include "models/ernie55/model.hpp"
 
 #include <cublas_v2.h>
@@ -28,7 +28,7 @@
 #include <string_view>
 #include <vector>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // The drafter's own helpers and types: their namespace keeps these names apart from the same names in the model's
 // other files (the session's ck and dalloc).
@@ -208,7 +208,7 @@ struct ErnieDsparkDrafter::Impl {
         if (stream) cudaStreamSynchronize(stream);
         if (n_blocks > 0) {
             const double pct = cache_lookups > 0 ? 100.0 * (double) cache_hits / (double) cache_lookups : 0.0;
-            basalt::log::info("basalt ernie55", "dspark stats: %lld blocks, %.2f ms/block, gpu-cache hit=%.1f%% (%lld/%lld)",
+            stralith::log::info("stralith ernie55", "dspark stats: %lld blocks, %.2f ms/block, gpu-cache hit=%.1f%% (%lld/%lld)",
                               (long long) n_blocks, total_draft_ms / (double) n_blocks, pct,
                               (long long) cache_hits, (long long) cache_lookups);
         }
@@ -481,4 +481,4 @@ struct ErnieDsparkDrafter::Impl {
     }
 };
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

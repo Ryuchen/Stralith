@@ -1,9 +1,9 @@
 // src/models/gemma4/session.cpp - a Gemma 4 session's setup: the forward scratch its sessions share, the session's own
 // buffers, and make_session.
 #include "models/gemma4/session_internal.hpp"
-#include "basalt/core/alloc_granule.hpp"
+#include "stralith/core/alloc_granule.hpp"
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 Shared::~Shared() {
     if (owner) owner->set_prompt(nullptr);
@@ -250,4 +250,4 @@ std::unique_ptr<model::ModelSession> make_session(Gemma4Model& model, std::strin
     return s;
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

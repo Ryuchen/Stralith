@@ -1,11 +1,11 @@
-// src/program/cli/doctor.cpp - the judgements of `basalt doctor` over what was found (no CUDA, no OS calls), so a CPU
+// src/program/cli/doctor.cpp - the judgements of `stralith doctor` over what was found (no CUDA, no OS calls), so a CPU
 // test can give them any machine. What the machine is asked lives in doctor_run.cpp.
 #include "doctor.hpp"
 
 #include <cstdio>
 #include <string>
 
-namespace basalt::program::cli {
+namespace stralith::program::cli {
 
 namespace {
 
@@ -45,7 +45,7 @@ Finding check_driver(int driver_cuda, const std::string& driver_name, int need_m
     const int major = driver_cuda / 1000, minor = (driver_cuda % 1000) / 10;
     const std::string have = "the NVIDIA driver" + named + " (CUDA " + std::to_string(major) + "." + std::to_string(minor) + ")";
     if (major < need_major)
-        return {true, have + " is older than Basalt needs (CUDA " + std::to_string(need_major) +
+        return {true, have + " is older than Stralith needs (CUDA " + std::to_string(need_major) +
                           "): install release 580 or newer from " + kDriverUrl};
     return {false, have};
 }
@@ -66,7 +66,7 @@ Finding check_gpus(const std::vector<DoctorCard>& cards, bool known, int build_c
                  (cc_known ? cc_text(c.cc_major, c.cc_minor) : std::string("compute capability unknown")) + ")";
     }
     if (cards.empty())
-        return {true, "no GPU is visible (CUDA_VISIBLE_DEVICES may hide them): Basalt needs a Blackwell GPU of compute "
+        return {true, "no GPU is visible (CUDA_VISIBLE_DEVICES may hide them): Stralith needs a Blackwell GPU of compute "
                       "capability " + need};
     if (!usable)
         return {true, "no Blackwell GPU of compute capability " + need + " is visible (found " + found +
@@ -122,4 +122,4 @@ std::string machine_json(const MachineReport& r) {
     return out + "]}";
 }
 
-}  // namespace basalt::program::cli
+}  // namespace stralith::program::cli

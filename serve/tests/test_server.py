@@ -61,10 +61,10 @@ class MaxTokens(unittest.TestCase):
         """-> (status, body, prompt tokens, completion tokens); `budget` is merged into the request as given."""
         msgs = [{"role": "user", "content": text}]
         if api == "openai":
-            s, b = self.post("/v1/chat/completions", {"model": "basalt", "messages": msgs, **budget})
+            s, b = self.post("/v1/chat/completions", {"model": "stralith", "messages": msgs, **budget})
             u = b.get("usage", {})
             return s, b, u.get("prompt_tokens"), u.get("completion_tokens")
-        s, b = self.post("/v1/messages", {"model": "basalt", "messages": msgs, **budget})
+        s, b = self.post("/v1/messages", {"model": "stralith", "messages": msgs, **budget})
         u = b.get("usage", {})
         return s, b, u.get("input_tokens"), u.get("output_tokens")
 
@@ -85,7 +85,7 @@ class MaxTokens(unittest.TestCase):
     def test_count_tokens_is_the_prompt_messages_reads(self):
         # /v1/messages/count_tokens renders and tokenizes the same prompt /v1/messages would read, without running it
         msgs = [{"role": "user", "content": "how many tokens is this?"}]
-        s, b = self.post("/v1/messages/count_tokens", {"model": "basalt", "messages": msgs})
+        s, b = self.post("/v1/messages/count_tokens", {"model": "stralith", "messages": msgs})
         self.assertEqual(s, 200)
         s2, _, n_in, _ = self.call("anthropic", "how many tokens is this?", max_tokens=8)
         self.assertEqual(s2, 200)
@@ -518,7 +518,7 @@ class StopStrings(unittest.TestCase):
     def post(self, api, stream, **extra):
         """-> (status, text, finish or stop_reason, stop_sequence, the streamed text pieces)"""
         path = "/v1/chat/completions" if api == "openai" else "/v1/messages"
-        body = {"model": "basalt", "max_tokens": 400, "stream": stream, "messages": [{"role": "user", "content": "hi"}],
+        body = {"model": "stralith", "max_tokens": 400, "stream": stream, "messages": [{"role": "user", "content": "hi"}],
                 **extra}
         req = urllib.request.Request(self.base + path, data=json.dumps(body).encode(), headers={
             "Content-Type": "application/json", "anthropic-version": "2023-06-01"})
@@ -623,9 +623,9 @@ class StopStrings(unittest.TestCase):
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         try:
             for path, body in (
-                ("/v1/chat/completions", {"model": "basalt", "max_tokens": 5, "reasoning_effort": "none",
+                ("/v1/chat/completions", {"model": "stralith", "max_tokens": 5, "reasoning_effort": "none",
                                           "stop": ["\n\n"], "messages": [{"role": "user", "content": "hi"}]}),
-                ("/v1/messages", {"model": "basalt", "max_tokens": 5, "thinking": {"type": "disabled"},
+                ("/v1/messages", {"model": "stralith", "max_tokens": 5, "thinking": {"type": "disabled"},
                                   "stop_sequences": ["\n\n"], "messages": [{"role": "user", "content": "hi"}]}),
             ):
                 req = urllib.request.Request(base + path, data=json.dumps(body).encode(), headers={
@@ -819,7 +819,7 @@ class UnfinishedToolCall(unittest.TestCase):
         try:
             for api, path in (("openai", "/v1/chat/completions"), ("anthropic", "/v1/messages")):
                 for stream in (False, True):
-                    body = {"model": "basalt", "max_tokens": max_tokens, "stream": stream, "tools": tools[api],
+                    body = {"model": "stralith", "max_tokens": max_tokens, "stream": stream, "tools": tools[api],
                             "messages": [{"role": "user", "content": "save my notes"}]}
                     req = urllib.request.Request(base + path, data=json.dumps(body).encode(), headers={
                         "Content-Type": "application/json", "anthropic-version": "2023-06-01"})

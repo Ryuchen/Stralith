@@ -6,7 +6,7 @@
 #include "qsa_select_entry.cuh"
 #include "qsa_select_scores.cuh"
 
-#include "basalt/models/qwen4exp/kernels/qsa_two_pass.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_two_pass.hpp"
 #include "smem_opt_in.cuh"
 
 #include <cuda_runtime.h>
@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <mutex>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 // ==== Two-pass block scores (the bound and the cut-off rule: qsa_two_pass.hpp) ====
 // qsa_block_scores_tc scores every block in 3xTF32.  Here every block is scored once in single-pass TF32 (S1), a
 // per-block bound eps encloses the 3xTF32 score S3 in [S1 - eps, S1 + eps], and only the blocks whose interval
@@ -25,7 +25,7 @@ namespace basalt::kernels {
 // whose blocks at the threshold hold their 3xTF32 scores: the same threshold, the same ties, the same cells.  The
 // row itself differs (kept blocks hold S1), so it is for qsa_block_topk only.
 namespace {
-namespace tp = basalt::kernels::two_pass;
+namespace tp = stralith::kernels::two_pass;
 
 __device__ unsigned long long g_tp_stats[tp::kStatCount];
 
@@ -680,4 +680,4 @@ bool tp_device_ok() {
     return true;
 }
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -4,14 +4,14 @@
 // process the way the engine's start would (an error line on stderr and exit code 2).
 #include "arguments.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/models/builtin.hpp"
-#include "basalt/program/options.hpp"
-#if BASALT_MODEL_QWEN4EXP
-#include "basalt/models/qwen4exp/options.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/models/builtin.hpp"
+#include "stralith/program/options.hpp"
+#if STRALITH_MODEL_QWEN4EXP
+#include "stralith/models/qwen4exp/options.hpp"
 #endif
-#if BASALT_MODEL_INKLING2
+#if STRALITH_MODEL_INKLING2
 #include "models/inkling2/dflash2.hpp"
 #endif
 
@@ -26,7 +26,7 @@
 
 namespace {
 
-using basalt::program::CommonOptions;
+using stralith::program::CommonOptions;
 
 [[maybe_unused]] void put(const char* name, bool v) { std::printf("%s=%s\n", name, v ? "true" : "false"); }
 [[maybe_unused]] void put(const char* name, int v) { std::printf("%s=%d\n", name, v); }
@@ -35,7 +35,7 @@ using basalt::program::CommonOptions;
 [[maybe_unused]] void put(const char* name, float v) { std::printf("%s=%.9g\n", name, (double) v); }
 [[maybe_unused]] void put(const char* name, double v) { std::printf("%s=%.17g\n", name, v); }
 [[maybe_unused]] void put(const char* name, const std::string& v) { std::printf("%s=\"%s\"\n", name, v.c_str()); }
-[[maybe_unused]] void put(const char* name, basalt::kernels::cpu::PoolAffinity v) { put(name, (int) v); }
+[[maybe_unused]] void put(const char* name, stralith::kernels::cpu::PoolAffinity v) { put(name, (int) v); }
 [[maybe_unused]] void put(const char* name, CommonOptions::ScriptFilter v) { put(name, (int) v); }
 [[maybe_unused]] void put(const char* name, CommonOptions::ConversationEviction v) { put(name, (int) v); }
 [[maybe_unused]] void put(const char* name, const std::pair<std::string, float>& v) {
@@ -94,8 +94,8 @@ void dump_common(const CommonOptions& o) {
         std::printf("lossy.%zu=\"%s\" \"%s\"\n", i, o.lossy[i].flag.c_str(), o.lossy[i].effect.c_str());
 }
 
-#if BASALT_MODEL_QWEN4EXP
-void dump_qwen4exp(const basalt::models::qwen4exp::Options& o) {
+#if STRALITH_MODEL_QWEN4EXP
+void dump_qwen4exp(const stralith::models::qwen4exp::Options& o) {
     put("qwen4exp.native_dense", o.native_dense); put("qwen4exp.hc_bf16", o.hc_bf16); put("qwen4exp.window_rows", o.window_rows);
     put("qwen4exp.window_graph_bytes", o.window_graph_bytes); put("qwen4exp.first_request_bytes", o.first_request_bytes); put("qwen4exp.ple_row_cache", o.ple_row_cache);
     put("qwen4exp.ple_inflight", o.ple_inflight); put("qwen4exp.ple_delay_us", o.ple_delay_us); put("qwen4exp.dump_residual", o.dump_residual);
@@ -123,14 +123,14 @@ void dump_qwen4exp(const basalt::models::qwen4exp::Options& o) {
 #endif
 
 void dump_globals() {
-    const basalt::core::Diag& d = basalt::core::diagnostics();
+    const stralith::core::Diag& d = stralith::core::diagnostics();
     put("diag.profile", d.profile); put("diag.wait_stats", d.wait_stats); put("diag.decode_timing", d.decode_timing);
     put("diag.gap_warnings", d.gap_warnings); put("diag.gap_warnings_bar_ms", d.gap_warnings_bar_ms); put("diag.gap_warnings_all", d.gap_warnings_all);
     put("diag.trace_ring_s", d.trace_ring_s); put("diag.trace_dir", d.trace_dir); put("diag.trace_gap_ms", d.trace_gap_ms);
     put("diag.draft_log", d.draft_log); put("diag.zero_doorbell", d.zero_doorbell); put("diag.main_card_bits", d.main_card_bits);
     put("diag.exp", d.exp); put("diag.exp_case", d.exp_case);
-#if BASALT_MODEL_INKLING2
-    put("inkling2.draft_vocab", basalt::models::inkling2::dflash2_vocab_file());
+#if STRALITH_MODEL_INKLING2
+    put("inkling2.draft_vocab", stralith::models::inkling2::dflash2_vocab_file());
 #endif
 }
 
@@ -142,10 +142,10 @@ int main(int argc, char** argv) {
         return 64;
     }
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    basalt::models::register_builtin_models();
-    const basalt::model::ModelAdapter* adapter = nullptr;
+    stralith::models::register_builtin_models();
+    const stralith::model::ModelAdapter* adapter = nullptr;
     if (std::strcmp(argv[1], "-") != 0) {
-        adapter = basalt::model::find_adapter(argv[1]);
+        adapter = stralith::model::find_adapter(argv[1]);
         if (adapter == nullptr) {
             std::fprintf(stderr, "flag_dump: this build has no model %s\n", argv[1]);
             return 64;
@@ -155,12 +155,12 @@ int main(int argc, char** argv) {
     if (adapter != nullptr) o->arch = adapter->arch();
     std::vector<char*> args = {argv[0]};
     for (int i = 2; i < argc; ++i) args.push_back(argv[i]);
-    const std::optional<int> code = basalt::program::cli::parse_options((int) args.size(), args.data(), *o, adapter);
+    const std::optional<int> code = stralith::program::cli::parse_options((int) args.size(), args.data(), *o, adapter);
     if (code) std::printf("code=%d\n", *code);
     else std::printf("code=none\n");
     dump_common(*o);
-#if BASALT_MODEL_QWEN4EXP
-    if (const auto* q = dynamic_cast<const basalt::models::qwen4exp::Options*>(o.get())) dump_qwen4exp(*q);
+#if STRALITH_MODEL_QWEN4EXP
+    if (const auto* q = dynamic_cast<const stralith::models::qwen4exp::Options*>(o.get())) dump_qwen4exp(*q);
 #endif
     dump_globals();
     return code ? *code : 0;

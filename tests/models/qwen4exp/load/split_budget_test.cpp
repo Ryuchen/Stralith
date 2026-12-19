@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::models::qwen4exp::generate;
+using namespace stralith::models::qwen4exp::generate;
 
 static int failures = 0;
 static void check(bool ok, const char* what) {

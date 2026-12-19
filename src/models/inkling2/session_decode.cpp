@@ -1,7 +1,7 @@
 // src/models/inkling2/session_decode.cpp - a session's decode windows, the batch driver's hooks, sampling and the drafter's calls.
 #include "models/inkling2/session_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 model::Result Session::decode_window(const model::DecodeRequest& r) {
     if (r.n_tokens < 1) return {model::Status::Error, "inkling2: an empty window"};
@@ -36,7 +36,7 @@ model::Result Session::decode_window(const model::DecodeRequest& r) {
         if (!forward(r.tokens + t0, nullptr, n, r.pos + t0, head, err)) {
             if (!m_.wedged() && m_.loaned() != loaned_before) {
                 m_.wedge();
-                basalt::log::error("basalt inkling2", "a window failed after publishing prompt loan copies; restart the engine");
+                stralith::log::error("stralith inkling2", "a window failed after publishing prompt loan copies; restart the engine");
             }
             return {model::Status::Error, "inkling2: " + err};
         }
@@ -249,7 +249,7 @@ model::Result Session::set_vram_reserve(int64_t mib, int64_t& expert_slots) {
 
 model::Result Session::copy_logits(int row, float* out) {
     if (!logits_ || logits_gen_ != sh_->logits_gen || row < 0 || row >= head_rows_) return {model::Status::Error, "inkling2: no logits for that row"};
-    if (basalt::core::device_copy(out, logits_ + (size_t) row * g_.n_vocab, (size_t) g_.n_vocab * 4, cudaMemcpyDeviceToHost) != cudaSuccess)
+    if (stralith::core::device_copy(out, logits_ + (size_t) row * g_.n_vocab, (size_t) g_.n_vocab * 4, cudaMemcpyDeviceToHost) != cudaSuccess)
         return {model::Status::Error, "inkling2: copying the logits failed"};
     return {};
 }
@@ -387,4 +387,4 @@ bool Session::draw_setup(const model::DecodeRequest& r, int t0, int rows, std::s
     return true;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

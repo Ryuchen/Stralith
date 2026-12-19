@@ -1,20 +1,20 @@
 // src/program/serve/protocol.cpp - protocol operations for the persistent engine.
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/protocol.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/protocol.hpp"
 #include "state.hpp"
-#include "basalt_git.h"
-#include "basalt_version.h"
-#include "basalt/platform/cpu.hpp"
-#include "basalt/platform/memory.hpp"
+#include "stralith_git.h"
+#include "stralith_version.h"
+#include "stralith/platform/cpu.hpp"
+#include "stralith/platform/memory.hpp"
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 // ---- what the watchdog prints before it stops a stalled engine
 struct MemSample {
     unsigned long long faults = 0, rss_mib = 0, avail_mib = 0, commit_mib = 0;   // faults: hard
 };
 MemSample mem_sample() {
-    const basalt::platform::ProcessMemory p = basalt::platform::process_memory();
+    const stralith::platform::ProcessMemory p = stralith::platform::process_memory();
     MemSample m;
     m.faults = p.faults;
     m.rss_mib = p.rss_mib;
@@ -25,7 +25,7 @@ MemSample mem_sample() {
 
 // the stage the watchdog names: "<where> <detail>", and the prompt chunk a batched read is in
 std::string stage_text() {
-    const basalt::core::Progress& p = basalt::core::progress();
+    const stralith::core::Progress& p = stralith::core::progress();
     std::string s = std::string(p.where.load()) + " " + std::to_string((long long) p.detail.load());
     if (const int64_t c = p.chunk.load(); c >= 0) s += " of the prompt chunk from token " + std::to_string((long long) c);
     return s;
@@ -34,7 +34,7 @@ std::string stage_text() {
 // the engine's threads in uninterruptible sleep (state D - almost always waiting for the disk), and where
 // (wchan): many threads in blk_io_schedule is a disk that cannot keep up, not a deadlock in the engine
 void disk_wait_threads(std::FILE* f) {
-    const basalt::platform::ThreadWaits w = basalt::platform::threads_in_disk_wait();
+    const stralith::platform::ThreadWaits w = stralith::platform::threads_in_disk_wait();
     if (w.threads == 0) return;
     std::string list;
     for (const auto& [name, n] : w.where) list += (list.empty() ? " (" : ", ") + name + " x" + std::to_string(n);
@@ -45,18 +45,18 @@ void disk_wait_threads(std::FILE* f) {
 }
 
 void stall_report(std::FILE* f, uint64_t layers_during) {
-    basalt::core::Progress& p = basalt::core::progress();
-    std::fprintf(f, "basalt serve: error: stall report (engine %s): stage \"%s\" for %lld s; %llu layers served since the "
-                    "last finished step (0 = stopped, more = slow)\n", BASALT_VERSION, stage_text().c_str(),
-                 (long long) ((basalt::core::progress_now_ms() - p.since_ms.load()) / 1000),
+    stralith::core::Progress& p = stralith::core::progress();
+    std::fprintf(f, "stralith serve: error: stall report (engine %s): stage \"%s\" for %lld s; %llu layers served since the "
+                    "last finished step (0 = stopped, more = slow)\n", STRALITH_VERSION, stage_text().c_str(),
+                 (long long) ((stralith::core::progress_now_ms() - p.since_ms.load()) / 1000),
                  (unsigned long long) layers_during);
     for (int pass = 0; pass < 2; ++pass) {
         if (pass == 1) {
             std::this_thread::sleep_for(std::chrono::seconds(2));
             std::fprintf(f, "  2 s later:\n");
         }
-        if (auto fn = basalt::core::diag_pool_fn().load()) fn(f);
-        if (auto fn = basalt::core::diag_verify_fn().load()) fn(f);
+        if (auto fn = stralith::core::diag_pool_fn().load()) fn(f);
+        if (auto fn = stralith::core::diag_verify_fn().load()) fn(f);
         disk_wait_threads(f);
         const MemSample m = mem_sample();
         std::fprintf(f, "  memory: %llu MiB resident, %llu MiB %s, %llu MiB RAM available; %llu %s\n", m.rss_mib,
@@ -71,7 +71,7 @@ void stall_report(std::FILE* f, uint64_t layers_during) {
 // the recorder's own thread writes the file, so this works while the command thread is stuck.  Bounded: it must
 // never keep the engine from ending.  Nothing on stdout.  `why` names the dump and the log line ("stall", "error").
 void last_look_dump(const char* why) {
-    auto& rec = basalt::core::trace::Recorder::get();
+    auto& rec = stralith::core::trace::Recorder::get();
     if (!rec.running()) return;   // no recorder running: nothing to ask for
     int slices = 100;   // 20 ms slices: the asking and the waiting together stay within 2 s
     uint64_t ticket = 0;
@@ -81,24 +81,24 @@ void last_look_dump(const char* why) {
         --slices;
     }
     if (ticket == 0) {
-        basalt::log::error("basalt serve", "no %s dump: the recorder refused one", why);
+        stralith::log::error("stralith serve", "no %s dump: the recorder refused one", why);
         return;
     }
     std::string path, err;
     for (int i = 0; i < slices; ++i) {   // 20 ms polls, what is left of the 2 s
         const auto st = rec.take_result(ticket, path, err);
-        if (st == basalt::core::trace::DumpState::done) {
-            if (err.empty()) basalt::log::error("basalt serve", "%s dump %s", why, path.c_str());
-            else basalt::log::error("basalt serve", "%s dump failed: %s", why, err.c_str());
+        if (st == stralith::core::trace::DumpState::done) {
+            if (err.empty()) stralith::log::error("stralith serve", "%s dump %s", why, path.c_str());
+            else stralith::log::error("stralith serve", "%s dump failed: %s", why, err.c_str());
             return;
         }
-        if (st == basalt::core::trace::DumpState::gone) {
-            basalt::log::error("basalt serve", "no %s dump: its result is gone", why);
+        if (st == stralith::core::trace::DumpState::gone) {
+            stralith::log::error("stralith serve", "no %s dump: its result is gone", why);
             return;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
-    basalt::log::error("basalt serve", "no %s dump: still being written after 2 s", why);
+    stralith::log::error("stralith serve", "no %s dump: still being written after 2 s", why);
 }
 
 void Runtime::report_conversations(long long restored, double restored_ms) {
@@ -106,8 +106,8 @@ void Runtime::report_conversations(long long restored, double restored_ms) {
     report_park_pool();
     // The disk tier's figures ride along, under their own names: a write or a read that went to disk is not the RAM
     // tier's, and a counter that mixes them cannot tell a tier that is working from one that is refused.
-    basalt::protocol::DiskFigures df;
-    const basalt::protocol::DiskFigures* disk_figures = nullptr;
+    stralith::protocol::DiskFigures df;
+    const stralith::protocol::DiskFigures* disk_figures = nullptr;
     if (disk.enabled()) {
         const auto st = disk.stats();
         df.files = st.files;
@@ -129,29 +129,29 @@ void Runtime::report_conversations(long long restored, double restored_ms) {
         df.refused_queue = st.refused_queue;
         disk_figures = &df;
     }
-    basalt::protocol::emit_text(basalt::protocol::conversation_line(conversations->size(), conversations->bytes(),
+    stralith::protocol::emit_text(stralith::protocol::conversation_line(conversations->size(), conversations->bytes(),
                                                                     conversations->evictions(), parking_refusals.total(),
                                                                     restored, restored_ms, disk_figures));
 }
 
-bool Runtime::capture_admit(uint64_t need, uint64_t floor, basalt::core::Admission* verdict) {
+bool Runtime::capture_admit(uint64_t need, uint64_t floor, stralith::core::Admission* verdict) {
     uint64_t guard_floor = 0;
-    const bool guard_ok = basalt::platform::ram_guard_level(nullptr, &guard_floor) == basalt::platform::RamLevel::Ok;
-    const basalt::core::Admission a = basalt::core::conversation_admission(
-        guard_ok, guard_floor, basalt::core::conversation_available_memory(), need, floor);
+    const bool guard_ok = stralith::platform::ram_guard_level(nullptr, &guard_floor) == stralith::platform::RamLevel::Ok;
+    const stralith::core::Admission a = stralith::core::conversation_admission(
+        guard_ok, guard_floor, stralith::core::conversation_available_memory(), need, floor);
     if (verdict) *verdict = a;
     return (bool) a;
 }
 
-bool Runtime::capture_admit_shedding(uint64_t need, uint64_t floor, basalt::core::Admission* verdict) {
-    basalt::core::Admission why;
+bool Runtime::capture_admit_shedding(uint64_t need, uint64_t floor, stralith::core::Admission* verdict) {
+    stralith::core::Admission why;
     if (capture_admit(need, floor, &why)) return true;
-    if (!conversations || why.check == basalt::core::AdmitCheck::NoTelemetry) {
+    if (!conversations || why.check == stralith::core::AdmitCheck::NoTelemetry) {
         if (verdict) *verdict = why;
         return false;
     }
     (void) shed_park_pool();
-    basalt::platform::release_free_heap();
+    stralith::platform::release_free_heap();
     if (capture_admit(need, floor, &why)) return true;
     // Physical-pressure eviction can also drop idle slots, but never the retained reuse buffers.
     if (!why.may_admit_after_reclaim(conversations->evictable_bytes() + conversations->slot_bytes())) {
@@ -161,7 +161,7 @@ bool Runtime::capture_admit_shedding(uint64_t need, uint64_t floor, basalt::core
     size_t handed = 0;
     const size_t shed = conversations->evict_until_fits(
         [&] {
-            basalt::platform::release_free_heap();
+            stralith::platform::release_free_heap();
             return capture_admit(need, floor);
         },
         [&] {
@@ -173,29 +173,29 @@ bool Runtime::capture_admit_shedding(uint64_t need, uint64_t floor, basalt::core
                     ++handed;
         });
     if (shed)
-        basalt::log::info("basalt serve", "conversation cache: RAM admission short, shed %zu parked conversation%s (%zu handed to the disk tier) and retried (need %zu MiB plus %llu MiB floor)",
+        stralith::log::info("stralith serve", "conversation cache: RAM admission short, shed %zu parked conversation%s (%zu handed to the disk tier) and retried (need %zu MiB plus %llu MiB floor)",
                           shed, shed == 1 ? "" : "s", handed, (size_t) (need >> 20), (unsigned long long) o.conversation_cache_min_free_mib);
     return capture_admit(need, floor, verdict);
 }
 
 uint64_t Runtime::untiered_park_floor() const {
-    return std::max<uint64_t>((uint64_t) o.conversation_cache_min_free_mib << 20, basalt::platform::ram_reserve());
+    return std::max<uint64_t>((uint64_t) o.conversation_cache_min_free_mib << 20, stralith::platform::ram_reserve());
 }
 
 size_t Runtime::park_recycle_limit(std::optional<size_t> full_segments) {
-    basalt::core::Admission room;
+    stralith::core::Admission room;
     if (!capture_admit(0, untiered_park_floor(), &room)) return 0;
     const size_t headroom = (size_t) (room.available - room.floor);
-    return full_segments ? std::min(headroom, *full_segments * basalt::core::ConversationBuffer::segment_bytes)
+    return full_segments ? std::min(headroom, *full_segments * stralith::core::ConversationBuffer::segment_bytes)
                          : headroom;
 }
 
-void Runtime::refuse_parking(const basalt::core::Admission& why, const char* what, size_t tokens, uint64_t snapshot_bytes) {
+void Runtime::refuse_parking(const stralith::core::Admission& why, const char* what, size_t tokens, uint64_t snapshot_bytes) {
     if (parking_refusals.refused()) {
         const bool ram = conversations && conversations->enabled();
-        basalt::log::warn("basalt serve", "conversation cache: %s refused for %zu tokens (snapshot %llu MiB): %s; %s closed "
+        stralith::log::warn("stralith serve", "conversation cache: %s refused for %zu tokens (snapshot %llu MiB): %s; %s closed "
                           "until free RAM recovers", what, tokens,
-                          (unsigned long long) (snapshot_bytes >> 20), basalt::core::conversation_refusal(why).c_str(),
+                          (unsigned long long) (snapshot_bytes >> 20), stralith::core::conversation_refusal(why).c_str(),
                           ram && disk.enabled() ? "both tiers (RAM and disk)" : disk.enabled() ? "the disk tier" : "the RAM tier");
     }
     report_conversations();
@@ -203,14 +203,14 @@ void Runtime::refuse_parking(const basalt::core::Admission& why, const char* wha
 
 void Runtime::parking_admitted() {
     if (const uint64_t n = parking_refusals.admitted())
-        basalt::log::info("basalt serve", "conversation cache: RAM admission open again: %llu refusal%s while it was closed, "
+        stralith::log::info("stralith serve", "conversation cache: RAM admission open again: %llu refusal%s while it was closed, "
                           "%llu since startup", (unsigned long long) n, n == 1 ? "" : "s",
                           (unsigned long long) parking_refusals.total());
 }
 
 bool Runtime::admit_parking(uint64_t need, uint64_t floor, const char* what, size_t tokens, uint64_t snapshot_bytes,
                             bool shed) {
-    basalt::core::Admission a;
+    stralith::core::Admission a;
     if ((shed ? capture_admit_shedding(need, floor, &a) : capture_admit(need, floor, &a))) {
         parking_admitted();
         return true;
@@ -245,7 +245,7 @@ int Runtime::next_line_within(std::string& out, int ms) {
 
 bool Runtime::halted() {
     if (stop_req.load() || stdin_lost.load()) return true;
-    if (basalt::platform::ram_guard_level() != basalt::platform::RamLevel::Critical) return false;
+    if (stralith::platform::ram_guard_level() != stralith::platform::RamLevel::Critical) return false;
     ram_stop.store(true);
     return true;
 }
@@ -264,13 +264,13 @@ int Runtime::init_protocol() {
     {
         std::vector<uint8_t> vj, mj, tj, cj;
         std::string terr;
-        if (basalt::core::read_range(model_file.range("tokenizer/vocab.json"), vj, terr) &&
-            basalt::core::read_range(model_file.range("tokenizer/merges.txt"), mj, terr) &&
-            basalt::core::read_range(model_file.range("tokenizer/token_type.json"), tj, terr) &&
-            basalt::core::read_range(model_file.range("tokenizer/tokenizer.json"), cj, terr) &&
+        if (stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, terr) &&
+            stralith::core::read_range(model_file.range("tokenizer/merges.txt"), mj, terr) &&
+            stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, terr) &&
+            stralith::core::read_range(model_file.range("tokenizer/tokenizer.json"), cj, terr) &&
             [&] {   // the pre-tokenizer the pack's tokenizer.json names (the adapter's first one when it lists none)
                 const std::string_view json((const char*) cj.data(), cj.size());
-                auto named = [&](const basalt::model::ModelAdapter::PreTokenizer& p) {
+                auto named = [&](const stralith::model::ModelAdapter::PreTokenizer& p) {
                     return json.find("\"pre\": \"" + std::string(p.name) + "\"") != std::string_view::npos;
                 };
                 for (const auto& p : pres_)
@@ -306,9 +306,9 @@ int Runtime::init_protocol() {
         // the next bytes of stdin, waited for in slices so that the runtime's end stops this thread before its state
         // goes; -2 when it has
         auto read_some = [&]() -> std::ptrdiff_t {
-            while (!basalt::platform::pipe_wait_readable(0, 100))
+            while (!stralith::platform::pipe_wait_readable(0, 100))
                 if (reader_stop_.load()) return -2;
-            return (std::ptrdiff_t) basalt::platform::pipe_read(0, chunk, sizeof chunk);
+            return (std::ptrdiff_t) stralith::platform::pipe_read(0, chunk, sizeof chunk);
         };
         auto getline_fd = [&](std::string& out) -> bool {
             for (;;) {
@@ -380,7 +380,7 @@ int Runtime::init_protocol() {
             std::string payload;
             if (!read_exact((size_t) nbytes, payload)) { line_out = "ERR_GENT the prompt text was cut short"; return false; }
             if (!text_tokenizer_note.empty()) { line_out = "ERR_GENT " + text_tokenizer_note; return true; }
-            std::vector<basalt::program::Tokenizer::Span> spans;
+            std::vector<stralith::program::Tokenizer::Span> spans;
             for (size_t p = 0; p < plain_text.size();) {
                 char* e1 = nullptr;
                 const unsigned long long a = std::strtoull(plain_text.c_str() + p, &e1, 10);
@@ -430,7 +430,7 @@ int Runtime::init_protocol() {
                 // calls are thread-safe), the one answer line comes from the command thread; a TRACE while one
                 // is outstanding is dropped (the server sends one at a time).  The reader writes nothing.
                 if (trace_state_.load() != 0) continue;
-                auto& rec = basalt::core::trace::Recorder::get();
+                auto& rec = stralith::core::trace::Recorder::get();
                 if (!rec.running()) trace_state_.store(3);
                 else if (const uint64_t t = rec.request_dump("command")) {
                     trace_ticket_.store(t);   // the ticket before state 1, so the command thread finds it
@@ -487,17 +487,17 @@ int Runtime::init_protocol() {
 // for good
 void Runtime::note_free_vram() {
     size_t free_b = 0, total_b = 0;
-    const cudaError_t e = basalt::core::gpu_mem_info(&free_b, &total_b);
+    const cudaError_t e = stralith::core::gpu_mem_info(&free_b, &total_b);
     if (e != cudaSuccess) {
-        basalt::log::warn("basalt", "could not measure free VRAM after loading (%s)", cudaGetErrorString(e));
+        stralith::log::warn("stralith", "could not measure free VRAM after loading (%s)", cudaGetErrorString(e));
         return;
     }
     const int64_t free_mib = (int64_t) (free_b >> 20);
     const int floor = vram_floor_mib();
     if (free_mib >= floor) {
-        basalt::log::info("basalt serve", "%lld MiB of VRAM free with everything loaded", (long long) free_mib);
+        stralith::log::info("stralith serve", "%lld MiB of VRAM free with everything loaded", (long long) free_mib);
     } else {
-        basalt::log::warn("basalt", "requests may stall with %lld MiB of VRAM free after loading (below the %d MiB floor). "
+        stralith::log::warn("stralith", "requests may stall with %lld MiB of VRAM free after loading (below the %d MiB floor). "
                                     "With --expert-cache auto, try raising --vram-reserve-mib", (long long) free_mib, floor);
     }
 }
@@ -512,7 +512,7 @@ int Runtime::announce() {
     if (text_tokenizer_note.empty()) std::printf("INFO text_prompt=1\n");
     {   // the build's commit, and the processors that share each L3 cache (the console's load per CCD)
         std::string l3;
-        for (const std::vector<int>& g : basalt::platform::cpu_l3_groups()) {
+        for (const std::vector<int>& g : stralith::platform::cpu_l3_groups()) {
             std::string part;
             for (size_t i = 0; i < g.size(); ++i) {
                 size_t j = i;
@@ -522,7 +522,7 @@ int Runtime::announce() {
             }
             l3 += (l3.empty() ? "" : ";") + part;
         }
-        std::printf("INFO commit=%s%s%s%s\n", BASALT_BENCH_GIT, BASALT_BENCH_DIRTY ? "-dirty" : "",
+        std::printf("INFO commit=%s%s%s%s\n", STRALITH_BENCH_GIT, STRALITH_BENCH_DIRTY ? "-dirty" : "",
                     l3.empty() ? "" : " cpu_l3=", l3.c_str());
     }
     if (!o.lossy.empty()) {   // the flags that change the output, for a client that labels what it measures
@@ -538,7 +538,7 @@ int Runtime::announce() {
         const int limit = o.stall_seconds;   // one step (a prompt layer, a verify window) takes seconds
         if (limit > 0)
             std::thread([limit] {
-                basalt::core::Progress& p = basalt::core::progress();
+                stralith::core::Progress& p = stralith::core::progress();
                 uint64_t last = p.beats.load(), ticks_at = p.ticks.load();
                 auto since = std::chrono::steady_clock::now();
                 for (;;) {
@@ -547,11 +547,11 @@ int Runtime::announce() {
                     const uint64_t b = p.beats.load();
                     if (!p.busy.load() || b != last) { last = b; ticks_at = p.ticks.load(); since = now; continue; }
                     if (now - since < std::chrono::seconds(limit)) continue;
-                    basalt::log::error("basalt serve", "no progress for %d s during a request (%s) - stopping "
+                    stralith::log::error("stralith serve", "no progress for %d s during a request (%s) - stopping "
                                          "the engine so the server starts it again (--stall-seconds)",
                                  limit, stage_text().c_str());
-                    stall_report(basalt::log::stream(), p.ticks.load() - ticks_at);
-                    basalt::core::end_engine(basalt::core::kStallExit);   // its last look first (last_look -> the
+                    stall_report(stralith::log::stream(), p.ticks.load() - ticks_at);
+                    stralith::core::end_engine(stralith::core::kStallExit);   // its last look first (last_look -> the
                         // recorder's own thread, at most 2 s), then: no spin kernel outlives the process, and no
                         // fault report holds the process's memory
                 }
@@ -560,4 +560,4 @@ int Runtime::announce() {
     return 0;
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

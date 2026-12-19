@@ -4,18 +4,18 @@
 // balance leaves the larger slots (cards(), card_of()).
 #pragma once
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/ram_table.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/model/memory_plan.hpp"
-#include "basalt/model/split_hooks.hpp"
-#include "basalt/ngram/ple_reader.hpp"
-#include "basalt/models/deepseek41/attn_index.hpp"
-#include "basalt/models/deepseek41/vision.hpp"
-#include "basalt/vision/mmproj.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/ram_table.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/model/memory_plan.hpp"
+#include "stralith/model/split_hooks.hpp"
+#include "stralith/ngram/ple_reader.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/vision.hpp"
+#include "stralith/vision/mmproj.hpp"
 #include "models/deepseek41/pack.hpp"
 #include "models/deepseek41/prompt_host.hpp"
 #include "models/deepseek41/prefill_plan.hpp"
@@ -26,16 +26,16 @@
 #include <string>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 class ExpertTier;
 struct ExpertTierSpec;
 }
 
-namespace basalt::kernels::cpu {
+namespace stralith::kernels::cpu {
 class ExpertPool;
 }
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 struct DevTensor {
     void* ptr = nullptr;
@@ -253,4 +253,4 @@ private:
     std::unique_ptr<ngram::PleReader> engram_;
 };
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

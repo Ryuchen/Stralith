@@ -4,12 +4,12 @@
 // brings before it.
 #pragma once
 
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int kDmThreads = 256;
@@ -205,4 +205,4 @@ __device__ void dm_poll_tiers(const DmPlan* plan, const volatile uint32_t* peer_
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

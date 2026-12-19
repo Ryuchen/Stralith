@@ -4,15 +4,15 @@
 
 #include "verify_kernels_common.cuh"
 
-#include "basalt/kernels/gdn_commit.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/wait_abort.hpp"
+#include "stralith/kernels/gdn_commit.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/wait_abort.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 __global__ void __launch_bounds__(S) gdn_conv_l2_multi_kernel(const float* __restrict__ hist,
@@ -660,4 +660,4 @@ __global__ void __launch_bounds__(S * RG) gdn_step_norm_seg_kernel(const SegRow*
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

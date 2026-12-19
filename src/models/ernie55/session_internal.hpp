@@ -1,7 +1,7 @@
 // src/models/ernie55/session_internal.hpp - ERNIE-5.5-Flash inference session:
 //   - 43-layer hybrid HCA (37x) + MLA-DSA (6x) + mHC (4 streams) + Latent MXFP4 MoE (42x 512 top-10)
 //   - Decode windows (1..8 rows) via core::ExpertTier (GPU 0 LRU + GPU 1 Peer + CPU pool) + DSpark drafter
-//   - Prompt prefill via Basalt's Tensor-Core prefill::mmq (MXFP4 + SiTU-GLU 4/25) + copy-stream double-buffered
+//   - Prompt prefill via Stralith's Tensor-Core prefill::mmq (MXFP4 + SiTU-GLU 4/25) + copy-stream double-buffered
 //     staging + dual-GPU prefill::PeerShare + temporary tier->lend()/reclaim() (keeps Decode VRAM cache warm)
 //   - --gpu-mode split: the layers split at the model's cut between two cards (the head card runs the output head,
 //     the logits, the sampling and the drafter); every card-bound state lives in a CardState, set_card rotates the
@@ -10,39 +10,39 @@
 
 #include "models/ernie55/session.hpp"
 
-#include "basalt/core/checkpoint_regions.hpp"
-#include "basalt/core/conversation_cache.hpp"
-#include "basalt/core/device.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/elastic_array.hpp"
-#include "basalt/core/elastic_kv.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/tier_reports.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/peer_share.hpp"
-#include "basalt/program/expert_spill.hpp"
+#include "stralith/core/checkpoint_regions.hpp"
+#include "stralith/core/conversation_cache.hpp"
+#include "stralith/core/device.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/elastic_array.hpp"
+#include "stralith/core/elastic_kv.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/tier_reports.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/peer_share.hpp"
+#include "stralith/program/expert_spill.hpp"
 
 #include <cublas_v2.h>
 #include <cuda_runtime.h>
@@ -62,7 +62,7 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 namespace session_detail {
 
@@ -757,4 +757,4 @@ private:
     prefill::ShareRates split_share_rates_[2]{};
 };
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

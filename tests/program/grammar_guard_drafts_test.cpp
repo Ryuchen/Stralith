@@ -252,7 +252,7 @@ void guard_drafts_cases(const PackVocab& pv, const std::string& jo, std::string&
             auto rb = gb.refine_drafts(bd, 3, 4, true, true);
             CHECK(rb.pruned && !rb.added && rb.n == 1 && bd[0] == 4);
         }
-        // 6) basalt-bench `-t grammar` schema: matches conv.ids multi-field JSON schema, tests kept/max_extend_kept
+        // 6) stralith-bench `-t grammar` schema: matches conv.ids multi-field JSON schema, tests kept/max_extend_kept
         //    gating, and verifies scan(..., count_window=false) does not double-count windows after redraw().
         {
             const PackVocab cpv = load_chars();

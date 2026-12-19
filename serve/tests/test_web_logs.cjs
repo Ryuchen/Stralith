@@ -65,7 +65,7 @@ const page = () => ["topbar.js", "lock.js", "console-kit.js", "console-panes.js"
 {
   const enCtx = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../web/i18n-en.js"), "utf8"), enCtx);
-  const en = enCtx.window.BASALT_LOCALES.en;
+  const en = enCtx.window.STRALITH_LOCALES.en;
   ctx.BTI18N = {
     t: (key, params) => {
       let s = en.strings[key] || key;

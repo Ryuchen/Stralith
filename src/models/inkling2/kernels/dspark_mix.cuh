@@ -4,16 +4,16 @@
 
 #include "dspark_common.cuh"
 
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 // ---- the mixes of the target's features -------------------------------------------------------------------------------
@@ -160,9 +160,9 @@ __device__ __forceinline__ void markov_step_stage(int b, const float* __restrict
             const float xi = s_lat[lane];
             const float amax = warp_max(fabsf(xi));
             const float sum = warp_sum(xi);
-            const float d = basalt::kernels::q8_1_finite(amax / 127.0f);
-            lat_q8[b].qs[lane] = basalt::kernels::q8_1_quant(xi, d, amax);
-            if (lane == 0) lat_q8[b].ds = basalt::kernels::q8_1_ds(d, sum);
+            const float d = stralith::kernels::q8_1_finite(amax / 127.0f);
+            lat_q8[b].qs[lane] = stralith::kernels::q8_1_quant(xi, d, amax);
+            if (lane == 0) lat_q8[b].ds = stralith::kernels::q8_1_ds(d, sum);
         }
     }
 }
@@ -178,4 +178,4 @@ __global__ void __launch_bounds__(kStepWarps * 32) markov_step_kernel(const floa
 }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

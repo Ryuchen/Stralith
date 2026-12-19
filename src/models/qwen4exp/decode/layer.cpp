@@ -1,37 +1,37 @@
 // src/models/qwen4exp/decode/layer.cpp - the QSA layer's state: KV layout and pools, prompt layout, cell copy, attention pools.
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "layer_internal.hpp"
-#include "basalt/models/qwen4exp/decode/layer.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/models/qwen4exp/kernels/gdn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q8.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_k8v5.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/models/qwen4exp/kernels/rope.hpp"
-#include "basalt/models/qwen4exp/kernels/router_top10.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_gemv_q8.hpp"
-#include "basalt/models/qwen4exp/kernels/s_gemv.hpp"
-#include "basalt/models/qwen4exp/kernels/shared_expert.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/qwen4exp/kernels/native_moe.hpp"
-#include "basalt/models/qwen4exp/kernels/native_gdn.hpp"
-#include "basalt/models/qwen4exp/kernels/native_gdn_preprocess.hpp"
-#include "basalt/models/qwen4exp/kernels/native_router.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/mrope.hpp"
-#include "basalt/models/qwen4exp/kernels/native_rope.hpp"
-#include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/fused_gdn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/models/qwen4exp/kernels/gdn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q8.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_k8v5.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/models/qwen4exp/kernels/rope.hpp"
+#include "stralith/models/qwen4exp/kernels/router_top10.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_gemv_q8.hpp"
+#include "stralith/models/qwen4exp/kernels/s_gemv.hpp"
+#include "stralith/models/qwen4exp/kernels/shared_expert.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/kernels/native_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/native_gdn.hpp"
+#include "stralith/models/qwen4exp/kernels/native_gdn_preprocess.hpp"
+#include "stralith/models/qwen4exp/kernels/native_router.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/mrope.hpp"
+#include "stralith/models/qwen4exp/kernels/native_rope.hpp"
+#include "stralith/models/qwen4exp/kernels/fused_gr.hpp"
+#include "stralith/models/qwen4exp/kernels/cvec.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/fused_gdn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_select.hpp"
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
@@ -43,8 +43,8 @@
 #include <mutex>
 #include <tuple>
 #include <vector>
-#include "basalt/log.hpp"
-namespace basalt::core {
+#include "stralith/log.hpp"
+namespace stralith::core {
 namespace { bool g_kv_int8 = false, g_kv_q4 = false, g_kv_fp4 = false, g_kv_hybrid = false, g_kv_k8v5 = false; }
 void qsa_set_kv_int8(bool enabled) { g_kv_int8 = enabled; }
 bool qsa_kv_int8() { return g_kv_int8; }
@@ -92,10 +92,10 @@ bool kv_elastic_state(const QsaShapes& s, const KvPlan& p) { return g_kv_elastic
 /// An elastic state's K/V pool arrays, the row bytes of each a page, in the format its flags say.
 std::vector<uint64_t> kv_page_bytes(const QsaShapes& s, bool hybrid, bool k8v5, bool q4, bool int8) {
     const uint64_t pr = (uint64_t) s.n_head_kv * s.page_size;
-    const uint64_t code = pr * s.head_dim, scale = pr * (s.head_dim / basalt::kernels::KV_Q8_GROUP) * 2;
-    const uint64_t q4_row = basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim);
+    const uint64_t code = pr * s.head_dim, scale = pr * (s.head_dim / stralith::kernels::KV_Q8_GROUP) * 2;
+    const uint64_t q4_row = stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim);
     if (hybrid) return {code, scale, pr * q4_row};
-    if (k8v5) return {pr * basalt::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim), pr * basalt::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim)};
+    if (k8v5) return {pr * stralith::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim), pr * stralith::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim)};
     if (q4) return {pr * q4_row, pr * q4_row};
     if (int8) return {code, code, scale, scale};
     return {code * 2, code * 2};
@@ -118,21 +118,21 @@ int32_t* identity_page_table(int64_t pages, int64_t mul) {
         t = nullptr;
         return nullptr;
     }
-    basalt::core::device_copy(t, tab.data(), tab.size() * 4, cudaMemcpyHostToDevice);
+    stralith::core::device_copy(t, tab.data(), tab.size() * 4, cudaMemcpyHostToDevice);
     return t;
 }
 uint64_t kv_pool_bytes(const QsaShapes& s, int64_t pages, bool k8v5, bool hybrid, bool int8) {
     if (k8v5) {   // K8V5: the rotated Q8_0 K blocks plus the rotated Q5_1 V blocks (kv_k8v5.hpp)
         const uint64_t rows = (uint64_t) pages * s.page_size * s.n_head_kv;
-        return rows * basalt::kernels::kv_k8v5_bytes_per_head((int) s.head_dim) + 64;
+        return rows * stralith::kernels::kv_k8v5_bytes_per_head((int) s.head_dim) + 64;
     }
     if (hybrid) {   // K8V4: the INT8 K half (codes + scales) plus the Q4_0 V half (kv_q4.hpp's rotation)
         const uint64_t rows = (uint64_t) pages * s.page_size * s.n_head_kv;
-        return rows * (uint64_t) s.head_dim + rows * (uint64_t) (s.head_dim / basalt::kernels::KV_Q8_GROUP) * 2 +
-               rows * basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim) + 64;
+        return rows * (uint64_t) s.head_dim + rows * (uint64_t) (s.head_dim / stralith::kernels::KV_Q8_GROUP) * 2 +
+               rows * stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim) + 64;
     }
-    if (g_kv_q4) return (uint64_t) pages * s.page_size * basalt::kernels::kv_q4_bytes_per_cell(s) + 64;
-    return int8 ? (uint64_t) pages * s.page_size * basalt::kernels::kv_q8_bytes_per_cell(s) + 64
+    if (g_kv_q4) return (uint64_t) pages * s.page_size * stralith::kernels::kv_q4_bytes_per_cell(s) + 64;
+    return int8 ? (uint64_t) pages * s.page_size * stralith::kernels::kv_q8_bytes_per_cell(s) + 64
                 : (uint64_t) pages * s.n_head_kv * s.page_size * s.head_dim * 2 * 2;
 }
 }  // namespace
@@ -190,13 +190,13 @@ uint64_t qsa_state_bytes(const ModelGeometry& g, int64_t max_cells, bool with_ro
         n += kv_pool_bytes(s, p.slots, g_kv_k8v5 && ring_cells <= 0, g_kv_hybrid && ring_cells <= 0,
                            g_kv_int8 || g_kv_hybrid) + 4 * 16;   // K/V pools (the VRAM slots)
     if (p.mode != 0) n += (uint64_t) p.pages * 4;                              // page_table (whole: the shared identity)
-    if (p.mode == 1) n += basalt::kernels::kv_stream_map_bytes(p.slots) + 6 * 16;   // the residency map
+    if (p.mode == 1) n += stralith::kernels::kv_stream_map_bytes(p.slots) + 6 * 16;   // the residency map
     n += (uint64_t) (s.idx_block - 1) * s.idx_dim * 4;                         // tail
     n += (uint64_t) s.idx_dim * 4;                                             // dead
     if (!elastic) n += (uint64_t) p.pooled_rows * s.idx_dim * 4;               // pooled
     n += 16;                                                                   // block_pos
     if (with_rope && !elastic) n += (uint64_t) max_cells * (s.n_rot / 2) * 4 * 2;   // cos + sin tables
-    n += basalt::kernels::qsa_step_bytes();                                    // counts
+    n += stralith::kernels::qsa_step_bytes();                                    // counts
     n += (uint64_t) s.n_head * 4;                                              // pos_dev
     return align_up16(n) + 256;
 }
@@ -214,7 +214,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     // core/mtp/load.cpp). Streamed mode is refused outright; program/cli/options.cpp validates it too, this is the backstop.
     if (g_kv_hybrid && ring_cells <= 0) {
         if (p.mode == 1) {
-            basalt::log::error("basalt", "hybrid K8V4 KV does not support --kv-resident streaming");
+            stralith::log::error("stralith", "hybrid K8V4 KV does not support --kv-resident streaming");
             return 0;
         }
         st.kv_hybrid = true;
@@ -224,7 +224,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     // K8V5, main layers only (the drafter's state is created with the global off and INT8 on - mtp/load.cpp).
     if (g_kv_k8v5) {
         if (ring_cells > 0) {
-            basalt::log::error("basalt", "K8V5 KV does not support a KV ring");
+            stralith::log::error("stralith", "K8V5 KV does not support a KV ring");
             return 0;
         }
         st.kv_k8v5 = true;
@@ -235,9 +235,9 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     st.kv_mode = p.mode;
     st.n_slots = p.slots;
     const uint64_t rows = (uint64_t) p.slots * s.n_head_kv * s.page_size;   // VRAM rows: the slots
-    const uint64_t q4_row = basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim);
-    const uint64_t k80_row = basalt::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim);
-    const uint64_t q51_row = basalt::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim);
+    const uint64_t q4_row = stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim);
+    const uint64_t k80_row = stralith::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim);
+    const uint64_t q51_row = stralith::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim);
     st.kv_arena = nullptr;
     std::vector<uint8_t> rope_cos_host, rope_sin_host;   // the rope table, kept to fill the arena as it grows
     const bool elastic = kv_elastic_state(s, p);
@@ -278,7 +278,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
                     }
                     KvArena* ga = new KvArena();
                     if (!ga->open(stride, pages, s.page_size, err, tails)) {
-                        basalt::log::error("basalt", "elastic KV: %s", err.c_str());
+                        stralith::log::error("stralith", "elastic KV: %s", err.c_str());
                         delete ga;
                         return 0;
                     }
@@ -302,7 +302,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
                     tenant_at[i] = now[gi]++;
                 }
                 if (!fits) {
-                    basalt::log::error("basalt", "elastic KV: a state's pool arrays do not fit the session's shared range");
+                    stralith::log::error("stralith", "elastic KV: a state's pool arrays do not fit the session's shared range");
                     return 0;
                 }
                 grp->taken = now;
@@ -314,7 +314,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         const uint64_t row = (uint64_t) s.idx_dim * 4, rope_row = (uint64_t) (s.n_rot / 2) * 4;
         const bool pooled_grouped = grouped && grp->pooled >= 0;
         if (pooled_grouped && grp->pooled_taken >= grp->layers) {
-            basalt::log::error("basalt", "elastic KV: a state's pooled keys do not fit the session's shared range");
+            stralith::log::error("stralith", "elastic KV: a state's pooled keys do not fit the session's shared range");
             return 0;
         }
         const int64_t pooled_tenant = pooled_grouped ? grp->pooled_taken++ : -1;
@@ -335,13 +335,13 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         if (share_rope == nullptr) {
             rope_cos_host.resize((size_t) max_cells * rope_row);
             rope_sin_host.resize((size_t) max_cells * rope_row);
-            basalt::kernels::build_rope_table((int) s.n_rot, basalt::kernels::rope_scaling(), (int) max_cells,
+            stralith::kernels::build_rope_table((int) s.n_rot, stralith::kernels::rope_scaling(), (int) max_cells,
                                               (float*) rope_cos_host.data(), (float*) rope_sin_host.data());
         }
         // a state whose arrays are all the group's has no range of its own
         KvArena* a = page_bytes.empty() ? nullptr : new KvArena();
         if (a != nullptr && !a->open(page_bytes, pages, s.page_size, err, tails)) {
-            basalt::log::error("basalt", "elastic KV: %s", err.c_str());
+            stralith::log::error("stralith", "elastic KV: %s", err.c_str());
             delete a;
             return 0;
         }
@@ -352,7 +352,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         // mapped on the floor's grid: a deep request's pages go back to a shallower one, or to a streamed slot pool
         if (a != nullptr) a->set_extent_cells(g_kv_elastic);
         if (a != nullptr && !g_kv_lazy && !a->map(std::min(g_kv_elastic, max_cells), err)) {
-            basalt::log::error("basalt", "elastic KV: %s", err.c_str());
+            stralith::log::error("stralith", "elastic KV: %s", err.c_str());
             delete a;
             return 0;
         }
@@ -360,7 +360,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
             st.kv_group = grp->arena;
             st.page_mul = grp->mul;
             if (!g_kv_lazy && !grp->arena->map(std::min(g_kv_elastic, max_cells), err)) {
-                basalt::log::error("basalt", "elastic KV: %s", err.c_str());
+                stralith::log::error("stralith", "elastic KV: %s", err.c_str());
                 delete a;
                 return 0;
             }
@@ -395,7 +395,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         }
     } else if (st.kv_hybrid) {
         st.k_q = c.take<int8_t>(rows * s.head_dim);
-        st.k_scale = c.take<uint16_t>(rows * (s.head_dim / basalt::kernels::KV_Q8_GROUP));
+        st.k_scale = c.take<uint16_t>(rows * (s.head_dim / stralith::kernels::KV_Q8_GROUP));
         st.v_q4 = c.take<uint8_t>(rows * q4_row);
     } else if (st.kv_k8v5) {
         st.k_q80 = c.take<uint8_t>(rows * k80_row);
@@ -406,21 +406,21 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     } else if (st.kv_int8) {   // st, not the global: the drafter's ring is INT8 under --kv k8v4 too
         st.k_q = c.take<int8_t>(rows * s.head_dim);
         st.v_q = c.take<int8_t>(rows * s.head_dim);
-        st.k_scale = c.take<uint16_t>(rows * (s.head_dim / basalt::kernels::KV_Q8_GROUP));
-        st.v_scale = c.take<uint16_t>(rows * (s.head_dim / basalt::kernels::KV_Q8_GROUP));
+        st.k_scale = c.take<uint16_t>(rows * (s.head_dim / stralith::kernels::KV_Q8_GROUP));
+        st.v_scale = c.take<uint16_t>(rows * (s.head_dim / stralith::kernels::KV_Q8_GROUP));
     } else {
         st.k_pool = c.take<uint16_t>(rows * s.head_dim);
         st.v_pool = c.take<uint16_t>(rows * s.head_dim);
     }
     st.page_table = p.mode == 0 ? identity_page_table(pages, st.page_mul) : c.take<int32_t>((uint64_t) pages);
     if (st.page_table == nullptr) {
-        basalt::log::error("basalt", "QSA state: no device memory for the %lld-page table", (long long) pages);
+        stralith::log::error("stralith", "QSA state: no device memory for the %lld-page table", (long long) pages);
         qsa_state_release(st);
         return 0;
     }
     st.n_pages = pages;
     st.max_cells = max_cells;
-    st.map = basalt::kernels::KvStreamMap{};
+    st.map = stralith::kernels::KvStreamMap{};
     st.map.page_table = st.page_table;
     st.map.n_blocks = pages;
     st.map.n_slots = p.slots;
@@ -430,7 +430,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         st.map.slot_ref = c.take<int32_t>((uint64_t) p.slots);
         st.map.miss_block = c.take<int32_t>((uint64_t) p.slots);
         st.map.miss_slot = c.take<int32_t>((uint64_t) p.slots);
-        st.map.ctl = c.take<int32_t>((uint64_t) basalt::kernels::kKvCtlInts);
+        st.map.ctl = c.take<int32_t>((uint64_t) stralith::kernels::kKvCtlInts);
     }
     st.idx_tail = c.take<float>((uint64_t) (s.idx_block - 1) * s.idx_dim);
     st.idx_dead = c.take<float>((uint64_t) s.idx_dim);
@@ -447,10 +447,10 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         st.cos_tab = c.take<float>((uint64_t) max_cells * (s.n_rot / 2));
         st.sin_tab = c.take<float>((uint64_t) max_cells * (s.n_rot / 2));
     }
-    st.step = c.take<int32_t>((uint64_t) basalt::kernels::kStepCount);
+    st.step = c.take<int32_t>((uint64_t) stralith::kernels::kStepCount);
     st.pos_dev = c.take<int32_t>((uint64_t) s.n_head);
     // the pinned staging the uploads copy FROM - see the note on `host_step` in the header
-    if (cudaHostAlloc((void**) &st.host_step, basalt::kernels::qsa_step_bytes(),
+    if (cudaHostAlloc((void**) &st.host_step, stralith::kernels::qsa_step_bytes(),
                       cudaHostAllocMapped | cudaHostAllocPortable) != cudaSuccess ||
         cudaHostAlloc((void**) &st.host_pos, (size_t) s.n_head * 4, cudaHostAllocMapped | cudaHostAllocPortable) !=
             cudaSuccess) {
@@ -458,10 +458,10 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         return 0;   // the caller sees a zero byte count; a half-built state is worse than none
     }
     // KV streaming: the authoritative K/V of every cell, pinned and device-mapped, in the identity layout
-    st.host = basalt::kernels::KvHostPools{};
+    st.host = stralith::kernels::KvHostPools{};
     if (p.mode != 0) {
         const uint64_t hrows = (uint64_t) pages * s.n_head_kv * s.page_size;
-        const uint64_t bytes = (uint64_t) pages * basalt::kernels::kv_block_bytes(s, qsa_kv_format(st)) + 4 * 256;
+        const uint64_t bytes = (uint64_t) pages * stralith::kernels::kv_block_bytes(s, qsa_kv_format(st)) + 4 * 256;
         uint8_t* h = nullptr;
         uint8_t* d = nullptr;
         if (cudaHostAlloc((void**) &h, bytes, cudaHostAllocMapped | cudaHostAllocPortable) != cudaSuccess ||
@@ -470,7 +470,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
             qsa_state_release(st);
             // the driver may pin only a small amount of host memory in all, which is less than a long context of
             // 8-bit KV needs
-            if (p.mode == 1) basalt::log::error("basalt", "KV streaming: cannot pin %.2f GiB of RAM for a layer's KV copy "
+            if (p.mode == 1) stralith::log::error("stralith", "KV streaming: cannot pin %.2f GiB of RAM for a layer's KV copy "
                                  "(%.2f GiB pinned so far) - lower the context, or run without --kv-resident)", (double) bytes / 1073741824.0,
                                  (double) g_kv_host_bytes / 1073741824.0);
             return 0;
@@ -487,8 +487,8 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         } else if (st.kv_int8) {
             st.host.k_q = hc.take<int8_t>(hrows * s.head_dim);
             st.host.v_q = hc.take<int8_t>(hrows * s.head_dim);
-            st.host.k_scale = hc.take<uint16_t>(hrows * (s.head_dim / basalt::kernels::KV_Q8_GROUP));
-            st.host.v_scale = hc.take<uint16_t>(hrows * (s.head_dim / basalt::kernels::KV_Q8_GROUP));
+            st.host.k_scale = hc.take<uint16_t>(hrows * (s.head_dim / stralith::kernels::KV_Q8_GROUP));
+            st.host.v_scale = hc.take<uint16_t>(hrows * (s.head_dim / stralith::kernels::KV_Q8_GROUP));
         } else {
             st.host.k_pool = hc.take<uint16_t>(hrows * s.head_dim);
             st.host.v_pool = hc.take<uint16_t>(hrows * s.head_dim);
@@ -501,21 +501,21 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     if (share_rope == nullptr) {
         if (!elastic) {   // an elastic state's arena is filled from the table as it maps
             std::vector<float> hc((size_t) max_cells * (s.n_rot / 2)), hs((size_t) max_cells * (s.n_rot / 2));
-            basalt::kernels::build_rope_table((int) s.n_rot, basalt::kernels::rope_scaling(), (int) max_cells,
+            stralith::kernels::build_rope_table((int) s.n_rot, stralith::kernels::rope_scaling(), (int) max_cells,
                                               hc.data(), hs.data());
-            basalt::core::device_copy(st.cos_tab, hc.data(), hc.size() * 4, cudaMemcpyHostToDevice);
-            basalt::core::device_copy(st.sin_tab, hs.data(), hs.size() * 4, cudaMemcpyHostToDevice);
+            stralith::core::device_copy(st.cos_tab, hc.data(), hc.size() * 4, cudaMemcpyHostToDevice);
+            stralith::core::device_copy(st.sin_tab, hs.data(), hs.size() * 4, cudaMemcpyHostToDevice);
         }
         st.owns_rope = true;
         if (s.n_rot == 64)   // the native and prompt-path rope kernels read it (mrope.hpp)
-            basalt::kernels::rope_table_set(st.cos_tab, st.sin_tab, (int) max_cells, basalt::kernels::rope_scaling());
+            stralith::kernels::rope_table_set(st.cos_tab, st.sin_tab, (int) max_cells, stralith::kernels::rope_scaling());
     }
     // a whole state's page table is the shared IDENTITY (identity_page_table), the simplest legal mapping; a streamed
     // state starts with nothing resident, a ring at `block % n_slots`.
     if (p.mode == 1) {
-        basalt::kernels::kv_stream_reset(st.map, nullptr);
+        stralith::kernels::kv_stream_reset(st.map, nullptr);
     } else if (p.mode == 2) {
-        basalt::kernels::kv_ring_table(st.page_table, pages, p.slots, nullptr);
+        stralith::kernels::kv_ring_table(st.page_table, pages, p.slots, nullptr);
     }
     cudaDeviceSynchronize();
     return c.used;
@@ -534,7 +534,7 @@ void qsa_state_release(QsaState& st) {
     if (st.host_pinned != nullptr) {
         cudaFreeHost(st.host_pinned);
         st.host_pinned = nullptr;
-        st.host = basalt::kernels::KvHostPools{};
+        st.host = stralith::kernels::KvHostPools{};
     }
 }
 
@@ -554,19 +554,19 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
     };
     if (st.kv_hybrid) {
         clear(st.k_q, s.head_dim);
-        clear(st.k_scale, s.head_dim / basalt::kernels::KV_Q8_GROUP * 2);
-        clear(st.v_q4, basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim));
+        clear(st.k_scale, s.head_dim / stralith::kernels::KV_Q8_GROUP * 2);
+        clear(st.v_q4, stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim));
     } else if (st.kv_k8v5) {
-        clear(st.k_q80, basalt::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim));
-        clear(st.v_q51, basalt::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim));
+        clear(st.k_q80, stralith::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim));
+        clear(st.v_q51, stralith::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim));
     } else if (st.kv_q4) {
-        clear(st.k_q4, basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim));
-        clear(st.v_q4, basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim));
+        clear(st.k_q4, stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim));
+        clear(st.v_q4, stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim));
     } else if (st.kv_int8) {
         clear(st.k_q, s.head_dim);
         clear(st.v_q, s.head_dim);
-        clear(st.k_scale, s.head_dim / basalt::kernels::KV_Q8_GROUP * 2);
-        clear(st.v_scale, s.head_dim / basalt::kernels::KV_Q8_GROUP * 2);
+        clear(st.k_scale, s.head_dim / stralith::kernels::KV_Q8_GROUP * 2);
+        clear(st.v_scale, s.head_dim / stralith::kernels::KV_Q8_GROUP * 2);
     } else {
         clear(st.k_pool, s.head_dim * 2);
         clear(st.v_pool, s.head_dim * 2);
@@ -574,7 +574,7 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
     // A streamed state starts over with nothing resident. Its host copy is not cleared (GBs over PCIe per new
     // conversation): no reader names a cell before this sequence has written it, and a block copied in whole
     // carries the unwritten cells past the end, which nothing reads.
-    if (st.kv_mode == 1) basalt::kernels::kv_stream_reset(st.map, stream);
+    if (st.kv_mode == 1) stralith::kernels::kv_stream_reset(st.map, stream);
     cudaMemsetAsync(st.idx_tail, 0, (size_t) (s.idx_block - 1) * s.idx_dim * 4, cs);
     cudaMemsetAsync(st.idx_dead, 0, (size_t) s.idx_dim * 4, cs);
     // elastic: the pooled rows of the backed pages and the spare rows past them (mapping more zeroes the rest)
@@ -608,10 +608,10 @@ uint64_t qsa_prompt_layout(const ModelGeometry& g, int64_t max_cells, uint8_t* b
     st.kv_mode = 0;
     st.n_slots = pages;
     const uint64_t rows = (uint64_t) pages * s.n_head_kv * s.page_size;
-    const uint64_t q4_row = basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim);
-    const uint64_t k80_row = basalt::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim);
-    const uint64_t q51_row = basalt::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim);
-    const uint64_t scales = rows * (s.head_dim / basalt::kernels::KV_Q8_GROUP);
+    const uint64_t q4_row = stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim);
+    const uint64_t k80_row = stralith::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim);
+    const uint64_t q51_row = stralith::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim);
+    const uint64_t scales = rows * (s.head_dim / stralith::kernels::KV_Q8_GROUP);
     if (st.kv_hybrid) {
         st.k_q = c.take<int8_t>(rows * s.head_dim);
         st.k_scale = c.take<uint16_t>(scales);
@@ -658,7 +658,7 @@ uint64_t qsa_prompt_state_carve(const ModelGeometry& g, int64_t max_cells, void*
 
 void qsa_prompt_state_clear(const QsaState& st, const ModelGeometry& g, void* stream) {
     qsa_state_zero(st, g, stream);
-    basalt::kernels::kv_ring_table(st.page_table, st.n_pages, st.n_slots, stream);   // n_slots == n_pages: the identity
+    stralith::kernels::kv_ring_table(st.page_table, st.n_pages, st.n_slots, stream);   // n_slots == n_pages: the identity
 }
 
 bool qsa_state_copy_cells(QsaState& dst, const QsaState& src, const ModelGeometry& g, int64_t cell0, int64_t cell1,
@@ -677,10 +677,10 @@ bool qsa_state_copy_cells(QsaState& dst, const QsaState& src, const ModelGeometr
     if (cell1 == cell0) return true;
     // the pools, page by page: each array holds a page's rows (kv heads x page cells) back to back
     const uint64_t pr = (uint64_t) s.n_head_kv * s.page_size;
-    const uint64_t code = pr * s.head_dim, scale = pr * (s.head_dim / basalt::kernels::KV_Q8_GROUP) * 2;
-    const uint64_t q4 = pr * basalt::kernels::kv_q4_bytes_per_head((int) s.head_dim);
-    const uint64_t k80 = pr * basalt::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim);
-    const uint64_t q51 = pr * basalt::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim);
+    const uint64_t code = pr * s.head_dim, scale = pr * (s.head_dim / stralith::kernels::KV_Q8_GROUP) * 2;
+    const uint64_t q4 = pr * stralith::kernels::kv_q4_bytes_per_head((int) s.head_dim);
+    const uint64_t k80 = pr * stralith::kernels::kv_k8v5_key_bytes_per_head((int) s.head_dim);
+    const uint64_t q51 = pr * stralith::kernels::kv_k8v5_value_bytes_per_head((int) s.head_dim);
     // a streamed state's cells are its host copy, which has the identity layout of a whole pool; a non-streamed
     // elastic grouped state (QsaKvGroup, page_mul > 1) stores logical page p at offset p * page_mul * page_bytes
     const bool dh = dst.kv_mode == 1, sh = src.kv_mode == 1;
@@ -739,8 +739,8 @@ bool qsa_state_copy_cells(QsaState& dst, const QsaState& src, const ModelGeometr
     return ok;
 }
 
-basalt::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st) {
-    basalt::kernels::QsaAttnPools pools;
+stralith::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st) {
+    stralith::kernels::QsaAttnPools pools;
     pools.page_table = st.page_table;
     if (st.kv_hybrid) { pools.k_q = st.k_q; pools.k_scale = st.k_scale; pools.v_q4 = st.v_q4; }
     else if (st.kv_k8v5) { pools.k_q80 = st.k_q80; pools.v_q51 = st.v_q51; }
@@ -753,11 +753,11 @@ basalt::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st) {
 void qsa_kv_resolve(const QsaState& st, const ModelGeometry& g, const int32_t* ids, const int32_t* steps, int64_t n_q,
                     int64_t cap, void* stream) {
     if (st.kv_mode != 1) return;
-    basalt::kernels::kv_stream_resolve(st.map, qsa_attn_pools(st), st.host, qsa_kv_format(st), ids, steps, n_q, cap,
+    stralith::kernels::kv_stream_resolve(st.map, qsa_attn_pools(st), st.host, qsa_kv_format(st), ids, steps, n_q, cap,
                                        qsa_shapes(g), stream);
 }
 
-uint64_t qsa_buffers_bytes(const ModelGeometry& g, int64_t max_cells) {    const QsaShapes s = qsa_shapes(g);    const int64_t cap = basalt::kernels::qsa_selection_width(basalt::kernels::kTopkMaxCells, s);    uint64_t n = 0;    n += (uint64_t) q8k_bytes(g.n_embd);    n += (uint64_t) (g.n_embd / 32) * 34;
+uint64_t qsa_buffers_bytes(const ModelGeometry& g, int64_t max_cells) {    const QsaShapes s = qsa_shapes(g);    const int64_t cap = stralith::kernels::qsa_selection_width(stralith::kernels::kTopkMaxCells, s);    uint64_t n = 0;    n += (uint64_t) q8k_bytes(g.n_embd);    n += (uint64_t) (g.n_embd / 32) * 34;
 // block_q8_0
 n += (uint64_t) g.n_embd * 2;    n += (uint64_t) g.n_head * 2 * g.head_dim * 4;    n += (uint64_t) g.n_head * g.head_dim * 4;    n += (uint64_t) g.n_head_kv * g.head_dim * 4 * 2;    n += (uint64_t) g.idx_key_dim * 4;    n += (uint64_t) g.idx_q_heads * g.idx_key_dim * 4;    n += (uint64_t) max_cells * 4;    n += (uint64_t) cap * 4;    n += (uint64_t) cap * g.n_head_kv * g.head_dim * 2 * 2;    n += (uint64_t) g.n_head * g.head_dim * 4;
 // attn
@@ -767,9 +767,9 @@ n += (uint64_t) g.n_head * g.head_dim * 4;
 // attn32
 n += (uint64_t) q8k_bytes(g.n_head * g.head_dim);
 // attn_q8k
-n += basalt::kernels::qsa_decode_attn_scratch_floats(cap, s) * 4 + 16;
+n += stralith::kernels::qsa_decode_attn_scratch_floats(cap, s) * 4 + 16;
 // attn_scratch
 return align_up16(n) + 256;}
-uint64_t qsa_buffers_init(const ModelGeometry& g, int64_t max_cells, void* base, QsaBuffers& b) {    const QsaShapes s = qsa_shapes(g);    const int64_t cap = basalt::kernels::qsa_selection_width(basalt::kernels::kTopkMaxCells, s);    Cursor c{(uint8_t*) base};    b.x_q8k = c.take_bytes(q8k_bytes(g.n_embd));    b.x_q8_0 = c.take_bytes((uint64_t) (g.n_embd / 32) * 34);    b.x_bf16 = c.take<uint16_t>((uint64_t) g.n_embd);    b.q_full = c.take<float>((uint64_t) g.n_head * 2 * g.head_dim);    b.qcur = c.take<float>((uint64_t) g.n_head * g.head_dim);    b.kcur = c.take<float>((uint64_t) g.n_head_kv * g.head_dim);    b.vcur = c.take<float>((uint64_t) g.n_head_kv * g.head_dim);    b.idx_raw = c.take<float>((uint64_t) g.idx_key_dim);    b.q_idx = c.take<float>((uint64_t) g.idx_q_heads * g.idx_key_dim);    b.cell_scores = c.take<float>((uint64_t) max_cells);    b.ids = c.take<int32_t>((uint64_t) cap);    b.k_scratch = c.take<uint16_t>((uint64_t) cap * g.n_head_kv * g.head_dim);    b.v_scratch = c.take<uint16_t>((uint64_t) cap * g.n_head_kv * g.head_dim);    b.attn = c.take<float>((uint64_t) g.n_head * g.head_dim);    b.attn16 = c.take<uint16_t>((uint64_t) g.n_head * g.head_dim);    b.attn32 = c.take<float>((uint64_t) g.n_head * g.head_dim);    b.attn_q8k = c.take_bytes(q8k_bytes(g.n_head * g.head_dim));    b.attn_scratch = c.take<float>(basalt::kernels::qsa_decode_attn_scratch_floats(cap, s));    return c.used;}
+uint64_t qsa_buffers_init(const ModelGeometry& g, int64_t max_cells, void* base, QsaBuffers& b) {    const QsaShapes s = qsa_shapes(g);    const int64_t cap = stralith::kernels::qsa_selection_width(stralith::kernels::kTopkMaxCells, s);    Cursor c{(uint8_t*) base};    b.x_q8k = c.take_bytes(q8k_bytes(g.n_embd));    b.x_q8_0 = c.take_bytes((uint64_t) (g.n_embd / 32) * 34);    b.x_bf16 = c.take<uint16_t>((uint64_t) g.n_embd);    b.q_full = c.take<float>((uint64_t) g.n_head * 2 * g.head_dim);    b.qcur = c.take<float>((uint64_t) g.n_head * g.head_dim);    b.kcur = c.take<float>((uint64_t) g.n_head_kv * g.head_dim);    b.vcur = c.take<float>((uint64_t) g.n_head_kv * g.head_dim);    b.idx_raw = c.take<float>((uint64_t) g.idx_key_dim);    b.q_idx = c.take<float>((uint64_t) g.idx_q_heads * g.idx_key_dim);    b.cell_scores = c.take<float>((uint64_t) max_cells);    b.ids = c.take<int32_t>((uint64_t) cap);    b.k_scratch = c.take<uint16_t>((uint64_t) cap * g.n_head_kv * g.head_dim);    b.v_scratch = c.take<uint16_t>((uint64_t) cap * g.n_head_kv * g.head_dim);    b.attn = c.take<float>((uint64_t) g.n_head * g.head_dim);    b.attn16 = c.take<uint16_t>((uint64_t) g.n_head * g.head_dim);    b.attn32 = c.take<float>((uint64_t) g.n_head * g.head_dim);    b.attn_q8k = c.take_bytes(q8k_bytes(g.n_head * g.head_dim));    b.attn_scratch = c.take<float>(stralith::kernels::qsa_decode_attn_scratch_floats(cap, s));    return c.used;}
 
-}  // namespace basalt::core
+}  // namespace stralith::core

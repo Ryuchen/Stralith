@@ -1,13 +1,13 @@
 // src/models/inkling2/pack.cpp - reads the Inkling 2 pack's meta section.
 #include "models/inkling2/pack.hpp"
 
-#include "basalt/model/pack_json.hpp"
+#include "stralith/model/pack_json.hpp"
 
 #include <sstream>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 using core::Json;
-using namespace basalt::model::pack_json;
+using namespace stralith::model::pack_json;
 
 std::vector<Visit> loop_visits(int layers, int start, int end, int passes) {
     std::vector<Visit> v;
@@ -70,7 +70,7 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
         err = path + ": meta.gguf_kv's inkling2 geometry is incomplete";
         return false;
     }
-    // the layout the kernels are built for (basalt/models/inkling2/kernels.hpp)
+    // the layout the kernels are built for (stralith/models/inkling2/kernels.hpp)
     if (g.n_embd != 2304 || g.n_head != 24 || g.n_head_kv != 8 || g.head_dim != 128 || g.rel != 16 || g.extent != 1024 ||
         g.window != g.extent || g.conv != 4 || g.n_expert <= 0 || g.n_expert > 512 || g.n_expert % 32 ||
         g.n_used <= 0 || g.n_used > 16 || g.n_used > g.n_expert || g.n_ff_exp <= 0 ||
@@ -176,4 +176,4 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

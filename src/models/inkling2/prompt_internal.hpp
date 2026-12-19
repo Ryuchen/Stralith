@@ -9,21 +9,21 @@
 
 #include "models/inkling2/prompt.hpp"
 
-#include "basalt/core/progress.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/beside.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/models/inkling2/prompt_kernels.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/prefill/moe_mxfp8.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/beside.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/prompt_kernels.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 #include "models/inkling2/dspark.hpp"
 #include "models/inkling2/peer_prefill_arena.hpp"
 #include "models/inkling2/walk.hpp"
@@ -36,15 +36,15 @@
 #include <stdexcept>
 #include <utility>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 namespace prompt_detail {
 
-namespace bk = basalt::kernels;
-namespace mmq = basalt::prefill::mmq;
-namespace fp4 = basalt::prefill::fp4;
-namespace mxfp8 = basalt::prefill::mxfp8;
-namespace q8 = basalt::prefill::q8;
+namespace bk = stralith::kernels;
+namespace mmq = stralith::prefill::mmq;
+namespace fp4 = stralith::prefill::fp4;
+namespace mxfp8 = stralith::prefill::mxfp8;
+namespace q8 = stralith::prefill::q8;
 
 constexpr int kTypeBF16 = 30;
 constexpr int kTypeNvfp4 = 40;
@@ -243,4 +243,4 @@ private:
     cudaError_t fail_ = cudaSuccess;  // the read's first failing call (ok)
 };
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

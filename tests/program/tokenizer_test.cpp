@@ -9,28 +9,28 @@
 #include <sstream>
 #include <string>
 
-#include "basalt/program/glm_forms.hpp"
-#include "basalt/program/json_scan.hpp"
-#include "basalt/program/tokenizer.hpp"
+#include "stralith/program/glm_forms.hpp"
+#include "stralith/program/json_scan.hpp"
+#include "stralith/program/tokenizer.hpp"
 #include "unicode_flags.hpp"
 
 // The Qwen pre-tokenizer is shared (the tokenizer library); the others belong to the models this build contains.
-#ifdef BASALT_MODEL_DEEPSEEK41
+#ifdef STRALITH_MODEL_DEEPSEEK41
 #include "models/deepseek41/adapter.hpp"
 #endif
-namespace basalt::program::tokenizer { void pretok_qwen35(const char* text, size_t size, std::vector<size_t>& ends); }
+namespace stralith::program::tokenizer { void pretok_qwen35(const char* text, size_t size, std::vector<size_t>& ends); }
 
-using basalt::program::Tokenizer;
+using stralith::program::Tokenizer;
 
 namespace {
 using PreTok = void (*)(const char*, size_t, std::vector<size_t>&);
-#ifdef BASALT_MODEL_DEEPSEEK41
-constexpr PreTok kJoyai = basalt::models::deepseek41::pretok_joyai;
+#ifdef STRALITH_MODEL_DEEPSEEK41
+constexpr PreTok kJoyai = stralith::models::deepseek41::pretok_joyai;
 #else
 constexpr PreTok kJoyai = nullptr;
 #endif
-constexpr PreTok kQwen35 = basalt::program::tokenizer::pretok_qwen35;
-constexpr PreTok kGlm4 = basalt::program::tokenizer::pretok_glm4;
+constexpr PreTok kQwen35 = stralith::program::tokenizer::pretok_qwen35;
+constexpr PreTok kGlm4 = stralith::program::tokenizer::pretok_glm4;
 }  // namespace
 
 namespace {
@@ -188,8 +188,8 @@ void synthetic() {
 
     // kAsciiFlags matches cpt_flag_table() for every ASCII code point
     {
-        const uint16_t* tbl = basalt::program::tokenizer::cpt_flag_table();
-        for (uint32_t c = 0; c < 128; ++c) CHECK(basalt::program::tokenizer::kAsciiFlags[c] == tbl[c]);
+        const uint16_t* tbl = stralith::program::tokenizer::cpt_flag_table();
+        for (uint32_t c = 0; c < 128; ++c) CHECK(stralith::program::tokenizer::kAsciiFlags[c] == tbl[c]);
     }
 }
 
@@ -440,7 +440,7 @@ void glm4_pieces() {
 
     // Differential check against a two-pass decoded code-point reference over edge and stress inputs
     auto glm4_ref = [](std::string_view text) {
-        using namespace basalt::program::tokenizer;
+        using namespace stralith::program::tokenizer;
         const uint8_t* s = (const uint8_t*) text.data();
         const size_t size = text.size();
         const uint16_t* table = cpt_flag_table();
@@ -631,7 +631,7 @@ int parity(const std::string& dir, const std::string& golden) {
 }
 
 void json_scan_edges() {
-    using basalt::program::json::Scan;
+    using stralith::program::json::Scan;
     auto check_ok = [](std::string_view src, std::string_view want) {
         Scan s1{src};
         std::string got = "stale";

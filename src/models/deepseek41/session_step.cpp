@@ -1,7 +1,7 @@
 // src/models/deepseek41/session_step.cpp - Session single-token stepping: the Engram rows, head and tail enqueue, graph run, step and rewind.
 #include "models/deepseek41/session_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 // Asks for the rows of the `n` tokens at window rows from.. (positions pos..) with read `slot` (0: row 0, from
 // prepare_row0; 1: the window's others) on the first Engram layer (`first`), whose rows are read soonest, or on the
@@ -440,4 +440,4 @@ bool Session::step_impl(const int32_t* tokens, int T, int64_t pos, bool want_out
     return true;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

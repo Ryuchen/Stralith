@@ -34,7 +34,7 @@ class RecordingEng(Eng):
 
 def sidecar():
     v = Vision.__new__(Vision)
-    v._init_workdir("basalt-vision")
+    v._init_workdir("stralith-vision")
     v.lock, v.cache, v.cache_bytes, v.pinned, v.videos = threading.Lock(), {}, 0, {}, {}
 
     def enc(img, out):

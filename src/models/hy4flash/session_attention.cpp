@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_attention.cpp - Session attention, its single step and the indexer.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 // Row t's session and position.
 const Session::Seg& Session::seg_of(int t) const {
@@ -56,7 +56,7 @@ bool Session::attention_step(int l, int64_t pos0, int R, int step, std::string& 
             bk::rms_norm_rows(qa_, F(l, "attn_q_a_norm.weight"), qan_, R, g_.q_lora, g_.rms_eps, stream_);
             gemm(T(l, "attn_q_b.weight"), qan_, q_, g_.q_lora, H * g_.qk_dim, R);
         } else if (!win(R) && R <= arows_ && xq_xn_ && q8_ok(wqa, E, g_.q_lora, R) && q8_ok(wkv, E, rank + g_.rope_dim, R)) {
-            namespace q8 = basalt::prefill::q8;
+            namespace q8 = stralith::prefill::q8;
             q8::quantize(xn_, R, E, E, xq_xn_, stream_);
             xq_n_q8p_ = true;
             xq_n_type_ = -1;
@@ -151,8 +151,8 @@ bool Session::attention_step(int l, int64_t pos0, int R, int step, std::string& 
         dump("q_resid-" + std::to_string(l), qan_, (int64_t) R * g_.q_lora);
         std::vector<float> rows((size_t) R * kRowWidth), lat((size_t) R * rank), pe((size_t) R * g_.rope_dim), qp((size_t) R * H * g_.rope_dim),
                            qc((size_t) R * H * kRowWidth);
-        basalt::core::device_copy(rows.data(), (const float*) cache + (size_t) pos0 * kRowWidth, rows.size() * 4, cudaMemcpyDeviceToHost);
-        basalt::core::device_copy(qc.data(), qcur_, qc.size() * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(rows.data(), (const float*) cache + (size_t) pos0 * kRowWidth, rows.size() * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(qc.data(), qcur_, qc.size() * 4, cudaMemcpyDeviceToHost);
         for (int t = 0; t < R; ++t) {
             for (int c = 0; c < rank; ++c) lat[(size_t) t * rank + c] = rows[(size_t) t * kRowWidth + c];
             for (int c = 0; c < g_.rope_dim; ++c) pe[(size_t) t * g_.rope_dim + c] = rows[(size_t) t * kRowWidth + rank + c];
@@ -219,7 +219,7 @@ bool Session::attention_step(int l, int64_t pos0, int R, int step, std::string& 
     if (!gate_done) gemm_n(T(l, "attn_gate.weight"), gate_, H * g_.v_dim, R);   // xn_ as the query phase quantized it
     const DevTensor* wout = T(l, "attn_output.weight");
     if (!win(R) && !diag(l) && R <= arows_ && q8_ok(wout, H * g_.v_dim, E, R)) {
-        namespace q8 = basalt::prefill::q8;
+        namespace q8 = stralith::prefill::q8;
         mul_sigmoid_q8_planes(gate_, vout_, R, H * g_.v_dim, mmq_xq_, stream_);
         q8::gemm(static_cast<const int8_t*>(wout->ptr), q8_sc_get(wout, H * g_.v_dim, E),
                  E, H * g_.v_dim, mmq_xq_, R, attn_raw_, E, q8::Epilogue::Store, stream_);
@@ -296,4 +296,4 @@ void Session::indexer(int l, int64_t pos0, int R, bool selecting, const std::vec
     });
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

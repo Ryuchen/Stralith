@@ -3,17 +3,17 @@
 // and the fused Q8 planes.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/models/hy4flash/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/models/hy4flash/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -26,13 +26,13 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::hy4flash;
-namespace bk = basalt::kernels;
+using namespace stralith::models::hy4flash;
+namespace bk = stralith::kernels;
 
 namespace hy4flash_kernels_parity_detail {
 
 void test_mmq_dense() {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int R = 64, rows = 1536, K = 3072;
     if (!mmq::built() || !mmq::fits(8, rows)) {
         std::printf("%-30s skipped (no MMQ for Q8_0)\n", "mmq dense Q8_0");
@@ -49,7 +49,7 @@ void test_mmq_dense() {
     cudaMalloc(&ident, R * 4);
     mmq::iota(ident, R, nullptr);
     const int32_t b[2] = {0, R};
-    basalt::core::device_copy(bounds, b, 8, cudaMemcpyHostToDevice);
+    stralith::core::device_copy(bounds, b, 8, cudaMemcpyHostToDevice);
     mmq::load(8, rows);
     mmq::quantize(dx, nullptr, xq, 8, K, K, R, nullptr);
     mmq::Product p;
@@ -82,7 +82,7 @@ void test_mmq_dense() {
 
 // the expert matrices of the K-quant formats through MMQ, as the prompt path runs them: n experts at a stride, rows given by bounds
 void test_mmq_expert(int type, const char* label) {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int rows = 1536, K = 1536, NE = 3, R0 = 5, R1 = 3, R2 = 9;
     if (!mmq::built() || !mmq::fits(type, rows)) {
         std::printf("%-30s skipped\n", label);
@@ -149,7 +149,7 @@ void test_mmq_expert(int type, const char* label) {
 // gate/up, the clamped SwiGLU with the blob's scales, MMQ down - against the decode path's grouped kernel on the same rows. The
 // MMQ products leave the tail out, so a prompt path that forgets it is off by the scales.
 void test_prompt_vs_decode_nvfp4() {
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     constexpr int kNvfp4 = 40;
     const int L = 1536, F = 1536, NE = 3, R0 = 5, R1 = 3, R2 = 9, R = R0 + R1 + R2;
     const float limit = 10.f;
@@ -308,8 +308,8 @@ void test_prompt_vs_decode_nvfp4() {
 // 2-term W4A8 FP4 expert pipeline (1536x1536, NE=140, clamped & unclamped SwiGLU, fp16 H/down + weighted_sum_tokens_f16)
 // against the MMQ NVFP4 prompt chain.
 void test_fp4_batch_nvfp4() {
-    namespace fp4 = basalt::prefill::fp4;
-    namespace mmq = basalt::prefill::mmq;
+    namespace fp4 = stralith::prefill::fp4;
+    namespace mmq = stralith::prefill::mmq;
     const int kNvfp4 = 40, L = 1536, F = 1536, NE = 140, R = 64, K = 4, NP = R * K;
     if (!mmq::built()) return;
     const bk::NativeExpertLayout lay = bk::native_expert_layout(kNvfp4, kNvfp4, L, F, 10.0f);
@@ -411,7 +411,7 @@ void test_fp4_batch_nvfp4() {
         const std::vector<int32_t> hdst = host(dst, NP);
         std::vector<int32_t> hmap(NP);
         for (int i = 0; i < NP; ++i) hmap[hdst[i]] = i;
-        basalt::core::device_copy(pair_map, hmap.data(), NP * 4, cudaMemcpyHostToDevice);
+        stralith::core::device_copy(pair_map, hmap.data(), NP * 4, cudaMemcpyHostToDevice);
         int64_t maxr = 0;
         for (int e = 0; e < NE; ++e) maxr = std::max<int64_t>(maxr, hb[e + 1] - hb[e]);
         mmq::quantize(dx, tok, xq1, kNvfp4, L, L, NP, st);
@@ -475,7 +475,7 @@ void test_fp4_batch_nvfp4() {
 }
 
 void test_fused_q8_planes() {
-    namespace q8 = basalt::prefill::q8;
+    namespace q8 = stralith::prefill::q8;
     const int R = 131, R_sub = 17, M = 128;
     auto check_case = [&](const char* label, bool swiglu, int C) {
         const std::vector<float> hg = randn((size_t) R * C, 1.5f);
@@ -492,7 +492,7 @@ void test_fused_q8_planes() {
         cudaMalloc(&dw_raw, w.bytes.size());
         cudaMalloc(&dw_pl, w.bytes.size());
         cudaMalloc(&dsc, q8::scale_plane_bytes(M, C));
-        basalt::core::device_copy(dw_raw, w.bytes.data(), w.bytes.size(), cudaMemcpyHostToDevice);
+        stralith::core::device_copy(dw_raw, w.bytes.data(), w.bytes.size(), cudaMemcpyHostToDevice);
         bk::wgemm::q8_planes(dw_raw, M, C, dw_pl, nullptr);
         q8::transpose_scales(reinterpret_cast<const uint16_t*>(static_cast<const uint8_t*>(dw_pl) + (size_t) M * C), M, C, dsc, nullptr);
         cudaMemset(act_f, 0, act_b);
@@ -505,7 +505,7 @@ void test_fused_q8_planes() {
         } else {
             mul_sigmoid_q8_planes(dg, dx, R, C, act_f, nullptr);
             mul_sigmoid_q8_planes(dg, dx, R_sub, C, act_sub, nullptr);
-            basalt::core::device_copy(dtmp, dx, (size_t) R * C * 4, cudaMemcpyDeviceToDevice);
+            stralith::core::device_copy(dtmp, dx, (size_t) R * C * 4, cudaMemcpyDeviceToDevice);
             mul_sigmoid(dg, dtmp, R * C, nullptr);
         }
         q8::quantize(dtmp, R, C, C, act_r, nullptr);

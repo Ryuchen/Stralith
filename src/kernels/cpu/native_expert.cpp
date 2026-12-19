@@ -1,30 +1,30 @@
 // src/kernels/cpu/native_expert.cpp - native (GGUF-form) experts on the CPU through the extracted ggml dot products.
 // See the header.  The activation quantizers and the row dot products here are ggml's (src/kernels/cpu/ggml), so an
 // IQ expert computes what llama.cpp's CPU backend computes for it.
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/cpu/expert.hpp"
-#include "basalt/kernels/cpu/iq_avx512.hpp"
-#include "basalt/kernels/cpu/iq_avx2.hpp"
-#include "basalt/kernels/cpu/iq1_avx2.hpp"
-#include "basalt/kernels/cpu/kq_avx2.hpp"
-#include "basalt/kernels/cpu/nvfp4_avx512.hpp"
-#include "basalt/kernels/cpu/nvfp4_avx2.hpp"
-#include "basalt/kernels/cpu/mxfp4_avx512.hpp"
-#include "basalt/kernels/cpu/mxfp4_avx2.hpp"
-#include "basalt/kernels/cpu/mxfp4_neon.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/swiglu.hpp"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/cpu/expert.hpp"
+#include "stralith/kernels/cpu/iq_avx512.hpp"
+#include "stralith/kernels/cpu/iq_avx2.hpp"
+#include "stralith/kernels/cpu/iq1_avx2.hpp"
+#include "stralith/kernels/cpu/kq_avx2.hpp"
+#include "stralith/kernels/cpu/nvfp4_avx512.hpp"
+#include "stralith/kernels/cpu/nvfp4_avx2.hpp"
+#include "stralith/kernels/cpu/mxfp4_avx512.hpp"
+#include "stralith/kernels/cpu/mxfp4_avx2.hpp"
+#include "stralith/kernels/cpu/mxfp4_neon.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/swiglu.hpp"
+#include "stralith/platform/compiler.hpp"
 
-#include "basalt/ggml/ggml.h"
+#include "stralith/ggml/ggml.h"
 
 #include <cmath>
 #include <algorithm>
 #include <cstring>
 #include <vector>
 
-namespace basalt::kernels::cpu {
+namespace stralith::kernels::cpu {
 namespace {
 
 const ggml_type_traits_cpu* traits(int type) { return ggml_get_type_traits_cpu((ggml_type) type); }
@@ -569,4 +569,4 @@ void native_down_rows(const NativeFmt& f, const uint8_t* blob, const void* const
     }
 }
 
-}  // namespace basalt::kernels::cpu
+}  // namespace stralith::kernels::cpu

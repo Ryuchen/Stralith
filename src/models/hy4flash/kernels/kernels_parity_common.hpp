@@ -3,7 +3,7 @@
 // line, the fp16 conversions, the Q8_0 rows, and the tests that have a file of their own.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 
 #include <cuda_runtime.h>
 
@@ -27,12 +27,12 @@ inline std::vector<float> randn(size_t n, float s = 1.f) {
 template <class T> T* dev(const std::vector<T>& h) {
     T* p = nullptr;
     cudaMalloc(&p, h.size() * sizeof(T) + 16);
-    basalt::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
+    stralith::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
     return p;
 }
 template <class T> std::vector<T> host(const T* d, size_t n) {
     std::vector<T> h(n);
-    basalt::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
+    stralith::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
     return h;
 }
 inline float* devf(size_t n) {

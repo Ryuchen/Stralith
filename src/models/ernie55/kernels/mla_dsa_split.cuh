@@ -6,8 +6,8 @@
 #include "mla_dsa_common.cuh"
 #include "mla_dsa_attention.cuh"
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -18,7 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // ---- decode windows: the selected positions split across blocks (see hca_attention_split) ---------------------
 
@@ -508,4 +508,4 @@ bool dsa_mla_attention_split(const float* q, const uint8_t* kv_cache, const void
     return true;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

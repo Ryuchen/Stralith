@@ -4,7 +4,7 @@ namespace sampler_parity_test {
 
 // The host reference for the specified order: top_k -> top_p -> temperature -> argmax.
 // `temp_first` swaps the first and last stages, which is the intuitive-but-wrong order.
-int reference_pick(const std::vector<float>& l, const basalt::kernels::SamplerParams& p, bool temp_first) {
+int reference_pick(const std::vector<float>& l, const stralith::kernels::SamplerParams& p, bool temp_first) {
     const int nv = (int) l.size();
     const float inv_t = p.temperature > 0.0f ? 1.0f / p.temperature : 0.0f;
     auto val = [&](int v) { return temp_first ? l[(size_t) v] * inv_t : l[(size_t) v]; };
@@ -40,7 +40,7 @@ int reference_pick(const std::vector<float>& l, const basalt::kernels::SamplerPa
 }
 
 // The number of survivors AFTER top_p, in the given order - the quantity the order actually changes.
-int reference_cut(const std::vector<float>& l, const basalt::kernels::SamplerParams& p, bool temp_first) {
+int reference_cut(const std::vector<float>& l, const stralith::kernels::SamplerParams& p, bool temp_first) {
     const int nv = (int) l.size();
     const float inv_t = p.temperature > 0.0f ? 1.0f / p.temperature : 0.0f;
     auto val = [&](int v) { return temp_first ? l[(size_t) v] * inv_t : l[(size_t) v]; };
@@ -98,14 +98,14 @@ float host_philox_uniform(uint64_t seed, uint64_t counter) {
     return (float) (c0 >> 8) * (1.0f / 16777216.0f);
 }
 
-int wide_reference(const std::vector<float>& l, const std::vector<int>& hist, const basalt::kernels::SamplerParams& p,
+int wide_reference(const std::vector<float>& l, const std::vector<int>& hist, const stralith::kernels::SamplerParams& p,
                    int row);
 
 // The full SAMPLED chain, host side, in llama.cpp's order: penalties on the raw logits during the top_k selection
 // (ties to the lowest index), top_p's cut in double over the top_k list, the min_p prefix cut on its survivors, the
 // temperature, and one Philox draw at (seed, counter + row).  One penalties stage.
 int sampled_reference(const std::vector<float>& l, const std::vector<int>& hist,
-                      const basalt::kernels::SamplerParams& p, int row) {
+                      const stralith::kernels::SamplerParams& p, int row) {
     auto penal = [&](float logit, int count) {
         if (count <= 0) return logit;
         if (logit <= 0.0f) logit *= p.penalty_repeat; else logit /= p.penalty_repeat;
@@ -168,7 +168,7 @@ int sampled_reference(const std::vector<float>& l, const std::vector<int>& hist,
 // The sampled chain's kept list, host side, as `sampled_reference` builds it: the top_k list in selection order cut
 // by top_p, then by min_p.
 std::vector<int> kept_reference(const std::vector<float>& l, const std::vector<int>& hist,
-                                const basalt::kernels::SamplerParams& p) {
+                                const stralith::kernels::SamplerParams& p) {
     auto penal = [&](float logit, int count) {
         if (count <= 0) return logit;
         if (logit <= 0.0f) logit *= p.penalty_repeat; else logit /= p.penalty_repeat;
@@ -222,7 +222,7 @@ std::vector<int> kept_reference(const std::vector<float>& l, const std::vector<i
 
 // Survivors after the min_p + top_p cuts, in the sampled chain - the quantity an order or a threshold
 // actually changes, used to assert a fixture can SEE the feature before asserting the kernel matches.
-int sampled_cut(const std::vector<float>& l, const std::vector<int>& hist, const basalt::kernels::SamplerParams& p) {
+int sampled_cut(const std::vector<float>& l, const std::vector<int>& hist, const stralith::kernels::SamplerParams& p) {
     auto penal = [&](float logit, int count) {
         if (count <= 0) return logit;
         if (logit <= 0.0f) logit *= p.penalty_repeat; else logit /= p.penalty_repeat;
@@ -266,7 +266,7 @@ int sampled_cut(const std::vector<float>& l, const std::vector<int>& hist, const
 //
 
 // The top_k list for one row: `window` is the counted history (the row's last penalty_last_n).
-SelList mirror_select(const float* l, int nv, const std::vector<int>& window, const basalt::kernels::SamplerParams& p,
+SelList mirror_select(const float* l, int nv, const std::vector<int>& window, const stralith::kernels::SamplerParams& p,
                       int k) {
     std::vector<float> s((size_t) nv);
     for (int v = 0; v < nv; ++v) {
@@ -295,7 +295,7 @@ SelList mirror_select(const float* l, int nv, const std::vector<int>& window, co
 }
 
 // The tail over a list (its first `k` entries): top_p, min_p, temperature, the Philox draw.
-int mirror_pick(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int row) {
+int mirror_pick(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int row) {
     int n_keep = k;
     float mx = sel.logit[0];
     for (int i = 1; i < k; ++i) mx = std::fmax(mx, sel.logit[(size_t) i]);
@@ -337,7 +337,7 @@ int mirror_pick(const SelList& sel, int k, const basalt::kernels::SamplerParams&
 // The whole row in the selection order, as `mirror_select` would list it with k = nv: the selectable pairs (not NaN,
 // not -inf) by value, a tie to the lower id (-0 and +0 compare equal), then the sentinels (-inf, id 0).  A sort, so a
 // row of the engine's vocabulary is listed in full.
-SelList mirror_sorted(const float* l, int nv, const std::vector<int>& window, const basalt::kernels::SamplerParams& p) {
+SelList mirror_sorted(const float* l, int nv, const std::vector<int>& window, const stralith::kernels::SamplerParams& p) {
     std::vector<float> s((size_t) nv);
     std::vector<int> cnt((size_t) nv, 0);
     for (int h : window)
@@ -369,7 +369,7 @@ SelList mirror_sorted(const float* l, int nv, const std::vector<int>& window, co
 
 // The final probability of `q` under the tail over a list (its first `k` entries), in double: top_p, min_p,
 // temperature as mirror_pick runs them; 0 outside the survivors.
-double mirror_prob(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int q) {
+double mirror_prob(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int q) {
     int n_keep = k;
     float mx = sel.logit[0];
     for (int i = 1; i < k; ++i) mx = std::fmax(mx, sel.logit[(size_t) i]);
@@ -459,7 +459,7 @@ int wide_first(const std::vector<double>& e, int n, const WideSums& ws, double t
 }
 
 // the kept prefix, the temperature pass's terms (e) and their sums, as the wide path leaves them
-int wide_tail(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, std::vector<double>& e, WideSums& s2) {
+int wide_tail(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, std::vector<double>& e, WideSums& s2) {
     const float x0 = sel.logit[0];
     e.assign((size_t) k, 0.0);
     int cut = k, below = k;
@@ -483,7 +483,7 @@ int wide_tail(const SelList& sel, int k, const basalt::kernels::SamplerParams& p
     return n_keep;
 }
 
-int mirror_pick_wide(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int row) {
+int mirror_pick_wide(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int row) {
     if (!(sel.logit[0] > -std::numeric_limits<float>::infinity())) return 0;
     std::vector<double> e;
     WideSums s2;
@@ -494,7 +494,7 @@ int mirror_pick_wide(const SelList& sel, int k, const basalt::kernels::SamplerPa
     return sel.logit[(size_t) pi] > -std::numeric_limits<float>::infinity() ? sel.ids[(size_t) pi] : 0;
 }
 
-double mirror_prob_wide(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int q) {
+double mirror_prob_wide(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int q) {
     std::vector<double> e;
     WideSums s2;
     const int n_keep = wide_tail(sel, k, p, e, s2);
@@ -503,7 +503,7 @@ double mirror_prob_wide(const SelList& sel, int k, const basalt::kernels::Sample
     return 0.0;
 }
 
-int wide_reference(const std::vector<float>& l, const std::vector<int>& hist, const basalt::kernels::SamplerParams& p,
+int wide_reference(const std::vector<float>& l, const std::vector<int>& hist, const stralith::kernels::SamplerParams& p,
                    int row) {
     const int nv = (int) l.size();
     const int k = (p.top_k > 0 && p.top_k < nv) ? p.top_k : nv;
@@ -511,10 +511,10 @@ int wide_reference(const std::vector<float>& l, const std::vector<int>& hist, co
 }
 
 // the path the engine takes for a list of k: the top_k kernels up to 64, the wide path past it
-int mirror_pick_any(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int row) {
+int mirror_pick_any(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int row) {
     return k > 64 ? mirror_pick_wide(sel, k, p, row) : mirror_pick(sel, k, p, row);
 }
-double mirror_prob_any(const SelList& sel, int k, const basalt::kernels::SamplerParams& p, int q) {
+double mirror_prob_any(const SelList& sel, int k, const stralith::kernels::SamplerParams& p, int q) {
     return k > 64 ? mirror_prob_wide(sel, k, p, q) : mirror_prob(sel, k, p, q);
 }
 

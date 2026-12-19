@@ -1,5 +1,5 @@
 #include "native_expert_parity.hpp"
-#include "basalt/kernels/cpu/mxfp4_neon.hpp"
+#include "stralith/kernels/cpu/mxfp4_neon.hpp"
 
 namespace native_expert_parity_test {
 
@@ -8,8 +8,8 @@ namespace native_expert_parity_test {
 // against ggml's dequantize_row_q8_0, bit for bit, on ids across the boundary; then the per-call time of each.
 int check_q8_embd_hot(cudaStream_t s) {
     constexpr int kQ80 = 8;
-    const int64_t H = 2560, V = 248320, NHOT = basalt::core::NativeEmbed::kHotRows, NT = 512;
-    const size_t rb = basalt::kernels::iq_row_bytes(kQ80, H);
+    const int64_t H = 2560, V = 248320, NHOT = stralith::core::NativeEmbed::kHotRows, NT = 512;
+    const size_t rb = stralith::kernels::iq_row_bytes(kQ80, H);
     if (rb != (size_t) (H / 32) * 34) { std::printf("q8_0 embedding: row bytes wrong\n"); return 1; }
     void* host = nullptr;
     if (cudaHostAlloc(&host, rb * V, cudaHostAllocMapped) != cudaSuccess) { std::printf("q8_0 embedding: no pinned table\n"); return 1; }
@@ -36,8 +36,8 @@ int check_q8_embd_hot(cudaStream_t s) {
     cudaMalloc((void**) &da, (size_t) (NT * H) * 4);
     cudaMalloc((void**) &db, (size_t) (NT * H) * 4);
     cudaMemcpy(dtok, tok.data(), tok.size() * 4, cudaMemcpyHostToDevice);
-    basalt::kernels::iq_embed_rows(kQ80, mapped, rb, dtok, NT, H, da, s, hot, NHOT);
-    basalt::kernels::iq_embed_rows(kQ80, mapped, rb, dtok, NT, H, db, s);
+    stralith::kernels::iq_embed_rows(kQ80, mapped, rb, dtok, NT, H, da, s, hot, NHOT);
+    stralith::kernels::iq_embed_rows(kQ80, mapped, rb, dtok, NT, H, db, s);
     cudaStreamSynchronize(s);
     std::vector<float> a((size_t) (NT * H)), b(a.size()), ref((size_t) H);
     cudaMemcpy(a.data(), da, a.size() * 4, cudaMemcpyDeviceToHost);
@@ -63,7 +63,7 @@ int check_q8_embd_hot(cudaStream_t s) {
                    cudaMemcpy(dlong_ids, long_ids.data(), long_ids.size() * sizeof(int32_t),
                               cudaMemcpyHostToDevice) == cudaSuccess;
     if (long_ok) {
-        basalt::kernels::iq_embed_rows(kQ80, mapped, rb, dlong_ids, long_rows, H, dlong, s, hot, NHOT);
+        stralith::kernels::iq_embed_rows(kQ80, mapped, rb, dlong_ids, long_rows, H, dlong, s, hot, NHOT);
         long_ok = cudaStreamSynchronize(s) == cudaSuccess;
         for (int64_t r = 0; long_ok && r < long_rows; r += NT) {
             const int64_t count = (std::min)(NT, long_rows - r);
@@ -93,10 +93,10 @@ int check_q8_embd_hot(cudaStream_t s) {
             cudaMalloc((void**) &dids, ids.size() * 4);
             cudaMemcpy(dids, ids.data(), ids.size() * 4, cudaMemcpyHostToDevice);
             const void* h = mode == 0 ? nullptr : hot;
-            for (int it = 0; it < 20; ++it) basalt::kernels::iq_embed_rows(kQ80, mapped, rb, dids + it * T, T, H, da, s, h, NHOT);
+            for (int it = 0; it < 20; ++it) stralith::kernels::iq_embed_rows(kQ80, mapped, rb, dids + it * T, T, H, da, s, h, NHOT);
             cudaEventRecord(e0, s);
             for (int it = 0; it < iters; ++it)
-                basalt::kernels::iq_embed_rows(kQ80, mapped, rb, dids + it * T, T, H, da, s, h, NHOT);
+                stralith::kernels::iq_embed_rows(kQ80, mapped, rb, dids + it * T, T, H, da, s, h, NHOT);
             cudaEventRecord(e1, s);
             cudaEventSynchronize(e1);
             float ms = 0.0f;
@@ -172,13 +172,13 @@ int check_mxfp4(int gu, int seed) {
     // double reference on the dequantized weights and the dequantized Q8_0 activation
     {
         const ggml_type_traits_cpu* isa[2] = {
-            basalt::platform::kArm64 ? ggml_get_type_traits_cpu(GGML_TYPE_MXFP4) : x86_table(true, GGML_TYPE_MXFP4),
-            (!basalt::platform::kArm64 && cpu::cpu_avx512_ok()) ? x86_table(false, GGML_TYPE_MXFP4) : nullptr};
-        const char* isan[2] = {basalt::platform::kArm64 ? "neon" : "avx2", "avx512"};
+            stralith::platform::kArm64 ? ggml_get_type_traits_cpu(GGML_TYPE_MXFP4) : x86_table(true, GGML_TYPE_MXFP4),
+            (!stralith::platform::kArm64 && cpu::cpu_avx512_ok()) ? x86_table(false, GGML_TYPE_MXFP4) : nullptr};
+        const char* isan[2] = {stralith::platform::kArm64 ? "neon" : "avx2", "avx512"};
         std::mt19937 rng(500 + seed);
         std::normal_distribution<float> nd(0.f, 1.f);
         constexpr int kRows = 8;
-        for (int i = 0; i < (basalt::platform::kArm64 ? 1 : 2); ++i) {
+        for (int i = 0; i < (stralith::platform::kArm64 ? 1 : 2); ++i) {
             if (isa[i] == nullptr) { std::printf("mxfp4 %-6s dot: not on this CPU\n", isan[i]); continue; }
             double worst_dbl = 0.0, worst_dbl_abs = 0.0;
             std::vector<float> gots, refs_v;
@@ -302,10 +302,10 @@ int check_mxfp4(int gu, int seed) {
         // against that one number.
         {
             const ggml_vec_dot_t simd[2] = {
-                basalt::platform::kArm64 ? ggml_get_type_traits_cpu(GGML_TYPE_MXFP4)->vec_dot
+                stralith::platform::kArm64 ? ggml_get_type_traits_cpu(GGML_TYPE_MXFP4)->vec_dot
                                          : (cpu::cpu_avx2_ok() ? x86_table(true, GGML_TYPE_MXFP4)->vec_dot : nullptr),
-                (!basalt::platform::kArm64 && cpu::cpu_avx512_ok()) ? x86_table(false, GGML_TYPE_MXFP4)->vec_dot : nullptr};
-            const char* simd_n[2] = {basalt::platform::kArm64 ? "neon" : "avx2", "avx512"};
+                (!stralith::platform::kArm64 && cpu::cpu_avx512_ok()) ? x86_table(false, GGML_TYPE_MXFP4)->vec_dot : nullptr};
+            const char* simd_n[2] = {stralith::platform::kArm64 ? "neon" : "avx2", "avx512"};
             const double dbytes = (double) (f.bytes - f.down_off);
             float sink = 0.0f;
             const int it = 50;
@@ -317,7 +317,7 @@ int check_mxfp4(int gu, int seed) {
                 }
             const auto g1 = std::chrono::steady_clock::now();
             const double usg = std::chrono::duration<double, std::micro>(g1 - g0).count() / it;
-            for (int i = 0; i < (basalt::platform::kArm64 ? 1 : 2); ++i) {
+            for (int i = 0; i < (stralith::platform::kArm64 ? 1 : 2); ++i) {
                 if (simd[i] == nullptr) continue;
                 const auto t0 = std::chrono::steady_clock::now();
                 for (int t = 0; t < it; ++t)
@@ -412,17 +412,17 @@ int check_mxfp4(int gu, int seed) {
             if (!ok) ++failures;
 
             // Bitwise multi-token parity: mxfp4_{256,neon}_{gu,down}_rows at nt = 1..8 vs single-token ggml dot
-            if (basalt::platform::kArm64 || basalt::kernels::cpu::cpu_avx2_ok()) {
+            if (stralith::platform::kArm64 || stralith::kernels::cpu::cpu_avx2_ok()) {
                 const int max_t = 8;
                 std::vector<uint8_t> acts((size_t) max_t * fe.act_bytes);
                 const void* ap[max_t];
                 for (int t = 0; t < max_t; ++t) {
                     std::vector<float> xt((size_t) HE);
                     for (int i = 0; i < HE; ++i) xt[(size_t) i] = 0.25f * std::sin(0.017f * (t * 97 + i));
-                    basalt::kernels::cpu::native_quant_act(fe, xt.data(), acts.data() + (size_t) t * fe.act_bytes);
+                    stralith::kernels::cpu::native_quant_act(fe, xt.data(), acts.data() + (size_t) t * fe.act_bytes);
                     ap[t] = acts.data() + (size_t) t * fe.act_bytes;
                 }
-                const basalt::kernels::cpu::SwiGlu glu{0.f, 4.f, 25.f};
+                const stralith::kernels::cpu::SwiGlu glu{0.f, 4.f, 25.f};
                 const auto* tr = ggml_get_type_traits_cpu(GGML_TYPE_MXFP4);
                 std::vector<float> ref_gu((size_t) max_t * FE), ref_dn((size_t) max_t * HE);
                 for (int r = 0; r < FE; ++r) {
@@ -432,7 +432,7 @@ int check_mxfp4(int gu, int seed) {
                         float g = 0.f, u = 0.f;
                         tr->vec_dot((int) HE, &g, 0, gr, 0, ap[t], 0, 1);
                         tr->vec_dot((int) HE, &u, 0, ur, 0, ap[t], 0, 1);
-                        ref_gu[(size_t) t * FE + r] = basalt::kernels::cpu::swiglu(glu, g, u);
+                        ref_gu[(size_t) t * FE + r] = stralith::kernels::cpu::swiglu(glu, g, u);
                     }
                 }
                 for (int r = 0; r < HE; ++r) {
@@ -450,32 +450,32 @@ int check_mxfp4(int gu, int seed) {
                         gp[t] = g_base.data() + (size_t) t * FE;
                         dp[t] = d_base.data() + (size_t) t * HE;
                     }
-                    if constexpr (basalt::platform::kArm64) {
-                        basalt::kernels::cpu::mxfp4_neon_gu_rows(blob.data(), fe.gu_row, fe.up_off, (int) HE, glu, ap,
+                    if constexpr (stralith::platform::kArm64) {
+                        stralith::kernels::cpu::mxfp4_neon_gu_rows(blob.data(), fe.gu_row, fe.up_off, (int) HE, glu, ap,
                                                                  nt, gp, 0, (int) FE);
-                        basalt::kernels::cpu::mxfp4_neon_down_rows(blob.data() + fe.down_off, fe.d_row, (int) FE, ap,
+                        stralith::kernels::cpu::mxfp4_neon_down_rows(blob.data() + fe.down_off, fe.d_row, (int) FE, ap,
                                                                    nt, dp, 0, (int) HE);
                         const bool n_ok = std::memcmp(g_base.data(), ref_gu.data(), (size_t) nt * FE * 4) == 0 &&
                                           std::memcmp(d_base.data(), ref_dn.data(), (size_t) nt * HE * 4) == 0;
                         std::printf("mxfp4_neon multi-token nt=%d: %s (bitwise vs ggml)\n", nt, n_ok ? "ok" : "FAIL");
                         if (!n_ok) ++failures;
                     } else {
-                        basalt::kernels::cpu::mxfp4_256_gu_rows_base(blob.data(), fe.gu_row, fe.up_off, (int) HE, glu,
+                        stralith::kernels::cpu::mxfp4_256_gu_rows_base(blob.data(), fe.gu_row, fe.up_off, (int) HE, glu,
                                                                      ap, nt, gp, 0, (int) FE);
-                        basalt::kernels::cpu::mxfp4_256_down_rows_base(blob.data() + fe.down_off, fe.d_row, (int) FE,
+                        stralith::kernels::cpu::mxfp4_256_down_rows_base(blob.data() + fe.down_off, fe.d_row, (int) FE,
                                                                        ap, nt, dp, 0, (int) HE);
                         const bool b_ok = std::memcmp(g_base.data(), ref_gu.data(), (size_t) nt * FE * 4) == 0 &&
                                           std::memcmp(d_base.data(), ref_dn.data(), (size_t) nt * HE * 4) == 0;
                         bool v_ok = true;
-                        if (basalt::kernels::cpu::cpu_avxvnni_ok()) {
+                        if (stralith::kernels::cpu::cpu_avxvnni_ok()) {
                             std::vector<float> g_vnni((size_t) nt * FE), d_vnni((size_t) nt * HE);
                             for (int t = 0; t < nt; ++t) {
                                 gp[t] = g_vnni.data() + (size_t) t * FE;
                                 dp[t] = d_vnni.data() + (size_t) t * HE;
                             }
-                            basalt::kernels::cpu::mxfp4_256_gu_rows_vnni(blob.data(), fe.gu_row, fe.up_off, (int) HE,
+                            stralith::kernels::cpu::mxfp4_256_gu_rows_vnni(blob.data(), fe.gu_row, fe.up_off, (int) HE,
                                                                          glu, ap, nt, gp, 0, (int) FE);
-                            basalt::kernels::cpu::mxfp4_256_down_rows_vnni(blob.data() + fe.down_off, fe.d_row,
+                            stralith::kernels::cpu::mxfp4_256_down_rows_vnni(blob.data() + fe.down_off, fe.d_row,
                                                                            (int) FE, ap, nt, dp, 0, (int) HE);
                             v_ok = std::memcmp(g_vnni.data(), ref_gu.data(), (size_t) nt * FE * 4) == 0 &&
                                    std::memcmp(d_vnni.data(), ref_dn.data(), (size_t) nt * HE * 4) == 0;
@@ -497,7 +497,7 @@ int check_mxfp4(int gu, int seed) {
 // and the GPU's grouped kernels (q8_1 activations). Each differs from the reference by its activation rounding (about
 // 1e-2 relative); the two round alike and differ from each other by far less.
 int check_gemma4(cudaStream_t s) {
-    namespace K = basalt::kernels;
+    namespace K = stralith::kernels;
     constexpr int64_t GE = 2816, GF = 704;
     constexpr int GT = 3;
     int failures = 0;

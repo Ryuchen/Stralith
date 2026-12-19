@@ -193,7 +193,7 @@ def confirm_backend(log, profile):
         require(re.search(rf"T={passes}\b", header), f"Loop pass count not confirmed: {header}")
     else:
         require(not header, f"Unexpected adapter loaded: {header}")
-    marker = {"mtp": "basalt mtp: draft layer loaded", "dflash2": "basalt dflash2: lane 0:"}
+    marker = {"mtp": "mtp: draft layer loaded", "dflash2": "dflash2: lane 0:"}
     require(marker[profile["drafter"]] in log, "Drafter was not loaded")
     samples = re.findall(r"128 generated in .*?drafts accepted (\d+) of (\d+)", log)
     require(len(samples) == 3, f"Expected 3 draft counters: {samples}")

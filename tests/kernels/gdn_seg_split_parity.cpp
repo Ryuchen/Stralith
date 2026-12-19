@@ -3,7 +3,7 @@
 // segment mixes up to the batch window's 16 rows, with and without SegDst, both widths and both output gates, the
 // norm in place (a.o == a.y), and tree segments (a parent per row).  dec_gdn_rec_seg is itself bitwise to dec_gdn_rec per segment (dec_gdn_parity).
 // Exit 77 without a GPU.
-#include "basalt/kernels/gdn_window.hpp"
+#include "stralith/kernels/gdn_window.hpp"
 
 #include <cuda_runtime.h>
 
@@ -12,7 +12,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::kernels;
+using namespace stralith::kernels;
 
 namespace {
 

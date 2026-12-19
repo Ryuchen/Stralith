@@ -1,6 +1,6 @@
 # Qwen3.6-35B-A3B
 
-A mixture-of-experts model built on the Qwen3.5/3.6 hybrid stack (`qwen35moe`). Runs on one Blackwell GPU with the same command as any model: `basalt serve PACK`. What it supports next to the others: [models](index.md). Rounding and quality: [precision](../precision/qwen36-35b-a3b.md).
+A mixture-of-experts model built on the Qwen3.5/3.6 hybrid stack (`qwen35moe`). Runs on one Blackwell GPU with the same command as any model: `stralith serve PACK`. What it supports next to the others: [models](index.md). Rounding and quality: [precision](../precision/qwen36-35b-a3b.md).
 
 ## Pack
 
@@ -26,7 +26,7 @@ On by default with the pack's MTP drafter (`--spec` default 8; `--spec 0` turns 
 
 ## Speed
 
-`basalt-bench --seed 1 -r 2` on an RTX 5090 at 400 W, `--kv int8`, the pack's MTP drafter at its default:
+`stralith-bench --seed 1 -r 2` on an RTX 5090 at 400 W, `--kv int8`, the pack's MTP drafter at its default:
 
 | Test | tok/s | Draft acceptance | Tokens per draft |
 | --- | ---: | ---: | ---: |

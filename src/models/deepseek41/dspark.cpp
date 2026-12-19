@@ -1,7 +1,7 @@
 // src/models/deepseek41/dspark.cpp - the DsparkDrafter members (injection, staging, drafting) and the kept-experts helper.
 #include "models/deepseek41/dspark_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 
 
@@ -10,7 +10,7 @@ DsparkDrafter::DsparkDrafter(std::unique_ptr<Impl> i) : p_(std::move(i)) {}
 DsparkDrafter::~DsparkDrafter() {
     const Impl& d = *p_;
     if (d.blocks == 0) return;
-    basalt::log::info("basalt deepseek41", "drafter: %lld blocks, %.2f ms each (stages %.2f, head %.2f)", (long long) d.blocks,
+    stralith::log::info("stralith deepseek41", "drafter: %lld blocks, %.2f ms each (stages %.2f, head %.2f)", (long long) d.blocks,
                       (d.ms_body + d.ms_head) / (double) d.blocks, d.ms_body / (double) d.blocks, d.ms_head / (double) d.blocks);
 }
 
@@ -407,4 +407,4 @@ bool DsparkDrafter::draft_batch(const DsparkBatchItem* items, int count, DsparkD
     return true;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 /// What `choose` answers for an evicted slot it gives no expert: drop the entry (nothing may refill the slot), or keep it
 /// on the eviction list for a later regrow.
@@ -64,4 +64,4 @@ bool regrow_refill(std::vector<std::pair<int32_t, int32_t>>& evicted, std::vecto
     return true;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

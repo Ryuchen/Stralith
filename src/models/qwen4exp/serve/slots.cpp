@@ -1,9 +1,9 @@
 // src/models/qwen4exp/serve/slots.cpp - what a slot's session asks of the engine: its state, cells, running state, prompt
 // reads and the facts the shared server reports.
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/qwen4exp/decode/conversation_snapshot.hpp"
-#include "basalt/models/qwen4exp/serve/kv_line.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/qwen4exp/decode/conversation_snapshot.hpp"
+#include "stralith/models/qwen4exp/serve/kv_line.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "pool_floor_room.hpp"
 #include "prompt_read.hpp"
 #include "session.hpp"
@@ -11,26 +11,26 @@
 
 #include <vector>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
-using basalt::model::Result;
-using basalt::model::Status;
+using stralith::model::Result;
+using stralith::model::Status;
 
 // slot b's state on stage k of a layer split (0: the main card); a start without slots (a KV format whose windows cannot
 // batch) has one conversation: each card's own session
-basalt::core::SessionState& Engine::stage_state(size_t k, int b) {
+stralith::core::SessionState& Engine::stage_state(size_t k, int b) {
     if (bslot_ss.empty()) return k == 0 ? ss : stages[k - 1]->ss;
     return *bslot_ss[k][(size_t) b];
 }
 
-basalt::core::SessionState& Engine::slot_state(int b) { return stage_state(0, b); }
+stralith::core::SessionState& Engine::slot_state(int b) { return stage_state(0, b); }
 
 // a view of the solo session carrying slot b's state: what the prompt path works on for a prompt read into that slot
-void Engine::make_view(basalt::core::SessionState& v, int b, size_t stage) {
+void Engine::make_view(stralith::core::SessionState& v, int b, size_t stage) {
     // A start without slots has one conversation, and its state on each card is that card's own session (what
     // `zero_slot` zeroes): a stage's `qsa_ord0` names ordinals of the STAGE's state array, so taking the main card's
     // here hands the stage value-initialised states (no cells, no pools) for every layer it owns.
-    const basalt::core::SessionState& t = stage_state(stage, b);
+    const stralith::core::SessionState& t = stage_state(stage, b);
     v = stage == 0 ? ss : stages[stage - 1]->ss;
     v.gdn_state = t.gdn_state;
     v.qsa_states = t.qsa_states;
@@ -50,10 +50,10 @@ bool Engine::zero_slot(int b, std::string& e) {
     if ((solo_b_ == b || solo()) && !ver.wait_commit(e)) return false;
     if (!mrope_host.empty() && !vis_set(b, {}, false, e)) return false;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        basalt::core::SessionState& u = stage_state(k, b);
-        const basalt::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
-        if (&u == &ss || bslot_ss.empty()) basalt::core::session_zero(u, g, nullptr, k == 0 ? main_cs : (void*) stages[k - 1]->stream);
-        else basalt::core::slot_state_zero(u, g, k == 0 ? main_cs : (void*) stages[k - 1]->stream);
+        stralith::core::SessionState& u = stage_state(k, b);
+        const stralith::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
+        if (&u == &ss || bslot_ss.empty()) stralith::core::session_zero(u, g, nullptr, k == 0 ? main_cs : (void*) stages[k - 1]->stream);
+        else stralith::core::slot_state_zero(u, g, k == 0 ? main_cs : (void*) stages[k - 1]->stream);
         if (cudaStreamSynchronize(k == 0 ? main_stream : stages[k - 1]->stream) != cudaSuccess) {
             e = std::string("zeroing slot ") + std::to_string(b) + "'s state: " + cudaGetErrorString(cudaGetLastError());
             return false;
@@ -72,17 +72,17 @@ bool Engine::zero_slot(int b, std::string& e) {
 
 // ---- the elastic KV
 
-int64_t Engine::cells_needed(const basalt::core::SessionState& u, int64_t positions) {
-    return cells_for_positions(positions, u.max_cells, basalt::kernels::kVerifySegMaxT);   // a slot's window
+int64_t Engine::cells_needed(const stralith::core::SessionState& u, int64_t positions) {
+    return cells_for_positions(positions, u.max_cells, stralith::kernels::kVerifySegMaxT);   // a slot's window
 }
 
 // The cells a slot backs for `positions`. A pool slot backs what it needs and as many again as it holds, at least a quarter
 // of kKvGrowCells and at most kKvGrowCells more, so a conversation that grows maps its cells a few times (each map waits for
 // the work in flight and moves experts) while a short one holds little of the expert cache; the solo session takes
 // kKvGrowCells at a time.
-int64_t Engine::slot_cells(const basalt::core::SessionState& u, int64_t positions) const {
+int64_t Engine::slot_cells(const stralith::core::SessionState& u, int64_t positions) const {
     if (o.batch <= 0) return std::min<int64_t>(positions + kKvGrowCells, u.max_cells);
-    const int64_t held = basalt::core::session_kv_cells(u);
+    const int64_t held = stralith::core::session_kv_cells(u);
     const int64_t grown = std::min<int64_t>(std::max<int64_t>(2 * held, kKvGrowCells / 4), positions + kKvGrowCells);
     return std::min<int64_t>(std::max<int64_t>(cells_needed(u, positions), grown), u.max_cells);
 }
@@ -93,17 +93,17 @@ Result Engine::slot_kv_back(int b, int64_t positions) {
     if (kv_floor <= 0) return {};
     const int n_sides = (int) stages.size() + 1;   // side 0 is CUDA0, k >= 1 the stages
     if (stages.empty()) {   // one card: no side to agree with, so no vectors unless a grow is due
-        basalt::core::SessionState& u = stage_state((size_t) 0, b);
-        if (cells_needed(u, positions) <= basalt::core::session_kv_cells(u)) return {};
+        stralith::core::SessionState& u = stage_state((size_t) 0, b);
+        if (cells_needed(u, positions) <= stralith::core::session_kv_cells(u)) return {};
     }
     std::vector<int64_t> before((size_t) n_sides, -1);   // cells each side's slot held before its fit; -1: no grow due there
     std::vector<bool> fresh((size_t) n_sides, false);
     for (int k = 0; k < n_sides; ++k) {
-        basalt::core::SessionState& u = stage_state((size_t) k, b);
+        stralith::core::SessionState& u = stage_state((size_t) k, b);
         const int64_t need = cells_needed(u, positions);
-        if (need <= basalt::core::session_kv_cells(u)) continue;
-        fresh[(size_t) k] = !u.kv_extra.empty() && basalt::core::session_kv_cells(u) == 0;   // a slot's state backed from nothing
-        before[(size_t) k] = basalt::core::session_kv_cells(u);
+        if (need <= stralith::core::session_kv_cells(u)) continue;
+        fresh[(size_t) k] = !u.kv_extra.empty() && stralith::core::session_kv_cells(u) == 0;   // a slot's state backed from nothing
+        before[(size_t) k] = stralith::core::session_kv_cells(u);
         std::string ke;
         if (!kv_fit_side(kv_side(k), u, slot_cells(u, positions), ke, true, need)) {
             const bool short_now = kv_short;
@@ -112,7 +112,7 @@ Result Engine::slot_kv_back(int b, int64_t positions) {
                 if (before[(size_t) j] < 0) continue;
                 std::string re;
                 if (!kv_release_side(kv_side(j), stage_state((size_t) j, b), before[(size_t) j], re, false))
-                    basalt::log::warn("basalt serve", "elastic KV: %s", re.c_str());
+                    stralith::log::warn("stralith serve", "elastic KV: %s", re.c_str());
             }
             if (!stages.empty()) regrow_due_ = true;   // a split side that fell short is mapped again later
             kv_short = short_now;
@@ -123,21 +123,21 @@ Result Engine::slot_kv_back(int b, int64_t positions) {
     // ones so every side holds the least one granted (no regrow here: room_take maps the freed room later)
     int64_t agreed = -1;
     for (int k = 0; k < n_sides; ++k) {
-        const int64_t c = basalt::core::session_kv_cells(stage_state((size_t) k, b));
+        const int64_t c = stralith::core::session_kv_cells(stage_state((size_t) k, b));
         if (agreed < 0 || c < agreed) agreed = c;
     }
     for (int k = 0; k < n_sides; ++k) {
-        basalt::core::SessionState& u = stage_state((size_t) k, b);
-        if (basalt::core::session_kv_cells(u) <= agreed) continue;
+        stralith::core::SessionState& u = stage_state((size_t) k, b);
+        if (stralith::core::session_kv_cells(u) <= agreed) continue;
         std::string re;
-        const uint64_t was = basalt::core::session_kv_mapped_bytes(u);
+        const uint64_t was = stralith::core::session_kv_mapped_bytes(u);
         // a failed give-back only leaves that side more cells than it needs: said, not refused
         if (!kv_release_side(kv_side(k), u, agreed, re, false))
-            basalt::log::warn("basalt serve", "slot %d, KV side %d keeps its extra cells: %s", b, k, re.c_str());
-        if (basalt::core::session_kv_mapped_bytes(u) != was) regrow_due_ = true;
+            stralith::log::warn("stralith serve", "slot %d, KV side %d keeps its extra cells: %s", b, k, re.c_str());
+        if (stralith::core::session_kv_mapped_bytes(u) != was) regrow_due_ = true;
     }
     for (int k = 0; k < n_sides; ++k)
-        if (fresh[(size_t) k]) basalt::core::slot_state_remap(stage_state((size_t) k, b));
+        if (fresh[(size_t) k]) stralith::core::slot_state_remap(stage_state((size_t) k, b));
     return {};
 }
 
@@ -147,13 +147,13 @@ void Engine::slot_kv_trim(int b, int64_t positions) {
     if (kv_floor <= 0) return;
     for (int k = 0; k <= (int) stages.size(); ++k) {
         e.clear();
-        basalt::core::SessionState& u = stage_state((size_t) k, b);
+        stralith::core::SessionState& u = stage_state((size_t) k, b);
         const int64_t keep = positions <= 0 ? 0 : o.batch > 0 ? cells_needed(u, positions) : positions + kKvGrowCells;
         if (!kv_release_side(kv_side(k), u, keep, e, false, positions <= 0 && b > 0)) {
             // the string carries its own "elastic KV: " prefix when it has one; errors that never had it - an
             // "expert loan residency:" refusal, say - keep the wrapper's context
             if (e.rfind("elastic KV:", 0) != 0) e.insert(0, "elastic KV: ");
-            basalt::log::warn("basalt serve", "%s", e.c_str());
+            stralith::log::warn("stralith serve", "%s", e.c_str());
         }
     }
     regrow_due_ = true;
@@ -172,7 +172,7 @@ void Engine::room_take() {
         std::string e;
         if (!cache_regrow_side(kv_side(k), e)) {
             all = false;
-            basalt::log::warn("basalt serve", "%s", e.c_str());
+            stralith::log::warn("stralith serve", "%s", e.c_str());
         }
     }
     regrow_due_ = !stages.empty() && !all;   // a split side that failed stays due, so the next room_take retries it
@@ -184,12 +184,12 @@ uint64_t Engine::slot_room_wanted(int b, int64_t positions) {
     uint64_t want = 0;
     for (int k = 0; k <= (int) stages.size(); ++k) {
         const KvSide sd = kv_side(k);
-        basalt::core::SessionState& u = stage_state((size_t) k, b);
-        if (o.batch > 0 && cells_needed(u, positions) <= basalt::core::session_kv_cells(u)) continue;   // no grow is due (slot_kv_back)
+        stralith::core::SessionState& u = stage_state((size_t) k, b);
+        if (o.batch > 0 && cells_needed(u, positions) <= stralith::core::session_kv_cells(u)) continue;   // no grow is due (slot_kv_back)
         const int64_t cells = o.batch > 0 ? slot_cells(u, positions) : std::min<int64_t>(std::max<int64_t>(positions + kKvGrowCells, kv_floor), u.max_cells);
         const int64_t add = kv_fresh_bytes(sd, u, cells);   // (a held floor's free pages need no room)
         if (add <= 0) continue;
-        const basalt::core::OnDevice on(sd.dev);
+        const stralith::core::OnDevice on(sd.dev);
         const int64_t room = room_above_reserve(k);
         if (add > room) want = std::max<uint64_t>(want, (uint64_t) (add - room));
     }
@@ -200,13 +200,13 @@ int64_t Engine::room_above_reserve(int side) const {
     return std::max<int64_t>(0, read_kv_vram_room(side, ((int64_t) o.vram_reserve_mib << 20) + pool_headroom()));
 }
 
-std::vector<basalt::model::ModelSession::CardKv> Engine::slot_kv_by_card(int b) {
+std::vector<stralith::model::ModelSession::CardKv> Engine::slot_kv_by_card(int b) {
     // each side's share on its own card: CUDA0's and a layer split's later stages'
-    std::vector<basalt::model::ModelSession::CardKv> out;
+    std::vector<stralith::model::ModelSession::CardKv> out;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        basalt::core::SessionState& u = stage_state(k, b);
+        stralith::core::SessionState& u = stage_state(k, b);
         out.push_back({k == 0 ? home_dev() : stages[k - 1]->dev,
-                       basalt::core::session_kv_mapped_bytes(u) + basalt::core::session_kv_bytes_for(u, 0)});
+                       stralith::core::session_kv_mapped_bytes(u) + stralith::core::session_kv_bytes_for(u, 0)});
     }
     return out;
 }
@@ -216,7 +216,7 @@ std::string Engine::kv_line(int b) {
     // the cells the slot backs on every side: the least over the sides
     int64_t cells = -1;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        const int64_t c = basalt::core::session_kv_cells(stage_state(k, b));
+        const int64_t c = stralith::core::session_kv_cells(stage_state(k, b));
         cells = cells < 0 ? c : std::min(cells, c);
     }
     std::vector<KvLineStage> later;
@@ -232,15 +232,15 @@ std::string Engine::kv_line(int b) {
 
 // stage k's part of slot b's running state: its GDN rows, the PLE's history (on the main card, where the PLE block runs)
 // and each of its layers' indexer tail
-bool Engine::stage_regions(size_t k, int b, std::vector<basalt::core::DeviceRegion>& out, std::string& e) {
-    basalt::core::SessionState& u = stage_state(k, b);
-    basalt::core::ConversationStateSizes z;
-    if (!basalt::core::conversation_session_sizes(g, u, z, e)) return false;
+bool Engine::stage_regions(size_t k, int b, std::vector<stralith::core::DeviceRegion>& out, std::string& e) {
+    stralith::core::SessionState& u = stage_state(k, b);
+    stralith::core::ConversationStateSizes z;
+    if (!stralith::core::conversation_session_sizes(g, u, z, e)) return false;
     out.clear();
     out.push_back({u.gdn_state, z.gdn});
     if (k == 0 && u.ple_hist) out.push_back({u.ple_hist, z.ple});
     for (int64_t j = 0; j < u.qsa_alloc; ++j) {
-        basalt::core::QsaState& st = u.qsa_states[u.qsa_ord0 + j];
+        stralith::core::QsaState& st = u.qsa_states[u.qsa_ord0 + j];
         out.push_back({st.idx_tail, z.tail});
         out.push_back({st.idx_dead, z.dead});
         out.push_back({st.idx_block_pos, z.block_pos});
@@ -250,11 +250,11 @@ bool Engine::stage_regions(size_t k, int b, std::vector<basalt::core::DeviceRegi
 
 size_t Engine::running_bytes(int b) {
     size_t n = kHeadBytes;
-    std::vector<basalt::core::DeviceRegion> r;
+    std::vector<stralith::core::DeviceRegion> r;
     std::string err;
     for (size_t k = 0; k <= stages.size(); ++k) {
         if (!stage_regions(k, b, r, err)) return 0;
-        n += basalt::core::RunningState::sum(r);
+        n += stralith::core::RunningState::sum(r);
     }
     return n;
 }
@@ -262,7 +262,7 @@ size_t Engine::running_bytes(int b) {
 // every card idle: the windows' commit has landed on the main card, and a later stage's work on its own
 bool Engine::cards_idle(const char* what, std::string& e) {
     for (size_t k = 0; k <= stages.size(); ++k) {
-        const basalt::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
+        const stralith::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
         if (cudaDeviceSynchronize() != cudaSuccess) {
             e = std::string(what) + ": " + cudaGetErrorString(cudaGetLastError());
             return false;
@@ -272,13 +272,13 @@ bool Engine::cards_idle(const char* what, std::string& e) {
 }
 
 // the head holds the PLE hash's last two tokens; the regions: the main card's part, then each later stage's on its card
-bool Engine::slot_running_state(int b, int64_t pos, bool save, basalt::core::RunningState& s, std::string& e) {
+bool Engine::slot_running_state(int b, int64_t pos, bool save, stralith::core::RunningState& s, std::string& e) {
     solo_leave(e);
     // the last window's commit lands before a restore too, not only before a save: with a drafter decode_kept leaves it open,
     // and on a layer split the later stages commit at the settle.  Left to the next read, the old window's last rows went
     // into the state the checkpoint had just put back on those cards
     if (!pipe_land(e) || !commit_settle(e)) return false;
-    basalt::core::SessionState& u = slot_state(b);
+    stralith::core::SessionState& u = slot_state(b);
     if (save && (!ver.wait_commit(e) || (pipe_batch_on && !ver_b.wait_commit(e)) || !cards_idle("running state", e)))
         return false;   // every stream is idle
     // the head: the PLE hash's last two tokens, the pictures' count and their rows and grids (the slot's table rows follow
@@ -296,7 +296,7 @@ bool Engine::slot_running_state(int b, int64_t pos, bool save, basalt::core::Run
     s.peer_regions.clear();
     s.further.clear();
     for (size_t k = 1; k <= stages.size(); ++k) {
-        basalt::core::RunningState::LaterCard later;
+        stralith::core::RunningState::LaterCard later;
         if (!stage_regions(k, b, later.regions, e)) return false;
         later.stream = stages[k - 1]->stream;
         later.device = stages[k - 1]->dev;
@@ -313,7 +313,7 @@ bool Engine::slot_running_state(int b, int64_t pos, bool save, basalt::core::Run
 
 bool Engine::slot_running_restored(int b, int64_t pos, const uint8_t* head, std::string& e) {
     solo_leave(e);
-    basalt::core::SessionState& u = slot_state(b);
+    stralith::core::SessionState& u = slot_state(b);
     std::memcpy(u.ple_prev, head, 2 * sizeof(int32_t));
     if (!mrope_host.empty()) {   // the slot's pictures as the checkpoint held them
         int32_t n = 0;
@@ -325,14 +325,14 @@ bool Engine::slot_running_restored(int b, int64_t pos, const uint8_t* head, std:
         if (!vis_set(b, std::move(imgs), rows, e)) return false;
     }
     // the indexer's spare pooled row is a copy of the partial block's dead keys, on every stage
-    const size_t row = (size_t) pos / (size_t) basalt::kernels::qsa_real_shapes().idx_block;
+    const size_t row = (size_t) pos / (size_t) stralith::kernels::qsa_real_shapes().idx_block;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        const basalt::core::SessionState& t = stage_state(k, b);
-        basalt::core::ConversationStateSizes z;
-        if (!basalt::core::conversation_session_sizes(g, t, z, e)) return false;
-        const basalt::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
+        const stralith::core::SessionState& t = stage_state(k, b);
+        stralith::core::ConversationStateSizes z;
+        if (!stralith::core::conversation_session_sizes(g, t, z, e)) return false;
+        const stralith::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
         for (int64_t j = 0; z.dead > 0 && j < t.qsa_alloc; ++j) {
-            const basalt::core::QsaState& st = t.qsa_states[t.qsa_ord0 + j];
+            const stralith::core::QsaState& st = t.qsa_states[t.qsa_ord0 + j];
             if (cudaMemcpyAsync(st.idx_pooled + row * (size_t) st.idx_pooled_stride, st.idx_dead, z.dead, cudaMemcpyDeviceToDevice,
                                 k == 0 ? nullptr : stages[k - 1]->stream) != cudaSuccess) {
                 e = std::string("running state: ") + cudaGetErrorString(cudaGetLastError());
@@ -347,18 +347,18 @@ bool Engine::slot_running_restored(int b, int64_t pos, const uint8_t* head, std:
 size_t Engine::slot_cells_bytes(int b, int64_t positions, size_t* full_segments, std::vector<size_t>* segments) {
     size_t n = 0;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        const basalt::core::SessionState& u = stage_state(k, b);
+        const stralith::core::SessionState& u = stage_state(k, b);
         for (int64_t j = 0; j < u.qsa_alloc; ++j)
-            n += basalt::core::conversation_kv_bytes(u.qsa_states[u.qsa_ord0 + j], g, positions, true, full_segments, segments);
+            n += stralith::core::conversation_kv_bytes(u.qsa_states[u.qsa_ord0 + j], g, positions, true, full_segments, segments);
     }
     // The draft snapshot is saved afresh without the warm pool: count its bytes, never credit warm segments.
-    if (draft_cells()) n += basalt::core::conversation_kv_bytes(mtp.kv_state(), g, positions, false);
+    if (draft_cells()) n += stralith::core::conversation_kv_bytes(mtp.kv_state(), g, positions, false);
     return n;
 }
 
-bool Engine::slot_save_cells(int b, std::vector<basalt::core::ConversationKv>& kv, int64_t positions, std::string& e,
-                               basalt::core::ConversationSegmentPool* pool,
-                               basalt::core::ConversationKvReuse* reuse, size_t* reused_bytes) {
+bool Engine::slot_save_cells(int b, std::vector<stralith::core::ConversationKv>& kv, int64_t positions, std::string& e,
+                               stralith::core::ConversationSegmentPool* pool,
+                               stralith::core::ConversationKvReuse* reuse, size_t* reused_bytes) {
     solo_leave(e);
     if (!pipe_land(e) || !commit_settle(e) || !ver.wait_commit(e) || (pipe_batch_on && !ver_b.wait_commit(e)) || !cards_idle("saving cells", e))
         return false;
@@ -374,7 +374,7 @@ bool Engine::slot_save_cells(int b, std::vector<basalt::core::ConversationKv>& k
         const auto& u = stage_state(k, b);
         for (int64_t j = 0; j < u.qsa_alloc; ++j, ++i) {
             std::string why;
-            if (!basalt::core::conversation_kv_validate(reuse->kv[i], u.qsa_states[u.qsa_ord0 + j], g,
+            if (!stralith::core::conversation_kv_validate(reuse->kv[i], u.qsa_states[u.qsa_ord0 + j], g,
                                                        reuse->captured_tokens, true, why)) keep = false;
         }
     }
@@ -383,23 +383,23 @@ bool Engine::slot_save_cells(int b, std::vector<basalt::core::ConversationKv>& k
     kv.resize(layers);
     i = 0;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        basalt::core::SessionState& u = stage_state(k, b);
-        const basalt::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
+        stralith::core::SessionState& u = stage_state(k, b);
+        const stralith::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
         for (int64_t j = 0; j < u.qsa_alloc; ++j) {
-            if (!basalt::core::conversation_kv_save(kv[i++], u.qsa_states[u.qsa_ord0 + j], g, positions, true, e,
+            if (!stralith::core::conversation_kv_save(kv[i++], u.qsa_states[u.qsa_ord0 + j], g, positions, true, e,
                                                    keep ? reuse->unchanged_tokens : 0, reused_bytes, pool, keep)) return false;
         }
     }
     if (draft_cells()) {
         kv.emplace_back();
         if (batch_spec ? !mtp.save_store(b, positions, kv.back(), e)
-                       : !mtp.snapshot_main(e) || !basalt::core::conversation_kv_save(kv.back(), mtp.kv_state(), g, positions, false, e))
+                       : !mtp.snapshot_main(e) || !stralith::core::conversation_kv_save(kv.back(), mtp.kv_state(), g, positions, false, e))
             return false;
     }
     return true;
 }
 
-bool Engine::slot_restore_cells(int b, const std::vector<basalt::core::ConversationKv>& kv, int64_t positions, std::string& e) {
+bool Engine::slot_restore_cells(int b, const std::vector<stralith::core::ConversationKv>& kv, int64_t positions, std::string& e) {
     solo_leave(e);
     if (!pipe_land(e) || !commit_settle(e)) return false;   // as slot_running_state: an open commit writes the indexer's rows
     size_t layers = 0;
@@ -412,13 +412,13 @@ bool Engine::slot_restore_cells(int b, const std::vector<basalt::core::Conversat
     if (!cards_idle("restoring cells", e)) return false;
     size_t i = 0;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        basalt::core::SessionState& u = stage_state(k, b);
-        const basalt::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
+        stralith::core::SessionState& u = stage_state(k, b);
+        const stralith::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
         for (int64_t j = 0; j < u.qsa_alloc; ++j, ++i)
-            if (!basalt::core::conversation_kv_restore(kv[i], u.qsa_states[u.qsa_ord0 + j], g, positions, true, e)) return false;
+            if (!stralith::core::conversation_kv_restore(kv[i], u.qsa_states[u.qsa_ord0 + j], g, positions, true, e)) return false;
     }
     if (draft_cells()) {   // the draft layer's cells come in through the main sequence, then into the slot's store
-        if (!mtp.use_main(e) || !basalt::core::conversation_kv_restore(kv.back(), mtp.kv_state(), g, positions, false, e) ||
+        if (!mtp.use_main(e) || !stralith::core::conversation_kv_restore(kv.back(), mtp.kv_state(), g, positions, false, e) ||
             cudaDeviceSynchronize() != cudaSuccess)
             return false;
         mtp.restored_main(positions, kv.back().held_from);
@@ -449,12 +449,12 @@ bool Engine::slot_copy_cells(int from, int to, int64_t positions, std::string& e
     }
     if (draft_cells() && !mtp.copy_store(from, to, positions, e, true)) return false;
     for (size_t k = 0; k <= stages.size(); ++k) {
-        const basalt::core::SessionState& s = stage_state(k, from);
-        const basalt::core::SessionState& t = stage_state(k, to);
+        const stralith::core::SessionState& s = stage_state(k, from);
+        const stralith::core::SessionState& t = stage_state(k, to);
         if (s.qsa_alloc != t.qsa_alloc) { e = "cells of another layout"; return false; }
-        const basalt::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
+        const stralith::core::OnDevice on(k == 0 ? 0 : stages[k - 1]->dev);
         for (int64_t j = 0; j < t.qsa_alloc; ++j)
-            if (!basalt::core::conversation_kv_copy(s.qsa_states[s.qsa_ord0 + j], t.qsa_states[t.qsa_ord0 + j], g, positions, true, e))
+            if (!stralith::core::conversation_kv_copy(s.qsa_states[s.qsa_ord0 + j], t.qsa_states[t.qsa_ord0 + j], g, positions, true, e))
                 return false;
     }
     if (!cards_idle("copying cells", e)) return false;
@@ -463,9 +463,9 @@ bool Engine::slot_copy_cells(int from, int to, int64_t positions, std::string& e
 }
 
 // As slot_save_cells, with readers of the slot's buffers in place of copies.
-bool Engine::slot_cells_source(int b, std::vector<basalt::core::ConversationKvSource>& kv, int64_t positions, std::string& e) {
+bool Engine::slot_cells_source(int b, std::vector<stralith::core::ConversationKvSource>& kv, int64_t positions, std::string& e) {
     solo_leave(e);
-    basalt::core::SessionState& u = slot_state(b);
+    stralith::core::SessionState& u = slot_state(b);
     if (!ver.wait_commit(e) || cudaDeviceSynchronize() != cudaSuccess) {
         if (e.empty()) e = std::string("reading cells: ") + cudaGetErrorString(cudaGetLastError());
         return false;
@@ -473,12 +473,12 @@ bool Engine::slot_cells_source(int b, std::vector<basalt::core::ConversationKvSo
     kv.clear();
     for (int64_t j = 0; j < u.qsa_alloc; ++j) {
         kv.emplace_back();
-        if (!basalt::core::conversation_kv_source(kv.back(), u.qsa_states[u.qsa_ord0 + j], g, positions, true, e)) return false;
+        if (!stralith::core::conversation_kv_source(kv.back(), u.qsa_states[u.qsa_ord0 + j], g, positions, true, e)) return false;
     }
     if (draft_cells()) {
         kv.emplace_back();
         if (batch_spec ? !mtp.store_source(b, positions, kv.back(), e)
-                       : !mtp.snapshot_main(e) || !basalt::core::conversation_kv_source(kv.back(), mtp.kv_state(), g, positions, false, e))
+                       : !mtp.snapshot_main(e) || !stralith::core::conversation_kv_source(kv.back(), mtp.kv_state(), g, positions, false, e))
             return false;
         kv.back().shared = kv.back().shared || !batch_spec;   // the main sequence's working state, which any session drafts in
     }
@@ -486,11 +486,11 @@ bool Engine::slot_cells_source(int b, std::vector<basalt::core::ConversationKvSo
 }
 
 // As slot_restore_cells, each layer's bytes copied in as the read delivers them.
-bool Engine::slot_restore_cells_read(int b, const std::vector<basalt::core::ConversationKv>& shapes,
-                                        basalt::core::ConversationKvRead& kv, int64_t positions, std::string& e) {
+bool Engine::slot_restore_cells_read(int b, const std::vector<stralith::core::ConversationKv>& shapes,
+                                        stralith::core::ConversationKvRead& kv, int64_t positions, std::string& e) {
     solo_leave(e);
     if (!pipe_land(e) || !commit_settle(e)) return false;   // as slot_restore_cells
-    basalt::core::SessionState& u = slot_state(b);
+    stralith::core::SessionState& u = slot_state(b);
     const size_t layers = (size_t) u.qsa_alloc + (draft_cells() ? 1 : 0);
     if (shapes.size() != layers || kv.layers() != layers) { e = "cells of another layout"; return false; }
     if (const Result r = slot_kv_back(b, positions); !r.ok()) {
@@ -501,7 +501,7 @@ bool Engine::slot_restore_cells_read(int b, const std::vector<basalt::core::Conv
         e = std::string("restoring cells: ") + cudaGetErrorString(cudaGetLastError());
         return false;
     }
-    std::vector<basalt::core::ConversationKvTarget> to;
+    std::vector<stralith::core::ConversationKvTarget> to;
     for (int64_t j = 0; j < u.qsa_alloc; ++j) to.push_back({&u.qsa_states[u.qsa_ord0 + j], true});
     // the draft layer's cells come in through the main sequence, then into the slot's store
     if (draft_cells()) {
@@ -511,10 +511,10 @@ bool Engine::slot_restore_cells_read(int b, const std::vector<basalt::core::Conv
     for (size_t j = 0; j < layers; ++j) {
         std::array<uint64_t, 5> payload{};
         for (int p = 0; p < 5; ++p) payload[(size_t) p] = kv.bytes(j, p);
-        if (!basalt::core::conversation_kv_validate(shapes[j], payload, *to[j].state, g, positions, to[j].include_index, e))
+        if (!stralith::core::conversation_kv_validate(shapes[j], payload, *to[j].state, g, positions, to[j].include_index, e))
             return false;
     }
-    if (!basalt::core::conversation_kv_restore(kv, to, g, positions, e)) return false;
+    if (!stralith::core::conversation_kv_restore(kv, to, g, positions, e)) return false;
     if (draft_cells()) {   // as slot_restore_cells: the main sequence holds the image's cells from its held_from
         mtp.restored_main(positions, shapes.back().held_from);
         if (batch_spec && !mtp.copy_store(mtp.main_store(), b, positions, e)) return false;
@@ -529,7 +529,7 @@ bool Engine::slot_restore_cells_read(int b, const std::vector<basalt::core::Conv
 
 void Engine::slot_set_history(int b, const int32_t* tokens, int64_t n) {
     { std::string e; solo_leave(e); }
-    basalt::core::SessionState& u = slot_state(b);
+    stralith::core::SessionState& u = slot_state(b);
     u.ple_prev[0] = n >= 2 ? tokens[n - 2] : -1;
     u.ple_prev[1] = n >= 1 ? tokens[n - 1] : -1;
 }
@@ -542,7 +542,7 @@ int Engine::mtp_store_for_slot(int b) const {
 
 // Positions [r.pos, r.pos + r.n_tokens) of the slot's prompt.  `r.tokens - r.pos` is the prompt from its first token (the
 // engine reads parts of one vector).  0: read; else an error in `e` (or a stop the caller found).
-int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::string& e, Session* self) {
+int64_t Engine::slot_read(int b, const stralith::model::PrefillRequest& r, std::string& e, Session* self) {
     solo_leave(e);
     // claim the slot before anything the read can touch: the serving round reclaims the kept regions only while no read
     // is open, and a failure on the way down rolls the claim back (the Guard leaves it to read_finish on success)
@@ -550,9 +550,9 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
     ReadingClaims::Guard claim_guard{reading_claims, b, claimed};
     if (!finish_loan_return(true, e)) return 1;   // the new read may reuse the same slots
     if (const cudaError_t pending = cudaGetLastError(); pending != cudaSuccess)
-        basalt::log::warn("basalt serve", "a CUDA error was pending before slot %d's read: %s", b, cudaGetErrorString(pending));
-    basalt::core::SessionState& slot = slot_state(b);
-    basalt::core::SessionState& view = rviews[(size_t) b];
+        stralith::log::warn("stralith serve", "a CUDA error was pending before slot %d's read: %s", b, cudaGetErrorString(pending));
+    stralith::core::SessionState& slot = slot_state(b);
+    stralith::core::SessionState& view = rviews[(size_t) b];
     (void) cudaGetLastError();   // a non-sticky error an earlier call left (the encoder's) is its own, not this read's
     const int32_t* ids32 = r.tokens - r.pos;
     const int64_t last = r.pos + r.total_tokens;   // the prompt's last token: its first window feeds it
@@ -568,13 +568,13 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
         const KvSide sd = kv_side(k);
         const int64_t live = sd.cache->slots();
         for (size_t i = (size_t) (sd.lb * g.n_expert), hi = std::min<size_t>((size_t) (sd.le * g.n_expert), host_res.size()); i < hi; ++i)
-            if (host_res[i] != basalt::core::kNotResident && host_res[i] >= live) {
+            if (host_res[i] != stralith::core::kNotResident && host_res[i] >= live) {
                 if (bad == 0) first_bad = i;
                 ++bad;
             }
     }
     if (bad > 0)
-        basalt::log::warn("basalt serve", "residency: %zu entries at or past their side's live count, first is entry %zu (%d)",
+        stralith::log::warn("stralith serve", "residency: %zu entries at or past their side's live count, first is entry %zu (%d)",
                           bad, first_bad, (int) host_res[first_bad]);
     const bool has_mixed_images = r.images != nullptr && r.n_images > 0;
     if (has_mixed_images && mrope_host.empty()) {
@@ -598,7 +598,7 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
                 return 2;
             }
             for (int k = 0; k < r.n_images; ++k) {
-                const basalt::model::PrefillImageSpan& spn = r.images[k];
+                const stralith::model::PrefillImageSpan& spn = r.images[k];
                 if (spn.n_rows <= 0) continue;
                 if (spn.pos < r.pos || spn.pos + spn.n_rows > r.pos + r.n_tokens || spn.pos + spn.n_rows > o.max_context) {
                     e = "qwen4exp: the picture passes the context";
@@ -633,7 +633,7 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
         const int64_t need_rows = r.pos + r.n_tokens;
         if ((int64_t) row_ptr.size() < need_rows) row_ptr.resize((size_t) need_rows, nullptr);
         for (int k = 0; k < r.n_images; ++k) {
-            const basalt::model::PrefillImageSpan& spn = r.images[k];
+            const stralith::model::PrefillImageSpan& spn = r.images[k];
             for (int j = 0; j < spn.n_rows; ++j)
                 row_ptr[(size_t) (spn.pos + j)] = spn.rows + (size_t) j * (size_t) g.n_embd;
         }
@@ -641,12 +641,12 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
     }
     struct MixedRowsGuard {
         Engine& eng;
-        const basalt::model::PrefillRequest& req;
+        const stralith::model::PrefillRequest& req;
         bool active;
         ~MixedRowsGuard() {
             if (!active) return;
             for (int k = 0; k < req.n_images; ++k) {
-                const basalt::model::PrefillImageSpan& spn = req.images[k];
+                const stralith::model::PrefillImageSpan& spn = req.images[k];
                 for (int j = 0; j < spn.n_rows; ++j)
                     eng.row_ptr[(size_t) (spn.pos + j)] = nullptr;
             }
@@ -735,8 +735,8 @@ bool Engine::read_windows_ok(int64_t a, int64_t b) const {
 // tokens [a, b) of the slot through its session's windows (solo when it runs alone, else one-segment batch windows: no loan
 // of the cache and no stall of a window's worth of other slots): every token is committed and the picks are discarded, then the
 // draft layer takes the windows' residuals
-bool Engine::read_windows(Session& self, const int64_t* ids, int64_t a, int64_t b, const basalt::model::PrefillRequest& r, std::string& e) {
-    basalt::model::ModelSession* ms = &self;
+bool Engine::read_windows(Session& self, const int64_t* ids, int64_t a, int64_t b, const stralith::model::PrefillRequest& r, std::string& e) {
+    stralith::model::ModelSession* ms = &self;
     // without a drafter S is 1, so a read alone would take one token a window: it takes the solo windows' full width, whose
     // graphs warm_graphs captured. A row's bits do not depend on its window's width.
     const int W = mtp_on || df_on || read_others_ ? S : std::max(S, ver.solo_max_t());
@@ -749,14 +749,14 @@ bool Engine::read_windows(Session& self, const int64_t* ids, int64_t a, int64_t 
             nxt[(size_t) t] = (int32_t) ids[q + t + 1];
         }
         int32_t pick = 0;
-        basalt::model::DecodeRequest d;
+        stralith::model::DecodeRequest d;
         d.tokens = win.data();
         d.n_tokens = T;
         d.pos = q;
         d.next_token = &pick;
         int keep = T;
         drive.d.prompt = true;   // the pool's tuning counts decode windows only
-        basalt::model::Result res = self.decode_window(d);
+        stralith::model::Result res = self.decode_window(d);
         if (res.ok()) res = self.decode_kept(&ms, &keep, 1);
         drive.d.prompt = false;
         if (!res.ok()) { e = res.message; return false; }
@@ -803,17 +803,17 @@ bool Engine::read_release(const std::vector<uint32_t>& hist, bool release_own, s
     // sit on a stage's device, kv_drain's note), so no card a read's parts can run on is missed.
     if (!ok) {
         cudaError_t dev = cudaDeviceSynchronize();
-        const basalt::core::OnDevice on_home(home_dev());
+        const stralith::core::OnDevice on_home(home_dev());
         if (dev == cudaSuccess) dev = cudaDeviceSynchronize();
         for (auto& st : stages) {
             if (dev != cudaSuccess) break;
-            const basalt::core::OnDevice on(st->dev);
+            const stralith::core::OnDevice on(st->dev);
             dev = cudaDeviceSynchronize();
         }
         if (dev != cudaSuccess) {
-            basalt::log::error("basalt serve", "the loan return failed (%s) and the sync surfaces a device error: %s",
+            stralith::log::error("stralith serve", "the loan return failed (%s) and the sync surfaces a device error: %s",
                                e.c_str(), cudaGetErrorString(dev));
-            basalt::core::end_engine(1);
+            stralith::core::end_engine(1);
         }
     }
     sp.set_session(ss);
@@ -822,4 +822,4 @@ bool Engine::read_release(const std::vector<uint32_t>& hist, bool release_own, s
     return ok;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

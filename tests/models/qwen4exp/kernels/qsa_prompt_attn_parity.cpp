@@ -19,15 +19,15 @@
 // formats' hashes must not move.
 // Non-finite outputs are a FAIL, not samples the max() comparisons would silently skip (std::max(a, NaN) keeps
 // a): every kernel output - the fp32 buffers, the sub-batch copies and the gated FP16 buffers - is counted, and
-// any non-finite value fails the case. The self-test hook below (BASALT_PARITY_MUTATE_NAN_Q) poisons one query's
+// any non-finite value fails the case. The self-test hook below (STRALITH_PARITY_MUTATE_NAN_Q) poisons one query's
 // input so the kernels produce NaN on purpose: the case must FAIL, where the max() comparisons alone would pass
 // it (both sides NaN, every difference NaN, memcmp sees identical bits).
 // Usage: qsa_prompt_attn_parity [context=32768] [queries=2048] [reps=5]
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
 #include "nvfp4_oracle.hpp"
 
 #include <cuda_fp16.h>
@@ -42,7 +42,7 @@
 #include <random>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 void ck(cudaError_t e, const char* w) {
@@ -119,10 +119,10 @@ int run(int fmt, int64_t ctx, int64_t nq, int reps) {
     std::vector<int32_t> ids((size_t) (nq * cap), 0), steps((size_t) (nq * k::kStepCount), 0);
     std::vector<float> q((size_t) (nq * NH * HD));
     for (auto& x : q) x = nd(rng) * 2.0f;
-    // mutation self-test (BASALT_PARITY_MUTATE_NAN_Q): one poisoned query reaches every kernel input path - the
+    // mutation self-test (STRALITH_PARITY_MUTATE_NAN_Q): one poisoned query reaches every kernel input path - the
     // max-prescale skips it (fmaxf ignores NaN), the products stay NaN, and the outputs come back non-finite.
     // The finite checks below must FAIL this run; without them it PASSES (see the header note).
-    if (std::getenv("BASALT_PARITY_MUTATE_NAN_Q") != nullptr) q[0] = std::numeric_limits<float>::quiet_NaN();
+    if (std::getenv("STRALITH_PARITY_MUTATE_NAN_Q") != nullptr) q[0] = std::numeric_limits<float>::quiet_NaN();
     std::vector<int32_t> old_cells;
     for (int64_t i = 0; i < nq; ++i) {
         const int64_t pos = ctx - nq + i, nkv = pos + 1;
@@ -306,9 +306,9 @@ int run(int fmt, int64_t ctx, int64_t nq, int reps) {
                     std::exit(2);
                 }
                 k::fwht256_inplace_cuda(d_at, nq * NH, nullptr);
-                basalt::prefill::gate_attn(d_at, d_qf, d_b, nq, nullptr);
+                stralith::prefill::gate_attn(d_at, d_qf, d_b, nq, nullptr);
             } else {
-                basalt::prefill::gate_attn(d_new, d_qf, d_b, nq, nullptr);
+                stralith::prefill::gate_attn(d_new, d_qf, d_b, nq, nullptr);
             }
         };
         fused_run();

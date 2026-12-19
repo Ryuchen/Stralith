@@ -1,9 +1,9 @@
 #pragma once
 
-#include "basalt/models/qwen4exp/kernels/ple.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/kernels/ple.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
 #include "ple_oracle_vectors.inc"
 
 #include <cuda_runtime.h>
@@ -18,8 +18,8 @@
 #include <stdexcept>
 #include <vector>
 
-namespace k = basalt::kernels;
-namespace o = basalt::kernels::ple_oracle;
+namespace k = stralith::kernels;
+namespace o = stralith::kernels::ple_oracle;
 
 namespace ple_parity_test {
 

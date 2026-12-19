@@ -1,4 +1,4 @@
-"""Read and write the .basalt model file (the layout in include/basalt/core/model_format.hpp).
+"""Read and write the .basalt model file (the layout in include/stralith/core/model_format.hpp).
 
     w = ModelWriter(path)
     w.add_bytes("meta", json_bytes)
@@ -27,7 +27,7 @@ import struct
 MAGIC = b"BASALTMF"
 VERSION = 3                                    # what a writer writes for a pack in parts
 LEGACY_VERSION = 2                             # what a writer writes for a pack of one file
-MIGRATION = "tools/migrations/basalt_v1_to_v2.py"
+MIGRATION = "tools/migrations/stralith_v1_to_v2.py"
 SECTION_ALIGN = 2 << 20
 HEADER_BYTES = 64 << 10
 TENSOR_ALIGN = 4096                            # inside the `gguf` section

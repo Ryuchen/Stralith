@@ -3,7 +3,7 @@
 // row types (IQ4_NL, Q5_K, Q6_K, MXFP4, MXFP8) and hash/section bounds. No GPU.
 #include "models/deepseek41/pack.hpp"
 
-#include "basalt/core/model_format.hpp"
+#include "stralith/core/model_format.hpp"
 #include "models/deepseek41/engram_rows.hpp"
 
 #include <cstdint>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-using namespace basalt::models::deepseek41;
+using namespace stralith::models::deepseek41;
 
 namespace {
 
@@ -47,7 +47,7 @@ struct TempPack {
 using SectionSpec = std::pair<std::string, std::vector<uint8_t>>;
 
 bool write_pack(const std::filesystem::path& path, const std::vector<SectionSpec>& secs) {
-    using namespace basalt::core;
+    using namespace stralith::core;
     std::vector<uint8_t> head((size_t) kHeaderBytes, 0);
     FileHeader h{};
     std::memcpy(h.magic, kModelMagic, sizeof kModelMagic);

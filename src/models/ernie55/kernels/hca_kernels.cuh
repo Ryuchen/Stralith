@@ -4,7 +4,7 @@
 
 #include "hca_common.cuh"
 
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
 
@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 __global__ void hca_q_norm_rope_kernel(float* __restrict__ q, const int32_t* __restrict__ pos, int n_heads,
@@ -419,4 +419,4 @@ __global__ void hca_attention_gqa512_kernel(const float* __restrict__ q, const u
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

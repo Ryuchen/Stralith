@@ -9,8 +9,8 @@
 #include "hc_fused_prims.cuh"
 #include "hc_fused_wide.cuh"
 
-#include "basalt/core/cuda_cc.hpp"
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/cuda_cc.hpp"
+#include "stralith/core/device_copy.hpp"
 
 #include <cuda_runtime.h>
 
@@ -20,7 +20,7 @@
 #include <mutex>
 #include <vector>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 // ---------------------------------------------------------------- a wide window in the 8-bit copy form (hc8)
 // More tokens than a tile without int8-row copies: the same stage split over the whole window, matching cn_x, cn_dot,
@@ -370,7 +370,7 @@ const DevInfo& dev_info() {
             cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev);
             cudaDeviceGetAttribute(&optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev);
             d.sms = sms;
-            d.ok = basalt::core::cuda_cc_is_ours(major, minor) && optin >= SMEM + 1024 &&
+            d.ok = stralith::core::cuda_cc_is_ours(major, minor) && optin >= SMEM + 1024 &&
                    cudaMalloc((void**) &d.t10, ((size_t) NE + (size_t) sms * 2 * KT) * 4) == cudaSuccess &&
                    cudaMalloc((void**) &d.cn, (size_t) NSLOT * CN_SLOT * 4) == cudaSuccess &&
                    cudaMalloc((void**) &d.wide, (size_t) kWideSlots * kWideSlotBytes) == cudaSuccess &&
@@ -379,7 +379,7 @@ const DevInfo& dev_info() {
             if (d.ok) {   // distinct logits with a few ties, so the dry run takes the usual path
                 std::vector<float> f(NE);
                 for (int e = 0; e < NE; ++e) f[e] = (float) (((e * 389) % NE) / 64.0 - 4.0 + (e % 97 == 0 ? 0.0 : 0.001));
-                d.ok = basalt::core::device_copy(d.t10, f.data(), NE * 4, cudaMemcpyHostToDevice) == cudaSuccess;
+                d.ok = stralith::core::device_copy(d.t10, f.data(), NE * 4, cudaMemcpyHostToDevice) == cudaSuccess;
             }
             for (int t = 0; t < MAXT && d.ok; ++t) {
                 for (int f = 0; f < 4 && d.ok; ++f)
@@ -395,4 +395,4 @@ const DevInfo& dev_info() {
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

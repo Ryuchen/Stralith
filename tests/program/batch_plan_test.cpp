@@ -2,7 +2,7 @@
 // chances or max-min fair over its own window, and the first-fit groups that run as one batch (CPU).
 #include "program/serve/batch_plan.hpp"
 #include "program/serve/prompt_window.hpp"
-#include "basalt/model/prefill_yield.hpp"
+#include "stralith/model/prefill_yield.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +25,7 @@ struct TestClock {
 };
 
 void prompt_windows() {
-    using basalt::program::serve::prompt_window_queue;
+    using stralith::program::serve::prompt_window_queue;
     struct Slot { bool active, stop; };
     std::vector<Slot> slots = {{true, false}, {false, false}};
     std::deque<std::string> commands = {"BSTOP 0", "BSTOP 1"};
@@ -53,7 +53,7 @@ void prompt_windows() {
     slots[0].active = false;
     check(!prompt_window_queue(commands, slots), "no active slot: no window ready");
 
-    using basalt::program::serve::prompt_read_queue;
+    using stralith::program::serve::prompt_read_queue;
     slots = {{true, false}, {false, false}};
     commands = {"BSTOP 0", "BGEN 1 4 3,4", "BSTOP 0"};
     check(prompt_read_queue(commands, slots) && slots[0].stop &&
@@ -62,7 +62,7 @@ void prompt_windows() {
     slots[0].active = false;
     check(!prompt_read_queue(commands, slots) && commands.size() == 2, "during a read with no slot running: no window");
 
-    using basalt::program::serve::prompt_decode_windows;
+    using stralith::program::serve::prompt_decode_windows;
     using namespace std::chrono_literals;
     int windows = 0;
     const auto next = [&] { ++windows; TestClock::time += 2ms; return true; };
@@ -79,8 +79,8 @@ void prompt_windows() {
           "a slot that stopped during the first window takes no more");
     check(!prompt_decode_windows(start, ready, [] { return false; }), "a failed batch window ends the read");
 
-    using basalt::program::serve::plan_prompt_grid;
-    using basalt::program::serve::PromptGridSlice;
+    using stralith::program::serve::plan_prompt_grid;
+    using stralith::program::serve::PromptGridSlice;
     constexpr int kInf = 1 << 30;
     {
         // Ungridded solo slot reads the whole span at once with no external lookahead.
@@ -123,7 +123,7 @@ void prompt_windows() {
 }
 
 void prompt_yield() {
-    using basalt::program::serve::prompt_yield_queue;
+    using stralith::program::serve::prompt_yield_queue;
     std::deque<std::string> commands = {"PMATCH 9", "BSTOP 2", "BYIELD 3", "QUIT"};
     check(!prompt_yield_queue(commands, 1) && commands == std::deque<std::string>{"PMATCH 9", "BSTOP 2", "QUIT"},
           "a stale yield cannot park another slot and leaves control commands ordered");
@@ -132,8 +132,8 @@ void prompt_yield() {
           "a read finds its own yield behind pending commands without consuming them");
     check(!prompt_yield_queue(commands, 1), "one yield request parks a read once");
 
-    using basalt::program::serve::admission_can_yield;
-    using basalt::program::serve::admission_gridded;
+    using stralith::program::serve::admission_can_yield;
+    using stralith::program::serve::admission_gridded;
     check(admission_gridded(false, 0, 4, true, 1), "a lone batch admission in slot 0 reads on the canonical grid");
     check(admission_gridded(false, 2, 4, true, 1), "a lone batch admission in a secondary slot reads on the canonical grid");
     check(!admission_gridded(false, 0, 1, true, 1), "a one-slot server has no other slot to yield to and does not grid");
@@ -150,7 +150,7 @@ void prompt_yield() {
     check(!admission_can_yield(0, 4, true, 1), "a perplexity run never yields");
     check(!admission_can_yield(0, 4, false, 0), "a run with prompt cache off does not yield a partial read it cannot resume");
 
-    using basalt::program::serve::prompt_first_windows;
+    using stralith::program::serve::prompt_first_windows;
     struct Slot { bool active; int produced; int max_new; bool stop = false; };
     std::vector<Slot> slots = {{false, 0, 20}, {true, 0, 64}, {true, 3, 64}};
     int windows = 0;
@@ -178,17 +178,17 @@ void prompt_yield() {
           "a KV-stalled admitted slot cannot monopolize control while an older decoder advances");
     commands = {"BSTOP 1"};
     windows = 0;
-    check(prompt_first_windows(slots, [] { return false; }, [&] { return basalt::program::serve::prompt_window_queue(commands, slots); },
+    check(prompt_first_windows(slots, [] { return false; }, [&] { return stralith::program::serve::prompt_window_queue(commands, slots); },
                                [&] { ++windows; slots[1].active = !slots[1].stop; return true; }) && windows == 1 && commands.empty(),
           "a queued stop ends the admitted slot before the parked read resumes");
     slots[1].active = true;
     commands = {"PMATCH 9", "BSTOP 1"};
     windows = 0;
-    check(prompt_first_windows(slots, [] { return false; }, [&] { return basalt::program::serve::prompt_window_queue(commands, slots); },
+    check(prompt_first_windows(slots, [] { return false; }, [&] { return stralith::program::serve::prompt_window_queue(commands, slots); },
                                [&] { ++windows; return true; }) && windows == 0 && commands.size() == 2,
           "pending control commands retain their place before extra first windows");
 
-    using basalt::model::prefill_chunk_rows;
+    using stralith::model::prefill_chunk_rows;
     bool same = true;
     for (int n : {65, 4097, 8193, 108691}) {
         for (int cap : {4096, 8192}) {
@@ -231,10 +231,10 @@ bool sound(const std::vector<int>& rows, const Groups& g, int cap) {
 int run_batch_plan_test() {
     prompt_windows();
     prompt_yield();
-    using basalt::program::serve::batch_groups;
-    using basalt::program::serve::batch_fair_shares;
-    using basalt::program::serve::batch_shares;
-    using basalt::program::serve::drafts_ahead;
+    using stralith::program::serve::batch_groups;
+    using stralith::program::serve::batch_fair_shares;
+    using stralith::program::serve::batch_shares;
+    using stralith::program::serve::drafts_ahead;
     using Joint = std::vector<std::vector<double>>;
     using Rows = std::vector<int>;
 
@@ -260,7 +260,7 @@ int run_batch_plan_test() {
     check(whole, "with no more slots than rows the shares add up to the cap, so one pass serves all");
     check(batch_shares(Joint(20), 16) == Rows(20, 16), "more slots than rows: each may take the cap");
 
-    using basalt::program::serve::batch_confident_shares;
+    using stralith::program::serve::batch_confident_shares;
     check(batch_confident_shares({{0.9, 0.8, 0.7, 0.6, 0.5}, {0.4, 0.2, 0.1}}, 2, 16) == Rows{5, 3},
           "drafts while all of them stay above half, at least two, at most four");
     check(batch_confident_shares({{0.9, 0.8, 0.3}, {0.9, 0.8, 0.3}}, 8, 16) == Rows{4, 4},
@@ -277,7 +277,7 @@ int run_batch_plan_test() {
     check(batch_fair_shares({3, 7}, 8) == Rows{3, 5}, "the window wanting less is served in full, the other takes the rest");
     check(batch_fair_shares({8, 8}, 8) == Rows{4, 4}, "equal wants split evenly");
     check(batch_fair_shares({8, 8, 8}, 8) == Rows{3, 3, 2}, "a remainder row goes to the earlier slot");
-    using basalt::program::serve::full_window_rows;
+    using stralith::program::serve::full_window_rows;
     check(full_window_rows(8, 1) == 8 && full_window_rows(8, 2) == 4, "a slot or two split the rows evenly");
     check(full_window_rows(8, 3) == 3, "every slot drafts: the remainder rows go to slots (3, 3, 2 after fair shares)");
     check(full_window_rows(8, 4) == 2 && full_window_rows(12, 6) == 2, "an even split keeps its rows");
@@ -286,8 +286,8 @@ int run_batch_plan_test() {
     check(full_window_rows(12, 5) == 3 && batch_fair_shares({3, 3, 3, 3, 3}, 12) == Rows{3, 3, 2, 2, 2},
           "12 rows over 5 slots: 3, 3, 2, 2, 2");
     check(full_window_rows(0, 3) == 1 && full_window_rows(8, 0) == 8, "no rows or no slots: one row at least");
-    using basalt::program::serve::pipeline_job_cap;
-    using basalt::program::serve::pipeline_share_slots;
+    using stralith::program::serve::pipeline_job_cap;
+    using stralith::program::serve::pipeline_share_slots;
     check(pipeline_job_cap(8, 2, 4, true) == 8 && pipeline_job_cap(8, 1, 2, true) == 8,
           "a full draft job takes the whole batch's rows, whatever the round's slots");
     check(pipeline_job_cap(64, 2, 4, false) == 32 && pipeline_job_cap(64, 1, 3, false) == 22,
@@ -323,7 +323,7 @@ int run_batch_plan_test() {
     check(batch_groups({}, 16).empty(), "no windows, no groups");
     {
         // More than kWindowSegsMax windows with room in `cap` must split so no group exceeds kWindowSegsMax segments.
-        const size_t kMax = (size_t) basalt::kernels::kWindowSegsMax;
+        const size_t kMax = (size_t) stralith::kernels::kWindowSegsMax;
         const Rows many(kMax + 4, 1);
         const int cap = (int) (kMax + 16);
         const Groups g = batch_groups(many, cap);
@@ -352,7 +352,7 @@ int run_batch_plan_test() {
     check(all, "every window lands in exactly one group within the cap");
 
     {
-        using basalt::program::serve::split_pipeline_groups;
+        using stralith::program::serve::split_pipeline_groups;
         check(split_pipeline_groups({}, 8).empty(), "split_pipeline_groups: empty");
         check(split_pipeline_groups({4}, 8) == Groups{{0}}, "split_pipeline_groups: single window stays single");
         check(split_pipeline_groups({4, 4}, 8) == Groups{{0}, {1}}, "split_pipeline_groups: 2 windows split into 2 microbatches");
@@ -386,7 +386,7 @@ int run_batch_plan_test() {
     }
 
     {   // GroupPolicy: the groups a round takes follow what the rounds measured
-        const auto sim = [](basalt::program::serve::GroupPolicy& pol, const std::function<double(int)>& per_row, int slots, int rounds) {
+        const auto sim = [](stralith::program::serve::GroupPolicy& pol, const std::function<double(int)>& per_row, int slots, int rounds) {
             int64_t split_rounds = 0;
             double time = 0.0;
             const Rows rows(slots, 2);
@@ -407,30 +407,30 @@ int run_batch_plan_test() {
             return std::make_pair(split_rounds, time / rounds);
         };
         // a window that is cheaper a row when wider (a resident model): one group stays, a split is only tried now and then
-        basalt::program::serve::GroupPolicy wide;
+        stralith::program::serve::GroupPolicy wide;
         const auto w = sim(wide, [](int r) { return 4.0 - 0.02 * r; }, 8, 960);
         check(w.first <= 960 / 8, "GroupPolicy: a model whose wide window is cheapest keeps one group (tries only)");
         // a window whose cost a row jumps past 12 rows: the round splits once the groups are measured
-        basalt::program::serve::GroupPolicy bend;
+        stralith::program::serve::GroupPolicy bend;
         const auto b = sim(bend, [](int r) { return r <= 12 ? 2.7 : 4.3; }, 8, 960);
         check(b.first > 960 / 2 && b.second < 16 * 4.3 * 0.9, "GroupPolicy: a window that is dearer a row past a bend splits into groups below it");
         // the costs change with the state: the policy follows
-        basalt::program::serve::GroupPolicy drift;
+        stralith::program::serve::GroupPolicy drift;
         sim(drift, [](int r) { return r <= 12 ? 2.7 : 4.3; }, 8, 480);
         const auto d = sim(drift, [](int r) { return r <= 12 ? 5.0 : 3.0; }, 8, 960);
         check(d.first < 960 / 2, "GroupPolicy: after the narrow groups turn dear it goes back to one group");
         // one group's mean is from a past state (a window it was dear in) while the split still pays: the retries reach it again
-        basalt::program::serve::GroupPolicy stale;
+        stralith::program::serve::GroupPolicy stale;
         sim(stale, [](int r) { return r <= 12 ? 2.7 : 4.3; }, 8, 480);
         const auto sl = sim(stale, [](int r) { return r <= 12 ? 3.0 : 2.0; }, 8, 960);
         check(sl.first < 960 / 2, "GroupPolicy: a number the retries skipped over is measured again and one group comes back");
         // a retry that leaves the number it tried clearly behind waits longer before the next: few retries over a long run
-        basalt::program::serve::GroupPolicy settled;
+        stralith::program::serve::GroupPolicy settled;
         const auto st = sim(settled, [](int r) { return 4.0 - 0.05 * r; }, 8, 2400);
         check(st.first <= 2400 / 24 / 4, "GroupPolicy: retries of a number clearly behind back off");
         // a run's ramp (its slots joining) measures one group dear in the classes it passes through, which its steady rounds do
         // not share: the steady class keeps its own means, and the run's steady rounds take one group
-        basalt::program::serve::GroupPolicy ramp;
+        stralith::program::serve::GroupPolicy ramp;
         const auto rate = [](int total, int groups) {
             if (total < 192) return groups == 1 ? 3.1 : groups == 2 ? 4.1 : 3.8;   // narrow rounds: one group dear
             return groups == 1 ? 5.0 : groups == 2 ? 4.1 : 3.8;
@@ -449,7 +449,7 @@ int run_batch_plan_test() {
         }
         check(steady_split < 2 * 400 / 8, "GroupPolicy: a run's ramp does not keep its steady rounds in a split");
         // every window is in exactly one group within the cap
-        basalt::program::serve::GroupPolicy any;
+        stralith::program::serve::GroupPolicy any;
         bool all_sound = true;
         for (int i = 0; i < 200; ++i) {
             const Rows r = {3, 5, 2, 7, 1, 4};
@@ -461,7 +461,7 @@ int run_batch_plan_test() {
     }
 
     {   // SpecPolicy: the slots draft while drafted rounds give more tokens a ms, and stop where one row a slot gives more
-        const auto sim = [](basalt::program::serve::SpecPolicy& pol, double on, double off, int slots, int rounds) {
+        const auto sim = [](stralith::program::serve::SpecPolicy& pol, double on, double off, int slots, int rounds) {
             int drafted = 0;
             for (int i = 0; i < rounds; ++i) {
                 const bool d = pol.draft(slots);
@@ -470,21 +470,21 @@ int run_batch_plan_test() {
             }
             return drafted;
         };
-        basalt::program::serve::SpecPolicy pays;
+        stralith::program::serve::SpecPolicy pays;
         check(sim(pays, 0.40, 0.30, 4, 640) > 640 * 3 / 4, "SpecPolicy: drafts stay where they pay");
-        basalt::program::serve::SpecPolicy costs;
+        stralith::program::serve::SpecPolicy costs;
         check(sim(costs, 0.28, 0.35, 8, 640) < 640 / 4, "SpecPolicy: one row a slot where drafts cost more than they return");
-        basalt::program::serve::SpecPolicy lone;
+        stralith::program::serve::SpecPolicy lone;
         check(sim(lone, 0.1, 0.9, 1, 64) == 64, "SpecPolicy: a lone slot always drafts");
-        basalt::program::serve::SpecPolicy drift;
+        stralith::program::serve::SpecPolicy drift;
         sim(drift, 0.28, 0.35, 8, 320);
         check(sim(drift, 0.45, 0.30, 8, 640) > 640 / 2, "SpecPolicy: the drafts come back once they pay again");
-        basalt::program::serve::SpecPolicy settled;
+        stralith::program::serve::SpecPolicy settled;
         check(sim(settled, 0.28, 0.35, 8, 2560) < 2560 / 32 / 2, "SpecPolicy: retries of an arm clearly behind back off");
     }
 
     {   // DraftCost: MoE unique-expert cost model prunes low-confidence drafts down to 1 row/slot without a floor
-        basalt::program::serve::DraftCost dc;
+        stralith::program::serve::DraftCost dc;
         dc.set_experts(384, 8);
         check(!dc.ready(), "DraftCost: starts uncalibrated");
         check(std::fabs(dc.uniq(1) - 8.0) < 1e-9 && dc.uniq(64) < 384.0 && dc.uniq(64) > dc.uniq(16),
@@ -524,7 +524,7 @@ int run_batch_plan_test() {
         const Joint junk = {{0.05, 0.02, 0.01}, {0.04, 0.01, 0.005}, {0.03, 0.01, 0.005}, {0.02, 0.01, 0.002}};
         check(dc.shares(junk, 6, 64) == Rows({1, 1, 1, 1}), "DraftCost: all low-confidence slots prune to 1 row each");
         // Dense model (0 experts): uniq(R) == 0, NNLS converges without NaN or div-by-zero
-        basalt::program::serve::DraftCost dense;
+        stralith::program::serve::DraftCost dense;
         dense.set_experts(0, 0);
         for (int i = 0; i < 32; ++i) {
             const int r = 2 + (i % 8) * 3;

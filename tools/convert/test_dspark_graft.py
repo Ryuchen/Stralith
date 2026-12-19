@@ -61,7 +61,7 @@ def write_pack(path: pathlib.Path, n_vocab: int = N_VOCAB) -> bytes:
     w = ModelWriter(str(path))
     w.add_bytes("gguf", b"an existing inkling2 pack's dense section")
     meta = {
-        "format": "basalt", "version": 2, "arch": "inkling2", "name": "test",
+        "format": "stralith", "version": 2, "arch": "inkling2", "name": "test",
         "gguf_kv": {"tokenizer.ggml.tokens": [f"t{i}" for i in range(n_vocab)]},
         "tensors": {"token_embd.weight": {"type": "BF16", "type_id": 30, "shape": [8, n_vocab],
                                           "bytes": 16 * n_vocab, "offset": 0}},

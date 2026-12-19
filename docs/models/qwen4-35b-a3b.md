@@ -1,7 +1,7 @@
 # Qwen4-35B-A3B
 
 Qwen's first Qwen4 release, on the Qwen4-Exp architecture (`qwen4exp`, the one [Flash-Next](qwen38-flash-next.md) runs) at its own
-widths. Runs on one Blackwell GPU with the same command as any model: `basalt serve PACK`. What it supports next to the others:
+widths. Runs on one Blackwell GPU with the same command as any model: `stralith serve PACK`. What it supports next to the others:
 [models](index.md). Rounding and quality: [precision](../precision/qwen4-35b-a3b.md).
 
 ## Pack
@@ -41,9 +41,9 @@ Fixed non-expert VRAM overhead is about 4.5 GiB with DFlash 2 or 4.0 GiB with `-
 EXL3/STQ packs run on one GPU only (`--gpu-mode peer` and `split` are refused at start):
 
 ```sh
-bin/basalt serve Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt --kv nvfp4 --max-context 262144 --ple-io direct --vision dynamic
-bin/basalt serve Qwen4-35B-A3B-STQ-2.750bpw-12GB.basalt --kv nvfp4 --max-context 131072 --ple-io direct --vision dynamic
-bin/basalt serve Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt --kv nvfp4 --max-context 32768 --drafter mtp --ple-io direct --vision dynamic
+bin/stralith serve Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt --kv nvfp4 --max-context 262144 --ple-io direct --vision dynamic
+bin/stralith serve Qwen4-35B-A3B-STQ-2.750bpw-12GB.basalt --kv nvfp4 --max-context 131072 --ple-io direct --vision dynamic
+bin/stralith serve Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt --kv nvfp4 --max-context 32768 --drafter mtp --ple-io direct --vision dynamic
 ```
 
 ## Architecture
@@ -70,7 +70,7 @@ both `<|im_end|>` and `<|endoftext|>`. Sampling defaults are the checkpoint's `g
 
 ## Images and video
 
-Images need `--vision dynamic` (`basalt serve` starts with vision off): the encoder borrows expert-cache slots for the size of the image it reads, so it holds no
+Images need `--vision dynamic` (`stralith serve` starts with vision off): the encoder borrows expert-cache slots for the size of the image it reads, so it holds no
 VRAM between images. The same mode works on a layer split: the encoder takes its slots from the main card's cache and gives them back before a window reads, and the picture's rows go across both cards. Images take up to 16,384 merged tokens (the processor's `longest_edge`, 16,777,216 pixels), at least 64.
 A video takes up to 12,288 merged tokens over all its frames by default (the video processor's own budget), sampled at 2
 frames a second; `--video-max-tokens` sets another budget, up to 262,144. Qwen's long-video setting (`longest_edge`
@@ -91,7 +91,7 @@ Given on the command line or in a config file ([configuration](../configuration/
 | `--vision`, `--video-max-tokens` | Images and video ([images and video](#images-and-video)). |
 
 ```sh
-bin/basalt serve Qwen4-35B-A3B-NVFP4.basalt --kv int8 --max-context 262144 --ple-io ram --vision dynamic
+bin/stralith serve Qwen4-35B-A3B-NVFP4.basalt --kv int8 --max-context 262144 --ple-io ram --vision dynamic
 ```
 
 ## Memory and cards
@@ -120,7 +120,7 @@ the worker assigned it layers 20–39 and read the same prompt at 24,067 tok/s. 
 from 39.27 to 21.75 s across three paired runs at the same 524,288-token capacity. GPU order, expert placement,
 n-gram residency and drafting settings changed together. In a separate native decode comparison, conversation and
 structured output gained 4.0% and 15.2%, while prose lost 2.6%.
-[Both configurations, per-run measurements and reproduction steps](https://github.com/jemo19/basalt/tree/5ecca56057ccebaf23d373755b5a5ff0f76513e1)
+[Both configurations, per-run measurements and reproduction steps](https://github.com/jemo19/stralith/tree/5ecca56057ccebaf23d373755b5a5ff0f76513e1)
 
 ### Direct n-gram row cache
 
@@ -140,7 +140,7 @@ head and is slower, as does a pack whose head is int8 rows (`head_i8`, the publi
 
 `--mtp-window` limits MTP attention to the last N cells (default 32768, or 0 for every cell). With KV streaming enabled
 (`--kv-resident` above 0), a window shorter than the configured context can keep the draft KV in a GPU ring backed by
-pinned host RAM. If Basalt cannot pin the host copy, it keeps the draft KV in VRAM.
+pinned host RAM. If Stralith cannot pin the host copy, it keeps the draft KV in VRAM.
 
 The working draft KV can grow elastically when the session supports elastic KV and there are no per-slot draft stores.
 With per-slot stores the working KV is backed at startup, even when the stores and the target KV start smaller. When

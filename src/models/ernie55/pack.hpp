@@ -1,14 +1,14 @@
 // src/models/ernie55/pack.hpp - ERNIE-5.5-Flash .basalt pack geometry, tensor table, and MXFP4 experts layout.
 #pragma once
 
-#include "basalt/core/model_file.hpp"
+#include "stralith/core/model_file.hpp"
 
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 struct Geometry {
     int n_layers = 0, n_dense = 1, n_embd = 0, n_ff = 0, n_vocab = 0;
@@ -112,4 +112,4 @@ bool open_pack(const std::string& path, Pack& p, std::string& err);
 /// Checks whether every F32 element in `[off, off + bytes)` of `fd` has zero low 16 bits (an exact BF16 value).
 bool f32_range_is_bf16(int fd, uint64_t off, uint64_t bytes, bool& exact, std::string& err);
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

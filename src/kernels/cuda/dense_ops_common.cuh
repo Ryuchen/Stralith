@@ -2,21 +2,21 @@
 // error check, the block count of a launch, and the warp and block sums.
 #pragma once
 
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 #include <cstdlib>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int HD = 256;   // attention head width
 
 void check(const char* what) {
     const cudaError_t e = cudaGetLastError();
-    if (e != cudaSuccess) { basalt::log::error("basalt", "%s: %s", what, cudaGetErrorString(e)); std::exit(1); }
+    if (e != cudaSuccess) { stralith::log::error("stralith", "%s: %s", what, cudaGetErrorString(e)); std::exit(1); }
 }
 
 unsigned blocks_for(int64_t n, int t = 256) { return (unsigned) ((n + t - 1) / t); }
@@ -40,4 +40,4 @@ __device__ __forceinline__ float block_sum(float v, float* red) {
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -273,7 +273,7 @@ void guard_forms_cases(const std::string& jo, std::string& err) {
     {   // Qwen's calls: the grammar starts where a call does, a <tool_call> followed by its <function=; prose that
         // quotes the tag stays free text
         const ToolForm saved_tf = tool_form();
-        basalt::program::grammar::set_tool_form(basalt::program::qwen_tool_form());
+        stralith::program::grammar::set_tool_form(stralith::program::qwen_tool_form());
         const PackVocab cv = load_chars();
         std::string err;
         const std::string tools =

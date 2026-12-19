@@ -1,10 +1,10 @@
-// tests/program/doctor_test.cpp - what `basalt doctor` says about a machine it is handed (no GPU, no driver needed).
+// tests/program/doctor_test.cpp - what `stralith doctor` says about a machine it is handed (no GPU, no driver needed).
 #include "doctor.hpp"
 
 #include <cstdio>
 #include <string>
 
-using namespace basalt::program::cli;
+using namespace stralith::program::cli;
 
 namespace {
 bool has(const std::string& text, const char* part) { return text.find(part) != std::string::npos; }

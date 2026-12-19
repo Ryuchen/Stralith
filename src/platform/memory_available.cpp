@@ -1,9 +1,9 @@
-// src/platform/memory_available.cpp - see include/basalt/platform/memory.hpp.
+// src/platform/memory_available.cpp - see include/stralith/platform/memory.hpp.
 // This file: the memory the host can give (the cgroup and /proc readers), the RAM budget, the memory watchdog and the
 // RAM guard.
 #include "memory_internal.hpp"
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 namespace {
 // `avail` less the CMA pageblocks (see HostMemory::pinnable)
@@ -155,9 +155,9 @@ struct LoadMemorySample {
 bool read_host_available_memory(HostMemory& m, const std::string& meminfo_arg, const std::string& self_cgroup_arg,
                                 const std::string& cgroup_root_arg, LoadMemorySample* sample = nullptr) {
     m = HostMemory{};
-    const std::string meminfo = meminfo_arg.empty() ? basalt::platform::meminfo_path() : meminfo_arg;
-    const std::string self_cgroup = self_cgroup_arg.empty() ? basalt::platform::self_cgroup_path() : self_cgroup_arg;
-    const std::string cgroup_root = cgroup_root_arg.empty() ? basalt::platform::cgroup_root() : cgroup_root_arg;
+    const std::string meminfo = meminfo_arg.empty() ? stralith::platform::meminfo_path() : meminfo_arg;
+    const std::string self_cgroup = self_cgroup_arg.empty() ? stralith::platform::self_cgroup_path() : self_cgroup_arg;
+    const std::string cgroup_root = cgroup_root_arg.empty() ? stralith::platform::cgroup_root() : cgroup_root_arg;
     if (meminfo.empty()) {
         // No memory accounting files and no cgroup hierarchy here: the OS reading is the whole answer, and there is
         // no container limit tighter than it.
@@ -347,15 +347,15 @@ struct MemoryWatchdog {
                 if (avail > 0 && avail < floor_bytes) {
                     const auto group = sample.group.string();
                     const uint64_t reserve = ram_reserve();
-                    basalt::log::info("basalt", "RAM load check: %llu MiB available (%s%s%s), %llu MiB on host, "
+                    stralith::log::info("stralith", "RAM load check: %llu MiB available (%s%s%s), %llu MiB on host, "
                                                 "%llu MiB required, %llu MiB reserve",
                                       (unsigned long long) (avail >> 20), sample.source, group.empty() ? "" : " at ",
                                       group.c_str(), (unsigned long long) (sample.host_available >> 20),
                                       (unsigned long long) (floor_bytes >> 20), (unsigned long long) (reserve >> 20));
-                    basalt::log::error("basalt", "%s",
+                    stralith::log::error("stralith", "%s",
                                        ram_exhausted_message(avail, g_resident_mode.load(), g_resident_copy.load(),
                                                              reserve).c_str());
-                    std::fflush(basalt::log::stream());
+                    std::fflush(stralith::log::stream());
                     hard_exit(1);
                 }
                 std::unique_lock<std::mutex> lk(wait_mu);
@@ -509,16 +509,16 @@ void guard_judge(uint64_t avail) {
     g_guard_level = level;
     const unsigned long long mib = (unsigned long long) (avail >> 20);
     if (was == RamLevel::Ok && level != RamLevel::Ok)
-        basalt::log::warn("basalt", "RAM low: %llu MiB free < %llu MiB guard", mib, (unsigned long long) (floor >> 20));
+        stralith::log::warn("stralith", "RAM low: %llu MiB free < %llu MiB guard", mib, (unsigned long long) (floor >> 20));
     if (level == RamLevel::Critical && was != RamLevel::Critical && stalls.known)
-        basalt::log::warn("basalt", "RAM critical: %llu MiB free, hard floor %llu MiB, memory stalls some "
+        stralith::log::warn("stralith", "RAM critical: %llu MiB free, hard floor %llu MiB, memory stalls some "
                           "%.0f%% full %.0f%%", mib, (unsigned long long) (hard >> 20), stalls.some, stalls.full);
     if (level == RamLevel::Critical && was != RamLevel::Critical && !stalls.known && avail >= hard)
-        basalt::log::warn("basalt", "RAM critical: %llu MiB free, below the %llu MiB guard for %llu s", mib,
+        stralith::log::warn("stralith", "RAM critical: %llu MiB free, below the %llu MiB guard for %llu s", mib,
                           (unsigned long long) (floor >> 20), (unsigned long long) (below_ms / 1000));
     if (level == RamLevel::Low && was == RamLevel::Critical)
-        basalt::log::info("basalt", "RAM low, no longer critical: %llu MiB free", mib);
-    if (level == RamLevel::Ok && was != RamLevel::Ok) basalt::log::info("basalt", "RAM back: %llu MiB free", mib);
+        stralith::log::info("stralith", "RAM low, no longer critical: %llu MiB free", mib);
+    if (level == RamLevel::Ok && was != RamLevel::Ok) stralith::log::info("stralith", "RAM back: %llu MiB free", mib);
     g_judged = level;
 }
 #if defined(_WIN32)
@@ -590,7 +590,7 @@ void start_ram_guard(uint64_t floor_bytes) {
                 }
                 if (have) {
                     if (!logged_reclaim) {
-                        basalt::log::info("basalt", "RAM guard: mapped experts view given back at %llu MiB free",
+                        stralith::log::info("stralith", "RAM guard: mapped experts view given back at %llu MiB free",
                                      (unsigned long long) (avail >> 20));
                         logged_reclaim = true;
                     }
@@ -631,4 +631,4 @@ void ram_guard_pause(bool paused) {
     if (g_guard_paused.exchange(false) && g_guard_on.load()) guard_judge(available_memory());
 }
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform

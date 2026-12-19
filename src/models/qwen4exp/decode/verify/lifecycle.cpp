@@ -1,42 +1,42 @@
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "common.hpp"
-#include "basalt/models/qwen4exp/shape.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
 #include "expert_plan.hpp"
 #include "diagnostics.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/models/qwen4exp/kernels/i8p_head.hpp"
-#include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
-#include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/q6k_head.hpp"
-#include "basalt/models/qwen4exp/kernels/q80_vhead.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "basalt/kernels/wait_abort.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/models/qwen4exp/kernels/i8p_head.hpp"
+#include "stralith/models/qwen4exp/kernels/fused_gr.hpp"
+#include "stralith/models/qwen4exp/kernels/mid_chain.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/q6k_head.hpp"
+#include "stralith/models/qwen4exp/kernels/q80_vhead.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/kernels/wait_abort.hpp"
+#include "stralith/log.hpp"
 #include <algorithm>
 #include <cmath>
 #include <mutex>
 #include <string>
 
-namespace basalt::core {
+namespace stralith::core {
 using namespace verify_detail;
 
 // ---- the routed-expert counts of the zero-doorbell windows (Verifier::tally_), for the server's expert map
@@ -217,36 +217,36 @@ void Verifier::give_back() {
 
 void Verifier::size_window(int64_t n_vocab, const ModelGeometry& g, int64_t max_cells, int64_t k, int max_t) {
     n_vocab_ = n_vocab;
-    const basalt::kernels::QsaShapes s = shapes_of(g);
-    cap_ = basalt::kernels::qsa_selection_width(basalt::kernels::kTopkMaxCells, s);
+    const stralith::kernels::QsaShapes s = shapes_of(g);
+    cap_ = stralith::kernels::qsa_selection_width(stralith::kernels::kTopkMaxCells, s);
     max_blocks_ = max_cells / s.idx_block + 2;
-    attn_scratch_floats_ = (int64_t) basalt::kernels::qsa_decode_attn_scratch_floats(cap_, s);
+    attn_scratch_floats_ = (int64_t) stralith::kernels::qsa_decode_attn_scratch_floats(cap_, s);
     // the GPU plan's words: counts(4) | start(cap+1) | dst(cap) | tok(cap) | pad | ptr(cap u64) | ptr2(cap u64) | start2(cap+1)
     const int64_t cap = (int64_t) max_t * k;
     plan_i32_ = ((4 + (cap + 1) + cap + cap + 1) & ~1ll) + 4 * cap + (cap + 1) + 1;
 }
 
 uint64_t Verifier::carve(uint8_t* base, const ModelGeometry& g, int64_t k, int max_t) {
-    const basalt::kernels::QsaShapes s = shapes_of(g);
+    const stralith::kernels::QsaShapes s = shapes_of(g);
     const uint64_t T = (uint64_t) max_t, N = (uint64_t) g.n_embd, HC = (uint64_t) g.hc, K = (uint64_t) k;
     const uint64_t C = (uint64_t) g.ssm_conv_channels, ZV = (uint64_t) g.ssm_value_dim, HV = (uint64_t) g.ssm_v_heads;
     const uint64_t NH = (uint64_t) g.n_head, HD = (uint64_t) g.head_dim, NKV = (uint64_t) g.n_head_kv;
     const uint64_t IQ = (uint64_t) g.idx_q_heads, ID = (uint64_t) g.idx_key_dim;
     const uint64_t nG = (uint64_t) g.n_gdn_layers(), nQ = (uint64_t) g.n_qsa_layers();
-    const uint64_t HS = (uint64_t) basalt::kernels::NG_HIST * basalt::kernels::ple_hc_dim();
+    const uint64_t HS = (uint64_t) stralith::kernels::NG_HIST * stralith::kernels::ple_hc_dim();
     const uint64_t TS = (uint64_t) (s.idx_block - 1) * ID;
     const int max_in = (int) std::max<uint64_t>(std::max<uint64_t>(std::max<uint64_t>(N, ZV), NH * HD),
                                                 g.dense() ? (uint64_t) g.n_ff : 0);   // a dense feed-forward's down projection reads its width
     Bump b;
     b.base = base;
-    tok_ = b.take<int32_t>(T); step_ = b.take<int32_t>(T * basalt::kernels::kStepCount);
+    tok_ = b.take<int32_t>(T); step_ = b.take<int32_t>(T * stralith::kernels::kStepCount);
     pos_ = b.take<int32_t>(T * (NH + NKV + IQ)); commit_ = b.take<int32_t>(2 + T + nG);
     ple_ = b.take<float>(T * N); emb_ = b.take<float>(T * N); R_ = b.take<float>(T * HC * N);
     mixed_ = b.take<float>(T * N); bo_ = b.take<float>(T * N);
     inj_ = b.take<float>(T * HC); inj2_ = b.take<float>(T * HC);
     lo_ = b.take<float>(T * (uint64_t) g.hc_lr); rs_ = b.take<float>(T * HC); xn_ = b.take<float>(T * HC * N);
-    xq_ = b.take<uint8_t>(basalt::kernels::native_q8_1_bytes(max_in, (int) T));
-    sh_xq_ = b.take<uint8_t>(basalt::kernels::native_q8_1_bytes(max_in, (int) T));
+    xq_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes(max_in, (int) T));
+    sh_xq_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes(max_in, (int) T));
     qkv_L_ = b.take<float>(nG * T * C); h_L_ = b.take<float>(nG * T * C);
     gate_L_ = b.take<float>(nG * T * HV); beta_L_ = b.take<float>(nG * T * HV);
     z_ = b.take<float>(T * ZV); y_ = b.take<float>(T * ZV); gab_ = b.take<float>(2 * T * HV);
@@ -261,53 +261,53 @@ uint64_t Verifier::carve(uint8_t* base, const ModelGeometry& g, int64_t k, int m
     shared_ = b.take<float>(T * N); parts_ = b.take<float>(T * K * N); hit_out_ = b.take<float>(T * K * N);
     hit_slot_ = b.take<int32_t>(T * K); hit_dst_ = b.take<int32_t>(T * K); hit_count_ = b.take<int32_t>(4);
     plan_ = b.take<int32_t>((uint64_t) plan_i32_ + 16);
-    staging_ = b.take<uint8_t>((uint64_t) kStagingHost * basalt::kernels::cpu::expert_layout().max_blob);
+    staging_ = b.take<uint8_t>((uint64_t) kStagingHost * stralith::kernels::cpu::expert_layout().max_blob);
     hit_xq_ = b.take<uint8_t>(T * (N / 32) * 34); hit_xs_ = b.take<float>(T * (N / 32));
-    uint64_t nat_act = (N / 32) * 36, nat_scratch = basalt::kernels::native_expert_scratch_bytes((int64_t) (T * K), g.n_ff);
-    for (const auto& f : basalt::kernels::cpu::expert_layout().fmt) {   // the EXL3 types need more of both
-        nat_act = std::max<uint64_t>(nat_act, basalt::kernels::native_expert_act_bytes(f));
-        nat_scratch = std::max<uint64_t>(nat_scratch, basalt::kernels::native_expert_scratch_bytes(
-            basalt::kernels::native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff), (int64_t) (T * K)));
+    uint64_t nat_act = (N / 32) * 36, nat_scratch = stralith::kernels::native_expert_scratch_bytes((int64_t) (T * K), g.n_ff);
+    for (const auto& f : stralith::kernels::cpu::expert_layout().fmt) {   // the EXL3 types need more of both
+        nat_act = std::max<uint64_t>(nat_act, stralith::kernels::native_expert_act_bytes(f));
+        nat_scratch = std::max<uint64_t>(nat_scratch, stralith::kernels::native_expert_scratch_bytes(
+            stralith::kernels::native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff), (int64_t) (T * K)));
     }
     nat_xq_ = b.take<uint8_t>(T * nat_act);
     xh16_ = b.take<uint16_t>(T * N);
     hit_scratch_ = b.take<uint8_t>(std::max<uint64_t>(
-        basalt::kernels::moe_hit_grouped_scratch_bytes((int64_t) (T * K), g.n_embd, g.n_ff), nat_scratch));
+        stralith::kernels::moe_hit_grouped_scratch_bytes((int64_t) (T * K), g.n_embd, g.n_ff), nat_scratch));
     head_mixed_ = b.take<float>(T * N); head_inj_ = b.take<float>(HC);
     sh_gate_ = b.take<float>(T * (uint64_t) g.ffn_width());
     sh_up_ = b.take<float>(T * (uint64_t) g.ffn_width()); sh_g_ = b.take<float>(T + 4);
     head_logits_ = b.take<float>(T * (uint64_t) n_vocab_);
     if (head_on_ && head_form_.vproxy_bytes > 0) {
-        vhead_scratch_ = b.take<uint8_t>(basalt::kernels::q6k_vhead_scratch_bytes());
+        vhead_scratch_ = b.take<uint8_t>(stralith::kernels::q6k_vhead_scratch_bytes());
         head_from_d_ = b.take<int32_t>(4);
     }
     if (head_on_ && head_form_.screened()) {
-        vhead_scratch_ = b.take<uint8_t>(head_form_.i8 ? basalt::kernels::i8p_vhead_scratch_bytes()
-                                                                   : basalt::kernels::q80p_vhead_scratch_bytes());
+        vhead_scratch_ = b.take<uint8_t>(head_form_.i8 ? stralith::kernels::i8p_vhead_scratch_bytes()
+                                                                   : stralith::kernels::q80p_vhead_scratch_bytes());
         head_keep_d_ = b.take<int32_t>(1);
     }
     hist_snap_ = b.take<float>(T * HS);
     ple_win_ = b.take<float>(2 * T * HC * N);
     ple_key_ = b.take<float>(T * HC * N); ple_val_ = b.take<float>(T * N);
-    ple_q8_ = b.take<uint8_t>(basalt::kernels::native_q8_1_bytes((int) N, (int) T));
+    ple_q8_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) N, (int) T));
     {
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         bool need_v8 = false;
         for (int64_t l = 0; lay.native && l < lay.n_layers; ++l) {
-            if (lay.has_per_expert(l) && basalt::kernels::cpu::stq_pair_supported(lay.gu_type(l, 0))) {
+            if (lay.has_per_expert(l) && stralith::kernels::cpu::stq_pair_supported(lay.gu_type(l, 0))) {
                 need_v8 = true;
                 break;
             }
         }
         if (need_v8)
-            v8_descs_ = b.take<basalt::kernels::Exl3ExpertDesc>((uint64_t) g.n_layers * (uint64_t) g.n_expert);
+            v8_descs_ = b.take<stralith::kernels::Exl3ExpertDesc>((uint64_t) g.n_layers * (uint64_t) g.n_expert);
     }
     return b.used;
 }
 
 int Verifier::plan_rows(const ModelGeometry& g, int64_t k, int max_t) {
-    if (!g.dense() && k > 0 && (int64_t) max_t * k > basalt::kernels::kResidentPlanEntries)
-        return std::max(2, basalt::kernels::kResidentPlanEntries / (int) k);
+    if (!g.dense() && k > 0 && (int64_t) max_t * k > stralith::kernels::kResidentPlanEntries)
+        return std::max(2, stralith::kernels::kResidentPlanEntries / (int) k);
     return max_t;
 }
 
@@ -322,10 +322,10 @@ uint64_t Verifier::arena_bytes(const ModelGeometry& g, const NativeHead::Form* h
 }
 
 void Verifier::prepare_device() {
-    basalt::kernels::fused_gr_check();   // once per card: which bitwise-equal hyper-connection read runs there
-    basalt::kernels::hc_fused_init();
-    basalt::kernels::wait_abort_init();
-    basalt::kernels::mid_chain_init();
+    stralith::kernels::fused_gr_check();   // once per card: which bitwise-equal hyper-connection read runs there
+    stralith::kernels::hc_fused_init();
+    stralith::kernels::wait_abort_init();
+    stralith::kernels::mid_chain_init();
 }
 
 bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState& ss, const VerifyHits& hits,
@@ -351,8 +351,8 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     max_t_ = max_t;
     sampling_.greedy = true;      // a fresh verifier samples greedily until set_sampling says otherwise
     sampling_.temperature = 0.0f;
-    if (max_t < 2 || max_t > basalt::kernels::kVerifyMaxT) {
-        err = "verify: the window must hold 2.." + std::to_string(basalt::kernels::kVerifyMaxT) + " tokens";
+    if (max_t < 2 || max_t > stralith::kernels::kVerifyMaxT) {
+        err = "verify: the window must hold 2.." + std::to_string(stralith::kernels::kVerifyMaxT) + " tokens";
         return false;
     }
     if (!g.dense() && (hits.d_res == nullptr || hits.cache_base == nullptr || hits.blob <= 0)) {
@@ -367,7 +367,7 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
         err = "verify: " + why + " (the verify window reproduces the default native decode path)";
         return false;
     }
-    if (!basalt::kernels::fused_gr_supported(g.n_embd, g.hc, g.hc_lr) || ss.k != g.n_expert_used || g.ssm_state_size != 128 ||
+    if (!stralith::kernels::fused_gr_supported(g.n_embd, g.hc, g.hc_lr) || ss.k != g.n_expert_used || g.ssm_state_size != 128 ||
         g.ssm_d_conv != 4) {
         err = "verify: geometry differs from the artifact's";
         return false;
@@ -388,7 +388,7 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
 
     // ---- mapped staging
     bool ok = mapped(T * 4, (void**) &h_tok_, (void**) &m_tok_) &&
-              mapped(T * basalt::kernels::kStepCount * 4, (void**) &h_step_, (void**) &m_step_) &&
+              mapped(T * stralith::kernels::kStepCount * 4, (void**) &h_step_, (void**) &m_step_) &&
               mapped(T * (NH + NKV + IQ) * 4, (void**) &h_pos_, (void**) &m_pos_) &&
               mapped((3 + T + nG) * 4 + 16, (void**) &h_commit_, (void**) &m_commit_) &&
               mapped(64, (void**) &h_pend_, (void**) &m_pend_) &&
@@ -453,17 +453,17 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     }
     carve((uint8_t*) arena_, g, ss.k, max_t);
     if (v8_descs_ != nullptr) {
-        const auto& lay = basalt::kernels::cpu::expert_layout();
-        std::vector<basalt::kernels::Exl3ExpertDesc> hd((size_t) g.n_layers * (size_t) g.n_expert);
+        const auto& lay = stralith::kernels::cpu::expert_layout();
+        std::vector<stralith::kernels::Exl3ExpertDesc> hd((size_t) g.n_layers * (size_t) g.n_expert);
         for (int64_t l = 0; lay.native && l < g.n_layers && l < lay.n_layers; ++l) {
-            if (!lay.has_per_expert(l) || !basalt::kernels::cpu::stq_pair_supported(lay.gu_type(l, 0))) continue;
+            if (!lay.has_per_expert(l) || !stralith::kernels::cpu::stq_pair_supported(lay.gu_type(l, 0))) continue;
             const auto& f = lay.fmt[(size_t) l];
             for (int64_t e = 0; e < g.n_expert; ++e) {
                 hd[(size_t) l * (size_t) g.n_expert + (size_t) e] =
-                    basalt::kernels::exl3_expert_desc_pair1(lay.gu_type(l, e), lay.d_type(l, e), f.n_embd, f.n_ff);
+                    stralith::kernels::exl3_expert_desc_pair1(lay.gu_type(l, e), lay.d_type(l, e), f.n_embd, f.n_ff);
             }
         }
-        if (cudaMemcpy(v8_descs_, hd.data(), hd.size() * sizeof(basalt::kernels::Exl3ExpertDesc),
+        if (cudaMemcpy(v8_descs_, hd.data(), hd.size() * sizeof(stralith::kernels::Exl3ExpertDesc),
                        cudaMemcpyHostToDevice) != cudaSuccess) {
             err = "verify: v8 STQ expert descriptor upload failed";
             return false;
@@ -492,12 +492,12 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
             err = "verify: side stream create failed";
             return false;
         }
-        basalt::log::info("basalt verify", "side branches at stream priority %d", greatest);
+        stralith::log::info("stralith verify", "side branches at stream priority %d", greatest);
     }
     if (cudaStreamCreateWithFlags(&cm_, cudaStreamNonBlocking) != cudaSuccess ||
         cudaEventCreateWithFlags(&ev_commit_go_, cudaEventDisableTiming) != cudaSuccess ||
-        cudaMalloc((void**) &commit_ctl_, sizeof(basalt::kernels::CommitCtl)) != cudaSuccess ||
-        cudaMemset(commit_ctl_, 0, sizeof(basalt::kernels::CommitCtl)) != cudaSuccess) {
+        cudaMalloc((void**) &commit_ctl_, sizeof(stralith::kernels::CommitCtl)) != cudaSuccess ||
+        cudaMemset(commit_ctl_, 0, sizeof(stralith::kernels::CommitCtl)) != cudaSuccess) {
         err = "verify: commit stream create failed";
         return false;
     }
@@ -507,12 +507,12 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
         fin_blocks_ = sms;
         // Qwen4-35B-A3B's windows of five to eight rows take the mid chain on every card (bitwise the three kernels it
         // replaces there, and faster); Flash-Next's keep them at 160 SMs or more
-        mid_max_t_ = sms < 160 || basalt::models::qwen4exp::shape_index() == basalt::models::qwen4exp::kA3bShape
-                         ? basalt::kernels::kMidChainMaxT : 4;
-        gdn_in_place_ = basalt::core::exp_flag("gdn_in_place", 1) != 0;
-        mid_rec_flags_ = basalt::core::exp_flag("mid_rec_flags", 0) != 0;
+        mid_max_t_ = sms < 160 || stralith::models::qwen4exp::shape_index() == stralith::models::qwen4exp::kA3bShape
+                         ? stralith::kernels::kMidChainMaxT : 4;
+        gdn_in_place_ = stralith::core::exp_flag("gdn_in_place", 1) != 0;
+        mid_rec_flags_ = stralith::core::exp_flag("mid_rec_flags", 0) != 0;
     }
-    if (!basalt::kernels::gdn_commit_lazy_none(commit_ctl_) ||
+    if (!stralith::kernels::gdn_commit_lazy_none(commit_ctl_) ||
         cudaStreamCreateWithFlags(&lz_s_, cudaStreamNonBlocking) != cudaSuccess ||
         cudaEventCreateWithFlags(&lz_fork_, cudaEventDisableTiming) != cudaSuccess ||
         cudaEventCreateWithFlags(&lz_join_, cudaEventDisableTiming) != cudaSuccess) {
@@ -562,7 +562,7 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
             ok2 = cudaMalloc((void**) &skip_, 64) == cudaSuccess && cudaMemset(skip_, 0, 64) == cudaSuccess;
         if (ok2 && hits.slot_off != nullptr && hits.n_slots > 0) {
             ok2 = cudaMalloc((void**) &slot_off_d_, (size_t) hits.n_slots * sizeof(unsigned long long)) == cudaSuccess &&
-                  basalt::core::device_copy(slot_off_d_, hits.slot_off, (size_t) hits.n_slots * sizeof(unsigned long long),
+                  stralith::core::device_copy(slot_off_d_, hits.slot_off, (size_t) hits.n_slots * sizeof(unsigned long long),
                              cudaMemcpyHostToDevice) == cudaSuccess;
         }
         if (!ok2) { cudaGetLastError(); all_resident_ = false; device_plan_ = false; }
@@ -582,10 +582,10 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
         }
     }
     if (!dm_init(err)) return false;
-    basalt::log::info("basalt verify", "window up to %d tokens, %.1f MiB of device buffers%s", max_t,
+    stralith::log::info("stralith verify", "window up to %d tokens, %.1f MiB of device buffers%s", max_t,
                  (double) arena_b / 1048576.0,
                  all_resident_ ? " (100% VRAM resident: zero-doorbell graph)" : "");
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

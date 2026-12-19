@@ -1,19 +1,19 @@
 // src/models/qwen4exp/decode/session_loop.cpp - the session's token loop and the single-token graph.
-#include "basalt/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
 #include "session_internal.hpp"
-#include "basalt/models/qwen4exp/kernels/mrope.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/models/qwen4exp/kernels/mrope.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
 #include <algorithm>
 
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/platform/compiler.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 #include <cstring>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 
 bool SessionLoopScratch::init(size_t parts_bytes_in, std::string& err) {
     if (y_miss != nullptr || probe != nullptr) {
@@ -170,7 +170,7 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
                 return false;
             }
             if (rang) break;                             // rung, and the graph is still running: the overlap
-            basalt::platform::cpu_relax();
+            stralith::platform::cpu_relax();
         }
         if (mid_graph) ++gr.rings_mid_graph;
         // the window, from just before the launch to the instant the ring was seen
@@ -338,18 +338,18 @@ bool session_capture_token(const WeightTable& tables, const ModelGeometry& g, Se
         if (!ok) { err = "session_capture_token: pre layer " + std::to_string(l) + ": " + err; break; }
         if (hits != nullptr) {
             // After the ring (and the shared expert): the GPU's experts run while the CPU computes the misses.
-            basalt::kernels::moe_hit_select(s.moe.ids, hits->d_res + l * hits->n_expert, (int) s.k,
+            stralith::kernels::moe_hit_select(s.moe.ids, hits->d_res + l * hits->n_expert, (int) s.k,
                                             (int) hits->n_expert, hits->d_slot, hits->d_dst, hits->d_count, (void*) cs);
-            basalt::kernels::quantize_q8_0_scaled(s.block.mixed, hits->x_q8, hits->x_scale, g.n_embd, (void*) cs);
-            basalt::kernels::moe_hit_grouped_s2_dev(hits->cache_base, hits->d_slot, hits->d_dst, hits->d_count, s.k,
+            stralith::kernels::quantize_q8_0_scaled(s.block.mixed, hits->x_q8, hits->x_scale, g.n_embd, (void*) cs);
+            stralith::kernels::moe_hit_grouped_s2_dev(hits->cache_base, hits->d_slot, hits->d_dst, hits->d_count, s.k,
                                                     hits->blob, hits->x_q8, hits->scratch, hits->hit_out, (void*) cs,
                                                     hits->x_scale);
         }
-        basalt::kernels::doorbell_wait(s.db->d_flag, s.db->d_seq, (void*) cs);
+        stralith::kernels::doorbell_wait(s.db->d_flag, s.db->d_seq, (void*) cs);
         // A kernel, not a memcpy node: a copy-engine node splits the driver's submission into extra flushes.
-        basalt::kernels::copy_from_mapped(parts_dev, y_dev, (int64_t) (parts_bytes / sizeof(float)), (void*) cs);
+        stralith::kernels::copy_from_mapped(parts_dev, y_dev, (int64_t) (parts_bytes / sizeof(float)), (void*) cs);
         if (hits != nullptr)
-            basalt::kernels::moe_hit_add(parts_dev, hits->hit_out, hits->d_dst, hits->d_count, s.k, g.n_embd, (void*) cs);
+            stralith::kernels::moe_hit_add(parts_dev, hits->hit_out, hits->d_dst, hits->d_count, s.k, g.n_embd, (void*) cs);
         ok = block_layer_post(tables, g, l, s.k, s.moe, s.block, parts_dev, (void*) cs, err);
         if (!ok) { err = "session_capture_token: post layer " + std::to_string(l) + ": " + err; break; }
         if (qsa) ++qsa_index;
@@ -397,7 +397,7 @@ bool session_run_token(const ModelGeometry& g, int64_t pos, int32_t pos_base, Se
         uint32_t spins = 0;
         progress_at("token: waiting for the GPU to reach layer", l);
         while (*seq < want) {
-            basalt::platform::cpu_relax();
+            stralith::platform::cpu_relax();
             if ((++spins & 1023u) != 0) continue;
             const auto now = Clock::now();
             if (now - last_flush > std::chrono::microseconds(flush_us)) {
@@ -416,12 +416,12 @@ bool session_run_token(const ModelGeometry& g, int64_t pos, int32_t pos_base, Se
                 return false;
             }
         }
-        basalt::platform::load_fence();   // the ring was seen: what it covers is read after it
+        stralith::platform::load_fence();   // the ring was seen: what it covers is read after it
         const auto t1 = Clock::now();
         progress_at("token: the CPU experts of layer", l);
         if (pool != nullptr) pool(user, s.db->h_x_f, s.db->h_ids, s.db->h_weights, g.n_embd, s.k, y_miss_host);
         std::atomic_thread_fence(std::memory_order_seq_cst);
-        basalt::platform::store_fence();
+        stralith::platform::store_fence();
         *flag = want;
         const auto t2 = Clock::now();
         tg.ms_wait += std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -440,4 +440,4 @@ void token_graph_free(TokenGraph& tg) {
     tg = TokenGraph{};
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

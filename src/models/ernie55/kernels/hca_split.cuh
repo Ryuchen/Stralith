@@ -6,10 +6,10 @@
 #include "hca_common.cuh"
 #include "hca_mma512.cuh"
 
-#include "basalt/kernels/mma_f16.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/kernels/mma_f16.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -22,7 +22,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // ---- decode windows: the positions split across blocks ---------------------------------------------------------
 //
@@ -677,4 +677,4 @@ void hca_post_rope_q8(const float* in, const float* mix, const int32_t* pos, int
                    mix, pos, n_heads, head_dim, heads_per_group, n_tokens, rt, (Q81*) xq);
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

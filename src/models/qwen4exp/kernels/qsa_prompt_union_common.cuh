@@ -3,16 +3,16 @@
 // qsa_prompt_union.cu's head and THIRD_PARTY_LICENSES).
 #pragma once
 
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
-#include "basalt/prefill/i8_rows.cuh"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
+#include "stralith/prefill/i8_rows.cuh"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int UQ = 8;                 // queries per tile
@@ -61,7 +61,7 @@ __device__ __forceinline__ void rowq_emit(const RowQ& rq, const uint16_t* o16, i
     const int K = n_kv_heads * 8 * 256;
     float amax = 0.0f;
     for (int h = 0; h < n_kv_heads; ++h) amax = fmaxf(amax, __ldcg(rq.pamax + (size_t) qi * n_kv_heads + h));
-    const float inv = basalt::prefill::i8::row_inv(amax);
+    const float inv = stralith::prefill::i8::row_inv(amax);
     const uint16_t* row = o16 + (size_t) qi * K;
     int8_t* dst = rq.codes + (size_t) qi * K;
     for (int c = i * 8; c < K; c += nt * 8) {
@@ -70,10 +70,10 @@ __device__ __forceinline__ void rowq_emit(const RowQ& rq, const uint16_t* o16, i
         const float2 b = __half22float2(*reinterpret_cast<const __half2*>(&u.y));
         const float2 e = __half22float2(*reinterpret_cast<const __half2*>(&u.z));
         const float2 f = __half22float2(*reinterpret_cast<const __half2*>(&u.w));
-        basalt::prefill::i8::codes4(dst + c, a.x, a.y, b.x, b.y, inv);
-        basalt::prefill::i8::codes4(dst + c + 4, e.x, e.y, f.x, f.y, inv);
+        stralith::prefill::i8::codes4(dst + c, a.x, a.y, b.x, b.y, inv);
+        stralith::prefill::i8::codes4(dst + c + 4, e.x, e.y, f.x, f.y, inv);
     }
-    if (i == 0) rq.scales[qi] = basalt::prefill::i8::row_scale(amax);
+    if (i == 0) rq.scales[qi] = stralith::prefill::i8::row_scale(amax);
 }
 
 __device__ __forceinline__ int swz(int row, int col) { return col ^ ((row & 7) << 3); }   // halves
@@ -133,4 +133,4 @@ __device__ __forceinline__ int u_q_position(int d) {
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

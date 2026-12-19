@@ -4,7 +4,7 @@
 #include <limits>
 
 int main() {
-    using basalt::models::qwen4exp::serve::verify_tail;
+    using stralith::models::qwen4exp::serve::verify_tail;
     const float strong[] = {0.99f, 0.99f, 0.99f, 0.99f, 0.99f, 0.99f, 0.99f};
     const float weak[] = {0.55f, 0.15f};
     const float marginal[] = {0.92f, 0.55f};

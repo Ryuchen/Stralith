@@ -1,7 +1,7 @@
 // src/models/qwen35/adapter.cpp - the Qwen3.5-family dense hybrid (Qwen3.8-27B): registers the architecture and hands out its loader.
 #include "models/qwen35/loaded.hpp"
 
-namespace basalt::models::qwen35 {
+namespace stralith::models::qwen35 {
 namespace {
 
 class Adapter final : public model::ModelAdapter {
@@ -43,14 +43,14 @@ public:
     model::KvFormats kv_formats() const override { return {{"fp16"}, {"int8"}, {"nvfp4"}, {"k8v5", true}}; }
 
     std::optional<int> finish_flags(program::CommonOptions& o) const override {
-        if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt qwen35")) return code;
+        if (const auto code = model::check_kv(kv_formats(), o.kv, "stralith qwen35")) return code;
         if ((o.kv == "nvfp4" || o.kv == "k8v5") && o.kv_resident > 0) {
-            basalt::log::error("basalt qwen35", "--kv %s keeps every cell on the card: leave --kv-resident off", o.kv.c_str());
+            stralith::log::error("stralith qwen35", "--kv %s keeps every cell on the card: leave --kv-resident off", o.kv.c_str());
             return 2;
         }
-        if (const auto code = model::check_rope_flags(o.rope, "basalt qwen35")) return code;
+        if (const auto code = model::check_rope_flags(o.rope, "stralith qwen35")) return code;
         if (o.kv_resident < 0) {
-            basalt::log::error("basalt qwen35", "--kv-resident %lld: cells per attention layer kept in VRAM, or 0 (all)",
+            stralith::log::error("stralith qwen35", "--kv-resident %lld: cells per attention layer kept in VRAM, or 0 (all)",
                                (long long) o.kv_resident);
             return 2;
         }
@@ -64,12 +64,12 @@ public:
             }
         }
         if (o.spec_given && (o.spec < 0 || o.spec > spec_limit)) {
-            basalt::log::error("basalt qwen35", "--spec %d: 0 (off) to %d", o.spec, spec_limit);
+            stralith::log::error("stralith qwen35", "--spec %d: 0 (off) to %d", o.spec, spec_limit);
             return 2;
         }
         if (!o.spec_given) o.spec = has_drafter(o.model) ? default_spec() : 0;
         if (o.spec >= 2 && !has_drafter(o.model)) {
-            basalt::log::warn("basalt qwen35", "--spec %d off: the pack has no drafter layer", o.spec);
+            stralith::log::warn("stralith qwen35", "--spec %d off: the pack has no drafter layer", o.spec);
             o.spec = 0;
         }
         return std::nullopt;
@@ -94,10 +94,10 @@ private:
 std::unique_ptr<model::ModelAdapter> make_adapter() { return std::make_unique<Adapter>(false); }
 std::unique_ptr<model::ModelAdapter> make_moe_adapter() { return std::make_unique<Adapter>(true); }
 
-}  // namespace basalt::models::qwen35
+}  // namespace stralith::models::qwen35
 
 // The routed-expert variant is the same adapter and layers with a routed-expert FFN, so it is registered from this library
-// as its own architecture id; the composition root finds it as basalt::models::qwen35moe::make_adapter().
-namespace basalt::models::qwen35moe {
+// as its own architecture id; the composition root finds it as stralith::models::qwen35moe::make_adapter().
+namespace stralith::models::qwen35moe {
 std::unique_ptr<model::ModelAdapter> make_adapter() { return qwen35::make_moe_adapter(); }
-}  // namespace basalt::models::qwen35moe
+}  // namespace stralith::models::qwen35moe

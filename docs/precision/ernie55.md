@@ -98,7 +98,7 @@ prompts and DSpark drafting:
 - `--route-prior [LAMBDA]`: biases GPU-resident experts by `+LAMBDA` during top-10 selection while preserving the router's own
   weights (bare flag = `0.05`).
 
-Measured with `basalt-bench -t conv,struct,prose` on 2× RTX 5070 Ti (`300 W`, `--gpu 0,1 --gpu-mode peer --kv fp8 --ram-reserve-mib 24576 --pool-workers 20 --peer-reserve-mib 350`):
+Measured with `stralith-bench -t conv,struct,prose` on 2× RTX 5070 Ti (`300 W`, `--gpu 0,1 --gpu-mode peer --kv fp8 --ram-reserve-mib 24576 --pool-workers 20 --peer-reserve-mib 350`):
 
 | Setting | `tg conv` | `tg struct` | `tg prose` | CPU lookups | Dropped routed entries |
 | --- | ---: | ---: | ---: | ---: | --- |

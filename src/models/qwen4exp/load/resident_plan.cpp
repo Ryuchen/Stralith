@@ -1,10 +1,10 @@
-#include "basalt/models/qwen4exp/shared_names.hpp"
-#include "basalt/core/checkpoint_transfer.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/checkpoint_transfer.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
 #include "context.hpp"
 #include "pin_plan.hpp"
 
-namespace basalt::models::qwen4exp::generate {
+namespace stralith::models::qwen4exp::generate {
 
 int resident_plan(Context& context) {
     auto& o = *context.o;
@@ -34,12 +34,12 @@ int resident_plan(Context& context) {
         int64_t max_chunk = 16384;
         int64_t ceiling = std::max<int64_t>(8192, std::min<int64_t>(o.prefill_auto_max, o.max_context));
         bool no_adapt = false;
-        basalt::core::FileCache no_file_cache;
+        stralith::core::FileCache no_file_cache;
         int64_t no_lend = -1;
         std::vector<std::pair<int32_t, int32_t>> no_held, no_only;
         uint64_t no_only_bytes = 0;
         auto no_peer = []() -> int { return 0; };
-        auto& pool = pool_store.emplace(1, basalt::kernels::cpu::PoolAffinity::All);
+        auto& pool = pool_store.emplace(1, stralith::kernels::cpu::PoolAffinity::All);
         drive.d.pool = &pool;
         context.measure_pinned_share = no_share;
         context.lend_pct_for_share = []() -> int64_t { return kMaxLendPct; };
@@ -80,19 +80,19 @@ int resident_plan(Context& context) {
     auto measure_pinned_share = [&]() {
         if (srcp == nullptr || o.prefill_chunk <= 0) return;
         uint64_t pinned = 0, total = 0;
-        const auto& lay = basalt::kernels::cpu::expert_layout();
+        const auto& lay = stralith::kernels::cpu::expert_layout();
         for (int64_t l = 0; l < g.n_layers; ++l)
             for (int64_t e = 0; e < g.n_expert; ++e) {
                 const uint64_t b = lay.blob_size(l, e);
                 total += b;
                 if (srcp->pinned(l, e)) pinned += b;
             }
-        basalt::prefill::Prefill::set_pinned_share(total ? (double) pinned / (double) total : 1.0);
+        stralith::prefill::Prefill::set_pinned_share(total ? (double) pinned / (double) total : 1.0);
     };
     measure_pinned_share();
     // The share of a cache a lent prompt chunk may take: 90% when the copies are DMA from pinned RAM, 85% when host
     // copies are the limit (lending more only streams more through them).
-    auto lend_pct_for_share = [] { return basalt::prefill::Prefill::pinned_share() >= 0.9 ? kMaxLendPct : (int64_t) 85; };
+    auto lend_pct_for_share = [] { return stralith::prefill::Prefill::pinned_share() >= 0.9 ? kMaxLendPct : (int64_t) 85; };
     int64_t auto_lend_pct = lend_pct_for_share();
     // The largest chunk --prefill auto may pick: the operator's ceiling (--prefill auto:N) and never past the context,
     // but never below 8192.  A bare `auto` is cut back once the RAM complement is built (below) to what the lend can
@@ -104,11 +104,11 @@ int resident_plan(Context& context) {
     // own (gpu-mode peer, layer split).
     // STQ PAIR1 packs dequantize routed experts to FP16 per chunk, so splitting a ~16K-24K prompt into two chunks
     // doubles expert dequant and GEMM launch work; allow up to 32768 tokens per chunk (bounded by lendable cache slots).
-    const auto& ex_lay = basalt::kernels::cpu::expert_layout();
+    const auto& ex_lay = stralith::kernels::cpu::expert_layout();
     bool stq_dequant = false;
     if (ex_lay.native) {
         for (const auto& lf : ex_lay.fmt)
-            if (basalt::kernels::cpu::stq_pair_supported(lf.gu_type)) { stq_dequant = true; break; }
+            if (stralith::kernels::cpu::stq_pair_supported(lf.gu_type)) { stq_dequant = true; break; }
     }
     const bool experts_in_vram = cache_fill_bytes >= expert_total_bytes;
     const int64_t kMaxAutoChunk = o.gpus.cards.size() <= 1 && experts_in_vram
@@ -124,7 +124,7 @@ int resident_plan(Context& context) {
         int d0 = 0;
         cudaGetDevice(&d0);
         // the RAM copy, when it is registered after the start's pass, maps itself on each card then
-        const uint64_t pin_map = basalt::core::pin_mapping_bytes(context.src->pin_pending());
+        const uint64_t pin_map = stralith::core::pin_mapping_bytes(context.src->pin_pending());
         const uint64_t first_keep = (uint64_t) peer_split_bytes(d0) + peer_prompt_bytes();
         TierPeers::Open in;
         in.profile = &profile;
@@ -146,17 +146,17 @@ int resident_plan(Context& context) {
         in.copies = !o.peer_exclusive;
         context.peers->set_open(in);
         if (!context.peers->peer_open(o.gpus, err)) {
-            basalt::log::error("basalt", "%s", err.c_str());
+            stralith::log::error("stralith", "%s", err.c_str());
             return err.rfind("gpu-mode peer:", 0) == 0 ? 2 : 1;   // a refusal, or a failure
         }
         return 0;
     };
     // what experts left in the file read through the OS file cache: every expert of the largest layer, and one prompt
     // chunk's reads for the lent slots the copy leaves out (sized below, with the lent slots)
-    basalt::core::FileCache file_cache;
+    stralith::core::FileCache file_cache;
     for (int64_t l = 0; l < g.n_layers; ++l)
         file_cache.layer_bytes = std::max<uint64_t>(file_cache.layer_bytes,
-                                                    basalt::kernels::cpu::expert_layout().layer_total_bytes(l));
+                                                    stralith::kernels::cpu::expert_layout().layer_total_bytes(l));
     // --serve: free places in the RAM copy take the evicted experts (no exchange buffers)
     const bool adapt_fast_on = o.serve && o.adapt_every > 0 && o.adapt_swaps > 0;
     // ---- the host buffers serving takes at its peak, before the RAM copy reads the free memory: RAM held for the prompt
@@ -167,10 +167,10 @@ int resident_plan(Context& context) {
         const int64_t chunk_max = o.prefill_auto ? auto_ceiling : o.prefill_chunk;
         bool ok = true;
         if (o.serve && chunk_max > 0) {
-            for (int b = 0; ok && b < 2; ++b) ok = basalt::core::host_plan((size_t) chunk_max * (size_t) g.n_embd * sizeof(float));
+            for (int b = 0; ok && b < 2; ++b) ok = stralith::core::host_plan((size_t) chunk_max * (size_t) g.n_embd * sizeof(float));
             for (size_t i = 0; ok && i < stages.size(); ++i)   // the main card and every stage but the last hand rows on
                 for (int b = 0; ok && b < 2; ++b)
-                    ok = basalt::core::host_plan((size_t) chunk_max * (size_t) (g.hc * g.n_embd) * sizeof(float));
+                    ok = stralith::core::host_plan((size_t) chunk_max * (size_t) (g.hc * g.n_embd) * sizeof(float));
         }
         if (ok && o.serve && o.prompt_cache > 0) {
             uint64_t bytes = 0;   // a checkpoint: every stage's part
@@ -185,7 +185,7 @@ int resident_plan(Context& context) {
                                          " MiB each): raise it, or turn checkpoints off with --prompt-cache 0");
             // each session's part, and the one a save fills before the least recently used leaves
             for (size_t i = 0; ok && i < parts.size(); ++i)
-                ok = basalt::core::CheckpointBytes::allocator_type::reserve(parts[i], cb.keep, &basalt::core::kCheckpointPin);
+                ok = stralith::core::CheckpointBytes::allocator_type::reserve(parts[i], cb.keep, &stralith::core::kCheckpointPin);
         }
         if (!ok) return fatal_start_error("out of host memory for the prompt path's and the checkpoints' buffers");
     }
@@ -204,13 +204,13 @@ int resident_plan(Context& context) {
     uint64_t stage_lent_bytes = 0;
     for (const auto& stp : stages) {
         const int64_t first = lend_from >= 0
-            ? stp->cache.slots() - serve_loans::cache_slots_for(stp->cache, basalt::prefill::Prefill::bytes_needed(g, stp->ss, lend_chunk))
+            ? stp->cache.slots() - serve_loans::cache_slots_for(stp->cache, stralith::prefill::Prefill::bytes_needed(g, stp->ss, lend_chunk))
             : stp->cache.slots();
         for (const auto& pr : stp->profile) {
             const int32_t slot = stp->cache.slot_of(pr.first, pr.second);
             if (slot < 0) continue;
             if (slot < first) stage_held.push_back(pr);
-            else stage_lent_bytes += basalt::kernels::cpu::expert_layout().blob_size(pr.first, pr.second);
+            else stage_lent_bytes += stralith::kernels::cpu::expert_layout().blob_size(pr.first, pr.second);
         }
     }
     // the elastic KV's tail keeps its experts in RAM too (a slot lent to the KV becomes a CPU miss read from RAM),
@@ -221,18 +221,18 @@ int resident_plan(Context& context) {
     // size): one pure rule over what this machine and pack have, so a given setting is never replaced.  The pool is
     // built here, with the picks.
     {
-        namespace bp = basalt::program;
-        namespace cpu = basalt::kernels::cpu;
-        const auto topo = basalt::platform::detect_cpu_topology(true, basalt::platform::CpuAffinity::All);
+        namespace bp = stralith::program;
+        namespace cpu = stralith::kernels::cpu;
+        const auto topo = stralith::platform::detect_cpu_topology(true, stralith::platform::CpuAffinity::All);
         bp::AutoInputs in;
-        in.ram_total = basalt::platform::total_physical_memory();
+        in.ram_total = stralith::platform::total_physical_memory();
         // the RAM copy is sized from the total RAM (a container's cap lowers it), not the free reading: the page
         // cache the load drops is not free RAM.  A pinned copy is sized from what may be pinned instead.
-        uint64_t base_ram = o.resident_pin ? basalt::platform::pinnable_memory() : in.ram_total;
-        if (base_ram == 0) base_ram = basalt::platform::available_memory();
-        if (basalt::platform::HostMemory hm; basalt::platform::host_available_memory(hm))
+        uint64_t base_ram = o.resident_pin ? stralith::platform::pinnable_memory() : in.ram_total;
+        if (base_ram == 0) base_ram = stralith::platform::available_memory();
+        if (stralith::platform::HostMemory hm; stralith::platform::host_available_memory(hm))
             if (hm.cgroup_limit < base_ram) base_ram = hm.cgroup_limit;
-        in.ram_available = base_ram > 0 ? base_ram : basalt::platform::available_memory();
+        in.ram_available = base_ram > 0 ? base_ram : stralith::platform::available_memory();
         in.peer = o.peer_devices.size() == 1 && o.resident_cpu_experts;   // peer-exclusive: one tier card
         in.serve = o.serve;
         in.worker_cores = (int) topo.worker_cores.size();
@@ -241,24 +241,24 @@ int resident_plan(Context& context) {
         in.hybrid = topo.is_hybrid;
         in.cpu_quota = cpu::cgroup_cpu_quota();
         const uint64_t lent_bytes =
-            (lend_from >= 0 ? (uint64_t) (xcache.slots() - lend_from) * basalt::kernels::cpu::expert_layout().max_blob : 0) +
+            (lend_from >= 0 ? (uint64_t) (xcache.slots() - lend_from) * stralith::kernels::cpu::expert_layout().max_blob : 0) +
             stage_lent_bytes;
-        file_cache.prompt_file_bytes = std::min<uint64_t>(lent_bytes, basalt::platform::kPromptFileReadBytes);
+        file_cache.prompt_file_bytes = std::min<uint64_t>(lent_bytes, stralith::platform::kPromptFileReadBytes);
         in.file_cache = file_cache;
         in.complement_full = expert_total_bytes - std::min(expert_total_bytes, cache_fill_bytes);
         in.complement_peer_excl = in.complement_full - std::min(in.complement_full, peer_expert_room());
         // the RAM copy also holds the free places the adaptive swaps use (see set_spares)
-        const uint64_t blob = basalt::kernels::cpu::expert_layout().max_blob;
+        const uint64_t blob = stralith::kernels::cpu::expert_layout().max_blob;
         const uint64_t spares_full = adapt_fast_on ? (uint64_t) o.adapt_swaps * kSatBoost * blob : 0;
         const uint64_t spares_excl =
             adapt_fast_on ? (uint64_t) (o.adapt_swaps * kSatBoost + std::max(o.peer_adapt_swaps, o.adapt_swaps)) * blob : 0;
         // the lent slots' copies and the spares are kept as far as RAM allows: they do not decide whether the complement fits
         in.extra_full = lent_bytes + spares_full;
         in.extra_peer_excl = lent_bytes + spares_excl;
-        in.floor_bytes = in.ram_available - basalt::core::ram_tier_room(
+        in.floor_bytes = in.ram_available - stralith::core::ram_tier_room(
             in.ram_available,
-            std::max(o.resident_headroom, basalt::core::plan_reserve(basalt::platform::ram_reserve())) +
-                basalt::core::pin_tracking_bytes(basalt::core::host_plan_bytes()),
+            std::max(o.resident_headroom, stralith::core::plan_reserve(stralith::platform::ram_reserve())) +
+                stralith::core::pin_tracking_bytes(stralith::core::host_plan_bytes()),
             o.resident_pin);
         bp::AutoGiven& gv = in.given;
         if (!(in.peer && in.serve) || o.peer_exclusive_given) {   // not applicable, or given
@@ -289,19 +289,19 @@ int resident_plan(Context& context) {
         if (!line.empty()) {
             // the server reads the engine's status lines on stdout
             if (o.serve) { std::printf("%s\n", line.c_str()); std::fflush(stdout); }
-            else basalt::log::info("basalt generate", "%s", line.c_str());
+            else stralith::log::info("stralith generate", "%s", line.c_str());
         }
         auto& pool = pool_store.emplace(cpu::PoolCount{plan.pool_workers, plan.pool_workers_low}, affinity);
         if (pool.is_hybrid() && pool.affinity() != cpu::PoolAffinity::All) {
             const char* aff_str = pool.affinity() == cpu::PoolAffinity::PCores ? "p-cores" : "auto";
-            basalt::log::info("basalt generate", "hybrid CPU detected (%d P-cores / %d threads, %d E-cores), pool workers: %d, affinity: %s",
+            stralith::log::info("stralith generate", "hybrid CPU detected (%d P-cores / %d threads, %d E-cores), pool workers: %d, affinity: %s",
                          pool.p_cores(), pool.p_threads(), pool.e_cores(), pool.workers(), aff_str);
         }
         char quota_note[64] = "";
         if (plan.pool_workers_src == bp::AutoSource::Auto && in.cpu_quota > 0 &&
             plan.pool_workers == (std::max)(1, (int) in.cpu_quota - 1))
             std::snprintf(quota_note, sizeof quota_note, " (quota %.2f CPUs)", in.cpu_quota);
-        basalt::log::info("basalt generate", "%d expert-pool workers%s + the host thread%s", pool.workers(), quota_note,
+        stralith::log::info("stralith generate", "%d expert-pool workers%s + the host thread%s", pool.workers(), quota_note,
                      o.no_pool ? " (UNUSED: --no-pool)" : "");
         drive.d.pool = &pool;
     }
@@ -314,7 +314,7 @@ int resident_plan(Context& context) {
             for (int64_t e = 0; e < g.n_expert; ++e)
                 if (peer.has(l, e)) {
                     peer_only.emplace_back((int32_t) l, (int32_t) e);
-                    peer_only_bytes += basalt::kernels::cpu::expert_layout().blob_size(l, e);
+                    peer_only_bytes += stralith::kernels::cpu::expert_layout().blob_size(l, e);
                 }
     }
 

@@ -616,11 +616,11 @@ class ConcurrencyLifecycleResources(unittest.TestCase):
             fake_proc.stdin = FailingClose()
             fake_proc.stdout = io.StringIO("")  # immediate EOF -> max_context stays 0
             fake_proc.stderr = io.StringIO()
-            fake_proc.wait.side_effect = subprocess.TimeoutExpired("basalt", 5)
+            fake_proc.wait.side_effect = subprocess.TimeoutExpired("stralith", 5)
             with mock.patch("serve.engine.process.lifeline.popen", return_value=fake_proc), \
                     mock.patch("serve.engine.process.narrate_start", lambda *a, **k: None):
                 with self.assertRaises(EngineStartError):
-                    ProcessEngine("basalt", [], log=str(log_path))
+                    ProcessEngine("stralith", [], log=str(log_path))
             self.assertTrue(fake_proc.stdin.called)
             self.assertTrue(fake_proc.stdout.closed)
             self.assertTrue(fake_proc.stderr.closed)

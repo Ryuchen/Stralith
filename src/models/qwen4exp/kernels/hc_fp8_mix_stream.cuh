@@ -5,10 +5,10 @@
 #include "hc_fp8_mix_encoded.cuh"
 #include "hc_fp8_mix_io.cuh"
 
-#include "basalt/kernels/fp8_tma/fp8_gemm.cuh"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/fp8_tma/fp8_gemm.cuh"
+#include "stralith/kernels/pdl.hpp"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---- m <= 2: the stream route ---------------------------------------------------------------------------------------
@@ -176,4 +176,4 @@ __global__ __launch_bounds__(1024, 1) void combine_stream_down(Inputs o, const s
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

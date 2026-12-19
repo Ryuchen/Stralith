@@ -3,7 +3,7 @@
 // sessions' figure alone without a floor; each card's own on a split; unknown when a session does not say.
 #include "card_kv.hpp"
 
-#include "basalt/core/kv_reservoir.hpp"
+#include "stralith/core/kv_reservoir.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -25,9 +25,9 @@ struct Kv {
     uint64_t bytes = 0;
 };
 
-basalt::core::PageSource fake_source() {
+stralith::core::PageSource fake_source() {
     auto next = std::make_shared<unsigned long long>(1);
-    basalt::core::PageSource s;
+    stralith::core::PageSource s;
     s.create = [next](uint64_t, bool* oom) -> unsigned long long {
         if (oom) *oom = false;
         return (*next)++;
@@ -38,11 +38,11 @@ basalt::core::PageSource fake_source() {
 }  // namespace
 
 int main() {
-    using basalt::program::serve::card_kv_bytes;
+    using stralith::program::serve::card_kv_bytes;
     constexpr uint64_t G = 2 << 20;
     std::string err;
     {   // a floor of 10 pages on card 0, sessions mapping some of them and then more than the floor
-        basalt::core::KvReservoir r;
+        stralith::core::KvReservoir r;
         check(r.hold(10 * G, G, fake_source(), err), "hold");
         const auto held = [&](uint64_t mapped_pages) {
             const std::vector<Kv> unmapped = r.free_bytes() > 0 ? std::vector<Kv>{{0, r.free_bytes()}} : std::vector<Kv>{};
@@ -62,7 +62,7 @@ int main() {
         for (const unsigned long long h : got) r.give(h);
     }
     {   // without a floor the figure is the sessions' (an opened reservoir keeps no free page)
-        basalt::core::KvReservoir r;
+        stralith::core::KvReservoir r;
         check(r.open(G, fake_source()), "open");
         const unsigned long long a = r.take(), b = r.take();
         r.give(b);

@@ -1,38 +1,38 @@
 // src/models/inkling2/model_experts.cpp - Inkling 2's expert loading, split and peer placement, and the copies the cards hold.
 #include "models/inkling2/model_internal.hpp"
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device.hpp"
 #include "models/inkling2/caches.hpp"
 #include "models/inkling2/model.hpp"
 #include "models/inkling2/sizing.hpp"
 
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/start_refusal.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/peer_share.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/model/multi_gpu.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/start_refusal.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/peer_share.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/model/multi_gpu.hpp"
 #include "models/inkling2/loan_layout.hpp"
 #include "models/inkling2/plan_charge.hpp"
 #include "models/inkling2/prompt.hpp"
@@ -51,7 +51,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 // with --vram-reserve-mib: what loads after the copies are placed (kernels at their first launch, the windows' graphs),
 // kept free beside the reserve until that much has loaded
@@ -245,16 +245,16 @@ model::Result InklingModel::load_experts(core::LoadPlan& reads, int file, uint64
             for (int e = 0; e < g.n_expert; ++e)
                 if (peer_held(l, e)) by_slot[(size_t) e] = -1;
             int32_t* map = reinterpret_cast<int32_t*>(device_buf((uint64_t) g.n_expert * 4));
-            if (!map || basalt::core::device_copy(map, by_slot.data(), (size_t) g.n_expert * 4, cudaMemcpyHostToDevice) != cudaSuccess)
+            if (!map || stralith::core::device_copy(map, by_slot.data(), (size_t) g.n_expert * 4, cudaMemcpyHostToDevice) != cudaSuccess)
                 return fail("out of device memory loading layer " + std::to_string(l) + "'s expert slots");
             w.slot_map = map;
             int32_t* full = reinterpret_cast<int32_t*>(device_buf((uint64_t) g.n_expert * 4));
-            if (!full || basalt::core::device_copy(full, slot.data(), (size_t) g.n_expert * 4, cudaMemcpyHostToDevice) != cudaSuccess)
+            if (!full || stralith::core::device_copy(full, slot.data(), (size_t) g.n_expert * 4, cudaMemcpyHostToDevice) != cudaSuccess)
                 return fail("out of device memory loading layer " + std::to_string(l) + "'s expert slots");
             w.slot_full = full;
         }
         if (!(w.blob_table = reinterpret_cast<unsigned long long*>(device_buf(table.size() * 8))) ||
-            basalt::core::device_copy(w.blob_table, table.data(), table.size() * 8, cudaMemcpyHostToDevice) != cudaSuccess)
+            stralith::core::device_copy(w.blob_table, table.data(), table.size() * 8, cudaMemcpyHostToDevice) != cudaSuccess)
             return fail("out of device memory loading layer " + std::to_string(l) + "'s expert table");
     }
     cudaSetDevice(device_);
@@ -275,7 +275,7 @@ model::SplitSpec InklingModel::split_spec(const model::GpuCards& c) const {
     for (const model::GpuCards::Card& card : c.cards) {
         cudaSetDevice(card.device);
         size_t free_b = 0, total_b = 0;
-        s.room.push_back(basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? free_b : 0);
+        s.room.push_back(stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? free_b : 0);
     }
     cudaSetDevice(device_);
     return s;
@@ -286,7 +286,7 @@ bool InklingModel::split_place(const model::SplitCut& cut, const std::vector<int
     cut_ = cut.first[1];
     second_ = devices[1];
     split_need_ = cut.need;
-    basalt::log::info("basalt inkling2", "layer split: layers 0..%d on CUDA%d, %d..%d on CUDA%d, %d hand-offs a window", cut_ - 1,
+    stralith::log::info("stralith inkling2", "layer split: layers 0..%d on CUDA%d, %d..%d on CUDA%d, %d hand-offs a window", cut_ - 1,
                       device_, cut_, g.n_layers - 1, second_, split_handoffs(g, cut_));
     return true;
 }
@@ -329,7 +329,7 @@ prefill::ShareRates InklingModel::peer_rates() const {
             rates_loaded_ = true;
         } else if (!rates_warned_) {   // one line per process; the latch is not set, a later read may retry
             rates_warned_ = true;
-            basalt::log::warn("basalt inkling2", "the peer prefill arena is disabled: the cards' link rates could not be read");
+            stralith::log::warn("stralith inkling2", "the peer prefill arena is disabled: the cards' link rates could not be read");
         }
     }
     const Geometry& g = pack_.geo;
@@ -357,11 +357,11 @@ void InklingModel::compute_prefill_arena_() {
         for (const int e : peer_run_order(held)) ram_rows.push_back(est[(size_t) e]);
         const LayerArgs args = build_layer_args(ram_rows, pairs, ram_n(l), layers_[(size_t) l].expert_stride,
                                                g.n_embd, g.n_used);
-        if (::basalt::models::inkling2::layer_arena(args, r).arena) arena_layer_ |= 1ull << l;   // the price took it: the arena holds the run
+        if (::stralith::models::inkling2::layer_arena(args, r).arena) arena_layer_ |= 1ull << l;   // the price took it: the arena holds the run
         else ++declined;
     }
     if (declined > 0)
-        basalt::log::info("basalt inkling2", "gpu-mode peer arena: %d layers declined by the price (the crossing is not the bottleneck or the win is under the margin)", declined);
+        stralith::log::info("stralith inkling2", "gpu-mode peer arena: %d layers declined by the price (the crossing is not the bottleneck or the win is under the margin)", declined);
 }
 
 void InklingModel::fill_prefill_arena() {
@@ -385,7 +385,7 @@ void InklingModel::fill_prefill_arena() {
         uint8_t* arena = spill_arena_[(size_t) l];
         uint8_t* base = peer_base(l);
         if (arena == nullptr || base == nullptr) {
-            basalt::log::warn("basalt inkling2", "gpu-mode peer arena: layer %d is not filled (its arena is unavailable) - prompts cross to the second card as they do today", l);
+            stralith::log::warn("stralith inkling2", "gpu-mode peer arena: layer %d is not filled (its arena is unavailable) - prompts cross to the second card as they do today", l);
             arena_layer_ &= ~(1ull << l);
             continue;
         }
@@ -419,7 +419,7 @@ void InklingModel::fill_prefill_arena() {
                 if (i) missing += ", ";
                 missing += std::to_string(missing_ids[i]);
             }
-            basalt::log::warn("basalt inkling2", "gpu-mode peer arena: layer %d experts %s not filled - prompts cross to the second card as they do today", l, missing.c_str());
+            stralith::log::warn("stralith inkling2", "gpu-mode peer arena: layer %d experts %s not filled - prompts cross to the second card as they do today", l, missing.c_str());
             arena_layer_ &= ~(1ull << l);   // the arena must not stand in for a layer it cannot hold whole
             continue;
         }
@@ -432,7 +432,7 @@ void InklingModel::fill_prefill_arena() {
     }
     cudaSetDevice(device_);
     if (filled > 0) {
-        basalt::log::info("basalt inkling2", "gpu-mode peer arena: %lld of the second card's %lld experts filled into %.2f GiB of arena; prompts run part of each arena-filled layer's rows on the main card",
+        stralith::log::info("stralith inkling2", "gpu-mode peer arena: %lld of the second card's %lld experts filled into %.2f GiB of arena; prompts run part of each arena-filled layer's rows on the main card",
                           (long long) filled, (long long) peer_total, filled_bytes / (double) kGiB);
     }
 }
@@ -490,7 +490,7 @@ bool InklingModel::peer_place(const model::PeerPlacement& p, std::string& err) {
             }
         peer_n_[(size_t) l] = j;   // the count is the map's own: the held run it numbered
         void* d = nullptr;
-        if (cudaMalloc(&d, (size_t) ne * 4) != cudaSuccess || basalt::core::device_copy(d, map.data(), (size_t) ne * 4, cudaMemcpyHostToDevice) != cudaSuccess) {
+        if (cudaMalloc(&d, (size_t) ne * 4) != cudaSuccess || stralith::core::device_copy(d, map.data(), (size_t) ne * 4, cudaMemcpyHostToDevice) != cudaSuccess) {
             cudaSetDevice(device_);
             err = "gpu-mode peer: out of device memory for the expert maps";
             return false;
@@ -546,9 +546,9 @@ model::Result InklingModel::attach(const model::LoadRequest&, std::vector<std::u
                 if (card_of(l) != c) continue;
                 LayerWeights& w = layers_[(size_t) l];
                 kernels::wgemm::q8_planes(w.proj, kProj, E, tmp, nullptr);
-                basalt::core::device_copy(w.proj, tmp, proj_b, cudaMemcpyDeviceToDevice);
+                stralith::core::device_copy(w.proj, tmp, proj_b, cudaMemcpyDeviceToDevice);
                 kernels::wgemm::q8_planes(w.out, E, 3072, tmp, nullptr);
-                basalt::core::device_copy(w.out, tmp, out_b, cudaMemcpyDeviceToDevice);
+                stralith::core::device_copy(w.out, tmp, out_b, cudaMemcpyDeviceToDevice);
                 const uint16_t* proj_sc = reinterpret_cast<const uint16_t*>(w.proj + (size_t) kProj * (size_t) E);
                 prefill::q8::transpose_scales(proj_sc, kProjQ, E, w.proj_q_sc_t, nullptr);
                 prefill::q8::transpose_scales(proj_sc + (size_t) kRowK * nb_e, kProjKV, E, w.proj_k_sc_t, nullptr);
@@ -571,7 +571,7 @@ model::Result InklingModel::attach(const model::LoadRequest&, std::vector<std::u
         if (cudaMalloc(&tmp, head_b) != cudaSuccess)
             return {model::Status::Error, "inkling2: out of device memory converting lm_head to q8_planes"};
         kernels::wgemm::q8_planes(head_, V, E, tmp, nullptr);
-        basalt::core::device_copy(head_, tmp, head_b, cudaMemcpyDeviceToDevice);
+        stralith::core::device_copy(head_, tmp, head_b, cudaMemcpyDeviceToDevice);
         cudaDeviceSynchronize();
         cudaFree(tmp);
     }
@@ -582,9 +582,9 @@ model::Result InklingModel::attach(const model::LoadRequest&, std::vector<std::u
     // that cannot be met is never silently served
     if (spare_) {
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess && free_b < spare_) {
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess && free_b < spare_) {
             return {model::Status::Error,
-                    basalt::core::refuse_settings("inkling2: --vram-reserve-mib " + std::to_string(spare_ / kMiB) +
+                    stralith::core::refuse_settings("inkling2: --vram-reserve-mib " + std::to_string(spare_ / kMiB) +
                                                   " MiB cannot be met after loading: only " + std::to_string(free_b / kMiB) +
                                                   " MiB free; lower --max-context or --spec, or use a bigger card")};
         }
@@ -592,7 +592,7 @@ model::Result InklingModel::attach(const model::LoadRequest&, std::vector<std::u
     if (copies()) {   // the sessions' buffers are in place (their caches back only what the pool gave them): the RAM experts
                       // come back while the card has room beyond its spare
         size_t was_b = 0, free_b = 0, total_b = 0;
-        basalt::core::gpu_mem_info(&was_b, &total_b);
+        stralith::core::gpu_mem_info(&was_b, &total_b);
         sync_room();
         const int64_t before = card_copies();
         const uint64_t moved = promote(held_free(kCardSpare));
@@ -601,8 +601,8 @@ model::Result InklingModel::attach(const model::LoadRequest&, std::vector<std::u
             log_copy_change("startup failed", before);
             return {model::Status::Error, "inkling2: expert copy placement failed"};
         }
-        basalt::core::gpu_mem_info(&free_b, &total_b);
-        basalt::log::info("basalt inkling2", "elastic spill: %lld of %lld RAM experts copied back to the card (%.2f GiB), %.0f -> %.0f MiB "
+        stralith::core::gpu_mem_info(&free_b, &total_b);
+        stralith::log::info("stralith inkling2", "elastic spill: %lld of %lld RAM experts copied back to the card (%.2f GiB), %.0f -> %.0f MiB "
                           "free; they go back to RAM, the least routed first, as a conversation's caches grow",
                           (long long) promoted(), (long long) spill_.spilled, (double) moved / (double) kGiB, (double) was_b / (double) kMiB,
                           (double) free_b / (double) kMiB);
@@ -635,7 +635,7 @@ bool InklingModel::trim_copies() {
         if (!core::vmm::unmap(copies_va_ + (copy_maps_.size() - 1) * gran, gran, copy_maps_.back())) {
             copies_retired_ = true;
             wedge();
-            basalt::log::error("basalt inkling2", "a granule of the expert copies could not be released; restart the engine");
+            stralith::log::error("stralith inkling2", "a granule of the expert copies could not be released; restart the engine");
             return false;
         }
         copy_maps_.pop_back();
@@ -654,7 +654,7 @@ model::Result InklingModel::settle_start() {
         return {};
     }
     size_t free_b = 0, total_b = 0;
-    if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) {   // the count stays as it was
+    if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) {   // the count stays as it was
         (void) cudaGetLastError();
         return {model::Status::Error, "inkling2: the card's free memory could not be read after the server took its buffers"};
     }
@@ -671,7 +671,7 @@ model::Result InklingModel::settle_start() {
         free_now = room();
     }
     if (spare_ && free_now < spare_)
-        return {model::Status::Error, basalt::core::refuse_settings("inkling2: --vram-reserve-mib " + std::to_string(spare_ / kMiB) +
+        return {model::Status::Error, stralith::core::refuse_settings("inkling2: --vram-reserve-mib " + std::to_string(spare_ / kMiB) +
                                                                     " MiB cannot be met beside the server's buffers: only " +
                                                                     std::to_string(free_now / kMiB) +
                                                                     " MiB free; lower --max-context or --spec, or use a bigger card")};
@@ -681,7 +681,7 @@ model::Result InklingModel::settle_start() {
 
 void InklingModel::sync_room() {
     size_t free_b = 0, total_b = 0;
-    room_ = basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? (int64_t) free_b : 0;
+    room_ = stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? (int64_t) free_b : 0;
 }
 
 std::vector<size_t> InklingModel::copy_candidates() const {
@@ -713,16 +713,16 @@ bool InklingModel::join_placement() {
     // every reader of the tables and copies (the sessions' streams, the CPU experts' merge, the loan's uploads) is done
     if (cudaDeviceSynchronize() == cudaSuccess) return true;
     wedge();
-    basalt::log::error("basalt inkling2", "expert copy placement could not be confirmed; restart the engine");
+    stralith::log::error("stralith inkling2", "expert copy placement could not be confirmed; restart the engine");
     return false;
 }
 
 bool InklingModel::publish_copy(size_t pair, const void* ptr) {
     const size_t ne = geo().n_expert, l = pair / ne, e = pair % ne;
     const unsigned long long addr = ptr ? (unsigned long long) ptr : 0;
-    if (basalt::core::device_copy(layers_[l].blob_table + e, &addr, sizeof(addr), cudaMemcpyHostToDevice) == cudaSuccess) return true;
+    if (stralith::core::device_copy(layers_[l].blob_table + e, &addr, sizeof(addr), cudaMemcpyHostToDevice) == cudaSuccess) return true;
     wedge();
-    basalt::log::error("basalt inkling2", "an expert copy table update failed; restart the engine");
+    stralith::log::error("stralith inkling2", "an expert copy table update failed; restart the engine");
     return false;
 }
 
@@ -741,4 +741,4 @@ uint64_t InklingModel::copy_room_wanted(uint64_t keep_free) const {
     return need > room() ? need - room() : 0;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

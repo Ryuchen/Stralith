@@ -1,19 +1,19 @@
 // src/models/qwen4exp/decode/session.cpp - the session's state layout, KV mapping, zeroing and copying.
-#include "basalt/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
 #include "session_internal.hpp"
-#include "basalt/models/qwen4exp/kernels/mrope.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/models/qwen4exp/kernels/mrope.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
 #include <algorithm>
 
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/models/qwen4exp/kernels/ngram.hpp"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/models/qwen4exp/kernels/ngram.hpp"
+#include "stralith/platform/compiler.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 #include <cstring>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 namespace {
 
 constexpr uint64_t SESSION_STATE_ALIGN = 256;
@@ -37,7 +37,7 @@ uint64_t align_up(uint64_t n, uint64_t a) { return (n + a - 1) / a * a; }
 /// `NG_HIST` rows of `hc_dim` floats: the PLE conv's history, which is the ONLY PLE state that lives in the
 /// session arena.  The table and the weights are model-level and the caller owns them.
 static uint64_t ple_hist_bytes() {
-    return (uint64_t) basalt::kernels::NG_HIST * basalt::kernels::ple_hc_dim() * sizeof(float);
+    return (uint64_t) stralith::kernels::NG_HIST * stralith::kernels::ple_hc_dim() * sizeof(float);
 }
 
 uint64_t session_bytes(const ModelGeometry& g, int64_t max_cells, int64_t k, int64_t layer_lo, int64_t layer_hi) {
@@ -212,7 +212,7 @@ void session_release(SessionState& s) {
     for (int64_t j = 0; s.qsa_states != nullptr && j < s.qsa_alloc; ++j) {
         QsaState& q = s.qsa_states[s.qsa_ord0 + j];
         if (q.owns_rope) {
-            basalt::kernels::rope_table_release(q.cos_tab);
+            stralith::kernels::rope_table_release(q.cos_tab);
             q.owns_rope = false;
         }
         qsa_state_release(q);
@@ -348,7 +348,7 @@ uint64_t prompt_session_layout(const ModelGeometry& g, int64_t max_cells, int64_
     for (int64_t j = 0; j < s.qsa_alloc; ++j) qsa_prompt_state_carve(g, max_cells, take(per), s.qsa_states[s.qsa_ord0 + j]);
     s.ple_hist = (float*) take(ple_hist_bytes());
     s.ple.hist = s.ple_hist;
-    s.ple.emb_dev = (float*) take((uint64_t) basalt::kernels::ple_n_embd() * 4);
+    s.ple.emb_dev = (float*) take((uint64_t) stralith::kernels::ple_n_embd() * 4);
     s.ple.scratch = (float*) take(ple_run_scratch_bytes());
     s.ple.token = &s.ple_token;
     s.ple.prev = s.ple_prev;
@@ -407,4 +407,4 @@ bool session_copy_state(SessionState& dst, const SessionState& src, const ModelG
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

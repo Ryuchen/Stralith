@@ -23,7 +23,7 @@
 // SOFTWARE.
 #pragma once
 
-#include "basalt/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
 #include "cache_rows.cuh"
 
 #include <cuda_bf16.h>
@@ -32,7 +32,7 @@
 
 #include <cstdint>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 namespace cg = cooperative_groups;
@@ -70,4 +70,4 @@ __device__ __forceinline__ void rotate_pair(float& x0, float& x1, float pos, flo
 }
 
 }  // namespace
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

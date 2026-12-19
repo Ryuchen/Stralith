@@ -6,20 +6,20 @@
 #include "models/gemma4/experts.hpp"
 #include "models/gemma4/prompt.hpp"
 
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/start_refusal.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/start_refusal.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
 
 #include <cuda_runtime.h>
 
@@ -28,7 +28,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 namespace {
 
 constexpr uint64_t kGiB = 1ull << 30;
@@ -118,7 +118,7 @@ core::KvFloorShape kv_floor_shape(const Pack& pack, KvType kv, bool drafter, int
 }
 
 void mlp_workspace(const Geometry& g, int64_t n_ff_pad, bool mlp_nvfp4, size_t& partial, size_t& tickets) {
-    namespace wg = basalt::kernels::wgemm;
+    namespace wg = stralith::kernels::wgemm;
     partial = tickets = 0;
     if (!mlp_nvfp4) return;
     wg::Call gu;   // the gate and up products in one call, then the down product
@@ -182,7 +182,7 @@ bool Gemma4Model::open_tier(const model::LoadRequest& req, uint64_t need, uint64
     stage_experts_ = (int) (g.n_expert - h);
     stage_slot_ = room.slot;
     core::ExpertTierSpec s;
-    s.area = "basalt gemma4";
+    s.area = "stralith gemma4";
     s.name = "gemma4";
     s.n_layers = g.n_layers;
     s.n_expert = g.n_expert;
@@ -267,7 +267,7 @@ float* Gemma4Model::small(const std::string& name, uint64_t floats, core::LoadPl
 
 bool Gemma4Model::mat(const std::string& name, int64_t rows, int64_t K, core::LoadPlan& reads, int file, Mat& m,
                       std::string& err, bool per_row, bool nvfp4) {
-    namespace nvfp4p = basalt::kernels::nvfp4p;
+    namespace nvfp4p = stralith::kernels::nvfp4p;
     const TensorRef* t = pack_.find(name + ".weight");
     const int type = nvfp4 ? kTypeNvfp4Planes : kTypeF8;
     const uint64_t want = nvfp4 ? (uint64_t) nvfp4p::bytes(rows, K) : (uint64_t) rows * K;
@@ -293,7 +293,7 @@ bool Gemma4Model::mat(const std::string& name, int64_t rows, int64_t K, core::Lo
     m.w = static_cast<uint8_t*>(p);
     m.rows = rows;
     m.K = K;
-    m.fmt = nvfp4 ? basalt::kernels::wgemm::Format::Nvfp4 : basalt::kernels::wgemm::Format::F8;
+    m.fmt = nvfp4 ? stralith::kernels::wgemm::Format::Nvfp4 : stralith::kernels::wgemm::Format::F8;
     weight_bytes_ += t->bytes;
     m.scale = small(name + ".scale", per_row ? (uint64_t) rows : 1, reads, file, err);
     return m.scale != nullptr;
@@ -337,7 +337,7 @@ model::Result Gemma4Model::plan(const model::LoadRequest& req, core::LoadPlan& r
         it.off = t->offset;
         it.bytes = t->bytes;
         core::MappedTable embd;
-        if (!core::alloc_mapped_or_vram(t->bytes, it, "basalt gemma4", "the token embedding",
+        if (!core::alloc_mapped_or_vram(t->bytes, it, "stralith gemma4", "the token embedding",
                                         [&](uint64_t b) { return device_buf(b); }, embd, err))
             return fail(err);
         embd_host_ = static_cast<uint16_t*>(embd.host);
@@ -410,7 +410,7 @@ model::Result Gemma4Model::plan(const model::LoadRequest& req, core::LoadPlan& r
             return fail("experts of a type other than NVFP4 or MXFP8 at layer " + std::to_string(l));
         if (el.gu_type == kTypeMxfp8 && E % 128)
             return fail("MXFP8 experts need a hidden size that is a multiple of 128 (layer " + std::to_string(l) + ")");
-        if (el.blob_bytes != basalt::kernels::native_expert_layout(el.gu_type, el.d_type, E, g.n_ff_exp).bytes)
+        if (el.blob_bytes != stralith::kernels::native_expert_layout(el.gu_type, el.d_type, E, g.n_ff_exp).bytes)
             return fail("experts.layout: the blobs of layer " + std::to_string(l) + " are not the size of their type");
         mxfp8_experts_ = mxfp8_experts_ || el.gu_type == kTypeMxfp8;
         w.gu_type = el.gu_type;
@@ -465,14 +465,14 @@ model::Result Gemma4Model::plan(const model::LoadRequest& req, core::LoadPlan& r
     uint64_t vision_room = 0, vision_modules = 0;
     if (req.vision) {
         size_t before = 0, after = 0, total = 0;
-        basalt::core::gpu_mem_info(&before, &total);
+        stralith::core::gpu_mem_info(&before, &total);
         if (!vis_.stage(pack_.vision, g.n_embd, g.image_cells, err)) return fail("vision: " + err);
-        basalt::core::gpu_mem_info(&after, &total);
+        stralith::core::gpu_mem_info(&after, &total);
         vision_modules = std::min<uint64_t>(before > after ? before - after : 0, kCardSpare / 4);
         const uint64_t region = vis_.region_bytes(), lent = PromptPath::bytes(g, n_ff_pad_, mlp_nvfp4_, want, kv_, mxfp8_experts_);
         vision_room = region > lent ? region - lent : 0;
         vis_.set_lender({[this](uint64_t bytes, std::string& e) { return lend_room(bytes, e); }, [this] { refill(); }});
-        basalt::log::info("basalt gemma4", "image encoder: %.2f GiB staged in page-locked RAM (its kernels' %.0f MiB inside the "
+        stralith::log::info("stralith gemma4", "image encoder: %.2f GiB staged in page-locked RAM (its kernels' %.0f MiB inside the "
                           "card's spare), a request's pictures take %.2f GiB of the card while they are read, lent by the prompt "
                           "path's buffers (%.2f GiB)",
                           (double) vis_.weights_bytes() / (double) kGiB, (double) vision_modules / (double) kMiB,
@@ -483,9 +483,9 @@ model::Result Gemma4Model::plan(const model::LoadRequest& req, core::LoadPlan& r
     if (want < 1024 || (g.context_length > 0 && want > g.context_length))
         return fail("--max-context " + std::to_string(want) + " is outside 1,024 .. " + std::to_string(g.context_length));
     size_t free_b = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free_b, &total_b);
+    stralith::core::gpu_mem_info(&free_b, &total_b);
     const program::VramReserve reserve = program::resolve_vram_reserve(req.vram_reserve_given, req.vram_reserve_mib, models::kGemma4Reserve.mib, 0);
-    program::log_vram_reserve("basalt gemma4", reserve);
+    program::log_vram_reserve("stralith gemma4", reserve);
     const uint64_t asked = (uint64_t) reserve.mib * kMiB;
     card_spare_ = asked > vision_modules ? asked - vision_modules : 0;   // [vision]
     const uint64_t spare = card_spare_ + vision_room;
@@ -528,7 +528,7 @@ model::Result Gemma4Model::plan(const model::LoadRequest& req, core::LoadPlan& r
         std::snprintf(ex, sizeof ex, ", experts (%s) %.2f GiB on the card (%lld of %d a layer), %.2f GiB in RAM", fmt.c_str(),
                       (double) experts / (double) kGiB, (long long) (tier_->gpu_slots() / g.n_layers), g.n_expert,
                       (double) tier_->ram_bytes() / (double) kGiB);
-    basalt::log::info("basalt gemma4", "weights: projections and head %.2f GiB (%s)%s, embedding %.2f GiB in %s; context "
+    stralith::log::info("stralith gemma4", "weights: projections and head %.2f GiB (%s)%s, embedding %.2f GiB in %s; context "
                       "%lld x %llu sessions, %s KV",
                       (double) weight_bytes_ / (double) kGiB, mlp_nvfp4_ ? "FP8, the MLP NVFP4" : "FP8", ex,
                       (double) V * E * 2 / (double) kGiB, embd_host_ ? "RAM" : "VRAM",
@@ -552,7 +552,7 @@ model::Result Gemma4Model::attach(const model::LoadRequest& req, std::vector<std
         // with the KV pool a slot costs only its own small buffers idle: slots past the first are made while the pool keeps
         // one conversation of the whole context (running slots share it; a long conversation preempts the newest)
         if (i > 0 && pool_room() < floor_shape_.plan.conv(ctx_) + kSessionGraphs + kSessionOwn + floor_extra_) {
-            basalt::log::info("basalt gemma4", "%d slots of %d: the next would leave the KV pool short of one conversation of the "
+            stralith::log::info("stralith gemma4", "%d slots of %d: the next would leave the KV pool short of one conversation of the "
                               "whole context", i, req.sessions);
             break;
         }
@@ -576,7 +576,7 @@ model::Result Gemma4Model::attach(const model::LoadRequest& req, std::vector<std
                 !core::check_kv_floors({{&kv_pool_, (uint64_t) held.plan.slots * kSessionGraphs}}, e))
                 return {model::Status::Error, e};
         }
-        basalt::log::info("basalt gemma4", "KV pool: %.2f GiB for the running slots' logits (%.0f MiB each at least), rings and cells, "
+        stralith::log::info("stralith gemma4", "KV pool: %.2f GiB for the running slots' logits (%.0f MiB each at least), rings and cells, "
                           "%lld positions in all (%.1f KiB each)", (double) budget / (double) kGiB, (double) least_ / (double) kMiB,
                           (long long) (budget / std::max<uint64_t>(position_bytes(), 1)), (double) position_bytes() / 1024.0);
     }
@@ -602,7 +602,7 @@ int Gemma4Model::window_rows() const {
 
 uint64_t Gemma4Model::pool_room() const {
     size_t free_b = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free_b, &total_b);
+    stralith::core::gpu_mem_info(&free_b, &total_b);
     return free_b > pool_spare_ ? free_b - pool_spare_ : 0;
 }
 
@@ -613,7 +613,7 @@ bool Gemma4Model::lend_room(uint64_t bytes, std::string& err) {
         parked_ = true;
     }
     size_t free_b = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free_b, &total_b);
+    stralith::core::gpu_mem_info(&free_b, &total_b);
     if (free_b >= bytes + card_spare_) return true;
     refill();
     err = "no device memory for the image encoder (" + std::to_string((unsigned long long) (bytes >> 20)) + " MiB beside the card's " +
@@ -628,15 +628,15 @@ void Gemma4Model::refill() {
     std::string err;
     if (prompt_ && !prompt_->unpark(err)) {
         // no prompt may run without them: the card is out of memory it just had
-        basalt::log::error("basalt gemma4", "the prompt path's buffers lent to the image encoder cannot come back to the card: %s",
+        stralith::log::error("stralith gemma4", "the prompt path's buffers lent to the image encoder cannot come back to the card: %s",
                            err.c_str());
         std::abort();
     }
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 // The dry run of a start (memory_plan.hpp): plan()'s weights from the pack's tensor table, its context check against what
 // they leave, and the expert tier's homes (open_tier) from the room past the context's need.
@@ -766,4 +766,4 @@ void plan_memory(const model::MemoryAsk& ask, model::MemoryPlan& p) {
     p.host.available = ask.host_available;
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

@@ -1,29 +1,29 @@
 // src/models/gemma4/prompt.cpp - the prompt path of a Gemma 4 session (prompt.hpp).
 #include "models/gemma4/prompt.hpp"
 
-#include "basalt/model/beside.hpp"
+#include "stralith/model/beside.hpp"
 
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/prefill/fp4_dense.hpp"
-#include "basalt/prefill/fp8_gemm.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
-#include "basalt/prefill/moe_mxfp8.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/prefill/fp4_dense.hpp"
+#include "stralith/prefill/fp8_gemm.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
 #include "models/gemma4/experts.hpp"
 #include "models/gemma4/model.hpp"
 
 #include <algorithm>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
-namespace bk = basalt::kernels;
-namespace fp8 = basalt::prefill::fp8;
-namespace fp4 = basalt::prefill::fp4;
-namespace mx8 = basalt::prefill::mxfp8;
-namespace fp4d = basalt::prefill::fp4_dense;
+namespace bk = stralith::kernels;
+namespace fp8 = stralith::prefill::fp8;
+namespace fp4 = stralith::prefill::fp4;
+namespace mx8 = stralith::prefill::mxfp8;
+namespace fp4d = stralith::prefill::fp4_dense;
 
 constexpr int kTypeMxfp8 = 46;
 
@@ -360,4 +360,4 @@ void PromptPath::layers(int rows, int64_t pos0, bool span, const std::vector<Seg
     }
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

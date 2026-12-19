@@ -1,7 +1,7 @@
 // src/models/ernie55/session_moe.cpp - ERNIE-5.5-Flash session: the expert matmuls, the decode MoE with its readers and joiner, and the row staging.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // Q8_0 matmul y[T, n_out] = xq[T, n_in] @ W[n_out, n_in]^T using pre-quantized xq.
 void ErnieSession::matmul_q8_prequant(const DevTensor* w, const void* xq, float* y, int n_in, int n_out, int T) {
@@ -108,7 +108,7 @@ void ErnieSession::matmul_f32(const float* w, const float* x, float* y, int n_in
     cublasSgemm(cublas_, CUBLAS_OP_T, CUBLAS_OP_N, n_out, T, n_in, &alpha, w, n_in, x, n_in, &beta, y, n_out);
 }
 
-// ---- Fast Prompt MoE (Basalt Tensor-Core MMQ + Copy-Stream Double-Buffering + Dual-GPU PeerShare) ----
+// ---- Fast Prompt MoE (Stralith Tensor-Core MMQ + Copy-Stream Double-Buffering + Dual-GPU PeerShare) ----
 
 // Pre-stage layer `moe_l`'s GPU-1 resident experts on the peer card while the main card runs attention.
 void ErnieSession::prepare_peer(int moe_l, core::ExpertTier* tier) {
@@ -618,4 +618,4 @@ bool ErnieSession::stage_rows(const int32_t* tokens, int64_t pos0, int T, std::s
     return true;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

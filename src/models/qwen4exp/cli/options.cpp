@@ -1,25 +1,25 @@
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "options.hpp"
 #include "../../../program/cli/help.hpp"
 
-#include "basalt/core/model_file.hpp"
-#include "basalt/model/rope_flags.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/qwen4exp/options.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/model/rope_flags.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/qwen4exp/options.hpp"
 
 #include <algorithm>
 #include <cmath>
 
-namespace basalt::models::qwen4exp::cli {
+namespace stralith::models::qwen4exp::cli {
 
-std::string profile_key(const basalt::core::Json& meta) {
-    using T = basalt::core::Json::Type;
-    const basalt::core::Json* kv = meta.get("gguf_kv");
-    const basalt::core::Json* arch = kv ? kv->get("general.architecture") : nullptr;
+std::string profile_key(const stralith::core::Json& meta) {
+    using T = stralith::core::Json::Type;
+    const stralith::core::Json* kv = meta.get("gguf_kv");
+    const stralith::core::Json* arch = kv ? kv->get("general.architecture") : nullptr;
     if (arch == nullptr || !arch->is_string() || arch->s.empty()) return {};
-    const basalt::core::Json* nl = kv->get(arch->s + ".block_count");
-    const basalt::core::Json* ne = kv->get(arch->s + ".expert_count");
+    const stralith::core::Json* nl = kv->get(arch->s + ".block_count");
+    const stralith::core::Json* ne = kv->get(arch->s + ".expert_count");
     if (nl == nullptr || ne == nullptr || nl->type != T::Int || ne->type != T::Int || nl->neg || ne->neg) return {};
     return arch->s + "-" + std::to_string(nl->u64()) + "x" + std::to_string(ne->u64());
 }
@@ -46,11 +46,11 @@ std::optional<int> resolve_model_options(Options& o, bool multi_gpu) {
     }
     if (!o.adapt_every_given && o.serve && !multi_gpu) o.adapt_every = 1;
     if (o.mmap_experts && !o.shared_expert_arena.empty()) {
-        basalt::log::error("basalt generate", "--shared-expert-arena backs the resident arena and cannot be used with --mmap-experts");
+        stralith::log::error("stralith generate", "--shared-expert-arena backs the resident arena and cannot be used with --mmap-experts");
         return 2;
     }
     if (o.resident_cpu_experts && !o.mmap_experts) {
-        basalt::log::error("basalt generate", "--resident-cpu-experts requires --mmap-experts");
+        stralith::log::error("stralith generate", "--resident-cpu-experts requires --mmap-experts");
         return 2;
     }
     return std::nullopt;
@@ -69,7 +69,7 @@ std::optional<int> prepare_input_options(Options& o) {
         o.stop_eos = true;
     }
     if (!have_tokens) {
-        basalt::log::error("basalt generate", "--tokens is required (this build has no tokenizer; see the "
+        stralith::log::error("stralith generate", "--tokens is required (this build has no tokenizer; see the "
                              "header of src/program/generate.cpp)");
         usage();
         return 2;
@@ -77,7 +77,7 @@ std::optional<int> prepare_input_options(Options& o) {
 
     if ((o.ple_io != "direct" && o.ple_io != "ram") || o.ple_row_cache < 0 || o.ple_inflight < 1 ||
         o.ple_inflight > 1024 || !(o.ple_delay_us >= 0)) {
-        basalt::log::error("basalt generate", "invalid --ple-io/--ple-row-cache/--ple-inflight/--ple-delay-us");
+        stralith::log::error("stralith generate", "invalid --ple-io/--ple-row-cache/--ple-inflight/--ple-delay-us");
         return 2;
     }
     return std::nullopt;
@@ -86,31 +86,31 @@ std::optional<int> prepare_input_options(Options& o) {
 std::optional<int> validate_generation_options(const Options& o, bool multi_gpu) {
     // positions, cells and pooled-block indices are cast to int32 on the device path.
     if (o.max_context > 2147483647LL - 8) {
-        basalt::log::error("basalt generate", "--max-context must be below 2^31");
+        stralith::log::error("stralith generate", "--max-context must be below 2^31");
         return 2;
     }
     if (o.max_new <= 0 || o.max_context <= 0 || o.max_new > o.max_context ||
         o.tokens.size() > (size_t) (o.max_context - o.max_new)) {
-        basalt::log::error("basalt generate", "positive --max-new and --max-context must fit the prompt and generation");
+        stralith::log::error("stralith generate", "positive --max-new and --max-context must fit the prompt and generation");
         return 2;
     }
-    if (const auto code = basalt::model::check_rope_flags(o.rope, "basalt generate")) return code;
+    if (const auto code = stralith::model::check_rope_flags(o.rope, "stralith generate")) return code;
     if (!std::isfinite(o.temperature) || o.temperature < 0 || !std::isfinite(o.top_p) ||
         o.top_p <= 0 || o.top_p > 1 || o.top_k < 0 || o.expert_cache < -1 ||
         o.pool_workers < 0) {
-        basalt::log::error("basalt generate", "invalid sampling or resource parameter");
+        stralith::log::error("stralith generate", "invalid sampling or resource parameter");
         return 2;
     }
     if (!(o.prefill_cpu_share >= 0.0 && o.prefill_cpu_share <= 1.0)) {
-        basalt::log::error("basalt generate", "--prefill-cpu-share must be a number from 0 to 1");
+        stralith::log::error("stralith generate", "--prefill-cpu-share must be a number from 0 to 1");
         return 2;
     }
     if (o.peer_exclusive && (o.peer_device < 1 || !o.resident_cpu_experts || !o.serve)) {
-        basalt::log::error("basalt generate", "--peer-exclusive needs a second GPU (--gpu 0,1 --gpu-mode peer), --resident-experts and --serve");
+        stralith::log::error("stralith generate", "--peer-exclusive needs a second GPU (--gpu 0,1 --gpu-mode peer), --resident-experts and --serve");
         return 2;
     }
     if (o.peer_exclusive && o.peer_devices.size() > 1) {
-        basalt::log::error("basalt generate", "--peer-exclusive runs with one peer card (--gpu 0,1 --gpu-mode peer)");
+        stralith::log::error("stralith generate", "--peer-exclusive runs with one peer card (--gpu 0,1 --gpu-mode peer)");
         return 2;
     }
 
@@ -118,7 +118,7 @@ std::optional<int> validate_generation_options(const Options& o, bool multi_gpu)
     // CUDA0's own range - the answer would read another stage's state.  Refused here rather than at the call, so
     // the reason is visible before the model is loaded.
     if (multi_gpu && (o.gpu_only_full || o.gpu_stages)) {
-        basalt::log::error("basalt generate", "--gpu-only-full and --gpu-stages replay the whole model through one "
+        stralith::log::error("stralith generate", "--gpu-only-full and --gpu-stages replay the whole model through one "
                              "session, which a layer split does not have; run them on one GPU (--gpu 0)");
         return 2;
     }
@@ -134,7 +134,7 @@ const char* kv_streaming_error(const std::string& kv, int64_t resident) {
 
 std::optional<int> validate_kv_streaming(const Options& o) {
     if (const char* reason = kv_streaming_error(o.kv, o.kv_resident)) {
-        basalt::log::error("basalt generate", "%s", reason);
+        stralith::log::error("stralith generate", "%s", reason);
         return 2;
     }
     return std::nullopt;
@@ -142,7 +142,7 @@ std::optional<int> validate_kv_streaming(const Options& o) {
 
 std::optional<int> lookup_window(const CommonOptions& o) {
     if (o.suffix_draft <= 0 || o.spec < 2 || o.mtp_max_t != 0) return std::nullopt;
-    return std::min(o.spec, basalt::kernels::kVerifySegMaxT - 2) + 2;
+    return std::min(o.spec, stralith::kernels::kVerifySegMaxT - 2) + 2;
 }
 
 bool normalize_speculation_options(Options& o) {
@@ -156,7 +156,7 @@ bool normalize_speculation_options(Options& o) {
         o.dflash2.clear();
     }
     // Prompt lookup (the suffix drafter, on by default): the MTP keeps its --spec windows and a lookup window may be
-    // up to 2 tokens longer (at most the verifier width); the draft policy (basalt/spec/draft_policy.hpp) takes one only where it pays.
+    // up to 2 tokens longer (at most the verifier width); the draft policy (stralith/spec/draft_policy.hpp) takes one only where it pays.
     // --suffix-draft 0 turns it off.
     if (const auto width = lookup_window(o)) {
         o.mtp_max_t = o.spec;
@@ -165,8 +165,8 @@ bool normalize_speculation_options(Options& o) {
     return no_spec;
 }
 
-basalt::kernels::SamplerParams sampling_options(const Options& o) {
-    basalt::kernels::SamplerParams sp;
+stralith::kernels::SamplerParams sampling_options(const Options& o) {
+    stralith::kernels::SamplerParams sp;
     sp.greedy = o.greedy;
     sp.seed = o.seed;
     sp.top_k = o.top_k;
@@ -176,9 +176,9 @@ basalt::kernels::SamplerParams sampling_options(const Options& o) {
     // per request instead
     if (!o.serve) {
         if (sp.greedy || sp.temperature <= 0.0f)
-            basalt::log::info("basalt generate", "sampling greedy");
+            stralith::log::info("stralith generate", "sampling greedy");
         else
-            basalt::log::info("basalt generate", "sampling temperature=%g top_k=%d top_p=%g seed=%llu",
+            stralith::log::info("stralith generate", "sampling temperature=%g top_k=%d top_p=%g seed=%llu",
                          (double) sp.temperature, sp.top_k > 0 && sp.top_k < 64 ? sp.top_k : 64, (double) sp.top_p,
                          (unsigned long long) sp.seed);
     }
@@ -187,4 +187,4 @@ basalt::kernels::SamplerParams sampling_options(const Options& o) {
     return sp;
 }
 
-}  // namespace basalt::models::qwen4exp::cli
+}  // namespace stralith::models::qwen4exp::cli

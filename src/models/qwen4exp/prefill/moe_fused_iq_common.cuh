@@ -2,27 +2,27 @@
 // the tile geometry and the format constants, and the grouping tables.
 #pragma once
 
-#include "basalt/models/qwen4exp/prefill/moe_fused_iq.hpp"
+#include "stralith/models/qwen4exp/prefill/moe_fused_iq.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
-#include "basalt/ggml/ggml.h"
+#include "stralith/ggml/ggml.h"
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 #include <cstdlib>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::prefill::fused {
+namespace stralith::prefill::fused {
 namespace {
 
 void ck(cudaError_t e, const char* what) {
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "prefill fused experts (native): %s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "prefill fused experts (native): %s: %s", what, cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -75,4 +75,4 @@ Tables tables(void* scratch, int n_expert) {
             (int2*) ((uint8_t*) scratch + tiles_at(n_expert))};
 }
 }  // namespace
-}  // namespace basalt::prefill::fused
+}  // namespace stralith::prefill::fused

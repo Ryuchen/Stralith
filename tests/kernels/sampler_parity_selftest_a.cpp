@@ -26,7 +26,7 @@ void selftest_a(int& bad) {
         std::vector<int> hist((size_t) NT * 4, 7);
         DeviceRows raw(l, NT, hist, 4), expected(adjusted, NT, hist, 4);
         for (bool greedy : {true, false}) for (bool penalty : {false, true}) {
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.greedy = greedy; p.temperature = greedy ? 0.0f : 0.8f; p.seed = 71; p.top_k = 16;
             if (penalty) { p.penalty_last_n = 4; p.penalty_freq = 3; p.penalty_repeat = 1.1f; }
             const auto want = expected.sample(p, nullptr);
@@ -41,7 +41,7 @@ void selftest_a(int& bad) {
             if (raw.sample(p, nullptr) != plain.sample(p, nullptr)) { std::printf("logit_bias: absent bias changed the pick\n"); ++bad; }
         }
         {   // the host argmax of the biased rows (lowest index on a tie)
-            basalt::kernels::SamplerParams p; p.greedy = true; p.temperature = 0.0f; p.logit_bias = db;
+            stralith::kernels::SamplerParams p; p.greedy = true; p.temperature = 0.0f; p.logit_bias = db;
             DeviceRows no_hist(l, NT, {}, 0);
             const auto got = no_hist.sample(p, nullptr);
             for (int t = 0; t < NT; ++t) {
@@ -71,7 +71,7 @@ void selftest_a(int& bad) {
         for (auto& x : zeros) x = zg(zr);
         DeviceRows many(large, 1, {}, 0), spread(zeros, 1, {}, 0);
         for (int k : {0, 1, 20, 64}) for (bool greedy : {true, false}) for (float top_p : {1.0f, 0.5f}) for (float min_p : {0.0f, 0.3f}) {
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.greedy = greedy; p.temperature = greedy ? 0.0f : 1.0f; p.top_k = k; p.top_p = top_p; p.min_p = min_p;
             for (uint64_t seed = 1; seed <= 3; ++seed) {
                 p.seed = seed;
@@ -87,7 +87,7 @@ void selftest_a(int& bad) {
 
     // ---- fixture 1: plain greedy.  top_k = 0 (disabled), top_p = 1 (disabled), T = 1 -> argmax.
     {
-        basalt::kernels::SamplerParams p; p.top_k = 0; p.top_p = 1.0f; p.temperature = 1.0f; p.greedy = true;
+        stralith::kernels::SamplerParams p; p.top_k = 0; p.top_p = 1.0f; p.temperature = 1.0f; p.greedy = true;
         std::mt19937 rng(3); std::normal_distribution<float> g(0.0f, 1.0f);
         std::vector<float> l((size_t) NV * NT);
         for (auto& v : l) v = g(rng);
@@ -99,7 +99,7 @@ void selftest_a(int& bad) {
     // ---- fixture 2: THE ORDER FIXTURE.  T = 0.5 sharpens the distribution enough that top_p = 0.5 cuts
     // differently before and after the scaling, and the two orders then pick DIFFERENT tokens.
     {
-        basalt::kernels::SamplerParams p; p.top_k = 0; p.top_p = 0.5f; p.temperature = 0.5f;
+        stralith::kernels::SamplerParams p; p.top_k = 0; p.top_p = 0.5f; p.temperature = 0.5f;
         p.min_keep = 1; p.greedy = true;
         std::vector<float> l((size_t) NV * NT, -1000.0f);
         for (int t = 0; t < NT; ++t) {
@@ -137,8 +137,8 @@ void selftest_a(int& bad) {
     // ---- fixture 3: greedy consumes NO random number.  Two runs with different seeds must agree, or the
     // seeded streams diverge between greedy and sampled runs - which the sampling contract calls out.
     {
-        basalt::kernels::SamplerParams a; a.top_k = 20; a.top_p = 0.95f; a.temperature = 1.0f; a.greedy = true; a.seed = 1;
-        basalt::kernels::SamplerParams b = a; b.seed = 999999;
+        stralith::kernels::SamplerParams a; a.top_k = 20; a.top_p = 0.95f; a.temperature = 1.0f; a.greedy = true; a.seed = 1;
+        stralith::kernels::SamplerParams b = a; b.seed = 999999;
         std::mt19937 rng(5); std::normal_distribution<float> g(0.0f, 1.0f);
         std::vector<float> l((size_t) NV * NT);
         for (auto& v : l) v = g(rng);
@@ -149,8 +149,8 @@ void selftest_a(int& bad) {
         check(cudaMalloc(&d_a, (size_t) NT * sizeof(int)), "m2");
         check(cudaMalloc(&d_b, (size_t) NT * sizeof(int)), "m3");
         check(cudaMemcpy(d_l, l.data(), l.size() * sizeof(float), cudaMemcpyHostToDevice), "c1");
-        basalt::kernels::sample_tokens(d_l, NT, NV, nullptr, 0, a, d_a, nullptr);
-        basalt::kernels::sample_tokens(d_l, NT, NV, nullptr, 0, b, d_b, nullptr);
+        stralith::kernels::sample_tokens(d_l, NT, NV, nullptr, 0, a, d_a, nullptr);
+        stralith::kernels::sample_tokens(d_l, NT, NV, nullptr, 0, b, d_b, nullptr);
         std::vector<int> ga((size_t) NT), gb((size_t) NT);
         check(cudaMemcpy(ga.data(), d_a, ga.size() * sizeof(int), cudaMemcpyDeviceToHost), "g1");
         check(cudaMemcpy(gb.data(), d_b, gb.size() * sizeof(int), cudaMemcpyDeviceToHost), "g2");
@@ -170,14 +170,14 @@ void selftest_a(int& bad) {
     // ---- fixture 4: PENALTIES.  Two sub-cases, each built so the rule it tests decides the answer.
     {
         // host reference for the penalty stage, transcribed from llama_sampler_penalties_apply
-        auto penal = [](float logit, int count, const basalt::kernels::SamplerParams& p) {
+        auto penal = [](float logit, int count, const stralith::kernels::SamplerParams& p) {
             if (count <= 0) return logit;
             if (logit <= 0.0f) logit *= p.penalty_repeat; else logit /= p.penalty_repeat;
             logit -= (float) count * p.penalty_freq + (count > 0 ? 1.0f : 0.0f) * p.penalty_present;
             return logit;
         };
         auto pick = [&](const std::vector<float>& l, const std::vector<int>& hist,
-                        const basalt::kernels::SamplerParams& p, bool divide_unconditionally) {
+                        const stralith::kernels::SamplerParams& p, bool divide_unconditionally) {
             int best = 0; float bv = 0; bool first = true;
             for (int v = 0; v < (int) l.size(); ++v) {
                 int c = 0; for (int h : hist) if (h == v) ++c;
@@ -194,7 +194,7 @@ void selftest_a(int& bad) {
         };
 
         const int NV2 = 8, NT2 = 2;
-        basalt::kernels::SamplerParams p; p.top_k = 0; p.top_p = 1.0f; p.temperature = 1.0f;
+        stralith::kernels::SamplerParams p; p.top_k = 0; p.top_p = 1.0f; p.temperature = 1.0f;
         p.greedy = true; p.penalty_last_n = 4; p.penalty_repeat = 2.0f;
 
         // A: ALL logits negative, so the multiply-or-divide rule decides the argmax
@@ -231,7 +231,7 @@ void selftest_a(int& bad) {
             hist_b[(size_t) t * 4 + 0] = 0;
             hist_b[(size_t) t * 4 + 1] = 0;        // twice
         }
-        basalt::kernels::SamplerParams q = p; q.penalty_present = 1.5f; q.penalty_freq = 0.0f;
+        stralith::kernels::SamplerParams q = p; q.penalty_present = 1.5f; q.penalty_freq = 0.0f;
         std::vector<int> want_b((size_t) NT2);
         for (int t = 0; t < NT2; ++t) {
             const std::vector<float> row(lb.begin() + (size_t) t * NV2, lb.begin() + (size_t) (t + 1) * NV2);
@@ -261,14 +261,14 @@ void selftest_a(int& bad) {
             l[(size_t) t * NV3 + 0] = -9.0f;             // token 0 is the worst in the row
             want[(size_t) t] = best;
         }
-        basalt::kernels::SamplerParams p0;
+        stralith::kernels::SamplerParams p0;
         p0.top_k = 0; p0.top_p = 1.0f; p0.temperature = 0.0f; p0.greedy = false;
         bad += run("T=0 greedy=false is the argmax", l, NT3, p0, want);
 
-        basalt::kernels::SamplerParams p1 = p0; p1.greedy = true;
+        stralith::kernels::SamplerParams p1 = p0; p1.greedy = true;
         bad += run("T=0 greedy=true  is the argmax", l, NT3, p1, want);
 
-        basalt::kernels::SamplerParams p2 = p0; p2.greedy = true; p2.temperature = 1.0f;
+        stralith::kernels::SamplerParams p2 = p0; p2.greedy = true; p2.temperature = 1.0f;
         bad += run("T=1 greedy=true  is the argmax", l, NT3, p2, want);
     }
 
@@ -277,7 +277,7 @@ void selftest_a(int& bad) {
     // the penalties on, the history row's favourite must LOSE a pick it would win penalty-free.
     {
         const int NV2 = 8, NT2 = 2;
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = 5; p.top_p = 0.9f; p.temperature = 0.8f; p.seed = 9; p.counter = 0;
         p.penalty_last_n = 4; p.penalty_repeat = 3.0f; p.penalty_freq = 0.2f; p.penalty_present = 0.6f;
 
@@ -290,7 +290,7 @@ void selftest_a(int& bad) {
             hist[(size_t) t * 4 + 1] = t == 1 ? 0 : -1;                    // (repeat 3, freq, presence)
         }
         std::vector<int> want((size_t) NT2), clean((size_t) NT2);
-        basalt::kernels::SamplerParams clean_p = p;
+        stralith::kernels::SamplerParams clean_p = p;
         clean_p.penalty_last_n = 0; clean_p.penalty_repeat = 1.0f;
         clean_p.penalty_freq = 0.0f; clean_p.penalty_present = 0.0f;
         for (int t = 0; t < NT2; ++t) {
@@ -318,13 +318,13 @@ void selftest_a(int& bad) {
             row[0] = 4.0f; row[1] = 3.5f; row[2] = 3.2f; row[3] = 3.1f;   // gaps keep the cut off the
             row[4] = 2.0f;                                                // logf/rounding knife edge
         }
-        basalt::kernels::SamplerParams base;
+        stralith::kernels::SamplerParams base;
         base.top_k = 6; base.top_p = 1.0f; base.temperature = 0.9f; base.seed = 77;
 
         int c0 = 0, c05 = 0, c09 = 0;
         for (int t = 0; t < NT3; ++t) {
             const std::vector<float> row(l.begin() + (size_t) t * NV3, l.begin() + (size_t) (t + 1) * NV3);
-            basalt::kernels::SamplerParams q = base; q.min_p = 0.0f;
+            stralith::kernels::SamplerParams q = base; q.min_p = 0.0f;
             c0 += sampled_cut(row, {}, q);
             q.min_p = 0.5f; c05 += sampled_cut(row, {}, q);
             q.min_p = 0.9f; c09 += sampled_cut(row, {}, q);
@@ -335,7 +335,7 @@ void selftest_a(int& bad) {
         if (!visible) ++bad;
 
         for (float mp : {0.0f, 0.5f, 0.9f}) {
-            basalt::kernels::SamplerParams q = base; q.min_p = mp;
+            stralith::kernels::SamplerParams q = base; q.min_p = mp;
             std::vector<int> want((size_t) NT3);
             for (int t = 0; t < NT3; ++t) {
                 const std::vector<float> row(l.begin() + (size_t) t * NV3, l.begin() + (size_t) (t + 1) * NV3);
@@ -353,7 +353,7 @@ void selftest_a(int& bad) {
     // the reference once more WITHOUT the clamp (counting all 8) and requires the picks to differ.
     {
         const int NV4 = 8;
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = 0; p.top_p = 1.0f; p.temperature = 1.0f; p.greedy = true;
         p.penalty_last_n = 4; p.penalty_repeat = 3.0f; p.penalty_freq = 0.3f; p.penalty_present = 0.5f;
 
@@ -388,7 +388,7 @@ void selftest_a(int& bad) {
     // 0.014), and its picks must equal the reference's draw for draw.
     {
         const int NT9 = 8000;
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = 2; p.top_p = 1.0f; p.min_p = 0.0f; p.temperature = 0.7f; p.seed = 53; p.counter = 0;
         p.penalty_last_n = 1; p.penalty_repeat = 1.0f; p.penalty_freq = 0.0f; p.penalty_present = 1.5f;
         std::vector<float> l((size_t) 2 * NT9, 0.0f);
@@ -413,7 +413,7 @@ void selftest_a(int& bad) {
     // 2 must be drawn sometimes - never in the old order - and every pick must equal the reference's.
     {
         const int NT10 = 256;
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = 4; p.top_p = 0.75f; p.min_p = 0.3f; p.temperature = 1.0f; p.seed = 10; p.counter = 0;
         const float lp[4] = {std::log(0.4f), std::log(0.3f), std::log(0.2f), std::log(0.1f)};
         std::vector<float> row = {lp[0], lp[1], lp[2], lp[3], -30.0f, -30.0f, -30.0f, -30.0f};
@@ -441,7 +441,7 @@ void selftest_a(int& bad) {
         std::vector<int> hist((size_t) NT * 8, -1);
         for (int t = 0; t < NT; ++t) hist[(size_t) t * 8] = 3;
 
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = 20; p.top_p = 0.95f; p.temperature = 0.8f; p.seed = 5;
         std::vector<int> want((size_t) NT);
         for (int t = 0; t < NT; ++t)
@@ -449,7 +449,7 @@ void selftest_a(int& bad) {
                                                   l.begin() + (size_t) (t + 1) * NV}, {}, p, t);
         bad += run("stale history, last_n=0 (sampled)", l, NT, p, want, hist, 8);
 
-        basalt::kernels::SamplerParams gp = p; gp.greedy = true; gp.top_k = 0; gp.top_p = 1.0f;
+        stralith::kernels::SamplerParams gp = p; gp.greedy = true; gp.top_k = 0; gp.top_p = 1.0f;
         std::vector<int> gwant((size_t) NT);
         for (int t = 0; t < NT; ++t)
             gwant[(size_t) t] = reference_pick({l.begin() + (size_t) t * NV,
@@ -464,7 +464,7 @@ void selftest_a(int& bad) {
     // penalty overturns.
     {
         auto greedy_pen = [](const std::vector<float>& l, const std::vector<int>& hist,
-                             const basalt::kernels::SamplerParams& p) {
+                             const stralith::kernels::SamplerParams& p) {
             int best = 0; float bv = 0; bool first = true;
             for (int v = 0; v < (int) l.size(); ++v) {
                 int c = 0; for (int h : hist) if (h == v) ++c;
@@ -487,14 +487,14 @@ void selftest_a(int& bad) {
                 std::vector<int32_t> window((size_t) T);
                 for (int t = 0; t < T; ++t) window[(size_t) t] = (int32_t) (100 + 37 * t);   // distinct, in range
                 std::vector<int32_t> rows((size_t) T * H);
-                basalt::kernels::penalty_rows(tail.data(), TAIL, window.data(), T, H, rows.data());
+                stralith::kernels::penalty_rows(tail.data(), TAIL, window.data(), T, H, rows.data());
                 std::vector<float> l((size_t) T * NV);
                 for (auto& v : l) v = g(rng);
                 for (int t = 0; t < T; ++t) l[(size_t) t * NV + window[(size_t) t]] = 5.0f;
-                basalt::kernels::SamplerParams gp;
+                stralith::kernels::SamplerParams gp;
                 gp.greedy = true; gp.temperature = 0.0f; gp.top_k = 0; gp.top_p = 1.0f;
                 gp.penalty_last_n = H; gp.penalty_present = 4.0f;
-                basalt::kernels::SamplerParams sp2;
+                stralith::kernels::SamplerParams sp2;
                 sp2.top_k = 20; sp2.top_p = 0.9f; sp2.temperature = 0.7f; sp2.seed = 1000 + (uint64_t) H;
                 sp2.counter = 77; sp2.penalty_last_n = H; sp2.penalty_present = 4.0f; sp2.penalty_repeat = 1.1f;
                 std::vector<int> gwant((size_t) T), swant((size_t) T), rows_int(rows.begin(), rows.end());

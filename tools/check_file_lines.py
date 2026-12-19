@@ -8,7 +8,7 @@ data and binary files (DATA, DATA_NAMES) have no limit. A tracked file in neithe
 classified here, so a new kind of file cannot pass unseen.
 
 The one exemption is vendored third-party code: the paths in VENDORED, each of which THIRD_PARTY_LICENSES must name.
-A directory there is exempt as a whole except Basalt's own files inside it (OWN).
+A directory there is exempt as a whole except Stralith's own files inside it (OWN).
 """
 import pathlib
 import subprocess
@@ -26,7 +26,7 @@ DATA_NAMES = frozenset({"LICENSE", "THIRD_PARTY_LICENSES", ".gitignore", ".gitat
 
 # Third-party code kept as its upstream wrote it. A path ending in "/" is a directory.
 VENDORED = (
-    "include/basalt/ggml/",
+    "include/stralith/ggml/",
     "src/kernels/cpu/ggml/",
     "src/prefill/mmq/",
     "src/vision/stb_image.h",
@@ -35,7 +35,7 @@ VENDORED = (
     "serve/web/marked.js",
     "tools/ggufq.py",
 )
-# Basalt's own files inside the vendored directories: the limit applies to them.
+# Stralith's own files inside the vendored directories: the limit applies to them.
 OWN = frozenset({
     "src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp",
     "src/kernels/cpu/ggml/ggml_mxfp4_neon.inc",
@@ -82,7 +82,7 @@ def problems(root: pathlib.Path, files: list[str], licenses: str) -> list[str]:
             out.append(f"{v}: listed as vendored but no tracked file is there")
     for own in sorted(OWN):
         if own not in files:
-            out.append(f"{own}: listed as Basalt's own file in a vendored directory but it is not tracked")
+            out.append(f"{own}: listed as Stralith's own file in a vendored directory but it is not tracked")
     long = []
     for f in files:
         k = kind(f)

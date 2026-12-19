@@ -26,7 +26,7 @@
 #include "attn_index_common.cuh"
 #include "attn_index_score.cuh"
 
-#include "basalt/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
 
 #include <cuda_runtime.h>
 
@@ -34,7 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 // ---- top-k ----------------------------------------------------------------------------------------------------
@@ -742,4 +742,4 @@ __global__ void __launch_bounds__(kTopkThreads) select_final_kernel(int n, int32
 }
 
 }  // namespace
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -9,7 +9,7 @@
 #include <cstdlib>
 #include <string>
 
-using namespace basalt::models::glm5next;
+using namespace stralith::models::glm5next;
 
 namespace {
 

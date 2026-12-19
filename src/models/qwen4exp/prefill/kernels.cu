@@ -1,9 +1,9 @@
-// src/models/qwen4exp/prefill/kernels.cu - see include/basalt/models/qwen4exp/prefill/kernels.hpp.
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
-#include "basalt/models/qwen4exp/kernels/mrope.hpp"
-#include "basalt/models/qwen4exp/kernels/router_top10.hpp"
-#include "basalt/prefill/i8_gemm.hpp"
-#include "basalt/prefill/i8_rows.cuh"
+// src/models/qwen4exp/prefill/kernels.cu - see include/stralith/models/qwen4exp/prefill/kernels.hpp.
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/models/qwen4exp/kernels/mrope.hpp"
+#include "stralith/models/qwen4exp/kernels/router_top10.hpp"
+#include "stralith/prefill/i8_gemm.hpp"
+#include "stralith/prefill/i8_rows.cuh"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -14,18 +14,18 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include "basalt/log.hpp"
-#include "basalt/prefill/i8_rows.cuh"
-#include "basalt/kernels/gdn_prompt.hpp"
-#include "basalt/models/qwen4exp/kernels/native_qsa_indexer.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
+#include "stralith/log.hpp"
+#include "stralith/prefill/i8_rows.cuh"
+#include "stralith/kernels/gdn_prompt.hpp"
+#include "stralith/models/qwen4exp/kernels/native_qsa_indexer.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
 
-#include "basalt/models/qwen4exp/shape.hpp"
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
 
-namespace basalt::prefill {
+namespace stralith::prefill {
 using models::qwen4exp::kFlash;
 using models::qwen4exp::kMoe;
 using models::qwen4exp::kMoeShape;
@@ -53,14 +53,14 @@ static_assert(kShapeCount == 3, "each shape has its own copy of this file's code
 #undef Q4_SHAPE
 
 // the entry points, to the active shape's copy
-void kv_append(const float* K, const float* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size, uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale, void* stream, const basalt::kernels::KvHostPools* host, const basalt::kernels::KvHostPools* stage) {
+void kv_append(const float* K, const float* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size, uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale, void* stream, const stralith::kernels::KvHostPools* host, const stralith::kernels::KvHostPools* stage) {
     switch (shape_index()) {
         case kMoeShape: prefill_moe::kv_append(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage); break;
         case kA3bShape: prefill_a3b::kv_append(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage); break;
         default: prefill_flash::kv_append(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage);
     }
 }
-void kv_append(const uint16_t* K, const uint16_t* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size, uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale, void* stream, const basalt::kernels::KvHostPools* host, const basalt::kernels::KvHostPools* stage) {
+void kv_append(const uint16_t* K, const uint16_t* V, int64_t T, int64_t pos0, const int32_t* page_table, int64_t page_size, uint16_t* k_pool, uint16_t* v_pool, int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale, void* stream, const stralith::kernels::KvHostPools* host, const stralith::kernels::KvHostPools* stage) {
     switch (shape_index()) {
         case kMoeShape: prefill_moe::kv_append(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage); break;
         case kA3bShape: prefill_a3b::kv_append(K, V, T, pos0, page_table, page_size, k_pool, v_pool, k_q, v_q, k_scale, v_scale, stream, host, stage); break;
@@ -193,9 +193,9 @@ void warm_prompt_kernels() {
     cudaFuncAttributes a;
     (void) cudaFuncGetAttributes(&a, prefill_a3b::gr_broadcast_kernel);   // this file's kernels, every shape's copy
     (void) cudaGetLastError();
-    basalt::kernels::gdn_prompt_warm();
-    basalt::kernels::native_qsa_indexer_warm();
-    basalt::kernels::qsa_prompt_union_warm();
+    stralith::kernels::gdn_prompt_warm();
+    stralith::kernels::native_qsa_indexer_warm();
+    stralith::kernels::qsa_prompt_union_warm();
     fp4::warm();
 }
 void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t* lo16_lo) {
@@ -310,7 +310,7 @@ void rms_rows(float* x, const float* w, int64_t rows, int64_t cols, int64_t ld, 
         default: prefill_flash::rms_rows(x, w, rows, cols, ld, eps, stream);
     }
 }
-void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t pos0, const basalt::kernels::RopeScaling& scaling, void* stream) {
+void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t pos0, const stralith::kernels::RopeScaling& scaling, void* stream) {
     switch (shape_index()) {
         case kMoeShape: prefill_moe::rope(x, T, heads, dim, ld, pos0, scaling, stream); break;
         case kA3bShape: prefill_a3b::rope(x, T, heads, dim, ld, pos0, scaling, stream); break;
@@ -318,7 +318,7 @@ void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t p
     }
 }
 void norm_rope(const float* src, int64_t s_ld, int64_t s_hs, float* dst, int64_t d_ld, int64_t d_hs, const float* w,
-               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const basalt::kernels::RopeScaling& scaling,
+               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const stralith::kernels::RopeScaling& scaling,
                void* stream) {
     switch (shape_index()) {
         case kMoeShape: prefill_moe::norm_rope(src, s_ld, s_hs, dst, d_ld, d_hs, w, T, heads, dim, eps, pos0, scaling, stream); break;
@@ -327,7 +327,7 @@ void norm_rope(const float* src, int64_t s_ld, int64_t s_hs, float* dst, int64_t
     }
 }
 void norm_rope(const uint16_t* src, int64_t s_ld, int64_t s_hs, uint16_t* dst, int64_t d_ld, int64_t d_hs, const float* w,
-               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const basalt::kernels::RopeScaling& scaling,
+               int64_t T, int64_t heads, int64_t dim, float eps, int64_t pos0, const stralith::kernels::RopeScaling& scaling,
                void* stream) {
     switch (shape_index()) {
         case kMoeShape: prefill_moe::norm_rope(src, s_ld, s_hs, dst, d_ld, d_hs, w, T, heads, dim, eps, pos0, scaling, stream); break;
@@ -350,4 +350,4 @@ void gate_attn(const float* attn, const float* q_full, uint16_t* out16, int64_t 
     }
 }
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill

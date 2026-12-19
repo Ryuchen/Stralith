@@ -1,22 +1,22 @@
 // src/models/hy4flash/model.cpp - loads a Hy4-flash pack: the dense tensors to the main card, the embedding to host memory,
 // the routed experts to RAM.
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
 #include "models/hy4flash/model.hpp"
 
-#include "basalt/artifact/dequant.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/pack_json.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
+#include "stralith/artifact/dequant.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/pack_json.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
 #include "models/hy4flash/context_policy.hpp"
 
 #include <cuda_runtime.h>
@@ -28,7 +28,7 @@
 #include <numeric>
 #include <string_view>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 namespace {
 constexpr uint64_t kGiB = 1ull << 30;
 constexpr int kTypeF32 = 0;
@@ -132,7 +132,7 @@ core::ExpertTierSpec Hy4Model::tier_spec(int card) const {
     const Geometry& g = pack_.geo;
     const int lo = tier_lo_[(size_t) card], n = tier_n_[(size_t) card];
     core::ExpertTierSpec s;
-    s.area = "basalt hy4flash";
+    s.area = "stralith hy4flash";
     s.name = "hy4flash";
     s.n_layers = n;
     s.n_expert = g.n_expert;
@@ -268,7 +268,7 @@ model::SplitSpec Hy4Model::split_spec(const model::GpuCards& c) const {
     for (const model::GpuCards::Card& card : c.cards) {
         OnDevice here(card.device);
         size_t free_b = 0, total_b = 0;
-        const uint64_t r = basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? free_b : 0;
+        const uint64_t r = stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? free_b : 0;
         split_room_.push_back(r);
         room_total += r;
     }
@@ -310,7 +310,7 @@ bool Hy4Model::split_place(const model::SplitCut& cut, const std::vector<int>& d
     int cut_l = cut.first[1];
     if (cut_l <= g.n_dense) {   // card 0 keeps a layer its tier can serve its experts from
         cut_l = g.n_dense + 1;
-        basalt::log::info("basalt hy4flash", "layer split: the cut moved to layer %d, so the first card holds an expert layer", cut_l);
+        stralith::log::info("stralith hy4flash", "layer split: the cut moved to layer %d, so the first card holds an expert layer", cut_l);
     }
     if (req_ && req_->draft) {   // the drafter reads its target layers' caches and selections, which stand on its own card
         std::vector<int> kv, ix;
@@ -349,7 +349,7 @@ bool Hy4Model::split_place(const model::SplitCut& cut, const std::vector<int>& d
     tier_n_[0] = cut_ - g.n_dense;
     tier_lo_[1] = std::max(cut_, g.n_dense);
     tier_n_[1] = g.n_layers - tier_lo_[1];
-    basalt::log::info("basalt hy4flash", "layer split: layers 0..%d on CUDA%d, %d..%d with the head on CUDA%d", cut_ - 1, device_, cut_,
+    stralith::log::info("stralith hy4flash", "layer split: layers 0..%d on CUDA%d, %d..%d with the head on CUDA%d", cut_ - 1, device_, cut_,
                       g.n_layers - 1, second_);
     return true;
 }
@@ -396,7 +396,7 @@ model::Result Hy4Model::plan(const model::LoadRequest& req, core::LoadPlan& read
         desc_.expert_down_type.push_back(e.d_type);
     }
     diag_dump_ = req.diag_dump;
-    if (!diag_dump_.empty()) basalt::log::info("basalt hy4flash", "--diag-dump: each layer's streams to %s", diag_dump_.c_str());
+    if (!diag_dump_.empty()) stralith::log::info("stralith hy4flash", "--diag-dump: each layer's streams to %s", diag_dump_.c_str());
 
     fd_ = platform::open_fd_utf8(path);
     if (fd_ < 0) return {model::Status::Error, "hy4flash: cannot open " + path};
@@ -493,7 +493,7 @@ model::Result Hy4Model::plan(const model::LoadRequest& req, core::LoadPlan& read
     // [vision] the image encoder staged before the context and the tier are sized: it holds no VRAM afterwards
     if (req.vision) {
         if (!vis_.stage(pack_.vision, g.n_embd, err)) return {model::Status::Error, "hy4flash: vision: " + err};
-        basalt::log::info("basalt hy4flash", "image encoder staged: %.0f MiB of weights in pinned memory, an image borrows the "
+        stralith::log::info("stralith hy4flash", "image encoder staged: %.0f MiB of weights in pinned memory, an image borrows the "
                           "expert tier's slots while it is read", (double) vis_.weights_bytes() / 1048576.0);
     }
     // the Engram table before the context and the tier are sized: under --ple-io ram its RAM is taken and held here,
@@ -521,7 +521,7 @@ model::Result Hy4Model::plan(const model::LoadRequest& req, core::LoadPlan& read
                     if (card_of(l) == c && !g.swa[(size_t) l]) ++sparse;
                 OnDevice here(card_device(c));
                 size_t free_b = 0, total_b = 0;
-                basalt::core::gpu_mem_info(&free_b, &total_b);
+                stralith::core::gpu_mem_info(&free_b, &total_b);
                 const ctxp::Plan p = ctxp::plan_context(want, g.context_length, free_b, sparse, fp8_);
                 if (!p.error.empty())
                     return {model::Status::Error, "hy4flash: card " + std::to_string(c) + ": " + p.error};
@@ -530,7 +530,7 @@ model::Result Hy4Model::plan(const model::LoadRequest& req, core::LoadPlan& read
             ctx_ = least;
         } else {
             size_t free_b = 0, total_b = 0;
-            basalt::core::gpu_mem_info(&free_b, &total_b);
+            stralith::core::gpu_mem_info(&free_b, &total_b);
             int sparse = 0;
             for (int l = 0; l < g.n_layers; ++l) sparse += !g.swa[(size_t) l];
             const ctxp::Plan p = ctxp::plan_context(want, g.context_length, free_b, sparse, fp8_);
@@ -538,7 +538,7 @@ model::Result Hy4Model::plan(const model::LoadRequest& req, core::LoadPlan& read
             ctx_ = p.context;
         }
     }
-    basalt::log::info("basalt hy4flash", "%zu dense tensors, %.2f GiB on the GPU", dev_.size(), (double) dense / (double) kGiB);
+    stralith::log::info("stralith hy4flash", "%zu dense tensors, %.2f GiB on the GPU", dev_.size(), (double) dense / (double) kGiB);
 
     // the sessions first, then the expert tier, sized from what they leave and opened by the first session; its reads are
     // queued in the start's plan
@@ -558,14 +558,14 @@ model::Result Hy4Model::plan(const model::LoadRequest& req, core::LoadPlan& read
     const auto card_free = [&](int c, uint64_t& free_b) {
         OnDevice here(card_device(c));
         size_t f = 0, t = 0;
-        if (basalt::core::gpu_mem_info(&f, &t) != cudaSuccess) {
+        if (stralith::core::gpu_mem_info(&f, &t) != cudaSuccess) {
             r = {model::Status::Error, "hy4flash: cannot query the free device memory"};
             return false;
         }
         free_b = f;
         return true;
     };
-    if (r.ok()) program::log_vram_reserve("basalt hy4flash", vram_reserve());
+    if (r.ok()) program::log_vram_reserve("stralith hy4flash", vram_reserve());
     for (int c = 0; r.ok() && c < cards(); ++c) {
         uint64_t free_b = 0;
         if (!card_free(c, free_b)) break;
@@ -654,12 +654,12 @@ model::Result Hy4Model::attach(const model::LoadRequest&, std::vector<std::uniqu
                 auto* dst = static_cast<uint8_t*>(packed);
                 auto* src = static_cast<const uint8_t*>(tmp);
                 kernels::wgemm::q8_planes(a.ptr, n_a, n_in, tmp, nullptr);
-                bool ok = basalt::core::device_copy(dst, src, codes_a, cudaMemcpyDeviceToDevice) == cudaSuccess &&
-                          basalt::core::device_copy(dst + codes_a + codes_b, src + codes_a, sc_a, cudaMemcpyDeviceToDevice) == cudaSuccess;
+                bool ok = stralith::core::device_copy(dst, src, codes_a, cudaMemcpyDeviceToDevice) == cudaSuccess &&
+                          stralith::core::device_copy(dst + codes_a + codes_b, src + codes_a, sc_a, cudaMemcpyDeviceToDevice) == cudaSuccess;
                 if (ok) {
                     kernels::wgemm::q8_planes(b.ptr, n_b, n_in, tmp, nullptr);
-                    ok = basalt::core::device_copy(dst + codes_a, src, codes_b, cudaMemcpyDeviceToDevice) == cudaSuccess &&
-                         basalt::core::device_copy(dst + codes_a + codes_b + sc_a, src + codes_b, sc_b, cudaMemcpyDeviceToDevice) == cudaSuccess;
+                    ok = stralith::core::device_copy(dst + codes_a, src, codes_b, cudaMemcpyDeviceToDevice) == cudaSuccess &&
+                         stralith::core::device_copy(dst + codes_a + codes_b + sc_a, src + codes_b, sc_b, cudaMemcpyDeviceToDevice) == cudaSuccess;
                 }
                 if (!ok) {
                     cudaFree(packed);
@@ -700,7 +700,7 @@ model::Result Hy4Model::attach(const model::LoadRequest&, std::vector<std::uniqu
                 if (d.device != dev_id || !eligible(name, d)) continue;
                 const int64_t n_in = (int64_t) d.shape[0], n_out = (int64_t) d.shape[1];
                 kernels::wgemm::q8_planes(d.ptr, n_out, n_in, tmp, nullptr);
-                if (basalt::core::device_copy(d.ptr, tmp, (size_t) d.bytes, cudaMemcpyDeviceToDevice) != cudaSuccess) {
+                if (stralith::core::device_copy(d.ptr, tmp, (size_t) d.bytes, cudaMemcpyDeviceToDevice) != cudaSuccess) {
                     cudaFree(tmp);
                     return {model::Status::Error, "hy4flash: device copy failed converting " + name + " to planes"};
                 }
@@ -724,4 +724,4 @@ model::Result Hy4Model::attach(const model::LoadRequest&, std::vector<std::uniqu
 
 model::PeerHooks* Hy4Model::peer() const { return cut_ > 0 ? nullptr : shared_tier_[0].tier.get(); }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

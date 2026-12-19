@@ -1,18 +1,18 @@
 // src/core/expert_source.cpp - the adapter.  See the header for the three clauses of the contract.
-#include "basalt/core/expert_source.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
+#include "stralith/core/expert_source.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
 
-#include "basalt/core/pinned.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/ram_load.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/direct_file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/quantize_act.hpp"
+#include "stralith/core/pinned.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/ram_load.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/direct_file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/quantize_act.hpp"
 
 #include <cuda_runtime.h>
 
@@ -33,9 +33,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::core {
+namespace stralith::core {
 
 namespace detail {
 
@@ -191,7 +191,7 @@ FileExpertSource::~FileExpertSource() { advise_worker_.reset(); close(); }
 bool FileExpertSource::open(const FileRange& experts, int64_t n_layers, int64_t n_expert, std::string& err) {
     close();
     if (n_layers <= 0 || n_expert <= 0) { err = "FileExpertSource: the geometry is empty"; return false; }
-    const auto& layout = basalt::kernels::cpu::expert_layout();
+    const auto& layout = stralith::kernels::cpu::expert_layout();
     if (layout.n_layers != n_layers || layout.n_expert != n_expert) {
         err = "FileExpertSource: the requested geometry does not match the loaded expert layout";
         return false;
@@ -331,22 +331,22 @@ void FileExpertSource::close() {
         else {
             if (complement_partial_) unregister_complement();
             if (complement_locked_ > 0)
-                basalt::platform::unlock_resident((uint8_t*) complement_arena_ + complement_lock_off_, complement_locked_);
+                stralith::platform::unlock_resident((uint8_t*) complement_arena_ + complement_lock_off_, complement_locked_);
             if (complement_allocation_.data()) complement_allocation_.reset();
-            else basalt::platform::free_aligned(complement_arena_);
+            else stralith::platform::free_aligned(complement_arena_);
         }
     }
     if (top_arena_ != nullptr) {
         if (top_pinned_) (void) cudaFreeHost(top_arena_);
         else {
-            if (top_locked_ > 0) basalt::platform::unlock_resident(top_arena_, top_locked_);
+            if (top_locked_ > 0) stralith::platform::unlock_resident(top_arena_, top_locked_);
             std::free(top_arena_);
         }
     }
     for (const detail::HomeRegion& r : homes_) {
         if (r.pinned) (void) cudaFreeHost(r.arena);
         else {
-            if (r.locked > 0) basalt::platform::unlock_resident(r.arena, r.locked);
+            if (r.locked > 0) stralith::platform::unlock_resident(r.arena, r.locked);
             std::free(r.arena);
         }
     }
@@ -391,7 +391,7 @@ void FileExpertSource::close() {
     ram_reads_.store(0);
     file_read_bytes_.store(0);
     file_us_.store(0);
-    basalt::platform::ram_guard_reclaim_view(nullptr, 0);   // before the view is unmapped
+    stralith::platform::ram_guard_reclaim_view(nullptr, 0);   // before the view is unmapped
     view_.reset();
     platform::close_fd(fd_);
     fd_ = -1;
@@ -413,7 +413,7 @@ void FileExpertSource::close() {
 bool ExpertSource::copy_blob(int64_t layer, int64_t expert, uint8_t* dst) {
     const uint8_t* b = blob(layer, expert);
     if (b == nullptr || dst == nullptr) return false;
-    std::memcpy(dst, b, (size_t) basalt::kernels::cpu::expert_layout().blob_size(layer, expert));
+    std::memcpy(dst, b, (size_t) stralith::kernels::cpu::expert_layout().blob_size(layer, expert));
     return true;
 }
 
@@ -427,7 +427,7 @@ bool FileExpertSource::copy_from_files(int64_t layer, int64_t expert, uint8_t* d
 
 bool plan_cache_slots(LoadPlan& plan, ExpertSource& src, ExpertCache& cache, int device, const std::pair<int32_t, int32_t>* pairs,
                       const int32_t* slots, int64_t n, std::string& err) {
-    const auto& lay = basalt::kernels::cpu::expert_layout();
+    const auto& lay = stralith::kernels::cpu::expert_layout();
     for (int64_t i = 0; i < n; ++i) {
         const auto [layer, expert] = pairs[i];
         uint8_t* dst = cache.device_slot(slots[i]);
@@ -458,14 +458,14 @@ bool plan_cache_slots(LoadPlan& plan, ExpertSource& src, ExpertCache& cache, int
 }
 
 bool FileExpertSource::advise_pairs(const std::pair<int32_t, int32_t>* pairs, int64_t n) const {
-    if (base_ == nullptr || !basalt::platform::read_ahead_enabled()) return false;
+    if (base_ == nullptr || !stralith::platform::read_ahead_enabled()) return false;
     for (int64_t i = 0; pairs != nullptr && i < n; ++i) {
         const int64_t l = pairs[i].first, e = pairs[i].second;
         if (l < 0 || e < 0 || l >= n_layers_ || e >= n_expert_) continue;
         // an expert held in RAM is not read from the file
         if (complement_ready_ && complement_offsets_[(size_t) l * (size_t) n_expert_ + (size_t) e] != kNoComplement)
             continue;
-        if (const uint8_t* b = mapped_blob(l, e)) basalt::platform::advise_willneed(b, blob_bytes_at(l, e));
+        if (const uint8_t* b = mapped_blob(l, e)) stralith::platform::advise_willneed(b, blob_bytes_at(l, e));
     }
     return true;
 }
@@ -618,7 +618,7 @@ struct FileExpertSource::AdviseWorker {
 };
 
 void FileExpertSource::advise_cpu(int64_t layer, const int32_t* ids, int64_t n) const {
-    if (base_ == nullptr || ids == nullptr || n <= 0 || !basalt::platform::read_ahead_enabled()) return;
+    if (base_ == nullptr || ids == nullptr || n <= 0 || !stralith::platform::read_ahead_enabled()) return;
     std::call_once(advise_once_, [this] { advise_worker_.reset(new AdviseWorker(this)); });
     AdviseWorker& w = *advise_worker_;
     {
@@ -665,4 +665,4 @@ bool FileExpertSource::pcie_layer(int64_t layer) const {
     return device_alias(layer, 0) != nullptr;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

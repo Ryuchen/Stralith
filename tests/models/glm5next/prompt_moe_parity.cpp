@@ -2,11 +2,11 @@
 // (hidden 4096, FF 2048, SwiGLU clamp 10): verifies chunk-level q8_1 quantize + gather_q8, zero-copy VRAM w_ptrs,
 // and fused swiglu_clamped_quantize (with and without NVFP4 scale tails) against the strided unfused baseline and a
 // double-precision CPU reference. Pass --bench for timing comparisons.
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 
 #include <cuda_runtime.h>
 
@@ -21,8 +21,8 @@
 #include <string>
 #include <vector>
 
-namespace mmq = basalt::prefill::mmq;
-namespace kg = basalt::kernels;
+namespace mmq = stralith::prefill::mmq;
+namespace kg = stralith::kernels;
 
 namespace {
 

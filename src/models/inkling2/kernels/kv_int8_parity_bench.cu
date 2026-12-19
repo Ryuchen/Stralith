@@ -2,8 +2,8 @@
 // windows under the ring plans beside the streaming roof) and --bench (a decode window over every cache format).
 #include "kv_int8_parity_common.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
 
@@ -51,7 +51,7 @@ bool bench_register_ring() {
         std::vector<float> h(n);
         for (float& x : h) x = normal(rng);
         return check_cuda(cudaMalloc((void**) p, n * 4), "ring alloc") &&
-               check_cuda(basalt::core::device_copy(*p, h.data(), n * 4, cudaMemcpyHostToDevice), "ring upload");
+               check_cuda(stralith::core::device_copy(*p, h.data(), n * 4, cudaMemcpyHostToDevice), "ring upload");
     };
     bool ok = upload(&y, (size_t) rows_max * ink::kProj) && upload(&table, (size_t) ink::kRel * ink::kExtent) &&
               upload(&q, (size_t) rows_max * ink::kHeads * ink::kHeadDim) &&
@@ -84,8 +84,8 @@ bool bench_register_ring() {
                     std::memcpy(scale + 2 * k, &half, 2);
                 }
             }
-            ok = check_cuda(basalt::core::device_copy(kc, h.data(), cache, cudaMemcpyHostToDevice), "ring k up") &&
-                 check_cuda(basalt::core::device_copy(vc, h.data(), cache, cudaMemcpyHostToDevice), "ring v up");
+            ok = check_cuda(stralith::core::device_copy(kc, h.data(), cache, cudaMemcpyHostToDevice), "ring k up") &&
+                 check_cuda(stralith::core::device_copy(vc, h.data(), cache, cudaMemcpyHostToDevice), "ring v up");
         }
         double roof = 1e30;
         for (const int per_sm : {2, 4, 8, 16}) {
@@ -106,7 +106,7 @@ bool bench_register_ring() {
         for (int rows = 2; rows <= 8 && ok; ++rows) {
             std::vector<int32_t> hp(rows);
             for (int i = 0; i < rows; ++i) hp[i] = (int32_t) (depth - rows + i);
-            ok = check_cuda(basalt::core::device_copy(pos, hp.data(), rows * 4, cudaMemcpyHostToDevice), "ring pos up");
+            ok = check_cuda(stralith::core::device_copy(pos, hp.data(), rows * 4, cudaMemcpyHostToDevice), "ring pos up");
             ink::AttnArgs aa;
             aa.int8 = true;
             aa.q = q; aa.r = r; aa.sink = sink; aa.rel_table = table; aa.pos = pos; aa.k_cache = kc; aa.v_cache = vc;
@@ -120,7 +120,7 @@ bool bench_register_ring() {
                 same[p] = false;
                 if (!available[p]) continue;
                 ok = ok && check_cuda(cudaDeviceSynchronize(), "ring run") &&
-                     check_cuda(basalt::core::device_copy(p == 0 ? want.data() : got.data(), out, got.size() * 4,
+                     check_cuda(stralith::core::device_copy(p == 0 ? want.data() : got.data(), out, got.size() * 4,
                                                           cudaMemcpyDeviceToHost), "ring out down");
                 same[p] = p == 0 || std::memcmp(want.data(), got.data(), got.size() * 4) == 0;
             }
@@ -210,7 +210,7 @@ bool bench_attention() {
                 const int64_t p0 = (window ? 8192 : depth) - rows;
                 std::vector<int32_t> hp(rows);
                 for (int i = 0; i < rows; ++i) hp[i] = (int32_t) (p0 + i);
-                basalt::core::device_copy(pos, hp.data(), rows * 4, cudaMemcpyHostToDevice);
+                stralith::core::device_copy(pos, hp.data(), rows * 4, cudaMemcpyHostToDevice);
                 ink::AttnPrep pa;
                 pa.yq = y; pa.yk = y + ink::kProjQ; pa.yv = y + ink::kProjQ + ink::kProjKV; pa.ldq = pa.ldk = pa.ldv = ink::kProj;
                 pa.pos = pos; pa.full = !window; pa.k_conv = taps; pa.v_conv = taps; pa.q_scale = qs; pa.r_scale = rs;
@@ -237,7 +237,7 @@ bool bench_attention() {
                                          ink::Int8MmaPlanInfo* info = nullptr, ink::Int8MmaShards shards = ink::Int8MmaShards::Auto,
                                          const ink::AttnArgs* args = nullptr, int64_t bound = 0) {
                     const auto launch = [&](ink::Int8MmaPlanInfo* selected = nullptr) {
-                        basalt::kernels::PdlScope pdl(prepared_pdl, true);
+                        stralith::kernels::PdlScope pdl(prepared_pdl, true);
                         if (prepared_pdl) ink::decode_prepare(pa, rows, nullptr);
                         if (compare)
                             return ink::attention_decode_int8_test(args ? *args : aa, rows, bound ? bound : keys, scr, nullptr,

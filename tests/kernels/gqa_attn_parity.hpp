@@ -1,8 +1,8 @@
 #pragma once
 
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
 
 #include <cuda_runtime.h>
 
@@ -33,7 +33,7 @@ template <class T> T* dev(size_t n) {
     return (T*) p;
 }
 
-inline float h2f(uint16_t h) { return basalt::kernels::f32_from_f16(h); }
+inline float h2f(uint16_t h) { return stralith::kernels::f32_from_f16(h); }
 
 // out[h][d] for one query row at `visible` cells
 inline void ref_attn(const float* q, const std::vector<uint16_t>& kc, const std::vector<uint16_t>& vc, int64_t visible, double* out,
@@ -117,7 +117,7 @@ inline void quant4(const std::vector<float>& x, std::vector<uint8_t>& codes, std
             const size_t at = g * 16 + i;
             const uint8_t c = e2m1_code(std::min(std::max(x[at] / s, -6.0f), 6.0f));
             codes[at / 2] |= (uint8_t) (c << (4 * (at & 1)));
-            deq[at] = basalt::kernels::f16_from_f32(e2m1_value(c) * s);
+            deq[at] = stralith::kernels::f16_from_f32(e2m1_value(c) * s);
         }
     }
 }
@@ -125,8 +125,8 @@ inline void quant4(const std::vector<float>& x, std::vector<uint8_t>& codes, std
 inline uint8_t code_at(const std::vector<uint8_t>& codes, size_t at) { return (uint8_t) ((codes[at / 2] >> (4 * (at & 1))) & 15); }
 
 // device NVFP4 buffers for `values` cache values (K and V each)
-inline basalt::kernels::KvInt8 alloc4(size_t values) {
-    basalt::kernels::KvInt8 f;
+inline stralith::kernels::KvInt8 alloc4(size_t values) {
+    stralith::kernels::KvInt8 f;
     f.fp4 = true;
     ck(cudaMalloc(&f.k, values / 2), "malloc");
     ck(cudaMalloc(&f.v, values / 2), "malloc");
@@ -135,7 +135,7 @@ inline basalt::kernels::KvInt8 alloc4(size_t values) {
     return f;
 }
 
-inline void free4(const basalt::kernels::KvInt8& f) {
+inline void free4(const stralith::kernels::KvInt8& f) {
     cudaFree(f.k);
     cudaFree(f.v);
     cudaFree(f.ks);

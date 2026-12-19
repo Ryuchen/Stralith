@@ -9,14 +9,14 @@
 // newline in column ow, and the text after it continues at p + max(oh, ow + 1).
 #pragma once
 
-#include "basalt/core/model_file.hpp"
-#include "basalt/vision/preprocess.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/vision/preprocess.hpp"
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 /// 16-pixel patches merged 2 x 2; the processor's min_pixels 4,096 and max_pixels 4,194,304 are 4 and 4,096 merged tokens.
 inline vision::Geometry vision_geometry() {
@@ -96,4 +96,4 @@ private:
     int64_t first_image_ = -1;
 };
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

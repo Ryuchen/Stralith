@@ -1,16 +1,16 @@
 // src/core/elastic_array.cpp - see elastic_array.hpp.
-#include "basalt/core/elastic_array.hpp"
+#include "stralith/core/elastic_array.hpp"
 
-#include "basalt/core/device.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/device.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/vmm.hpp"
 
 #include <cuda_runtime.h>
 
 #include <algorithm>
 #include <limits>
 
-namespace basalt::core {
+namespace stralith::core {
 
 namespace {
 // The new bytes are zero before any other stream can read them.
@@ -221,4 +221,4 @@ void ElasticArray::trim(uint64_t bytes, KvReservoir*) {
     backed_ = std::min(backed_, extents_.empty() ? 0 : extents_.back().off + extents_.back().bytes);
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

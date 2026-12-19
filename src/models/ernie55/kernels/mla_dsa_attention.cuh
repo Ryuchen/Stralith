@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // Dequantize one Q8_0 row (block_size = 32, 34 bytes/block: fp16 scale + 32 int8) dot with float vector `x`.
@@ -426,4 +426,4 @@ __global__ void dsa_mla_attention_preabsorbed_gqa512_kernel(
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

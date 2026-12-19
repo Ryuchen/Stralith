@@ -1,7 +1,7 @@
 # Release manifest
 
 Every release carries `release.json`, a manifest of what was built, and `release.json.minisig`, its [minisign](https://jedisct1.github.io/minisign/)
-signature. A script or program that downloads Basalt can check the signature first and the SHA-256 of each archive
+signature. A script or program that downloads Stralith can check the signature first and the SHA-256 of each archive
 against the manifest second, so a file that was swapped on the release page or in transit is refused.
 
 ## Format
@@ -14,7 +14,7 @@ against the manifest second, so a file that was swapped on the release page or i
   "commit": "<40 hex digits>",
   "min_driver": 580,
   "assets": [
-    {"name": "basalt-v0.7.4-linux-x64.tar.gz", "platform": "linux-x64", "size": 123456789,
+    {"name": "stralith-v0.7.4-linux-x64.tar.gz", "platform": "linux-x64", "size": 123456789,
      "sha256": "<64 hex digits>", "cuda_version": "13.0.2"}
   ]
 }
@@ -29,7 +29,7 @@ against the manifest second, so a file that was swapped on the release page or i
 
 ## Signature
 
-The signature is made in the release workflow with the secret `BASALT_SIGN_KEY`, the contents of a minisign secret key file
+The signature is made in the release workflow with the secret `STRALITH_SIGN_KEY`, the contents of a minisign secret key file
 (made with `minisign -G`, without a password). Without that secret a `v*` tag fails the workflow's manifest step, so no release is
 published unsigned; any other ref skips signing and attaches no manifest.
 

@@ -98,7 +98,7 @@ def main() -> int:
 
     ids = read_ids(Path(a.tokens_file))
     import tempfile
-    with tempfile.TemporaryDirectory(prefix="basalt-distagr") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith-distagr") as tmp:
         scratch = Path(tmp)
         ref = run_one(a.ref, args, ids, a.tokens, a.top, scratch / "distagr-ref.err")
         if not ref:

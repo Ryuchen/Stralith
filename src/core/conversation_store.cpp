@@ -1,4 +1,4 @@
-// src/core/conversation_store.cpp - see include/basalt/core/conversation_store.hpp.
+// src/core/conversation_store.cpp - see include/stralith/core/conversation_store.hpp.
 //
 // Three kinds of file share one container (little-endian, every offset a multiple of 4096):
 //   header (4096 B)       magic, version, file kind, identity, keys, geometry, counts, table and hash-table places
@@ -16,12 +16,12 @@
 // are there and writes only the new ones.  Block and state files nobody refers to are removed between writes.
 // A conversation stores the state of its root checkpoint (the end of the system prompt) and of its last kTurnStates
 // turn ends; the checkpoints a stride inside a long prompt and older turn ends are not written.
-#include "basalt/core/conversation_store.hpp"
+#include "stralith/core/conversation_store.hpp"
 #include "conversation_store_format.hpp"
 
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/system.hpp"
 
 #include <algorithm>
 #include <array>
@@ -34,7 +34,7 @@
 #include <new>
 
 
-namespace basalt::core {
+namespace stralith::core {
 
 
 // ------------------------------------------------------------------------------------------------ open and index
@@ -52,26 +52,26 @@ ConversationStore::~ConversationStore() {
 
 bool ConversationStore::open(const std::string& dir, uint64_t identity, uint64_t budget, std::string& error) {
     if (open_) { error = "conversation store: already open"; return false; }
-    if (dir.empty() || !basalt::platform::make_dirs(dir)) {
+    if (dir.empty() || !stralith::platform::make_dirs(dir)) {
         error = "conversation store: cannot create the directory " + dir;
         return false;
     }
     dir_ = dir;
     identity_ = identity;
     budget_ = budget;
-    std::vector<basalt::platform::DirFile> files;
-    if (!basalt::platform::list_files(dir_, files)) {
+    std::vector<stralith::platform::DirFile> files;
+    if (!stralith::platform::list_files(dir_, files)) {
         error = "conversation store: cannot list " + dir;
         return false;
     }
     std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) { return a.mtime < b.mtime; });
-    const int64_t now = basalt::platform::file_time_now();
+    const int64_t now = stralith::platform::file_time_now();
     const std::string prefix = hex16(identity_) + "-";
     for (const auto& f : files) {
         const std::string path = dir_ + "/" + f.name;
         if (f.name.size() > 4 && f.name.compare(f.name.size() - 4, 4, ".tmp") == 0) {
             // a write cut short an hour ago or more (a newer one may be another process's write in progress)
-            if (now - f.mtime >= 3600) basalt::platform::remove_file(path);
+            if (now - f.mtime >= 3600) stralith::platform::remove_file(path);
             continue;
         }
         if (f.name.size() <= 4 || f.name.compare(f.name.size() - 4, 4, kExt) != 0) continue;
@@ -141,10 +141,10 @@ bool ConversationStore::open(const std::string& dir, uint64_t identity, uint64_t
                 for (int64_t c : e->checks) ok = ok && c > 0 && c <= e->head.n_ids;
             }
             if (!ok) {   // fail closed: a file of this identity that does not check out is removed
-                basalt::log::warn("basalt serve", "conversation cache: %s dropped (%s)", f.name.c_str(),
+                stralith::log::warn("stralith serve", "conversation cache: %s dropped (%s)", f.name.c_str(),
                                   why.empty() ? "its tokens do not match its key" : why.c_str());
                 rf.close();
-                basalt::platform::remove_file(path);
+                stralith::platform::remove_file(path);
                 ++stats_.dropped;
                 continue;
             }
@@ -161,9 +161,9 @@ bool ConversationStore::open(const std::string& dir, uint64_t identity, uint64_t
         bool whole = true;
         for (const auto& r : e.refs) whole = whole && parts_.count(r) != 0;
         if (!whole) {
-            basalt::log::warn("basalt serve", "conversation cache: %s dropped (a block or state file is missing)",
+            stralith::log::warn("stralith serve", "conversation cache: %s dropped (a block or state file is missing)",
                               e.name.c_str());
-            basalt::platform::remove_file(dir_ + "/" + e.name);
+            stralith::platform::remove_file(dir_ + "/" + e.name);
             entries_.erase(entries_.begin() + (std::ptrdiff_t) i);
             ++stats_.dropped;
             continue;
@@ -303,7 +303,7 @@ void ConversationStore::drop_locked(size_t index, bool keep_file) {
     } else {
         if (!keep_file) {
             if (reading_.count(e.name)) unlinked_.push_back(e.name);
-            else basalt::platform::remove_file(dir_ + "/" + e.name);
+            else stralith::platform::remove_file(dir_ + "/" + e.name);
         }
         release_locked(e.refs);
     }
@@ -317,13 +317,13 @@ void ConversationStore::unlink_unread_locked() {
             std::find_if(entries_.begin(), entries_.end(), [&](const auto& e) { return e->name == name; });
         // open for a read still, or queued again under the name: the next pass
         if (reading_.count(name) || (again != entries_.end() && (*again)->job)) { ++i; continue; }
-        if (again == entries_.end()) basalt::platform::remove_file(dir_ + "/" + name);   // else written again: its file
+        if (again == entries_.end()) stralith::platform::remove_file(dir_ + "/" + name);   // else written again: its file
         unlinked_.erase(unlinked_.begin() + (std::ptrdiff_t) i);
     }
 }
 
 void ConversationStore::gc_locked(int64_t min_age) {
-    const int64_t now = min_age > 0 ? basalt::platform::file_time_now() : 0;
+    const int64_t now = min_age > 0 ? stralith::platform::file_time_now() : 0;
     for (auto it = parts_.begin(); it != parts_.end();) {
         if (it->second.refs > 0 || reading_.count(it->first) || (min_age > 0 && now - it->second.mtime < min_age)) {
             ++it;
@@ -331,7 +331,7 @@ void ConversationStore::gc_locked(int64_t min_age) {
         }
         const std::string path = dir_ + "/" + it->first;
         uint64_t bytes = 0;
-        if (basalt::platform::remove_file(path) || !basalt::platform::file_size(path, bytes)) it = parts_.erase(it);
+        if (stralith::platform::remove_file(path) || !stralith::platform::file_size(path, bytes)) it = parts_.erase(it);
         else ++it;   // open somewhere (a read in progress): the next pass
     }
 }
@@ -425,7 +425,7 @@ bool ConversationStore::within_budget(uint64_t bytes) const {
     if (bytes <= budget_) return true;
     ++refused_budget_;
     if (!over_said_.exchange(true))
-        basalt::log::warn("basalt serve", "conversation cache: a conversation of %llu MiB is not written to disk: the "
+        stralith::log::warn("stralith serve", "conversation cache: a conversation of %llu MiB is not written to disk: the "
                           "budget is %llu MiB (--conversation-cache-disk-mib)", (unsigned long long) (bytes >> 20),
                           (unsigned long long) (budget_ >> 20));
     return false;
@@ -434,7 +434,7 @@ bool ConversationStore::within_budget(uint64_t bytes) const {
 bool ConversationStore::within_queue(uint64_t bytes, uint64_t queue_cap) const {
     if (bytes <= queue_cap) return true;
     if (!queue_said_.exchange(true))
-        basalt::log::warn("basalt serve", "conversation cache: a conversation of %llu MiB is not written to disk: larger "
+        stralith::log::warn("stralith serve", "conversation cache: a conversation of %llu MiB is not written to disk: larger "
                           "than the %llu MiB of RAM a write may hold (--conversation-cache-disk-queue-mib)",
                           (unsigned long long) (bytes >> 20), (unsigned long long) (queue_cap >> 20));
     return false;
@@ -442,16 +442,16 @@ bool ConversationStore::within_queue(uint64_t bytes, uint64_t queue_cap) const {
 
 bool ConversationStore::fits(uint64_t bytes, uint64_t queue_cap) const {
     if (!open_ || !within_budget(bytes) || !within_queue(bytes, queue_cap)) return false;
-    const uint64_t queued = queued_bytes(), free_bytes = basalt::platform::disk_free_bytes(dir_);
+    const uint64_t queued = queued_bytes(), free_bytes = stralith::platform::disk_free_bytes(dir_);
     const bool room = free_bytes >= kSpaceFloor && queued <= free_bytes - kSpaceFloor &&
                       bytes <= free_bytes - kSpaceFloor - queued;
     if (!room) ++refused_volume_;
     if (!room && !full_said_.exchange(true))
-        basalt::log::warn("basalt serve", "conversation cache: %s has %.1f GiB free, so conversations are not written "
+        stralith::log::warn("stralith serve", "conversation cache: %s has %.1f GiB free, so conversations are not written "
                           "to disk until it has room (%.0f GiB kept free)", dir_.c_str(), (double) free_bytes / 1073741824.0,
                           (double) kSpaceFloor / 1073741824.0);
     else if (room && full_said_.exchange(false))
-        basalt::log::info("basalt serve", "conversation cache: %s has room again", dir_.c_str());
+        stralith::log::info("stralith serve", "conversation cache: %s has room again", dir_.c_str());
     return room;
 }
 
@@ -478,7 +478,7 @@ ConversationsToStore conversation_cache_to_store(ConversationCache& cache, Conve
                 bool back = true;
                 if (image->from_slot) cache.put_slot(std::move(*image), SIZE_MAX);
                 else back = cache.put(std::move(*image));
-                basalt::log::warn("basalt serve", "conversation cache: %zu tokens not moved to disk (%s); %s", tokens,
+                stralith::log::warn("stralith serve", "conversation cache: %zu tokens not moved to disk (%s); %s", tokens,
                                   error.c_str(), back ? "they stay in RAM" : "dropped");
                 break;
             }
@@ -494,18 +494,18 @@ ConversationsToStore conversation_cache_to_store(ConversationCache& cache, Conve
 
 uint64_t conversation_store_hash_file(const std::string& path, uint64_t seed) {
     uint64_t h = seed, size = 0;
-    basalt::platform::file_size(path, size);
+    stralith::platform::file_size(path, size);
     h = conversation_store_hash(&size, sizeof size, h);
-    const int fd = basalt::platform::open_fd_utf8(path);
+    const int fd = stralith::platform::open_fd_utf8(path);
     std::vector<uint8_t> buf((size_t) 64 << 10);
     const uint64_t n = std::min<uint64_t>(buf.size(), size);
     for (int i = 0; i < 16 && fd >= 0 && n > 0; ++i) {
         const uint64_t off = (size - n) / 15 * (uint64_t) i;
-        if (!basalt::platform::pread_all(fd, buf.data(), n, off)) break;
+        if (!stralith::platform::pread_all(fd, buf.data(), n, off)) break;
         h = conversation_store_hash(buf.data(), (size_t) n, h);
     }
-    basalt::platform::close_fd(fd);
+    stralith::platform::close_fd(fd);
     return h;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

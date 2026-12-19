@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 constexpr int kE = kWidth;
 constexpr int kSoloCommitMax = 16;
@@ -18,4 +18,4 @@ inline int64_t ring_cells(const Dflash2Geometry& d) { return (int64_t) d.window 
 
 void ws_need(const Dflash2Geometry& d, size_t& partial, size_t& tickets);
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

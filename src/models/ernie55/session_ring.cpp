@@ -1,7 +1,7 @@
 // src/models/ernie55/session_ring.cpp - ERNIE-5.5-Flash session: the prompt expert ring and the split share layers.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // ---- Packed adaptive prefill expert ring (ring_stream_, long chunks only) ----
 
@@ -59,7 +59,7 @@ int ErnieSession::ring_target_cap(uint64_t lend_bytes) const {
 bool ErnieSession::ring_open(int want_cap, bool allow_shrink) {
     const size_t past = expert_past();
     size_t free_b = 0, total_b = 0;
-    if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) return false;
+    if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) return false;
     const uint64_t floor = kMmqHeadroom + (64ull << 20);
     if (stride_ == 0 || free_b <= floor + past) return false;
     int cap = std::clamp(want_cap > 0 ? want_cap : g_.n_expert, kRingMinExperts, g_.n_expert);
@@ -72,7 +72,7 @@ bool ErnieSession::ring_open(int want_cap, bool allow_shrink) {
     while (cap >= kRingMinExperts) {
         if (cudaMalloc((void**) &ring_, expert_ring_bytes(cap)) == cudaSuccess) {
             size_t after_free = 0;
-            if (basalt::core::gpu_mem_info(&after_free, &total_b) == cudaSuccess && after_free >= kMmqHeadroom) break;
+            if (stralith::core::gpu_mem_info(&after_free, &total_b) == cudaSuccess && after_free >= kMmqHeadroom) break;
             cudaFree(ring_);   // MMQ still needs its own room beside the ring
             ring_ = nullptr;
         } else {
@@ -99,7 +99,7 @@ bool ErnieSession::ring_open(int want_cap, bool allow_shrink) {
         }
     }
     ring_layer_[0] = ring_layer_[1] = -1;
-    basalt::log::info("basalt ernie55", "prompt expert ring: %d of %d experts per layer (%.2f GiB)", ring_cap_,
+    stralith::log::info("stralith ernie55", "prompt expert ring: %d of %d experts per layer (%.2f GiB)", ring_cap_,
                       g_.n_expert, (double) expert_ring_bytes(ring_cap_) / 1073741824.0);
     return true;
 }
@@ -274,4 +274,4 @@ void ErnieSession::quantize_q8_input(const float* x, void* xq, int n_in, int T) 
     }
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

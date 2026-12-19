@@ -11,10 +11,10 @@
 //      dsa_indexer_topk_merge, dsa_mla_attention w/ Q8_0 kv_b and attn_sink
 #include "kernels_parity_common.hpp"
 
-#include "basalt/models/ernie55/kernels.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/row_norm.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/row_norm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -320,7 +320,7 @@ void check_bits(const char* name, bool ok) {
 }
 
 void test_fused() {
-    namespace bk = basalt::kernels;
+    namespace bk = stralith::kernels;
     {   // many values: the quantization's division is native_mmvq.cu's fast-math one
         cudaStream_t st = nullptr;
         CUDA_CHECK(cudaStreamCreate(&st));

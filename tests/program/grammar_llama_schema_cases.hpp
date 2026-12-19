@@ -5,8 +5,8 @@
 #undef NDEBUG
 #endif
 
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/grammar/schema.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/schema.hpp"
 #include "schema_internal.hpp"
 
 #include <cassert>
@@ -17,7 +17,7 @@
 #include <string>
 
 namespace grammar_llama_schema_test {
-using namespace basalt::program::grammar;
+using namespace stralith::program::grammar;
 
 inline std::string trim(const std::string & source) {
     std::string s(source);

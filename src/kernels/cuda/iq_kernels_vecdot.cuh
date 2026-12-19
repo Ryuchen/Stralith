@@ -2,10 +2,10 @@
 // iq_kernels.cu, the UD-Q4_K_XL expert dots, the NVFP4 and MXFP8 scales and Q6_K.
 #pragma once
 
-#include "basalt/kernels/dp4a.hpp"
-#include "basalt/kernels/mxfp4_scale.hpp"
-#include "basalt/kernels/packed_byte.hpp"
-#include "basalt/log.hpp"
+#include "stralith/kernels/dp4a.hpp"
+#include "stralith/kernels/mxfp4_scale.hpp"
+#include "stralith/kernels/packed_byte.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -13,18 +13,18 @@
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 #include <cstdlib>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 
 void check(const char* what) {
     const cudaError_t e = cudaGetLastError();
-    if (e != cudaSuccess) { basalt::log::error("basalt", "%s: %s", what, cudaGetErrorString(e)); std::exit(1); }
+    if (e != cudaSuccess) { stralith::log::error("stralith", "%s: %s", what, cudaGetErrorString(e)); std::exit(1); }
 }
 
 // ---------------------------------------------------------------- llama.cpp helpers (vecdotq.cuh)
@@ -687,4 +687,4 @@ __device__ __forceinline__ float vec_dot_q6_K_q8_1(const void* __restrict__ vbq,
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

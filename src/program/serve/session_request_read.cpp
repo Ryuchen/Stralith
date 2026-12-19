@@ -2,7 +2,7 @@
 // the read of its windows.
 #include "session_runtime.hpp"
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 // A request's prompt and first window backed from the KV pool before anything moves for it. A batch admission the pool
 // cannot back, or one while running slots wait for room, answers BWAIT: the server keeps the request queued until a slot
@@ -12,24 +12,24 @@ Flow SessionRequest::admit_room() {
     const int cap = ppl != nullptr ? max_verify_window() : max_window();
     const int64_t want = std::min<int64_t>(n + cap, runtime_.o.max_context);
     const bool batch = runtime_.admit_slot >= 0;
-    basalt::model::Result r;
-    if (batch && rt_.pool_waiting() > 0) r = {basalt::model::Status::Refused, "running slots wait for room"};
+    stralith::model::Result r;
+    if (batch && rt_.pool_waiting() > 0) r = {stralith::model::Status::Refused, "running slots wait for room"};
     else r = rt_.pool_back(b, want, b != 0);
-    if (batch && r.status == basalt::model::Status::Refused && rt_.pool_waiting() == 0) r = rt_.preempt_for(b, want, r);
+    if (batch && r.status == stralith::model::Status::Refused && rt_.pool_waiting() == 0) r = rt_.preempt_for(b, want, r);
     if (r.ok()) return Flow::proceed;
-    if (r.status != basalt::model::Status::Refused) {
+    if (r.status != stralith::model::Status::Refused) {
         std::printf("ERR %s\n", r.message.c_str());
         return Flow::error;
     }
     // nothing runs that could give room back and the idle conversations are out: the pool can never hold this prompt
     if (batch && rt_.batch_running()) {
-        basalt::log::info("basalt serve", "KV pool: a request of %lld tokens waits for slot %d (%s)", (long long) n, b, r.message.c_str());
+        stralith::log::info("stralith serve", "KV pool: a request of %lld tokens waits for slot %d (%s)", (long long) n, b, r.message.c_str());
         std::printf("BWAIT %d\n", b);
         runtime_.admit_slot = -1;
     } else {
         // the request's own size against this start's memory: a coded ERR, which the server answers as a prompt over
         // the context (a 400), with the pool's reason
-        basalt::protocol::emit_text(basalt::protocol::context_kv_room_line((long long) n, r.message));
+        stralith::protocol::emit_text(stralith::protocol::context_kv_room_line((long long) n, r.message));
     }
     return Flow::next;
 }
@@ -40,7 +40,7 @@ Flow SessionRequest::prepare_image() {
     if (!geni) return Flow::proceed;
     std::string bad;
     if (n <= 0) bad = "empty prompt";
-    std::FILE* ef = bad.empty() ? basalt::platform::open_file_utf8(emb_path, "rb") : nullptr;
+    std::FILE* ef = bad.empty() ? stralith::platform::open_file_utf8(emb_path, "rb") : nullptr;
     if (bad.empty() && ef == nullptr) bad = "cannot open " + emb_path;
     bool manifest = false;
     if (ef != nullptr) {
@@ -154,7 +154,7 @@ Flow SessionRequest::read_to(int64_t to) {
         yielded_at = at;
         yielded_slot = yield_slot;
         cancelled = true;
-        basalt::log::info("basalt batch", "the prompt read gives way at %lld of %lld tokens; slot %d holds it",
+        stralith::log::info("stralith batch", "the prompt read gives way at %lld of %lld tokens; slot %d holds it",
                           (long long) at, (long long) n, yielded_slot);
         return Flow::quit;
     };
@@ -174,9 +174,9 @@ Flow SessionRequest::read_to(int64_t to) {
                                     (!cap_span || blocks_[next_block_].at - at < mixed_target);
         bool image = !coalesce_mixed && next_block_ < blocks_.size() && blocks_[next_block_].at == at;
         after_image = image;
-        basalt::model::Result r;
+        stralith::model::Result r;
         if (coalesce_mixed) {
-            std::vector<basalt::model::PrefillImageSpan> spans;
+            std::vector<stralith::model::PrefillImageSpan> spans;
             int64_t last_img_end = at;
             while (next_block_ < blocks_.size()) {
                 const Block& b = blocks_[next_block_];
@@ -200,7 +200,7 @@ Flow SessionRequest::read_to(int64_t to) {
             }
             image = true;
             after_image = true;
-            basalt::model::PrefillRequest pr;
+            stralith::model::PrefillRequest pr;
             pr.tokens = ids32.data() + at;
             pr.n_tokens = (int) (end - at);
             pr.pos = at;
@@ -214,10 +214,10 @@ Flow SessionRequest::read_to(int64_t to) {
             pr.progress = [this, base](int k) {
                 runtime_.pp_reached = std::max(runtime_.pp_reached, base + k);
                 progress_line("PP", base + k);
-                basalt::core::progress_beat();
+                stralith::core::progress_beat();
             };
             pr.live = [this, base](int k) {
-                basalt::core::progress_beat();
+                stralith::core::progress_beat();
                 const double ms = std::chrono::duration<double, std::milli>(Clock::now() - r0).count();
                 if (ms - live_ms_ < 500.0 && ms >= live_ms_) return;
                 live_ms_ = ms;
@@ -225,7 +225,7 @@ Flow SessionRequest::read_to(int64_t to) {
             };
             pr.stop = [this] { return runtime_.halted(); };
             {
-                const basalt::core::trace::Scope cs(basalt::core::trace::Site::prefill_chunk);
+                const stralith::core::trace::Scope cs(stralith::core::trace::Site::prefill_chunk);
                 r = rt_.session().prefill_chunk(pr);
             }
             if (!runtime_.halted()) at = end;
@@ -247,7 +247,7 @@ Flow SessionRequest::read_to(int64_t to) {
                 rt_.session().prefill_beside_rows(), one_part);
             const int grid = gs.grid;
             const int64_t end = gs.end;
-            basalt::model::PrefillRequest pr;
+            stralith::model::PrefillRequest pr;
             pr.tokens = ids32.data() + at;
             pr.n_tokens = (int) (end - at);
             pr.pos = at;
@@ -262,17 +262,17 @@ Flow SessionRequest::read_to(int64_t to) {
             pr.progress = [this, base](int k) {
                 runtime_.pp_reached = std::max(runtime_.pp_reached, base + k);
                 progress_line("PP", base + k);
-                basalt::core::progress_beat();
+                stralith::core::progress_beat();
             };
             pr.live = [this, base](int k) {
-                basalt::core::progress_beat();
+                stralith::core::progress_beat();
                 const double ms = std::chrono::duration<double, std::milli>(Clock::now() - r0).count();
                 if (ms - live_ms_ < 500.0 && ms >= live_ms_) return;
                 live_ms_ = ms;
                 progress_line("PL", base + k);
             };
             pr.stop = [this] { return runtime_.halted(); };
-            basalt::model::PrefillYield give_way;
+            stralith::model::PrefillYield give_way;
             pr.chunk_rows = (int) resumed_chunk;
             if (can_yield) {
                 give_way.requested = [&](int read, int chunk_rows) {
@@ -288,7 +288,7 @@ Flow SessionRequest::read_to(int64_t to) {
             pr.others = rt_.batch_running();
             bool failed = false;
             {
-                const basalt::core::trace::Scope cs(basalt::core::trace::Site::prefill_chunk);
+                const stralith::core::trace::Scope cs(stralith::core::trace::Site::prefill_chunk);
                 r = beside ? read_beside(pr, failed) : rt_.session().prefill_chunk(pr);
             }
             if (failed) return Flow::error;
@@ -311,28 +311,28 @@ Flow SessionRequest::read_to(int64_t to) {
                 }
             }
         }
-        if (r.status == basalt::model::Status::Refused) {   // no room for this prompt: the engine serves on
+        if (r.status == stralith::model::Status::Refused) {   // no room for this prompt: the engine serves on
             rt_.session().end_prompt();
             // beside running slots the room comes back when one ends: the admission waits for it (BWAIT, as admit_room's)
             if (runtime_.admit_slot >= 0 && rt_.batch_running()) {
-                basalt::log::info("basalt serve", "a request of %lld tokens waits for room at %lld (%s)", (long long) n,
+                stralith::log::info("stralith serve", "a request of %lld tokens waits for room at %lld (%s)", (long long) n,
                                   (long long) at, r.message.c_str());
                 std::printf("BWAIT %d\n", runtime_.admit_slot);
                 runtime_.admit_slot = -1;
                 return Flow::next;
             }
-            basalt::log::warn("basalt serve", "%s", r.message.c_str());
+            stralith::log::warn("stralith serve", "%s", r.message.c_str());
             std::printf("ERR %s\n", r.message.c_str());
             return Flow::next;
         }
         if (!r.ok()) {
-            basalt::log::error("basalt serve", "%s", r.message.c_str());
+            stralith::log::error("stralith serve", "%s", r.message.c_str());
             std::printf("ERR %s\n", r.message.c_str());
             return Flow::error;
         }
         if (runtime_.halted()) {
             // STOP, EOF and critical RAM are otherwise silent: say which one ended the read
-            basalt::log::info("basalt serve", "a prompt read was halted: stop %d, stdin lost %d, ram %d",
+            stralith::log::info("stralith serve", "a prompt read was halted: stop %d, stdin lost %d, ram %d",
                               (int) runtime_.stop_req.load(), (int) runtime_.stdin_lost.load(), (int) runtime_.ram_stop.load());
             cancelled = true;
             return Flow::quit;
@@ -356,9 +356,9 @@ Flow SessionRequest::read_to(int64_t to) {
 // the model's prompt stream, at the lowest priority) while this thread runs the slots' windows (at the greatest), so the
 // slots go on decoding and the chunk takes what the card has left. The chunk and the windows share no scratch and no
 // session, so every row's bits are those of the same work run alone. `failed`: a window failed (its ERR is out).
-basalt::model::Result SessionRequest::read_beside(basalt::model::PrefillRequest& pr, bool& failed) {
-    basalt::model::ModelSession& ses = rt_.session();
-    basalt::model::PrefillRequest req = pr;
+stralith::model::Result SessionRequest::read_beside(stralith::model::PrefillRequest& pr, bool& failed) {
+    stralith::model::ModelSession& ses = rt_.session();
+    stralith::model::PrefillRequest req = pr;
     std::atomic<int64_t> reached{-1};
     const int64_t base = pr.pos;
     req.progress = [&reached, base](int k) { reached.store(base + k); };
@@ -366,31 +366,31 @@ basalt::model::Result SessionRequest::read_beside(basalt::model::PrefillRequest&
     req.stop = nullptr;
     req.beside = true;
     std::atomic<bool> done{false};
-    basalt::model::Result res;
+    stralith::model::Result res;
     std::thread worker([&] {   // (a session makes its own card current for a prompt read, on any thread)
         res = ses.prefill_chunk(req);
         done.store(true, std::memory_order_release);
     });
-    basalt::model::batch_capture_held().store(true);
+    stralith::model::batch_capture_held().store(true);
     struct Release {
-        ~Release() { basalt::model::batch_capture_held().store(false); }
+        ~Release() { stralith::model::batch_capture_held().store(false); }
     } release;
     // each step: the running slots' round first, then the chunk takes the step's budget (model::step_tokens)
-    auto& credit = basalt::model::beside_credit();
-    credit.store(basalt::model::step_tokens(rt_.last_round_rows));
-    basalt::model::beside_waiting().store(false);
+    auto& credit = stralith::model::beside_credit();
+    credit.store(stralith::model::step_tokens(rt_.last_round_rows));
+    stralith::model::beside_waiting().store(false);
     while (!done.load(std::memory_order_acquire)) {
         if (!failed && rt_.read_window_ready()) {
             // the next round once the chunk has spent most of this step's share (or waits for credit): its last slices
             // overlap the round
-            if (!basalt::model::beside_waiting().load(std::memory_order_acquire) &&
-                credit.load(std::memory_order_acquire) > basalt::model::step_tokens(rt_.last_round_rows) / 4) {
+            if (!stralith::model::beside_waiting().load(std::memory_order_acquire) &&
+                credit.load(std::memory_order_acquire) > stralith::model::step_tokens(rt_.last_round_rows) / 4) {
                 std::this_thread::sleep_for(std::chrono::microseconds(50));
                 continue;
             }
             if (!rt_.next_batch_window()) failed = true;
-            credit.fetch_add(basalt::model::step_tokens(rt_.last_round_rows));
-            basalt::core::progress_beat();
+            credit.fetch_add(stralith::model::step_tokens(rt_.last_round_rows));
+            stralith::core::progress_beat();
         } else {
             credit.store(INT64_MAX / 2);   // nothing decodes: the chunk runs on unpaced
             std::this_thread::sleep_for(std::chrono::microseconds(100));
@@ -440,17 +440,17 @@ bool SessionRequest::yield_admission() {
     yielded_slot = b;
     cancelled = true;
     rt_.session().end_prompt();
-    basalt::log::info("basalt serve", "slot %d's read gives way at %lld of %lld tokens", b, (long long) at, (long long) n);
+    stralith::log::info("stralith serve", "slot %d's read gives way at %lld of %lld tokens", b, (long long) at, (long long) n);
     return true;
 }
 
 Flow SessionRequest::complete_begin() {
-    if (!basalt::core::diagnostics().decode_timing || windows == 0) return Flow::proceed;
-    using Host = basalt::core::DecodeHostTiming;
+    if (!stralith::core::diagnostics().decode_timing || windows == 0) return Flow::proceed;
+    using Host = stralith::core::DecodeHostTiming;
     const double w = (double) windows;
     const double emit = host_timing_.ms[Host::kEmit];
     const double draft = std::max(0.0, timing_commit_draft_emit_ - timing_commit_ - emit);
-    basalt::log::info("basalt decode timing",
+    stralith::log::info("stralith decode timing",
                       "%lld windows, avg T %.2f, %.2f tokens/window, %.2f ms/window: verify %.2f, commit/emit %.2f, draft %.2f",
                       (long long) windows, timing_rows_ / w, produced_n / w, decode_ms / w,
                       timing_verify_ / w, (timing_commit_ + emit) / w, draft / w);
@@ -461,7 +461,7 @@ Flow SessionRequest::complete_begin() {
         std::snprintf(b, sizeof b, "%s%s %.3f", i == 0 ? "" : ", ", Host::names[i], host_timing_.ms[i] / w);
         phases += b;
     }
-    basalt::log::info("basalt decode host", "ms/window: %s; adapt thread %.3f; swaps copied %.1f MiB in, %.1f MiB out",
+    stralith::log::info("stralith decode host", "ms/window: %s; adapt thread %.3f; swaps copied %.1f MiB in, %.1f MiB out",
                       phases.c_str(), (double) (adapt.worker_ns - adapt0_.worker_ns) / (w * 1e6),
                       (double) (adapt.in_bytes - adapt0_.in_bytes) / 1048576.0,
                       (double) (adapt.out_bytes - adapt0_.out_bytes) / 1048576.0);
@@ -472,18 +472,18 @@ Flow SessionRequest::complete_begin() {
 // same prompt (BSlot::pend), so the cells are the same either way.
 Flow SessionRequest::read_windows(int64_t to, int fw) {
     int32_t pick = 0;
-    basalt::model::ModelSession* s = &rt_.session();
+    stralith::model::ModelSession* s = &rt_.session();
     while (at < to) {
         int keep = (int) std::min<int64_t>(fw, to - at);
-        basalt::model::DecodeRequest d;
+        stralith::model::DecodeRequest d;
         d.tokens = ids32.data() + at;
         d.n_tokens = keep;
         d.pos = at;
         d.next_token = &pick;
-        basalt::model::Result r = s->decode_window(d);
+        stralith::model::Result r = s->decode_window(d);
         if (r.ok()) r = s->decode_kept(&s, &keep, 1);
         if (!r.ok()) {
-            basalt::log::error("basalt serve", "%s", r.message.c_str());
+            stralith::log::error("stralith serve", "%s", r.message.c_str());
             std::printf("ERR %s\n", r.message.c_str());
             return Flow::error;
         }
@@ -495,4 +495,4 @@ Flow SessionRequest::read_windows(int64_t to, int fw) {
     return Flow::proceed;
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

@@ -1,9 +1,9 @@
 // src/core/expert_tier_lookup.cpp - the routed-expert tiers' work of a token: the landing of the copies in flight, the
 // lookup of a layer's picks, the CPU rows, and the claims, fetches and promotions of copies.
-#include "basalt/core/expert_tier.hpp"
+#include "stralith/core/expert_tier.hpp"
 
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/log.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/log.hpp"
 #include "expert_tier_internal.hpp"
 
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 
 const uint8_t* ExpertTier::blob_of(int layer, int e) const {
     const int32_t r = ram_idx_[(size_t) layer * n_expert_ + e];
@@ -63,7 +63,7 @@ void ExpertTier::land(int layer) {
             continue;
         }
         if (const cudaError_t ce = cudaEventSynchronize(events_[(size_t) p.event]); ce != cudaSuccess)
-            basalt::log::error(s_.area.c_str(), "tier land layer %d sync: %s", layer, cudaGetErrorString(ce));
+            stralith::log::error(s_.area.c_str(), "tier land layer %d sync: %s", layer, cudaGetErrorString(ce));
         apply(p);
     }
     pending_.resize(keep);
@@ -86,7 +86,7 @@ void ExpertTier::land_all() {
     issue(-1, kAllPieces);
     for (const Pending& p : pending_) {
         if (const cudaError_t ce = cudaEventSynchronize(events_[(size_t) p.event]); ce != cudaSuccess)
-            basalt::log::error(s_.area.c_str(), "tier land_all layer %d sync: %s", p.layer, cudaGetErrorString(ce));
+            stralith::log::error(s_.area.c_str(), "tier land_all layer %d sync: %s", p.layer, cudaGetErrorString(ce));
         apply(p);
     }
     pending_.clear();
@@ -100,12 +100,12 @@ void ExpertTier::land_all() {
 
 void ExpertTier::settle() {
     std::string err;
-    if (!await_reads(err)) basalt::log::error(s_.area.c_str(), "%s", err.c_str());
+    if (!await_reads(err)) stralith::log::error(s_.area.c_str(), "%s", err.c_str());
     land_all();
     for (const auto& [name, st] : std::array<std::pair<const char*, cudaStream_t>, 3>{
              {{"copy", copy_stream_}, {"out", out_stream_}, {"fetch", fetch_stream_}}}) {
         if (const cudaError_t ce = cudaStreamSynchronize(st); ce != cudaSuccess)
-            basalt::log::error(s_.area.c_str(), "tier settle %s sync: %s", name, cudaGetErrorString(ce));
+            stralith::log::error(s_.area.c_str(), "tier settle %s sync: %s", name, cudaGetErrorString(ce));
     }
 }
 
@@ -810,4 +810,4 @@ void ExpertTier::promote(int layer, const Lookup& lk) {
     }
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

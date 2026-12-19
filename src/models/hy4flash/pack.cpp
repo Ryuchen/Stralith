@@ -1,14 +1,14 @@
 // src/models/hy4flash/pack.cpp - reads the Hy4-flash pack's meta section.
 #include "models/hy4flash/pack.hpp"
 
-#include "basalt/model/pack_json.hpp"
+#include "stralith/model/pack_json.hpp"
 
 #include <cstdlib>
 #include <sstream>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 using core::Json;
-using namespace basalt::model::pack_json;
+using namespace stralith::model::pack_json;
 
 bool open_pack(const std::string& path, Pack& p, std::string& err) {
     if (!p.file.open(path, err) || !p.file.load_meta(err)) return false;
@@ -214,4 +214,4 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

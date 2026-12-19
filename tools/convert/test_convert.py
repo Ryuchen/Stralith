@@ -171,7 +171,7 @@ class ConvertTest(unittest.TestCase):
         convert.convert(self.args())
         m = self.model()
         meta = json.loads(m.read("meta"))
-        self.assertEqual(meta["format"], "basalt")
+        self.assertEqual(meta["format"], "stralith")
         self.assertEqual(meta["name"], "Tiny")
         self.assertEqual(meta["gguf_kv"]["qwen.block_count"], N_LAYERS)
         self.assertEqual(meta["gguf_kv"]["qwen.rope.freqs"], [0.5, 1.5])
@@ -844,12 +844,12 @@ class DryRunCliGuardTest(unittest.TestCase):
         self.pack = self.t / "pack.basalt"
         w = ModelWriter(str(self.pack))
         w.add_bytes("gguf", b"dummy")
-        w.add_bytes("meta", json.dumps({"format": "basalt", "version": 2, "arch": "qwen4exp"}).encode())
+        w.add_bytes("meta", json.dumps({"format": "stralith", "version": 2, "arch": "qwen4exp"}).encode())
         w.close()
         self.undo = self.t / "undo"
         extra = self.t / "extra.bin"
         extra.write_bytes(b"attached-payload")
-        new_meta = json.dumps({"format": "basalt", "version": 2, "arch": "qwen4exp", "dspark": {"bytes": 16}}).encode()
+        new_meta = json.dumps({"format": "stralith", "version": 2, "arch": "qwen4exp", "dspark": {"bytes": 16}}).encode()
         append_section(str(self.pack), "dspark/gguf", str(extra), new_meta, str(self.undo))
         self.pack_bytes = self.pack.read_bytes()
         self.undo_snap = {p.name: p.read_bytes() for p in self.undo.iterdir()}

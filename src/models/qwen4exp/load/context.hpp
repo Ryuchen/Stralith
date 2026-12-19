@@ -1,32 +1,32 @@
 #pragma once
 
-#include "basalt/core/loader.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/model/stage_tuner.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/model/stage_tuner.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "dense_i8.hpp"
 #include "helpers.hpp"
-#include "basalt/models/qwen4exp/decode/dflash2.hpp"
-#include "basalt/models/qwen4exp/decode/dmtp.hpp"
+#include "stralith/models/qwen4exp/decode/dflash2.hpp"
+#include "stralith/models/qwen4exp/decode/dmtp.hpp"
 
-namespace basalt::models::qwen4exp::generate {
+namespace stralith::models::qwen4exp::generate {
 
 // Startup phases keep their resources on the stack until the following phases return.
 // This view borrows those resources without changing their construction or destruction order.
 struct Context {
     // The start's one pass: the phases decide and allocate, and queue every byte they place in `reads`; the last of them
     // (prompt_split) places the plan, then runs `after` in order: what needs the bytes landed (checks, forms made from them).
-    basalt::core::LoadPlan* reads = nullptr;
+    stralith::core::LoadPlan* reads = nullptr;
     std::vector<std::function<bool(std::string&)>>* after = nullptr;
-    basalt::core::Loader* loader = nullptr;   ///< the pass's, prepared before anything is sized
+    stralith::core::Loader* loader = nullptr;   ///< the pass's, prepared before anything is sized
     Options* o = nullptr;
     std::string* ppl_base = nullptr;
     std::string* ppl_out = nullptr;
-    std::vector<basalt::program::GpuCard>* chosen_cards = nullptr;
-    basalt::core::ModelSources* srcs = nullptr;
-    basalt::core::ModelFile* model_file = nullptr;
-    const basalt::core::PackFiles* pack_files = nullptr;
-    const basalt::core::ExpertFiles* expert_files = nullptr;
+    std::vector<stralith::program::GpuCard>* chosen_cards = nullptr;
+    stralith::core::ModelSources* srcs = nullptr;
+    stralith::core::ModelFile* model_file = nullptr;
+    const stralith::core::PackFiles* pack_files = nullptr;
+    const stralith::core::ExpertFiles* expert_files = nullptr;
     bool* split_want = nullptr;
     std::vector<int64_t>* split_at = nullptr;
     std::vector<int>* split_devs = nullptr;
@@ -37,10 +37,10 @@ struct Context {
     bool* pipe_batch_want = nullptr;
     const int* kPairMib0 = nullptr;
     const bool* no_spec = nullptr;
-    basalt::kernels::RopeScaling* rope_cfg = nullptr;
+    stralith::kernels::RopeScaling* rope_cfg = nullptr;
     std::string* err = nullptr;
     double* main_link_gbps = nullptr;
-    basalt::core::ModelGeometry* g = nullptr;
+    stralith::core::ModelGeometry* g = nullptr;
     int64_t* K = nullptr;
     std::set<std::string>* skip = nullptr;
     std::vector<std::pair<int32_t, int32_t>>* profile = nullptr;
@@ -57,17 +57,17 @@ struct Context {
     uint64_t* cuda0_fixed_bytes = nullptr;
     uint64_t cuda0_post_sessions_bytes = 0;   ///< CUDA0 fixed allocations after sessions() (drafter, head)
     void ** arena = nullptr;
-    basalt::core::WeightTable* wt = nullptr;
+    stralith::core::WeightTable* wt = nullptr;
     int32_t ** d_mrope = nullptr;
     std::vector<int32_t>* mrope_host = nullptr;
     std::string* cvec_summary = nullptr;
-    basalt::core::SessionState* ss = nullptr;
+    stralith::core::SessionState* ss = nullptr;
     void ** sbuf = nullptr;
     cudaStream_t* main_stream = nullptr;
     void *const* main_cs = nullptr;
-    basalt::core::Doorbell* db = nullptr;
-    basalt::kernels::PleTable* ple_table = nullptr;
-    basalt::vision::CudaEncoder* vis_enc = nullptr;
+    stralith::core::Doorbell* db = nullptr;
+    stralith::kernels::PleTable* ple_table = nullptr;
+    stralith::vision::CudaEncoder* vis_enc = nullptr;
     float ** d_parts = nullptr;
     std::vector<std::unique_ptr<GpuStage>>* stages = nullptr;
     GpuStage *const* last_st = nullptr;
@@ -76,46 +76,46 @@ struct Context {
     const int64_t* kv_floor = nullptr;
     /// The KV floor (--kv-pool full|N) over the elastic KV: one pool a card (0: CUDA0, k: stage k - 1) whose reservoir
     /// the card's sessions take their pages from. Empty without a floor. Owned here so it outlives every session.
-    std::vector<std::unique_ptr<basalt::core::SharedKvPool>> kv_pools;
+    std::vector<std::unique_ptr<stralith::core::SharedKvPool>> kv_pools;
     std::vector<std::vector<SlotSession>>* bslot_ss = nullptr;
     std::vector<int64_t>* slot_cap = nullptr;
     uint64_t* slot_kv_cuda0 = nullptr;
     bool* slot0_is_solo = nullptr;
-    basalt::core::MtpDrafter* mtp = nullptr;
+    stralith::core::MtpDrafter* mtp = nullptr;
     const bool* mtp_on = nullptr;
-    basalt::core::Dflash2Drafter* dflash2 = nullptr;
+    stralith::core::Dflash2Drafter* dflash2 = nullptr;
     const bool* df_on = nullptr;
     uint64_t window_arena_planned = 0;   ///< the verify window's arena the auto cache was sized for (0: not sized)
     uint64_t pin_map_bytes = 0;          ///< per-card device page tables for portable pinned host memory
-    basalt::core::DmtpDrafter* dmtp = nullptr;
+    stralith::core::DmtpDrafter* dmtp = nullptr;
     const bool* dm_on = nullptr;
-    const basalt::core::QsaState *const* mtp_kv = nullptr;
+    const stralith::core::QsaState *const* mtp_kv = nullptr;
     const int64_t* n_vocab = nullptr;
-    std::optional<basalt::program::grammar::PackVocab>* grammar_vocab = nullptr;
-    basalt::core::NativeHead* native_head = nullptr;
-    basalt::core::NativeHead* mtp_head = nullptr;
+    std::optional<stralith::program::grammar::PackVocab>* grammar_vocab = nullptr;
+    stralith::core::NativeHead* native_head = nullptr;
+    stralith::core::NativeHead* mtp_head = nullptr;
     float ** d_logits = nullptr;
-    basalt::core::FileExpertSource* src = nullptr;
-    basalt::core::ArenaExpertSource* arena_src = nullptr;
-    basalt::core::ExpertSource ** srcp = nullptr;
-    std::optional<basalt::kernels::cpu::ExpertPool>* pool_store = nullptr;
+    stralith::core::FileExpertSource* src = nullptr;
+    stralith::core::ArenaExpertSource* arena_src = nullptr;
+    stralith::core::ExpertSource ** srcp = nullptr;
+    std::optional<stralith::kernels::cpu::ExpertPool>* pool_store = nullptr;
     uint64_t* auto_resident_bytes = nullptr;
-    const basalt::core::FileCache* file_cache = nullptr;
+    const stralith::core::FileCache* file_cache = nullptr;
     std::function<uint64_t()> peer_prompt_bytes;
-    basalt::core::ExpertCache* xcache = nullptr;
+    stralith::core::ExpertCache* xcache = nullptr;
     const int64_t* kv_tail_slots = nullptr;
     uint64_t* cache_fill_bytes = nullptr;
     std::function<int64_t(int)> peer_split_bytes;
     std::function<uint64_t()> peer_expert_room;
-    basalt::core::PeerExperts* peer = nullptr;
-    std::vector<std::unique_ptr<basalt::core::PeerExperts>>* xpeers = nullptr;
+    stralith::core::PeerExperts* peer = nullptr;
+    std::vector<std::unique_ptr<stralith::core::PeerExperts>>* xpeers = nullptr;
     TierPeers* peers = nullptr;   ///< gpu-mode peer: the tiers above, behind the shared PeerHooks driver
     Drive* drive = nullptr;
     std::FILE ** routing = nullptr;
-    basalt::core::SessionGraphs* gr = nullptr;
+    stralith::core::SessionGraphs* gr = nullptr;
     float ** d_emb = nullptr;
     int ** d_next = nullptr;
-    const basalt::kernels::SamplerParams* sp = nullptr;
+    const stralith::kernels::SamplerParams* sp = nullptr;
     std::vector<int64_t>* produced = nullptr;
     double* total_ms = nullptr;
     double* prefill_ms = nullptr;
@@ -123,11 +123,11 @@ struct Context {
     double* ttft_ms = nullptr;
     const int64_t* n_prompt = nullptr;
     int64_t* tok = nullptr;
-    basalt::core::TokenGraph* tgraph = nullptr;
+    stralith::core::TokenGraph* tgraph = nullptr;
     std::vector<int32_t>* host_res = nullptr;
     std::function<cudaError_t(int32_t *)> res_put;
     int32_t ** d_res = nullptr;
-    basalt::core::TokenHits* thits = nullptr;
+    stralith::core::TokenHits* thits = nullptr;
     const bool* graph_hits = nullptr;
     double* ms_ple = nullptr;
     double* ms_embed = nullptr;
@@ -145,7 +145,7 @@ struct Context {
     const bool* adapt_fast_on = nullptr;
     int64_t* lend_from = nullptr;
     std::vector<std::pair<int32_t, int32_t>>* stage_held = nullptr;
-    basalt::kernels::cpu::ExpertPool* pool = nullptr;
+    stralith::kernels::cpu::ExpertPool* pool = nullptr;
     std::vector<std::pair<int32_t, int32_t>>* peer_only = nullptr;
     uint64_t* peer_only_bytes = nullptr;
     std::vector<std::unique_ptr<PromptStage>>* pstages = nullptr;
@@ -157,7 +157,7 @@ struct Context {
     std::function<engine_local::SplitPart(int64_t, int64_t, int64_t)> split_part;
     std::function<std::string (int, const std::vector<int> &)> split_layers_text;
     const std::vector<int>* split_cuts = nullptr;
-    basalt::model::StageTuner* split_tuner = nullptr;
+    stralith::model::StageTuner* split_tuner = nullptr;
     int* split_stages = nullptr;
     int64_t* spec_pos = nullptr;
 };

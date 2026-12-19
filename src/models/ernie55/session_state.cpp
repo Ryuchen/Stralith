@@ -1,7 +1,7 @@
 // src/models/ernie55/session_state.cpp - ERNIE-5.5-Flash session: running state, cached cells, the KV floor and ceiling, position growth and trims, expert counts and memory limits.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 size_t ErnieSession::running_bytes() const {
     size_t tot = 0;
@@ -81,7 +81,7 @@ model::Result ErnieSession::save_cells(std::vector<core::ConversationKv>& kv, in
     const size_t hca_r = hca_row_bytes(), dsa_r = dsa_row_bytes(), idx_r = idx_row_bytes();
     const auto down = [](const uint8_t* dev, core::ConversationBuffer& to) {
         return to.visit(0, to.size(), [&](uint8_t* p, size_t n, size_t at) {
-            return basalt::core::device_copy(p, dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
+            return stralith::core::device_copy(p, dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
         });
     };
     for (int l = 0; l < g_.n_layers; ++l) {
@@ -139,7 +139,7 @@ model::Result ErnieSession::restore_cells(const std::vector<core::ConversationKv
     const size_t hca_r = hca_row_bytes(), dsa_r = dsa_row_bytes(), idx_r = idx_row_bytes();
     const auto up = [](uint8_t* dev, const core::ConversationBuffer& from) {
         return from.visit(0, from.size(), [&](const uint8_t* p, size_t n, size_t at) {
-            return basalt::core::device_copy(dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
+            return stralith::core::device_copy(dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
         });
     };
     for (int l = 0; l < g_.n_layers; ++l) {
@@ -209,7 +209,7 @@ size_t ErnieSession::free_on_device(int device) {
     cudaGetDevice(&was);
     cudaSetDevice(device);
     size_t free_b = 0, total_b = 0;
-    if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) free_b = 0;
+    if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) free_b = 0;
     cudaSetDevice(was);
     return free_b;
 }
@@ -282,7 +282,7 @@ bool ErnieSession::ensure_positions(int64_t positions, std::string& err) {
             ToCard tc{*this, c};
             std::string r;
             if (!tier->reclaim(r))
-                basalt::log::warn("basalt ernie55", "elastic KV grow: card %d tier reclaim: %s", c, r.c_str());
+                stralith::log::warn("stralith ernie55", "elastic KV grow: card %d tier reclaim: %s", c, r.c_str());
         }
     };
     for (int attempt = 0; attempt < 4; ++attempt) {
@@ -353,7 +353,7 @@ int64_t ErnieSession::trim_kv(int64_t keep) {
         if (s.idx_ea) s.idx_ea->trim((uint64_t) target * idx_r, pages);
     }
     const int64_t freed = backed_ - target;
-    basalt::log::info("basalt ernie55", "elastic KV: %lld -> %lld positions backed", (long long) backed_,
+    stralith::log::info("stralith ernie55", "elastic KV: %lld -> %lld positions backed", (long long) backed_,
                       (long long) target);
     backed_ = target;
     if (prompt_rows_ == 0) {
@@ -363,7 +363,7 @@ int64_t ErnieSession::trim_kv(int64_t keep) {
             ToCard tc{*this, c};
             std::string e;
             if (!tier->reclaim(e, /*restore_lent=*/true))
-                basalt::log::warn("basalt ernie55", "elastic KV trim: card %d tier reclaim failed: %s", c, e.c_str());
+                stralith::log::warn("stralith ernie55", "elastic KV trim: card %d tier reclaim failed: %s", c, e.c_str());
             tier->grow();
         }
     }
@@ -452,4 +452,4 @@ const DevTensor* ErnieSession::req_t(const std::string& name, std::string& err) 
     return t;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

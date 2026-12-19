@@ -6,11 +6,11 @@
 #include "dspark_head.cuh"
 #include "dspark_mix.cuh"
 
-#include "basalt/kernels/head_proxy.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/head_proxy.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 // ---- batched multi-session commit & draft kernels -----------------------------------------------------------------------
 
@@ -88,7 +88,7 @@ __global__ void __launch_bounds__(kThreads) mix_batch_kernel(const float* tap, i
     pdl_wait();
     __shared__ float red[kThreads / 32];
     const int r = (int) blockIdx.x, j = (int) blockIdx.y;
-    const int sk = segs.at_d ? basalt::kernels::seg_of(*segs.at_d, r) : 0;
+    const int sk = segs.at_d ? stralith::kernels::seg_of(*segs.at_d, r) : 0;
     mix_stage(r, j, tap, tap_stride, a, out, out_stride, pos, segs.fr[sk], fr_cap, nullptr, red);
 }
 
@@ -111,7 +111,7 @@ __global__ void __launch_bounds__(kHeadDim) kv_commit_batch_kernel(const float* 
     float sn, cs;
     sincosf((float) p * rope.inv[i], &sn, &cs);
     y = d < half ? y * cs - xs[d + half] * sn : y * cs + xs[d - half] * sn;
-    const int sk = segs.at_d ? basalt::kernels::seg_of(*segs.at_d, t) : 0;
+    const int sk = segs.at_d ? stralith::kernels::seg_of(*segs.at_d, t) : 0;
     const int64_t cell = cap > 0 ? (int64_t) p % cap : (int64_t) p;
     store_kv_row(cell * kKvHeads + head, d, y, vb[((int64_t) t * kKvHeads + head) * kHeadDim + d], segs.k[sk], segs.v[sk],
                  segs.ks[sk], segs.vs[sk]);
@@ -676,4 +676,4 @@ void dspark_head_pick_batch(const DsHead& h, const void* hq, const void* latq_st
     check("head pick batch");
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

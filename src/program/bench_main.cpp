@@ -1,4 +1,4 @@
-// basalt-bench: the standard benchmark. It starts the engine as a child process and drives it over its
+// stralith-bench: the standard benchmark. It starts the engine as a child process and drives it over its
 // stdin/stdout protocol (GEN requests, T / DONE lines) with pre-tokenized fixtures, so the tokenizer and the
 // chat template cannot move the numbers. Decode fixtures run in a fixed order (draft state carries across
 // requests), prefill runs on scaled, cache-busted prompts, and an optional quality session reports PPL / KLD.
@@ -9,16 +9,16 @@
 namespace {
 
 // The device the hardware measurements run through follows the same rule.
-std::string device_default() { return default_beside(basalt::platform::module_path(), "basalt-device", BASALT_BENCH_DEVICE); }
+std::string device_default() { return default_beside(stralith::platform::module_path(), "stralith-device", STRALITH_BENCH_DEVICE); }
 
 Hardware measure_hardware() {
     Hardware h;
-    const basalt::platform::CpuInfo c = basalt::platform::cpu_info();
-    h.cpu = basalt::program::cpu_label(c.name, c.physical_cores);
-    h.ram_gbps = basalt::program::measure_ram_read_gbps();
+    const stralith::platform::CpuInfo c = stralith::platform::cpu_info();
+    h.cpu = stralith::program::cpu_label(c.name, c.physical_cores);
+    h.ram_gbps = stralith::program::measure_ram_read_gbps();
     const std::string dev = device_default();
     if (!dev.empty() && fs::exists(dev))
-        if (const auto out = basalt::platform::capture_output({dev, "--link-rates"}, false)) h.h2d = basalt::program::parse_link_rates(*out);
+        if (const auto out = stralith::platform::capture_output({dev, "--link-rates"}, false)) h.h2d = stralith::program::parse_link_rates(*out);
     return h;
 }
 
@@ -41,15 +41,15 @@ int main(int argc, char** argv) {
     Options o;
     std::string err;
     if (!parse_args(argc, argv, o, err)) {
-        basalt::log::error("basalt-bench", "%s", err.c_str());
+        stralith::log::error("stralith-bench", "%s", err.c_str());
         return 2;
     }
-    basalt::platform::ignore_broken_pipe();   // a closed pipe surfaces as a failed write
-    basalt::platform::install_child_stop_signals();
+    stralith::platform::ignore_broken_pipe();   // a closed pipe surfaces as a failed write
+    stralith::platform::install_child_stop_signals();
 
     if (o.hardware) {
         Nvml nvml;
-        if (!nvml.open()) basalt::log::warn("basalt-bench", "NVML is unavailable: PCIe links are NOT recorded");
+        if (!nvml.open()) stralith::log::warn("stralith-bench", "NVML is unavailable: PCIe links are NOT recorded");
         const Hardware hw = measure_hardware();
         std::vector<std::pair<std::string, Nvml::Snap>> cards;
         for (const auto& x : hw.h2d) {
@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
     const bool do_prefill = !o.depths.empty();
     const bool do_perf = do_decode || do_prefill;
     if (do_kld && o.kld_base.empty()) {
-        basalt::log::error("basalt-bench", "--kld needs --kld-base FILE");
+        stralith::log::error("stralith-bench", "--kld needs --kld-base FILE");
         return 2;
     }
 
@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
         args = {"--model", fs::absolute(o.model).string()};
     }
     if (engine_bin.empty() || !fs::exists(engine_bin)) {
-        basalt::log::error("basalt-bench", "the engine binary %s does not exist (--engine BIN)", engine_bin.c_str());
+        stralith::log::error("stralith-bench", "the engine binary %s does not exist (--engine BIN)", engine_bin.c_str());
         return 2;
     }
     for (const auto& kv : o.sets) set_arg(args, kv.first, kv.second);
@@ -100,12 +100,12 @@ int main(int argc, char** argv) {
     std::string gpu_value;
     if (!model_path.empty()) {
         std::string gerr;
-        std::vector<basalt::program::GpuCard> used;
+        std::vector<stralith::program::GpuCard> used;
         // a community run takes the user's cards and mode like any other, and its row records them in engine_args
         const auto given = [&](const char* flag, const std::string& own) { return has_arg(args, flag) ? arg_value(args, flag) : own; };
         const std::string want = given("--gpu", o.gpu), mode = given("--gpu-mode", o.gpu_mode), share = given("--gpu-share", o.gpu_share);
-        if (!basalt::program::select_gpus(want, mode, share, "basalt-bench", gpu_value, used, gerr)) {
-            basalt::log::error("basalt-bench", "%s", gerr.c_str());
+        if (!stralith::program::select_gpus(want, mode, share, "stralith-bench", gpu_value, used, gerr)) {
+            stralith::log::error("stralith-bench", "%s", gerr.c_str());
             return 2;
         }
         set_arg(args, "--gpu", gpu_value);
@@ -135,17 +135,17 @@ int main(int argc, char** argv) {
         std::vector<std::string> plan_args = probe_args(fs::absolute(model_path).string(), {});
         merge_args(plan_args, extra);
         std::string answer;
-        const std::string plan_log = basalt::platform::temp_dir() + "/basalt-bench-plan-" + std::to_string((long long) basalt::platform::process_id());
+        const std::string plan_log = stralith::platform::temp_dir() + "/stralith-bench-plan-" + std::to_string((long long) stralith::platform::process_id());
         (void) engine_plan(engine_bin, plan_args, plan_log, answer);
         std::error_code rm_ec;
         fs::remove(plan_log, rm_ec);
-        basalt::log::error("basalt-bench", "%s", basalt::program::community_refusal(extra, answer).c_str());
+        stralith::log::error("stralith-bench", "%s", stralith::program::community_refusal(extra, answer).c_str());
         return 2;
     }
     if (o.community) {
         std::string serr;
         if (!community_submitter_error(o, serr).empty()) {
-            basalt::log::error("basalt-bench", "%s", serr.c_str());
+            stralith::log::error("stralith-bench", "%s", serr.c_str());
             return 2;
         }
     }
@@ -153,18 +153,18 @@ int main(int argc, char** argv) {
     std::string community_kv;   // the cache format a community run passes; empty when the model takes neither
     if ((do_perf && o.fixtures.empty()) || o.community) {   // the model's own fixtures, when it has them; the community row's model name
         std::string answer;
-        const std::string plan_log = basalt::platform::temp_dir() + "/basalt-bench-plan-" + std::to_string((long long) basalt::platform::process_id());
+        const std::string plan_log = stralith::platform::temp_dir() + "/stralith-bench-plan-" + std::to_string((long long) stralith::platform::process_id());
         const std::string abs_model = model_path.empty() ? std::string() : fs::absolute(model_path).string();
         const int asked = abs_model.empty() ? 0 : engine_plan(engine_bin, probe_args(abs_model, {}), plan_log, answer);
         if (o.community) {
-            community_model = asked == 0 ? basalt::program::plan_field(answer, "model") : std::string();
-            community_arch = basalt::program::plan_field(answer, "arch");
-            const std::string adapter_kv = basalt::program::plan_field(answer, "community_kv");
+            community_model = asked == 0 ? stralith::program::plan_field(answer, "model") : std::string();
+            community_arch = stralith::program::plan_field(answer, "arch");
+            const std::string adapter_kv = stralith::program::plan_field(answer, "community_kv");
             if (asked != 0) community_plan_err = plan_complaint(plan_log);   // read it before the log is removed
             // the cache format users run: int8 when the model's list has it
-            if (basalt::program::plan_takes_kv(answer, "int8")) community_kv = "int8";
+            if (stralith::program::plan_takes_kv(answer, "int8")) community_kv = "int8";
             // else the format the model's registry entry names for community rows; a model that names none runs its default
-            else if (!adapter_kv.empty() && basalt::program::plan_takes_kv(answer, adapter_kv)) community_kv = adapter_kv;
+            else if (!adapter_kv.empty() && stralith::program::plan_takes_kv(answer, adapter_kv)) community_kv = adapter_kv;
         }
         std::error_code rm_ec;
         fs::remove(plan_log, rm_ec);
@@ -173,16 +173,16 @@ int main(int argc, char** argv) {
     std::vector<std::string> kld_flags;
     if (do_kld && !model_path.empty()) {   // what the wikitext KLD gate starts this model with, and the window it scores
         std::string answer;
-        const std::string plan_log = basalt::platform::temp_dir() + "/basalt-bench-plan-" + std::to_string((long long) basalt::platform::process_id()) + ".log";
+        const std::string plan_log = stralith::platform::temp_dir() + "/stralith-bench-plan-" + std::to_string((long long) stralith::platform::process_id()) + ".log";
         const int asked = engine_plan(engine_bin, probe_args(fs::absolute(model_path).string(), {"--ppl-base", o.kld_base}), plan_log, answer);
         std::error_code rm_ec;
         fs::remove(plan_log, rm_ec);
         if (asked != 0) {
-            basalt::log::error("basalt-bench", "--kld: the engine cannot plan this model");
+            stralith::log::error("stralith-bench", "--kld: the engine cannot plan this model");
             return 1;
         }
-        kld_flags = split(basalt::program::plan_field(answer, "quality_flags"), ' ');
-        const int window = std::atoi(basalt::program::plan_field(answer, "quality_window").c_str());
+        kld_flags = split(stralith::program::plan_field(answer, "quality_flags"), ' ');
+        const int window = std::atoi(stralith::program::plan_field(answer, "quality_window").c_str());
         if (window > 0) o.kld_t = std::min(o.kld_t, window);
     }
     // fixtures, read before anything is started
@@ -193,14 +193,14 @@ int main(int argc, char** argv) {
             if (!wants(kDecode[i].name)) continue;
             std::vector<std::vector<int64_t>> lines;
             if (!read_id_lines((fs::path(o.fixtures) / kDecode[i].file).string(), lines, err) || lines.empty()) {
-                basalt::log::error("basalt-bench", "%s", err.empty() ? (std::string(kDecode[i].file) + " is empty").c_str() : err.c_str());
+                stralith::log::error("stralith-bench", "%s", err.empty() ? (std::string(kDecode[i].file) + " is empty").c_str() : err.c_str());
                 return 2;
             }
             for (auto& l : lines) decode_ids[i].insert(decode_ids[i].end(), l.begin(), l.end());
         }
     if (do_prefill) {
         if (!read_id_lines((fs::path(o.fixtures) / "prefill.ids").string(), prefill_parts, err) || prefill_parts.size() != 3) {
-            basalt::log::error("basalt-bench", "%s", err.empty() ? "prefill.ids needs three lines (before, body, after)" : err.c_str());
+            stralith::log::error("stralith-bench", "%s", err.empty() ? "prefill.ids needs three lines (before, body, after)" : err.c_str());
             return 2;
         }
     }
@@ -210,7 +210,7 @@ int main(int argc, char** argv) {
     // the context the fixtures need, unless the command line gives one
     if (!user_max_context) {
         if (do_perf) {
-            long long need = basalt::program::kDefaultContext;
+            long long need = stralith::program::kDefaultContext;
             for (size_t i = 0; i < kDecodeCount; ++i)
                 if (!decode_ids[i].empty()) need = std::max(need, (long long) decode_ids[i].size() + kDecode[i].max_new + 16);
             if (do_prefill)
@@ -223,7 +223,7 @@ int main(int argc, char** argv) {
         } else if (do_quality) {
             set_arg(args, "--max-context", std::to_string(o.quality_max_context));
         } else {
-            set_arg(args, "--max-context", std::to_string(basalt::program::kDefaultContext));
+            set_arg(args, "--max-context", std::to_string(stralith::program::kDefaultContext));
         }
     }
     if (!do_perf && do_quality && !has_arg(args, "--prompt-cache"))
@@ -241,7 +241,7 @@ int main(int argc, char** argv) {
         const std::string why = fmt("--community: the engine reports no community model name for %s (architecture '%s'); "
                                     "no row was written", o.model.c_str(), community_arch.c_str()) +
                                 (community_plan_err.empty() ? std::string() : "\n  the engine's plan said: " + community_plan_err);
-        basalt::log::error("basalt-bench", "%s", why.c_str());
+        stralith::log::error("stralith-bench", "%s", why.c_str());
         return 1;
     }
 
@@ -249,34 +249,34 @@ int main(int argc, char** argv) {
     std::string work = o.logs;
     bool temp_work = false;
     if (work.empty()) {
-        work = basalt::platform::temp_dir() + "/basalt-bench-" + std::to_string((long long) basalt::platform::process_id());
+        work = stralith::platform::temp_dir() + "/stralith-bench-" + std::to_string((long long) stralith::platform::process_id());
         temp_work = true;
     }
     std::error_code ec;
     fs::create_directories(work, ec);
-    if (ec) { basalt::log::error("basalt-bench", "cannot create %s", work.c_str()); return 2; }
+    if (ec) { stralith::log::error("stralith-bench", "cannot create %s", work.c_str()); return 2; }
     Cleanup cleanup{work, temp_work};
 
     Nvml nvml;
     const bool have_nvml = nvml.open();
-    if (!have_nvml) basalt::log::warn("basalt-bench", "NVML is unavailable: power limits and clocks are NOT recorded");
+    if (!have_nvml) stralith::log::warn("stralith-bench", "NVML is unavailable: power limits and clocks are NOT recorded");
     if (o.community && (!have_nvml || nvml.count() == 0)) {
-        basalt::log::error("basalt-bench", "--community needs NVML (the NVIDIA driver's management library) to read the GPU names, "
+        stralith::log::error("stralith-bench", "--community needs NVML (the NVIDIA driver's management library) to read the GPU names, "
                              "VRAM and enforced power limits for the row; it could not be loaded");
         return 1;
     }
-    if (o.community && std::string(BASALT_BENCH_GIT).find_first_not_of("0123456789abcdef") != std::string::npos) {
-        basalt::log::error("basalt-bench", "--community needs a build from a git checkout: the row records the commit");
+    if (o.community && std::string(STRALITH_BENCH_GIT).find_first_not_of("0123456789abcdef") != std::string::npos) {
+        stralith::log::error("stralith-bench", "--community needs a build from a git checkout: the row records the commit");
         return 1;
     }
-    if (o.community && BASALT_BENCH_DIRTY)
-        basalt::log::warn("basalt-bench", "tracked files differ from commit %s; the row names that commit", BASALT_BENCH_GIT);
+    if (o.community && STRALITH_BENCH_DIRTY)
+        stralith::log::warn("stralith-bench", "tracked files differ from commit %s; the row names that commit", STRALITH_BENCH_GIT);
     Hardware hw;
     if (o.community) {
         hw = measure_hardware();
-        if (hw.cpu.empty()) basalt::log::warn("basalt-bench", "the CPU could not be read; the row has no cpu");
-        if (hw.ram_gbps <= 0) basalt::log::warn("basalt-bench", "the RAM read speed could not be measured (needs 3 GiB free); the row has no ram_gbps");
-        if (hw.h2d.empty()) basalt::log::warn("basalt-bench", "the host-to-device copy speed could not be measured; the rows' gpus have no h2d_gbps");
+        if (hw.cpu.empty()) stralith::log::warn("stralith-bench", "the CPU could not be read; the row has no cpu");
+        if (hw.ram_gbps <= 0) stralith::log::warn("stralith-bench", "the RAM read speed could not be measured (needs 3 GiB free); the row has no ram_gbps");
+        if (hw.h2d.empty()) stralith::log::warn("stralith-bench", "the host-to-device copy speed could not be measured; the rows' gpus have no h2d_gbps");
     }
     std::vector<Nvml::Snap> gpus_start;
     for (size_t i = 0; i < nvml.count(); ++i) gpus_start.push_back(nvml.snap(i));
@@ -286,7 +286,7 @@ int main(int argc, char** argv) {
     std::string peer_line;
     std::string engine_args_text;
     std::string lossy;   // the engine's flags that change the model's output (its INFO lossy=), comma separated
-    basalt::program::quality::Summary quality;
+    stralith::program::quality::Summary quality;
     KldGate kld;
 
     // ---- performance session

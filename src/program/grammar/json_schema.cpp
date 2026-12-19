@@ -8,7 +8,7 @@
 
 #include "schema_internal.hpp"
 
-namespace basalt::program::grammar {
+namespace stralith::program::grammar {
 
 namespace {
 
@@ -399,4 +399,4 @@ SchemaDocument build_schema_document(const JsonValue& schema, const JsonValue* r
     return doc;
 }
 
-}  // namespace basalt::program::grammar
+}  // namespace stralith::program::grammar

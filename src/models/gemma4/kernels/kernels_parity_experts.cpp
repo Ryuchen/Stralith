@@ -2,10 +2,10 @@
 // decode and the prompt product against the reference in double, and a token's outputs alone against in company.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/models/gemma4/kernels.hpp"
-#include "basalt/prefill/moe_mxfp8.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -18,7 +18,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::gemma4;
+using namespace stralith::models::gemma4;
 
 namespace {
 
@@ -64,7 +64,7 @@ void mx_round(float* x, int K, uint8_t* out) {
 
 MxLayer mx_layer(std::mt19937& rng) {
     MxLayer m;
-    m.stride = basalt::kernels::native_expert_stride(46, m.blob);
+    m.stride = stralith::kernels::native_expert_stride(46, m.blob);
     m.host.assign((size_t) MxLayer::NE * m.stride, 0);
     std::normal_distribution<float> d(0.f, 0.02f);
     const int E = MxLayer::E, F = MxLayer::F, Fk = MxLayer::Fk;
@@ -117,8 +117,8 @@ struct MxRun {
 
 // The prompt product, as the Gemma 4 prompt path runs an MXFP8 layer
 MxRun mx_prompt(const MxLayer& m, const uint8_t* dw, const std::vector<float>& x, const std::vector<int32_t>& ids, int rows) {
-    namespace mx8 = basalt::prefill::mxfp8;
-    namespace bk = basalt::kernels;
+    namespace mx8 = stralith::prefill::mxfp8;
+    namespace bk = stralith::kernels;
     const int E = MxLayer::E, Fe = MxLayer::F, Fk = MxLayer::Fk, NE = MxLayer::NE, P = rows * MxLayer::K;
     float* dx = dev(x);
     int32_t* did = dev(ids);
@@ -160,7 +160,7 @@ MxRun mx_prompt(const MxLayer& m, const uint8_t* dw, const std::vector<float>& x
 // The decode product, as the Gemma 4 decode path runs an MXFP8 layer
 std::vector<float> mx_decode(const MxLayer& m, const uint8_t* dw, const std::vector<float>& x, const std::vector<int32_t>& ids,
                              int rows) {
-    namespace bk = basalt::kernels;
+    namespace bk = stralith::kernels;
     const int E = MxLayer::E, NE = MxLayer::NE, P = rows * MxLayer::K;
     std::vector<unsigned long long> table(NE);
     for (int j = 0; j < NE; ++j) table[(size_t) j] = (unsigned long long) (dw + (size_t) j * m.stride);
@@ -197,7 +197,7 @@ void experts_mxfp8_checks(std::mt19937& rng) {
     cudaMalloc(&dw, m.host.size() + 4096);
     cudaMemcpy(dw, m.host.data(), m.host.size(), cudaMemcpyHostToDevice);
     cudaMemset(dw + m.host.size(), 0, 4096);
-    const int T = 24, Td = basalt::models::gemma4::kRows;   // a prompt chunk's rows, a decode window's
+    const int T = 24, Td = stralith::models::gemma4::kRows;   // a prompt chunk's rows, a decode window's
     std::vector<float> x = randv((size_t) T * E, rng);
     std::vector<int32_t> ids((size_t) T * K);
     for (int t = 0; t < T; ++t) {   // K distinct experts a row

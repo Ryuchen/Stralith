@@ -2,13 +2,13 @@
 // geometry, the block and top-k widths and the float-to-key order.
 #pragma once
 
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 constexpr int IDX_DIM = 128, IDX_HEADS = 4, R = 4;
@@ -23,4 +23,4 @@ __device__ __forceinline__ uint32_t order_key(float s) {
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

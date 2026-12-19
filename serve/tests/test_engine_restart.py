@@ -70,7 +70,7 @@ class SharingTheGpu(unittest.TestCase):
                 return e.code, json.loads(e.read())
 
     def chat(self):
-        return self.req("/v1/chat/completions", {"model": "basalt", "messages": [{"role": "user", "content": "hi"}]})
+        return self.req("/v1/chat/completions", {"model": "stralith", "messages": [{"role": "user", "content": "hi"}]})
 
     def test_unload_then_the_next_request_loads(self):
         self.assertEqual(self.req("/unload", {}), (200, {"status": "unloaded"}))
@@ -160,7 +160,7 @@ class SharingTheGpu(unittest.TestCase):
         self.assertTrue(self.svc.vision.alive())
 
     def test_crashed_vision_sidecar_restarts_for_next_image(self):
-        td = Path(tempfile.mkdtemp(prefix="basalt-vision-recover-"))
+        td = Path(tempfile.mkdtemp(prefix="stralith-vision-recover-"))
         self.addCleanup(lambda: shutil.rmtree(td, ignore_errors=True))
 
         class CrashingSidecar:
@@ -198,7 +198,7 @@ class SharingTheGpu(unittest.TestCase):
         self.svc.min_free_vram_mib = 8000
         self.svc.free_vram_mib = lambda: 500
         img_req = {
-            "model": "basalt",
+            "model": "stralith",
             "messages": [{"role": "user", "content": [
                 {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
                 {"type": "text", "text": "describe"},
@@ -350,7 +350,7 @@ class RestartWindow(unittest.TestCase):
             with mock.patch.object(subprocess, "Popen",
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)):
                 gate.touch()
-                eng = ProcessEngine("basalt", ["--gate", str(gate)])
+                eng = ProcessEngine("stralith", ["--gate", str(gate)])
                 try:
                     self.assertEqual(eng.max_context, 4096)
                     self.assertTrue(eng.alive())
@@ -396,7 +396,7 @@ class RestartWindow(unittest.TestCase):
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)), \
                  mock.patch.object(ProcessEngine, "RESTART_RETRY_S", 0.0):
                 gate.touch()
-                eng = ProcessEngine("basalt", ["--gate", str(gate), "--fail", str(fail)])
+                eng = ProcessEngine("stralith", ["--gate", str(gate), "--fail", str(fail)])
                 try:
                     self.assertEqual(eng.max_context, 4096)
                     self.assertEqual(eng.known_ctx, 4096)
@@ -428,7 +428,7 @@ class RestartWindow(unittest.TestCase):
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)), \
                  mock.patch.object(ProcessEngine, "RESTART_RETRY_S", 0.0):
                 gate.touch()
-                eng = ProcessEngine("basalt", ["--gate", str(gate), "--refuse", str(refuse), "--starts", str(starts)])
+                eng = ProcessEngine("stralith", ["--gate", str(gate), "--refuse", str(refuse), "--starts", str(starts)])
                 try:
                     refuse.touch()                        # every start from here refuses its settings
                     eng.proc.kill()
@@ -452,7 +452,7 @@ class RestartWindow(unittest.TestCase):
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         try:
             req = urllib.request.Request(base + "/v1/chat/completions",
-                                         data=json.dumps({"model": "basalt", "max_tokens": 16,
+                                         data=json.dumps({"model": "stralith", "max_tokens": 16,
                                                           "messages": [{"role": "user", "content": "hi"}]}).encode(),
                                          headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -467,9 +467,9 @@ class RestartWindow(unittest.TestCase):
         httpd = serve(svc, port=0)
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         try:
-            for path, body in (("/v1/chat/completions", {"model": "basalt", "messages": [{"role": "user", "content": "hi"}],
+            for path, body in (("/v1/chat/completions", {"model": "stralith", "messages": [{"role": "user", "content": "hi"}],
                                                          "max_tokens": 16}),
-                               ("/v1/messages", {"model": "basalt", "max_tokens": 16,
+                               ("/v1/messages", {"model": "stralith", "max_tokens": 16,
                                                  "messages": [{"role": "user", "content": "hi"}]})):
                 req = urllib.request.Request(base + path, data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json"})
@@ -586,13 +586,13 @@ class LostStep(unittest.TestCase):
             real = subprocess.Popen
             with mock.patch.object(subprocess, "Popen",
                                    lambda cmd, **kw: real([sys.executable, str(script), *cmd[1:]], **kw)):
-                eng = ProcessEngine("basalt", ["--mark", str(mark), "--mode", mode])
+                eng = ProcessEngine("stralith", ["--mark", str(mark), "--mode", mode])
                 eng.silence_s = 0.5
                 tok = ByteTokenizer()
                 svc = Service(eng, tok, ChatTemplate.from_file(ROOT / "serve/chat_template.jinja"))
                 httpd = serve(svc, port=0)
                 base = f"http://127.0.0.1:{httpd.server_address[1]}"
-                body = {"model": "basalt", "max_tokens": 2, "reasoning_effort": "none", "stream": stream,
+                body = {"model": "stralith", "max_tokens": 2, "reasoning_effort": "none", "stream": stream,
                         "messages": [{"role": "user", "content": "hi"}]}
                 try:
                     first = eng.proc

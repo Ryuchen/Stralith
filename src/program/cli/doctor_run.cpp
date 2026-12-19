@@ -1,16 +1,16 @@
-// src/program/cli/doctor_run.cpp - `basalt doctor` and the checks `basalt serve` runs first: what the machine is asked
+// src/program/cli/doctor_run.cpp - `stralith doctor` and the checks `stralith serve` runs first: what the machine is asked
 // (the driver, the GPUs, cuBLAS) and the Python half, serve/doctor.py. The judgements are in doctor.cpp.
 #include "doctor.hpp"
 #include "serve.hpp"
 
-#include "basalt/log.hpp"
-#include "basalt/platform/cublas_library.hpp"
-#include "basalt/platform/dynlib.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/process.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/program/gpu_select.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/cublas_library.hpp"
+#include "stralith/platform/dynlib.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/process.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/program/gpu_select.hpp"
 
 #include <cuda_runtime.h>
 
@@ -19,13 +19,13 @@
 #include <string>
 #include <vector>
 
-namespace basalt::program::cli {
+namespace stralith::program::cli {
 
 namespace {
 
 // The driver's own version ("610.57.04"), from its management library; empty when it does not say.
 std::string driver_version_name() {
-    const basalt::platform::DynLib lib = basalt::platform::DynLib::open_nvml();
+    const stralith::platform::DynLib lib = stralith::platform::DynLib::open_nvml();
     if (!lib) return {};
     const auto init = lib.sym<int (*)()>("nvmlInit_v2");
     const auto shut = lib.sym<int (*)()>("nvmlShutdown");
@@ -38,8 +38,8 @@ std::string driver_version_name() {
 }
 
 Finding check_cublas() {
-    const basalt::platform::CublasLibrary& lib = basalt::platform::cublas_library();
-    if (!lib.loaded) return {true, basalt::platform::cublas_missing_line(lib)};
+    const stralith::platform::CublasLibrary& lib = stralith::platform::cublas_library();
+    if (!lib.loaded) return {true, stralith::platform::cublas_missing_line(lib)};
     return {false, "cuBLAS " + std::to_string(lib.major) + "." + std::to_string(lib.minor) + "." +
                        std::to_string(lib.patch) + " (" + (lib.path.empty() ? lib.file : lib.path) + ")"};
 }
@@ -55,8 +55,8 @@ bool says(const std::vector<std::string>& args, const char* word) {
 namespace {
 
 void add_ram(MachineReport& r) {
-    r.ram_total_mib = basalt::platform::total_physical_memory() >> 20;
-    r.ram_available_mib = basalt::platform::process_memory().avail_mib;
+    r.ram_total_mib = stralith::platform::total_physical_memory() >> 20;
+    r.ram_available_mib = stralith::platform::process_memory().avail_mib;
     r.findings.push_back(check_ram(r.ram_total_mib, r.ram_available_mib));
     r.findings.back().id = "ram";
 }
@@ -73,11 +73,11 @@ MachineReport machine_report() {
     r.findings.back().id = "driver";
     for (const GpuCard& c : visible_gpus(r.cards_known))
         r.cards.push_back({c.smi, c.name, c.cc_major, c.cc_minor, (unsigned long long) (c.vram >> 20)});
-    r.findings.push_back(check_gpus(r.cards, r.cards_known, BASALT_CUDA_CC));
+    r.findings.push_back(check_gpus(r.cards, r.cards_known, STRALITH_CUDA_CC));
     r.findings.back().id = "gpu";
     r.findings.push_back(check_cublas());
     r.findings.back().id = "cublas";
-    const basalt::platform::CublasLibrary& lib = basalt::platform::cublas_library();
+    const stralith::platform::CublasLibrary& lib = stralith::platform::cublas_library();
     r.cublas_loaded = lib.loaded;
     if (lib.loaded) {
         r.cublas_path = lib.path.empty() ? lib.file : lib.path;
@@ -101,9 +101,9 @@ bool run_checks(const char* tag, const std::string& exe, const std::string& root
     for (const std::string& p : sa.problems) found.push_back({true, p});
     bool ok = true;
     for (const Finding& f : found) {
-        if (f.problem) basalt::log::error(tag, "%s", f.text.c_str());
-        else if (f.warn) { if (!quiet) basalt::log::warn(tag, "%s", f.text.c_str()); }
-        else if (!quiet) basalt::log::info(tag, "%s", f.text.c_str());
+        if (f.problem) stralith::log::error(tag, "%s", f.text.c_str());
+        else if (f.warn) { if (!quiet) stralith::log::warn(tag, "%s", f.text.c_str()); }
+        else if (!quiet) stralith::log::info(tag, "%s", f.text.c_str());
         ok = ok && !f.problem;
     }
     // The Python half writes its own lines in the same form; 0 is no problem, kPythonProblems is problems it has named,
@@ -112,15 +112,15 @@ bool run_checks(const char* tag, const std::string& exe, const std::string& root
     if (quiet) py.push_back("--quiet");
     py.insert(py.end(), {"--engine-bin", exe});
     py.insert(py.end(), sa.args.begin(), sa.args.end());
-    const int code = basalt::platform::spawn_and_wait(py);
+    const int code = stralith::platform::spawn_and_wait(py);
     const std::string fix = "run `uv sync` in " + root + " (uv: https://docs.astral.sh/uv/getting-started/installation/), "
                             "or name an interpreter with --python";
     if (code == -1) {
-        basalt::log::error(tag, "%s", ("Python (" + sa.python + ") was not found: " + fix).c_str());
+        stralith::log::error(tag, "%s", ("Python (" + sa.python + ") was not found: " + fix).c_str());
         return false;
     }
     if (code != 0 && code != kPythonProblems) {
-        basalt::log::error(tag, "%s", (sa.python + " did not run serve/doctor.py (exit code " + std::to_string(code) +
+        stralith::log::error(tag, "%s", (sa.python + " did not run serve/doctor.py (exit code " + std::to_string(code) +
                                        "): " + fix).c_str());
         return false;
     }
@@ -129,7 +129,7 @@ bool run_checks(const char* tag, const std::string& exe, const std::string& root
 
 namespace {
 
-// `basalt doctor --json`: the machine's facts and findings go to serve/doctor.py, which adds its own, prints the one
+// `stralith doctor --json`: the machine's facts and findings go to serve/doctor.py, which adds its own, prints the one
 // JSON object and says by its exit code (kPythonProblems) whether a check failed.
 int doctor_json(const std::string& exe, const std::string& root, const ServerArgs& sa) {
     MachineReport r;
@@ -137,10 +137,10 @@ int doctor_json(const std::string& exe, const std::string& root, const ServerArg
     if (r.queried) r = machine_report();
     else add_ram(r);
     for (const std::string& p : sa.problems) r.findings.push_back({true, p, false, "arguments"});
-    std::vector<std::string> py = {sa.python, "-m", "serve.doctor", "--tag", "basalt doctor", "--json",
+    std::vector<std::string> py = {sa.python, "-m", "serve.doctor", "--tag", "stralith doctor", "--json",
                                    "--machine", machine_json(r), "--engine-bin", exe};
     py.insert(py.end(), sa.args.begin(), sa.args.end());
-    const int code = basalt::platform::spawn_and_wait(py);
+    const int code = stralith::platform::spawn_and_wait(py);
     if (code == 0) return 0;
     if (code == kPythonProblems) return 1;
     // Python did not run to the end, so it printed nothing: say so in the same shape
@@ -165,26 +165,26 @@ int doctor_subcommand(int argc, char** argv) {
     for (size_t i = 0; i + 1 < sa.args.size(); ++i) {
         if (sa.args[i] != "--models-dir") continue;
         std::string real;
-        if (basalt::platform::absolute_path(sa.args[i + 1], real)) sa.args[i + 1] = real;
+        if (stralith::platform::absolute_path(sa.args[i + 1], real)) sa.args[i + 1] = real;
         else sa.problems.push_back("the path '" + sa.args[i + 1] + "' (--models-dir) cannot be made absolute: give the path of a folder");
     }
-    const std::string exe = basalt::platform::module_path();
-    const std::string root = basalt::platform::install_root();
+    const std::string exe = stralith::platform::module_path();
+    const std::string root = stralith::platform::install_root();
     if (exe.empty() || root.empty()) {
-        basalt::log::error("basalt doctor", "cannot find this binary and the directory above it");
+        stralith::log::error("stralith doctor", "cannot find this binary and the directory above it");
         return 1;
     }
-    if (sa.python.empty()) sa.python = basalt::platform::python_interpreter(root);
-    // serve/ is imported from the directory above bin/, as `basalt serve` runs it
-    if (basalt::platform::set_working_dir(root) != 0) {
-        basalt::log::error("basalt doctor", "cannot enter %s", root.c_str());
+    if (sa.python.empty()) sa.python = stralith::platform::python_interpreter(root);
+    // serve/ is imported from the directory above bin/, as `stralith serve` runs it
+    if (stralith::platform::set_working_dir(root) != 0) {
+        stralith::log::error("stralith doctor", "cannot enter %s", root.c_str());
         return 1;
     }
     if (says(sa.args, "--json")) return doctor_json(exe, root, sa);
-    const bool ok = run_checks("basalt doctor", exe, root, sa, /*quiet=*/false);
-    if (ok) basalt::log::info("basalt doctor", "no problems found");
-    else basalt::log::error("basalt doctor", "a problem above stops `basalt serve`");
+    const bool ok = run_checks("stralith doctor", exe, root, sa, /*quiet=*/false);
+    if (ok) stralith::log::info("stralith doctor", "no problems found");
+    else stralith::log::error("stralith doctor", "a problem above stops `stralith serve`");
     return ok ? 0 : 1;
 }
 
-}  // namespace basalt::program::cli
+}  // namespace stralith::program::cli

@@ -24,10 +24,10 @@ void selftest_b(int& bad) {
             }
             l[(size_t) t * NV + hist[(size_t) t * H + 1]] = 4.0f;     // a penalised favourite, so penalties matter
         }
-        basalt::kernels::SamplerParams gp;
+        stralith::kernels::SamplerParams gp;
         gp.greedy = true; gp.temperature = 0.0f; gp.top_k = 0; gp.top_p = 1.0f;
         gp.penalty_last_n = H; gp.penalty_present = 3.0f;
-        basalt::kernels::SamplerParams sp2 = gp;
+        stralith::kernels::SamplerParams sp2 = gp;
         sp2.greedy = false; sp2.temperature = 0.8f; sp2.top_k = 20; sp2.top_p = 0.95f; sp2.seed = 13;
         std::vector<int> gwant((size_t) NT), swant((size_t) NT);
         for (int t = 0; t < NT; ++t) {
@@ -57,10 +57,10 @@ void selftest_b(int& bad) {
         std::mt19937 rng(14); std::normal_distribution<float> g(0.0f, 1.0f);
         std::vector<float> l((size_t) NV * NT);
         for (auto& v : l) v = g(rng) * 0.3f;
-        basalt::kernels::SamplerParams base;
+        stralith::kernels::SamplerParams base;
         base.top_p = 1.0f; base.temperature = 1.5f; base.seed = 14;
         auto want_of = [&](int top_k) {
-            basalt::kernels::SamplerParams p = base; p.top_k = top_k;
+            stralith::kernels::SamplerParams p = base; p.top_k = top_k;
             std::vector<int> want((size_t) NT);
             for (int t = 0; t < NT; ++t)
                 want[(size_t) t] = sampled_reference({l.begin() + (size_t) t * NV, l.begin() + (size_t) (t + 1) * NV},
@@ -77,7 +77,7 @@ void selftest_b(int& bad) {
                         {"sampled top_k=-3 is the whole row", -3, &wall},
                         {"sampled top_k > n_vocab is the whole row", NV + 5, &wall}};
         for (const K& k : ks) {
-            basalt::kernels::SamplerParams p = base; p.top_k = k.top_k;
+            stralith::kernels::SamplerParams p = base; p.top_k = k.top_k;
             bad += run(k.name, l, NT, p, k.want ? *k.want : want_of(k.top_k));
         }
     }
@@ -93,7 +93,7 @@ void selftest_b(int& bad) {
                     for (int i = 0; i < n_tail; ++i) tail[(size_t) i] = 1000 + i;
                     for (int i = 0; i < T; ++i) window[(size_t) i] = 5000 + i;
                     std::vector<int32_t> rows((size_t) T * h, 12345);
-                    basalt::kernels::penalty_rows(tail.data(), n_tail, window.data(), T, h, rows.data());
+                    stralith::kernels::penalty_rows(tail.data(), n_tail, window.data(), T, h, rows.data());
                     for (int t = 0; t < T; ++t) {
                         std::vector<int32_t> seq(tail);
                         seq.insert(seq.end(), window.begin(), window.begin() + t + 1);
@@ -127,17 +127,17 @@ void selftest_b(int& bad) {
         check(cudaMalloc(&input, uniform.size() * sizeof(float)), "counter logits");
         check(cudaMalloc(&output, count * sizeof(int)), "counter output");
         check(cudaMemcpy(input, uniform.data(), uniform.size() * sizeof(float), cudaMemcpyHostToDevice), "counter upload");
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = vocab; p.top_p = 1.0f; p.seed = 123; p.counter = (uint64_t(1) << 32) + 7;
-        basalt::kernels::sample_tokens(input, count, vocab, nullptr, 0, p, output, nullptr);
+        stralith::kernels::sample_tokens(input, count, vocab, nullptr, 0, p, output, nullptr);
         std::vector<int> batch(count), singles(count), repeated(count);
         check(cudaMemcpy(batch.data(), output, count * sizeof(int), cudaMemcpyDeviceToHost), "counter batch");
         for (int i = 0; i < count; ++i) {
             auto one = p; one.counter += i;
-            basalt::kernels::sample_tokens(input, 1, vocab, nullptr, 0, one, output + i, nullptr);
+            stralith::kernels::sample_tokens(input, 1, vocab, nullptr, 0, one, output + i, nullptr);
         }
         check(cudaMemcpy(singles.data(), output, count * sizeof(int), cudaMemcpyDeviceToHost), "counter singles");
-        basalt::kernels::sample_tokens(input, count, vocab, nullptr, 0, p, output, nullptr);
+        stralith::kernels::sample_tokens(input, count, vocab, nullptr, 0, p, output, nullptr);
         check(cudaMemcpy(repeated.data(), output, count * sizeof(int), cudaMemcpyDeviceToHost), "counter repeated");
         bool varies = false;
         for (int i = 1; i < count; ++i) varies |= batch[i] != batch[0];
@@ -207,7 +207,7 @@ void selftest_b(int& bad) {
             for (int j = 0; j < 30; ++j) r3[spread(j + 600)] = j < 15 ? 3.75f : 3.5f;
             r3[nv / 2] = inf;                                                   // not in the window
 
-            basalt::kernels::SamplerParams base;
+            stralith::kernels::SamplerParams base;
             base.top_p = 1.0f; base.min_p = 0.0f; base.temperature = 0.8f; base.seed = 16;
             base.penalty_last_n = H; base.penalty_repeat = 2.0f; base.penalty_freq = 0.25f;
             base.penalty_present = 0.5f;
@@ -219,7 +219,7 @@ void selftest_b(int& bad) {
             for (int k = 1; k <= 64; ++k) top_ks.push_back(k);
             for (int k : {65, 100, 1000, 0, -3}) top_ks.push_back(k);
             for (int top_k : top_ks) {
-                basalt::kernels::SamplerParams p = base;
+                stralith::kernels::SamplerParams p = base;
                 p.top_k = top_k;
                 p.top_p = (top_k & 1) ? 0.5f : 1.0f;                            // both tail branches (NaN: no cut)
                 p.counter = (uint64_t) (top_k + 3);
@@ -277,7 +277,7 @@ void selftest_b(int& bad) {
             DeviceRows rows(l, T, hist, H);
             int config = 0;
             for (int pen = 0; pen < 2; ++pen) {
-                basalt::kernels::SamplerParams base;
+                stralith::kernels::SamplerParams base;
                 base.temperature = 2.5f; base.seed = 17;
                 base.penalty_last_n = pen ? H : 0;
                 base.penalty_repeat = 1.25f; base.penalty_freq = 0.25f; base.penalty_present = 0.5f;
@@ -289,7 +289,7 @@ void selftest_b(int& bad) {
                     for (float top_p : {0.9f, 1.0f})
                         for (float min_p : {0.0f, 0.05f})
                             for (cudaStream_t st : {(cudaStream_t) nullptr, cs}) {
-                                basalt::kernels::SamplerParams p = base;
+                                stralith::kernels::SamplerParams p = base;
                                 p.top_k = top_k; p.top_p = top_p; p.min_p = min_p;
                                 p.counter = (uint64_t) (1000 * ++config);
                                 const int k = sampled_k(top_k, nv);
@@ -331,7 +331,7 @@ void selftest_b(int& bad) {
         int wrong = 0, draws = 0;
         const int H = 64;
         auto compare = [&](const char* what, const std::vector<int>& got, const std::vector<SelList>& lists, int k,
-                           const basalt::kernels::SamplerParams& p) {
+                           const stralith::kernels::SamplerParams& p) {
             for (size_t t = 0; t < got.size(); ++t) {
                 const int want = mirror_pick(lists[t], k, p, (int) t);
                 ++draws;
@@ -354,7 +354,7 @@ void selftest_b(int& bad) {
             std::vector<float> l;
             std::vector<int> hist;
             make(nv, T, 1800u, l, hist);
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.top_k = 20; p.top_p = 0.9f; p.temperature = 2.5f; p.seed = 18; p.counter = 77;
             p.penalty_last_n = H; p.penalty_repeat = 1.25f; p.penalty_freq = 0.25f; p.penalty_present = 0.5f;
             const int k = sampled_k(p.top_k, nv);
@@ -368,7 +368,7 @@ void selftest_b(int& bad) {
             cudaGraph_t graph = nullptr;
             cudaGraphExec_t exec = nullptr;
             check(cudaStreamBeginCapture(cs, cudaStreamCaptureModeThreadLocal), "begin capture");
-            basalt::kernels::sample_tokens(rows.l, T, nv, rows.h, H, p, rows.o, cs);
+            stralith::kernels::sample_tokens(rows.l, T, nv, rows.h, H, p, rows.o, cs);
             check(cudaStreamEndCapture(cs, &graph), "end capture");
             check(cudaGraphInstantiate(&exec, graph, 0), "instantiate");
             for (int replay = 0; replay < 2; ++replay) {
@@ -389,7 +389,7 @@ void selftest_b(int& bad) {
             std::vector<float> l;
             std::vector<int> hist;
             make(nv, T, 1810u + (unsigned) T, l, hist);
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.top_k = 64; p.top_p = 1.0f; p.temperature = 2.5f; p.seed = 18; p.counter = (uint64_t) T;
             const int k = sampled_k(p.top_k, nv);
             std::vector<SelList> lists;
@@ -453,13 +453,13 @@ void selftest_b(int& bad) {
             check(cudaMemcpy(d_comb_user, h_comb_user.data(), (size_t) nv * sizeof(float), cudaMemcpyHostToDevice), "fixture 19 combu h2d");
             check(cudaMemcpy(d_all_inf, h_all_inf.data(), (size_t) nv * sizeof(float), cudaMemcpyHostToDevice), "fixture 19 allinf h2d");
             DeviceRows rows(l, T, hist, H);
-            check(basalt::kernels::sampler_wide_reserve(nv, nullptr) ? cudaSuccess : cudaErrorMemoryAllocation, "fixture 19 wide reserve");
-            auto run_one_block = [&](const basalt::kernels::SamplerParams& p, int use_pen) {
+            check(stralith::kernels::sampler_wide_reserve(nv, nullptr) ? cudaSuccess : cudaErrorMemoryAllocation, "fixture 19 wide reserve");
+            auto run_one_block = [&](const stralith::kernels::SamplerParams& p, int use_pen) {
                 cudaGraph_t gr = nullptr;
                 cudaGraphExec_t ex = nullptr;
                 check(cudaMemset(rows.o, 0xFF, (size_t) T * sizeof(int)), "fixture 19 ob fill");
                 check(cudaStreamBeginCapture(cap_stream, cudaStreamCaptureModeThreadLocal), "fixture 19 ob begin");
-                basalt::kernels::sample_tokens(rows.l, T, nv, use_pen ? rows.h : nullptr, use_pen ? H : 0, p, rows.o, cap_stream);
+                stralith::kernels::sample_tokens(rows.l, T, nv, use_pen ? rows.h : nullptr, use_pen ? H : 0, p, rows.o, cap_stream);
                 check(cudaStreamEndCapture(cap_stream, &gr), "fixture 19 ob end");
                 check(cudaGraphInstantiate(&ex, gr, 0), "fixture 19 ob inst");
                 check(cudaGraphLaunch(ex, cap_stream), "fixture 19 ob launch");
@@ -472,17 +472,17 @@ void selftest_b(int& bad) {
             };
             for (int use_user : {0, 1}) {
                 for (int use_pen : {0, 1}) {
-                    auto run_pair = [&](basalt::kernels::SamplerParams base, int split_mode, bool all_zero = false) {
+                    auto run_pair = [&](stralith::kernels::SamplerParams base, int split_mode, bool all_zero = false) {
                         if (use_pen) {
                             base.penalty_last_n = H;
                             base.penalty_repeat = 1.25f;
                             base.penalty_freq = 0.25f;
                             base.penalty_present = 0.5f;
                         }
-                        basalt::kernels::SamplerParams p_ref = base;
+                        stralith::kernels::SamplerParams p_ref = base;
                         p_ref.logit_bias = all_zero ? d_all_inf : (use_user ? d_comb_user : d_comb_only);
                         p_ref.allow_mask = nullptr;
-                        basalt::kernels::SamplerParams p_bit = base;
+                        stralith::kernels::SamplerParams p_bit = base;
                         p_bit.logit_bias = use_user ? d_user : nullptr;
                         p_bit.allow_mask = all_zero ? d_zero : d_mask;
                         std::vector<int> ref((size_t) T), got((size_t) T);
@@ -493,11 +493,11 @@ void selftest_b(int& bad) {
                             ref = rows.sample(p_ref, nullptr);
                             got = rows.sample(p_bit, nullptr);
                         } else {
-                            basalt::kernels::sample_tokens_split(split_mode, rows.l, T, nv, use_pen ? rows.h : nullptr,
+                            stralith::kernels::sample_tokens_split(split_mode, rows.l, T, nv, use_pen ? rows.h : nullptr,
                                                                  use_pen ? H : 0, p_ref, rows.o, nullptr, 0, nullptr, nullptr);
                             check(cudaDeviceSynchronize(), "fixture 19 ref sync");
                             check(cudaMemcpy(ref.data(), rows.o, (size_t) T * sizeof(int), cudaMemcpyDeviceToHost), "fixture 19 ref d2h");
-                            basalt::kernels::sample_tokens_split(split_mode, rows.l, T, nv, use_pen ? rows.h : nullptr,
+                            stralith::kernels::sample_tokens_split(split_mode, rows.l, T, nv, use_pen ? rows.h : nullptr,
                                                                  use_pen ? H : 0, p_bit, rows.o, nullptr, 0, nullptr, nullptr);
                             check(cudaDeviceSynchronize(), "fixture 19 bit sync");
                             check(cudaMemcpy(got.data(), rows.o, (size_t) T * sizeof(int), cudaMemcpyDeviceToHost), "fixture 19 bit d2h");
@@ -507,13 +507,13 @@ void selftest_b(int& bad) {
                             if (got[(size_t) t] != ref[(size_t) t]) ++wrong;
                         }
                     };
-                    basalt::kernels::SamplerParams gp;
+                    stralith::kernels::SamplerParams gp;
                     gp.greedy = true;
                     gp.temperature = 0.0f;
                     run_pair(gp, -1);
                     run_pair(gp, -1, true);
 
-                    basalt::kernels::SamplerParams sp;
+                    stralith::kernels::SamplerParams sp;
                     sp.top_k = 20; sp.top_p = 0.95f; sp.temperature = 0.8f; sp.seed = 19; sp.counter = 42;
                     run_pair(sp, -2);
                     run_pair(sp, 0);

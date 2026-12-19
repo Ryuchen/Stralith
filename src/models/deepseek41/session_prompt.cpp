@@ -1,7 +1,7 @@
 // src/models/deepseek41/session_prompt.cpp - Session prompt prefill: chunks, images, embeddings, the prompt path open and close, and the feature taps.
 #include "models/deepseek41/session_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
     if (!prefillp::may_resume(r.pos, (int64_t) hist_.size(), whole_from_)) return {model::Status::Error, kSkippedRows};
@@ -146,7 +146,7 @@ model::Result Session::encode_image(const uint8_t* data, size_t bytes, std::vect
     // leave, else in the room of all its copies; images_done gives it back. The room is read on the encoder's card.
     const auto above_floor = [&] {
         size_t free_b = 0, total_b = 0;
-        if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) return true;
+        if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) return true;
         return !t0 || free_b >= t0->free_floor();
     };
     const auto lend = [&] {
@@ -204,7 +204,7 @@ void Session::images_done() {
     for (int c = 0; c < nc_; ++c) {
         core::OnDevice here(cs_[(size_t) c].dev);
         if (core::ExpertTier* t = op_[(size_t) c] ? op_[(size_t) c]->expert_tier(e) : nullptr) {
-            if (!t->reclaim(e)) basalt::log::warn("basalt deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
+            if (!t->reclaim(e)) stralith::log::warn("stralith deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
             t->grow();
         }
     }
@@ -355,7 +355,7 @@ model::Result Session::prompt_failed(const std::string& err, model::Status statu
         core::OnDevice here(cs_[(size_t) c].dev);
         core::ExpertTier* t = op_[(size_t) c]->expert_tier(e);
         if (!t) continue;
-        if (!t->reclaim(e)) basalt::log::warn("basalt deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
+        if (!t->reclaim(e)) stralith::log::warn("stralith deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
         t->grow();
     }
     return {status, err};
@@ -422,7 +422,7 @@ void Session::close_prompt_path(bool reset_prompt) {
         core::OnDevice here(cs_[(size_t) c].dev);
         core::ExpertTier* tc = op_[(size_t) c]->expert_tier(e);
         if (!tc) continue;
-        if (!tc->reclaim(e)) basalt::log::warn("basalt deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
+        if (!tc->reclaim(e)) stralith::log::warn("stralith deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
         tc->grow();
     }
 }
@@ -497,4 +497,4 @@ bool Session::flush_features(int64_t upto, std::string& err) {
     return drafter_->inject(dwin_, feat_pos0_, q, h_dfeat_, err);
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

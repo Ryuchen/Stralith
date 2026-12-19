@@ -1,9 +1,9 @@
 // src/models/deepseek41/ops_kernels.cpp - KernelOps setup, cache save and restore, batch opening and position staging.
 #include "models/deepseek41/ops_kernels_internal.hpp"
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/vmm.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 KernelOps::~KernelOps() {
     core::OnDevice here(dev_);
@@ -69,11 +69,11 @@ bool KernelOps::init(uint64_t extra_fixed, std::string& err) {
     float tab[kRopePairs];
     rope_freq_table(RopeParams{}, tab);
     if (!alloc((void**) &freq_[0], sizeof(tab))) return oom(err);
-    basalt::core::device_copy(freq_[0], tab, sizeof(tab), cudaMemcpyHostToDevice);
+    stralith::core::device_copy(freq_[0], tab, sizeof(tab), cudaMemcpyHostToDevice);
     rope_freq_table(RopeParams{g_.comp_rope_base, 1.f / g_.yarn_factor, 1.f, g_.yarn_beta_fast, g_.yarn_beta_slow,
                                g_.yarn_orig_ctx}, tab);
     if (!alloc((void**) &freq_[1], sizeof(tab))) return oom(err);
-    basalt::core::device_copy(freq_[1], tab, sizeof(tab), cudaMemcpyHostToDevice);
+    stralith::core::device_copy(freq_[1], tab, sizeof(tab), cudaMemcpyHostToDevice);
     rope_[0] = rope_table_window();
     rope_[1] = rope_table_compressed(g_.comp_rope_base, g_.yarn_factor, g_.yarn_beta_fast, g_.yarn_beta_slow, g_.yarn_orig_ctx);
 
@@ -158,7 +158,7 @@ bool KernelOps::save_cache(void* stream, int64_t positions, std::vector<core::Co
         k.v.resize_for_overwrite(rows * idx_b_);
         const auto down = [&](const uint8_t* dev, core::ConversationBuffer& to) {
             return to.visit(0, to.size(), [&](uint8_t* p, size_t n, size_t at) {
-                return basalt::core::device_copy(p, dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
+                return stralith::core::device_copy(p, dev + at, n, cudaMemcpyDeviceToHost) == cudaSuccess;
             });
         };
         if (!down(comp_kv_[(size_t) il], k.k) || !down(comp_ik_[(size_t) il], k.v)) {
@@ -182,7 +182,7 @@ bool KernelOps::restore_cache(void* stream, const std::vector<core::Conversation
         }
         const auto up = [&](uint8_t* dev, const core::ConversationBuffer& from) {
             return from.visit(0, from.size(), [&](const uint8_t* p, size_t n, size_t at) {
-                return basalt::core::device_copy(dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
+                return stralith::core::device_copy(dev + at, p, n, cudaMemcpyHostToDevice) == cudaSuccess;
             });
         };
         if (!up(comp_kv_[(size_t) il], kv[i].k) || !up(comp_ik_[(size_t) il], kv[i].v)) {
@@ -274,7 +274,7 @@ bool KernelOps::stage_token(int64_t pos, int T, void* stream, std::string& err) 
         lent_here_ = false;
         std::string e;
         cudaDeviceSynchronize();
-        if (!tier_->reclaim(e)) basalt::log::warn("basalt deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
+        if (!tier_->reclaim(e)) stralith::log::warn("stralith deepseek41", "VRAM expert tier stays closed: %s", e.c_str());
         tier_->grow();
     }
     if (!ensure_tier(err)) return false;
@@ -357,7 +357,7 @@ bool KernelOps::ensure_positions(int64_t positions, std::string& err) {
             if (tier_->lend(need)) {
                 if (tier_->slots() < before) {
                     lent_here_ = true;
-                    basalt::log::warn("basalt deepseek41", "the compressed caches borrowed VRAM tier slots at %lld positions",
+                    stralith::log::warn("stralith deepseek41", "the compressed caches borrowed VRAM tier slots at %lld positions",
                                       (long long) positions);
                 }
                 continue;
@@ -369,7 +369,7 @@ bool KernelOps::ensure_positions(int64_t positions, std::string& err) {
             tier_->lend_all();
             if (tier_->slots() < before) {   // a prompt path that lent the tier on purpose keeps it
                 lent_here_ = true;
-                basalt::log::warn("basalt deepseek41", "the compressed caches took the VRAM tier's slots at %lld positions",
+                stralith::log::warn("stralith deepseek41", "the compressed caches took the VRAM tier's slots at %lld positions",
                                   (long long) positions);
             }
             attempt = 2;
@@ -495,4 +495,4 @@ core::ExpertTier::Reserve DsModel::tier_reserve(int card) const {
     return r;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -2,20 +2,20 @@
 // loads the pack into a Hy4Model.
 #include "models/hy4flash/adapter.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/log.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/model/route_flags.hpp"
-#include "basalt/program/json_scan.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/log.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/model/route_flags.hpp"
+#include "stralith/program/json_scan.hpp"
+#include "stralith/program/options.hpp"
 #include "models/hy4flash/dfly.hpp"   // DFLY HOOK
 #include "models/hy4flash/meta.hpp"
 #include "models/hy4flash/model.hpp"
 
 #include <string_view>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 namespace {
 
 constexpr float kRoutePriorBare = 0.01f;   // --route-prior alone: on the biased score (a sigmoid plus its bias)
@@ -130,9 +130,9 @@ public:
     model::KvFormats kv_formats() const override { return {{"fp16"}, {"fp8"}, {"f32"}}; }
 
     std::optional<int> finish_flags(program::CommonOptions& o) const override {
-        if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt hy4flash")) return code;
+        if (const auto code = model::check_kv(kv_formats(), o.kv, "stralith hy4flash")) return code;
         if (o.ple_io != "direct" && o.ple_io != "ram") {
-            basalt::log::error("basalt hy4flash", "--ple-io %s: direct (the default) or ram", o.ple_io.c_str());
+            stralith::log::error("stralith hy4flash", "--ple-io %s: direct (the default) or ram", o.ple_io.c_str());
             return 2;
         }
         dfly_finish_flags(o);
@@ -144,7 +144,7 @@ public:
             const core::Json* used = geo ? geo->get("expert_used_count") : nullptr;
             top_k = used ? (int) used->num() : 0;
         }
-        return model::finish_route_flags(o, top_k, kRoutePriorBare, "basalt hy4flash");
+        return model::finish_route_flags(o, top_k, kRoutePriorBare, "stralith hy4flash");
     }
 
     // The pack's own special tokens, by name: their suffix differs between the packs (the test pack's GGUF carries a hash, the
@@ -168,4 +168,4 @@ std::unique_ptr<model::ModelAdapter> make_adapter() {
     return std::make_unique<Adapter>("hy4flash");
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

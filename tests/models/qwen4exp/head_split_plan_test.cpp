@@ -1,9 +1,9 @@
 // tests/models/qwen4exp/head_split_plan_test.cpp - the vocabulary head split rows from the cards rates and the peer link rate (host only).
-#include "basalt/models/qwen4exp/decode/head_split.hpp"
+#include "stralith/models/qwen4exp/decode/head_split.hpp"
 
 #include <cstdio>
 
-using basalt::models::qwen4exp::head_split_rows;
+using stralith::models::qwen4exp::head_split_rows;
 
 static int g_fail = 0;
 #define CHECK(c)                                                                          \

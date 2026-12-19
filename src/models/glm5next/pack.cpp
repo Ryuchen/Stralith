@@ -1,13 +1,13 @@
 // src/models/glm5next/pack.cpp - reads the glm5-next pack's meta section into a Pack.
 #include "models/glm5next/pack.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"   // ggml_type_name, for what a pack's experts are
-#include "basalt/model/pack_json.hpp"
+#include "stralith/artifact/gguf_reader.hpp"   // ggml_type_name, for what a pack's experts are
+#include "stralith/model/pack_json.hpp"
 
 #include <cstdlib>
 #include <sstream>
 
-namespace basalt::models::glm5next {
+namespace stralith::models::glm5next {
 namespace {
 
 using core::Json;
@@ -323,4 +323,4 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::glm5next
+}  // namespace stralith::models::glm5next

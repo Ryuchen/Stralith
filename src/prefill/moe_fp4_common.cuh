@@ -2,15 +2,15 @@
 // shared-memory address, ldmatrix, the block-scaled MMA wrapper, cp.async and the tile swizzle.
 #pragma once
 
-#include "basalt/core/progress.hpp"
-#include "basalt/log.hpp"
-#include "basalt/prefill/moe_fp4.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/log.hpp"
+#include "stralith/prefill/moe_fp4.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::prefill::fp4 {
+namespace stralith::prefill::fp4 {
 namespace {
 
 constexpr int kRowsPerBlock = 128;
@@ -30,7 +30,7 @@ constexpr int kThreads = 256;
 
 void ck(cudaError_t e, const char* what) {
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "prefill fp4: %s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "prefill fp4: %s: %s", what, cudaGetErrorString(e));
         core::end_engine(1);
     }
 }
@@ -67,4 +67,4 @@ template <int N> __device__ __forceinline__ void cp_wait() { asm volatile("cp.as
 __device__ __forceinline__ int swz(int rr, int lb) { return (((lb >> 4) ^ ((rr >> 1) & 3)) << 4) + (lb & 15); }
 
 }  // namespace
-}  // namespace basalt::prefill::fp4
+}  // namespace stralith::prefill::fp4

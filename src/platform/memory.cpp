@@ -1,8 +1,8 @@
-// src/platform/memory.cpp - see include/basalt/platform/memory.hpp.
+// src/platform/memory.cpp - see include/stralith/platform/memory.hpp.
 // This file: locking memory resident and the host regions.
 #include "memory_internal.hpp"
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 #if defined(_WIN32)
 namespace {
@@ -336,7 +336,7 @@ bool pin_budget(uint64_t& limit, std::string& why, const char* luid, uint32_t no
 
 namespace {
 constexpr uint64_t kSharedArenaHeaderBytes = 4096;
-constexpr char kSharedArenaMagic[16] = "BASALT-ARENA-V1";
+constexpr char kSharedArenaMagic[16] = "STRALITH-ARENA-V1";
 
 struct SharedArenaHeader {
     char magic[16];
@@ -578,4 +578,4 @@ void* alloc_region(uint64_t bytes, RegionBacking& got, std::string& note, const 
     return p;
 }
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform

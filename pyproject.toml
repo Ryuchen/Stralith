@@ -1,7 +1,7 @@
-# The Python side of Basalt: the server (serve/) and the tools it imports. Not a package: `uv sync` installs these
-# into .venv at the top of the tree, where `basalt serve` finds its interpreter, and uv.lock pins every version.
+# The Python side of Stralith: the server (serve/) and the tools it imports. Not a package: `uv sync` installs these
+# into .venv at the top of the tree, where `stralith serve` finds its interpreter, and uv.lock pins every version.
 [project]
-name = "basalt"
+name = "stralith"
 version = "0"            # never published: the release version is in CMakeLists.txt
 requires-python = ">=3.12"
 dependencies = [

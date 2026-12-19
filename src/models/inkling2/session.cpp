@@ -1,7 +1,7 @@
 // src/models/inkling2/session.cpp - one conversation of Inkling 2: the shared scratch's allocation and the session's setup and teardown.
 #include "models/inkling2/session_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 Shared::~Shared() {
     ds_batch.reset();
@@ -122,15 +122,15 @@ Session::~Session() {
             const CardShare sh = lookup_share(tally_h_, loan);
             const uint64_t all = sh.all, card = sh.card;
             if (m_.peer_device() >= 0)
-                basalt::log::info("basalt inkling2", "experts: %llu decode lookups, %.2f%% on the card, %llu on GPU %d, %llu on the CPU",
+                stralith::log::info("stralith inkling2", "experts: %llu decode lookups, %.2f%% on the card, %llu on GPU %d, %llu on the CPU",
                                   (unsigned long long) all, all ? 100.0 * (double) card / (double) all : 100.0,
                                   (unsigned long long) sh.peer, m_.peer_device(), (unsigned long long) (all - card - sh.peer));
             else
-                basalt::log::info("basalt inkling2", "experts: %llu decode lookups, %.2f%% on the card, %llu on the CPU",
+                stralith::log::info("stralith inkling2", "experts: %llu decode lookups, %.2f%% on the card, %llu on the CPU",
                                   (unsigned long long) all, all ? 100.0 * (double) card / (double) all : 100.0,
                                   (unsigned long long) (all - card));
             if (loan > 0)
-                basalt::log::info("basalt inkling2", "experts: %llu of the card's decode lookups went to loaned copies",
+                stralith::log::info("stralith inkling2", "experts: %llu of the card's decode lookups went to loaned copies",
                                   (unsigned long long) loan);
         }
     }
@@ -285,7 +285,7 @@ bool Session::init(std::string& err) {
         visit_layer_ = (int32_t*) alloc(g_.visits.size() * 4, ok);
         std::vector<int32_t> layer;
         for (const Visit& v : g_.visits) layer.push_back(v.layer);
-        if (ok && basalt::core::device_copy(visit_layer_, layer.data(), layer.size() * 4, cudaMemcpyHostToDevice) != cudaSuccess) ok = false;
+        if (ok && stralith::core::device_copy(visit_layer_, layer.data(), layer.size() * 4, cudaMemcpyHostToDevice) != cudaSuccess) ok = false;
     }
     rec_blobs_ = (unsigned long long*) alloc((size_t) g_.visits.size() * kAheadExperts * 8, ok);
     rec_n_ = (int32_t*) alloc((size_t) g_.visits.size() * 4, ok);
@@ -329,7 +329,7 @@ bool Session::init(std::string& err) {
     lane_[0].fl_ev = fl_ev_;
     lane_[0].fl_join = fl_join_;
     for (int c = 0; c < m_.cards(); ++c) lane_[c].fl_blocks = fill_blocks(m_.card_device(c));
-    if (first) basalt::log::info("basalt inkling2", "projection fill: %d blocks", lane_[0].fl_blocks);
+    if (first) stralith::log::info("stralith inkling2", "projection fill: %d blocks", lane_[0].fl_blocks);
     lane_[0].guess_pf = guess_prefetch_fits(lane_[0].device);
     lane_[1].x = &sh_->x1;
     // (the rings are a pooled region: its pages come zeroed when it is mapped)
@@ -360,4 +360,4 @@ std::unique_ptr<model::ModelSession> make_session(InklingModel& model, std::stri
     return s;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

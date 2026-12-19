@@ -1,23 +1,23 @@
 // src/models/qwen4exp/decode/dflash2_load.cpp - the DFlash2 drafter's config, byte plan, selector codebooks and load.
-#include "basalt/models/qwen4exp/decode/dflash2.hpp"
+#include "stralith/models/qwen4exp/decode/dflash2.hpp"
 
-#include "basalt/core/diag.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/qwen4exp/kernels/q80_vhead.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/head_topk.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/window_segs.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/qwen4exp/decode/dflash2_checks.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/kernels/q80_vhead.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/head_topk.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/window_segs.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/qwen4exp/decode/dflash2_checks.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -26,8 +26,8 @@
 #include <optional>
 #include <vector>
 
-namespace basalt::core {
-namespace wg = basalt::kernels::wgemm;
+namespace stralith::core {
+namespace wg = stralith::kernels::wgemm;
 
 namespace {
 
@@ -176,7 +176,7 @@ bool Dflash2Drafter::shortlist_selector(const uint16_t* pred, const uint16_t* su
     pred_ = dp;
     succ_ = ds;
     col_of_ = dc;
-    basalt::log::info("basalt dflash2", "selector rows of %zu listed tokens on the device, the whole codebooks in %.1f MiB of "
+    stralith::log::info("stralith dflash2", "selector rows of %zu listed tokens on the device, the whole codebooks in %.1f MiB of "
                       "pinned host memory", n, (double) ((size_t) sel_rows_ * rank * 4) / 1048576.0);
     return true;
 }
@@ -237,7 +237,7 @@ bool Dflash2Drafter::load(const FileRange& section, const FileRange& vocab, cons
     if (shortlist) {
         if (!dflash2_read_list(vocab_, sel_rows_, c_.top_k, listed, err)) return false;
         if (!map_selector_codebooks(pred_data, succ_data, table_bytes)) {
-            basalt::log::warn("basalt dflash2", "selector codebooks could not be mapped; using device tables");
+            stralith::log::warn("stralith dflash2", "selector codebooks could not be mapped; using device tables");
             shortlist = false;
         }
     }
@@ -468,7 +468,7 @@ bool Dflash2Drafter::load(const FileRange& section, const FileRange& vocab, cons
     if (!ok) { err = "dflash2: out of device memory for its workspace"; return false; }
     for (int k = 0; k < 2; ++k) {
         const uint64_t bytes = lane_bytes(c_, N, zs[k]) + (lane_[k].ws.partial_floats + lane_[k].ws.tickets_n) * 4;
-        basalt::log::info("basalt dflash2", "lane %d: %d tap rows, %.1f MiB on the device", k, lane_[k].rows,
+        stralith::log::info("stralith dflash2", "lane %d: %d tap rows, %.1f MiB on the device", k, lane_[k].rows,
                           (double) bytes / 1048576.0);
     }
     // the block's input rows: the anchor (set per draft), then the mask token
@@ -476,7 +476,7 @@ bool Dflash2Drafter::load(const FileRange& section, const FileRange& vocab, cons
     cudaMemcpy(tok_, tk.data(), (size_t) RB * 4, cudaMemcpyHostToDevice);
     if (cudaGetLastError() != cudaSuccess) { err = "dflash2: load failed on the device"; return false; }
     kernels::gqa_warmup();   // opt HD=256 NTL=2 into extended dynamic SMEM before draft graph capture
-    df_batch_graph_on_ = basalt::core::exp_flag("df_batch_graph", 1) != 0;
+    df_batch_graph_on_ = stralith::core::exp_flag("df_batch_graph", 1) != 0;
     return true;
 }
-}  // namespace basalt::core
+}  // namespace stralith::core

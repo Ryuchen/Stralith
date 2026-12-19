@@ -1,7 +1,7 @@
 #pragma once
-#include "basalt/core/draft_cum.hpp"
+#include "stralith/core/draft_cum.hpp"
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 // Local 5070 Ti cost prior from the v0.5 window logs. Adding an already
 // computed proposal costs verification only. Earlier rows also paid for MTP.
@@ -18,4 +18,4 @@ inline bool verify_tail(const float* probabilities, int n) {
     return n > 0 && joint * (first_ms + row_ms * (n - 1)) > expected * verify_ms;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

@@ -7,18 +7,18 @@
 //      the formats are refused; columns past the fifth are ignored before v7.
 //   3. v7's sixth column, the up rows' type: a mixed layer's offsets and sizes, a missing column and a mix that
 //      cannot share a layer refused.
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/platform/compiler.hpp"
 
 #include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <string>
 
-using basalt::kernels::cpu::ExpertLayout;
+using stralith::kernels::cpu::ExpertLayout;
 
 namespace {
 int g_fail = 0;
@@ -29,7 +29,7 @@ void check(bool ok, const std::string& what) {
 
 bool load(const std::string& text, int64_t n_layers, int64_t n_expert, std::string& err) {
     err.clear();
-    return basalt::kernels::cpu::expert_layout_load_text(text, n_layers, n_expert, err, 2560, 640);
+    return stralith::kernels::cpu::expert_layout_load_text(text, n_layers, n_expert, err, 2560, 640);
 }
 
 std::string read_file(const std::string& path) {
@@ -47,7 +47,7 @@ void real_layouts(const std::string& data) {
         const bool ok = load(text, 48, 512, err);
         check(ok, std::string(name) + ": loads" + (ok ? "" : ": " + err));
         if (!ok) continue;
-        const ExpertLayout& L = basalt::kernels::cpu::expert_layout();
+        const ExpertLayout& L = stralith::kernels::cpu::expert_layout();
         std::istringstream in(text);
         std::string line;
         long long hdr_n = -1, hdr_total = -1;
@@ -88,9 +88,9 @@ std::string layout(int version, int64_t blob, const std::string& extra_column, i
 }
 
 void refusals() {
-    basalt::kernels::cpu::NativeFmt f;
+    stralith::kernels::cpu::NativeFmt f;
     std::string err;
-    if (!basalt::kernels::cpu::native_fmt(12, 7, 2560, 640, f, err)) {
+    if (!stralith::kernels::cpu::native_fmt(12, 7, 2560, 640, f, err)) {
         check(false, "Q4_K/Q5_1 native format: " + err);
         return;
     }
@@ -100,15 +100,15 @@ void refusals() {
           "columns past the fifth are ignored" + (err.empty() ? "" : ": " + err));
     check(!load(layout(9, blob, ""), 2, 512, err) && err.find("v9") != std::string::npos, "v9 is refused");
     // NVFP4: the blob carries a 16-byte FP32 scale tail after down, counted in the blob size
-    basalt::kernels::cpu::NativeFmt nv;
-    check(basalt::kernels::cpu::native_fmt(40, 40, 2560, 640, nv, err) && nv.tail == 16 &&
+    stralith::kernels::cpu::NativeFmt nv;
+    check(stralith::kernels::cpu::native_fmt(40, 40, 2560, 640, nv, err) && nv.tail == 16 &&
               nv.bytes == 2 * 640 * (2560 / 64 * 36) + 2560 * (640 / 64 * 36) + 16,
           "NVFP4 blob is 2,764,816 B with its scale tail" + (err.empty() ? "" : ": " + err));
     check(load(layout(6, (int64_t) nv.bytes, "", 2, "40 40"), 2, 512, err),
           "a v6 NVFP4 layout loads" + (err.empty() ? "" : ": " + err));
     check(!load(layout(6, (int64_t) nv.bytes - 16, "", 2, "40 40"), 2, 512, err),
           "an NVFP4 blob without its tail is refused");
-    check(!basalt::kernels::cpu::native_fmt(40, 7, 2560, 640, nv, err), "NVFP4 gate/up with a Q5_1 down is refused");
+    check(!stralith::kernels::cpu::native_fmt(40, 7, 2560, 640, nv, err), "NVFP4 gate/up with a Q5_1 down is refused");
     check(!load(std::string(), 2, 512, err), "an empty layout is refused");
     check(!load(layout(5, blob, "").substr(0, layout(5, blob, "").rfind("1 12 7")), 2, 512, err),
           "a missing layer is refused");
@@ -118,7 +118,7 @@ void refusals() {
 
 // ---- 3. v7: gate and up of their own types
 void mixed() {
-    namespace c = basalt::kernels::cpu;
+    namespace c = stralith::kernels::cpu;
     std::string err;
     c::NativeFmt m, s, x;
     const bool ok = c::native_fmt(22, 42, 2560, 640, m, err, 0.f, 16) && c::native_fmt(22, 42, 2560, 640, s, err) &&
@@ -142,10 +142,10 @@ void mixed() {
 
 // ---- 4. v8: per-expert types and sizes (STQ-Trellis mixed bitrates)
 void per_expert() {
-    namespace c = basalt::kernels::cpu;
+    namespace c = stralith::kernels::cpu;
     std::string err;
     const int t40 = c::kStqPairTypeBase + (40 - 24) / 2;   // n = 40 (2.5 bpw)
-    if constexpr (!basalt::platform::kX86) {
+    if constexpr (!stralith::platform::kX86) {
         c::NativeFmt f40;
         check(!c::native_fmt(t40, t40, 2560, 640, f40, err),
               "PAIR1 native_fmt is refused on non-x86 builds");
@@ -216,8 +216,8 @@ void per_expert() {
             const int dn = (gn + 2 <= c::kStqPairMaxN) ? gn + 2 : gn;
             const int gt = c::kStqPairTypeBase + (gn - 24) / 2;
             const int dt = c::kStqPairTypeBase + (dn - 24) / 2;
-            const auto lay = basalt::kernels::exl3_expert_layout(gt, dt, 2048, 512);
-            const auto desc = basalt::kernels::exl3_expert_desc_pair1(gt, dt, 2048, 512);
+            const auto lay = stralith::kernels::exl3_expert_layout(gt, dt, 2048, 512);
+            const auto desc = stralith::kernels::exl3_expert_desc_pair1(gt, dt, 2048, 512);
             desc_ok = desc_ok && desc.gu_n == gn && desc.d_n == dn && desc.up_off == lay.up_off &&
                       desc.down_off == lay.down_off &&
                       desc.vec_off == lay.bytes - c::exl3_vec_bytes(2048, 512) && desc.gu_mult != 0 &&

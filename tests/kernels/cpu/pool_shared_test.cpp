@@ -10,11 +10,11 @@
 // its active count while the outputs stay put.
 //
 //   pool_shared_test [seconds-per-driver]   (default 40 iterations per driver)
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/cpu/expert.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/cpu/expert.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -26,7 +26,7 @@
 #include <thread>
 #include <vector>
 
-namespace cpu = basalt::kernels::cpu;
+namespace cpu = stralith::kernels::cpu;
 
 constexpr int kWidth = 2560, kFF = 640, NJ = 4;
 

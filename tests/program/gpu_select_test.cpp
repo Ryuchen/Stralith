@@ -1,19 +1,19 @@
 // tests/program/gpu_select_test.cpp - the gpu, gpu-mode and gpu-share settings over fake card tables: parsing, every error
 // text, the card choice, the model's modes, the roles.
-#include "basalt/program/gpu_select.hpp"
+#include "stralith/program/gpu_select.hpp"
 
-#include "basalt/core/cuda_cc.hpp"
-#include "basalt/platform/process.hpp"
+#include "stralith/core/cuda_cc.hpp"
+#include "stralith/platform/process.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
-using namespace basalt::program;
+using namespace stralith::program;
 
 // the capability this build is for: a "Blackwell" card of the tests is one of it
-static const int kOursMinor = basalt::core::kCudaCCMinor;
-static const std::string kOurs = basalt::core::cuda_cc_name();
+static const int kOursMinor = stralith::core::kCudaCCMinor;
+static const std::string kOurs = stralith::core::cuda_cc_name();
 
 static int g_fail = 0;
 #define CHECK(c)                                                              \
@@ -235,7 +235,7 @@ int main() {
     {
         const std::vector<GpuCard> v = {card(0, "RTX 5070 Ti", 12, kOursMinor, 896, 16), card(1, "RTX 3090", 8, 6, 936, 24),
                                         card(2, "RTX 5090", 12, kOursMinor, 1792, 32), card(3, "RTX 5060 Ti", 12, kOursMinor, 448, 16)};
-#if defined(BASALT_PEER_AMPERE)
+#if defined(STRALITH_PEER_AMPERE)
         CHECK_STR(pick("all", v, "peer").error, "");
 #else
         CHECK_STR(pick("all", v, "peer").error, "gpu-mode peer: GPU 1 (RTX 3090) is sm_86; peer takes sm_86 in a -DPEER_AMPERE=ON build");
@@ -248,7 +248,7 @@ int main() {
                   "gpu-mode tensor: GPU 1 (RTX 3090) is sm_86; split and tensor run on " + kOurs + " cards (peer takes sm_86 in a -DPEER_AMPERE=ON build)");
         GpuChoice c = pick("", v);
         CHECK_STR(cards(c), "0");
-#if defined(BASALT_PEER_AMPERE)
+#if defined(STRALITH_PEER_AMPERE)
         CHECK_STR(c.warning, "GPU 1 (RTX 3090), GPU 2 (RTX 5090), GPU 3 (RTX 5060 Ti) unused; to use more cards set gpu (0,1 or all) and gpu-mode");
 #else
         CHECK_STR(c.warning, "GPU 2 (RTX 5090), GPU 3 (RTX 5060 Ti) unused; to use more cards set gpu (0,1 or all) and gpu-mode");
@@ -266,7 +266,7 @@ int main() {
                   "gpu-mode split: GPU 1 (RTX 4060 Ti) is sm_89; split and tensor run on " + kOurs + " cards (peer takes sm_89 in a -DPEER_ADA=ON build)");
         CHECK_STR(pick("all", v, "tensor").error,
                   "gpu-mode tensor: GPU 1 (RTX 4060 Ti) is sm_89; split and tensor run on " + kOurs + " cards (peer takes sm_89 in a -DPEER_ADA=ON build)");
-#if defined(BASALT_PEER_ADA)
+#if defined(STRALITH_PEER_ADA)
         CHECK_STR(cards(pick("0,1", v, "peer")), "0,1");
         CHECK_STR(cards(pick("all", v, "peer")), "0,1");
 #else
@@ -282,7 +282,7 @@ int main() {
         CHECK_STR(pick("0,1", v, "split").error,
                   "gpu-mode split: GPU 1 (A100-PCIE-40GB) is sm_80; split and tensor run on " + kOurs +
                       " cards (peer takes sm_80 in a -DPEER_AMPERE=ON build)");
-#if defined(BASALT_PEER_AMPERE)
+#if defined(STRALITH_PEER_AMPERE)
         CHECK_STR(cards(pick("0,1", v, "peer")), "0,1");
         CHECK_STR(cards(pick("all", v, "peer")), "0,1");
 #else
@@ -299,7 +299,7 @@ int main() {
         CHECK_STR(cards(pick("", v)), "0");
         CHECK(!pick("", v).warning.empty());
     }
-    // A first card Basalt cannot run: unset is an error.
+    // A first card Stralith cannot run: unset is an error.
     {
         const std::vector<GpuCard> v = {card(0, "RTX 4090", 8, 9, 1008, 24), card(1, "RTX 5090", 12, kOursMinor, 1792, 32)};
         CHECK_STR(pick("", v).error, "gpu 0: GPU 0 (RTX 4090) is sm_89; the main card must be " + kOurs);
@@ -309,16 +309,16 @@ int main() {
     // The other Blackwell as the first card: the refusal names the package that runs it; any other card keeps the plain text.
     {
         const std::string integrated = "sm_121, an integrated Blackwell: this build is for sm_120 (discrete cards); use the arm64 package "
-                                       "(basalt-vX.Y.Z-linux-arm64 or -windows-arm64)";
+                                       "(stralith-vX.Y.Z-linux-arm64 or -windows-arm64)";
         const std::string discrete = "sm_120, a discrete Blackwell: this build is for sm_121 (integrated Blackwell); use the x64 package "
-                                     "(basalt-vX.Y.Z-linux-x64 or -windows-x64)";
-        CHECK_STR(basalt::core::cuda_cc_package_hint(12, 1, 120), integrated);
-        CHECK_STR(basalt::core::cuda_cc_package_hint(12, 0, 121), discrete);
-        CHECK_STR(basalt::core::cuda_cc_package_hint(12, 0, 120), "");
-        CHECK_STR(basalt::core::cuda_cc_package_hint(12, 1, 121), "");
-        CHECK_STR(basalt::core::cuda_cc_package_hint(8, 9, 120), "");
-        CHECK_STR(basalt::core::cuda_cc_package_hint(8, 9, 121), "");
-        CHECK_STR(basalt::core::cuda_cc_package_hint(10, 0, 120), "");
+                                     "(stralith-vX.Y.Z-linux-x64 or -windows-x64)";
+        CHECK_STR(stralith::core::cuda_cc_package_hint(12, 1, 120), integrated);
+        CHECK_STR(stralith::core::cuda_cc_package_hint(12, 0, 121), discrete);
+        CHECK_STR(stralith::core::cuda_cc_package_hint(12, 0, 120), "");
+        CHECK_STR(stralith::core::cuda_cc_package_hint(12, 1, 121), "");
+        CHECK_STR(stralith::core::cuda_cc_package_hint(8, 9, 120), "");
+        CHECK_STR(stralith::core::cuda_cc_package_hint(8, 9, 121), "");
+        CHECK_STR(stralith::core::cuda_cc_package_hint(10, 0, 120), "");
         const std::vector<GpuCard> v = {card(0, "RTX Spark N1X", 12, 1 - kOursMinor, 273, 128), card(1, "RTX 5090", 12, kOursMinor, 1792, 32)};
         const std::string other = kOursMinor == 0 ? integrated : discrete;
         CHECK_STR(pick("", v).error, "gpu 0: GPU 0 (RTX Spark N1X) is " + other);
@@ -337,7 +337,7 @@ int main() {
     }
     // Under CUDA_VISIBLE_DEVICES the numbers count within its list, and the narrowed list keeps its tokens.
     {
-        basalt::platform::set_env("CUDA_VISIBLE_DEVICES", "1,0");
+        stralith::platform::set_env("CUDA_VISIBLE_DEVICES", "1,0");
         bool known = false;
         const std::vector<GpuCard> v = visible_gpus(known);
         CHECK(known && v.size() == 2);
@@ -350,7 +350,7 @@ int main() {
             const char* order = std::getenv("CUDA_DEVICE_ORDER");
             CHECK_STR(order ? order : "", "PCI_BUS_ID");
         }
-        basalt::platform::set_env("CUDA_VISIBLE_DEVICES", "-1");
+        stralith::platform::set_env("CUDA_VISIBLE_DEVICES", "-1");
         CHECK(visible_gpus(known).empty() && known);
     }
     CHECK_STR(gpu_identity(3), "0,1,2");

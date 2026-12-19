@@ -77,9 +77,9 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DBUILD_TESTING=OFF
-          -DBASALT_MODELS=all
-          -DBASALT_PYTHON_ENV=OFF
-          -DBASALT_CUDA_RUNPATH=OFF
+          -DSTRALITH_MODELS=all
+          -DSTRALITH_PYTHON_ENV=OFF
+          -DSTRALITH_CUDA_RUNPATH=OFF
           -DCMAKE_CUDA_ARCHITECTURES=${{ matrix.cuda_arch }}
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -136,23 +136,23 @@ jobs:
           path: meta
           merge-multiple: true
       # release.json lists the archives (name, size, SHA-256), the commit, the CUDA toolkit and the lowest driver; release.json.minisig
-      # is its minisign signature (docs/release-manifest.md). The signing key is the secret BASALT_SIGN_KEY, the contents of a
+      # is its minisign signature (docs/release-manifest.md). The signing key is the secret STRALITH_SIGN_KEY, the contents of a
       # minisign secret key file made without a password. Without it a v* tag fails here, so no release goes out unsigned; any other
       # ref (a test run on a branch) skips the signature and publishes no manifest.
-      # TODO: add the secret BASALT_SIGN_KEY, and pin the matching public key in docs/release-manifest.md.
+      # TODO: add the secret STRALITH_SIGN_KEY, and pin the matching public key in docs/release-manifest.md.
       - name: Manifest
         env:
-          SIGN_KEY: ${{ secrets.BASALT_SIGN_KEY }}
+          SIGN_KEY: ${{ secrets.STRALITH_SIGN_KEY }}
         run: |
           if [ -z "$SIGN_KEY" ]; then
-            if [[ "$TAG" == v* ]]; then echo "::error::the secret BASALT_SIGN_KEY is not set: release.json cannot be signed"; exit 1; fi
-            echo "BASALT_SIGN_KEY is not set; no manifest for $TAG"; exit 0
+            if [[ "$TAG" == v* ]]; then echo "::error::the secret STRALITH_SIGN_KEY is not set: release.json cannot be signed"; exit 1; fi
+            echo "STRALITH_SIGN_KEY is not set; no manifest for $TAG"; exit 0
           fi
           commit=$(git rev-parse HEAD)
           python tools/release_manifest.py --tag "$TAG" --commit "$commit" --assets dist --meta meta --out release.json
           sudo apt-get install -y minisign
           printf '%s\n' "$SIGN_KEY" > "$RUNNER_TEMP/sign.key"
-          minisign -S -s "$RUNNER_TEMP/sign.key" -m release.json -x release.json.minisig -t "basalt $TAG"
+          minisign -S -s "$RUNNER_TEMP/sign.key" -m release.json -x release.json.minisig -t "stralith $TAG"
           rm -f "$RUNNER_TEMP/sign.key"
           cat release.json
           echo "MANIFEST=1" >> "$GITHUB_ENV"

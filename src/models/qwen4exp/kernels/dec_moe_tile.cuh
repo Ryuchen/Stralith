@@ -6,7 +6,7 @@
 
 #include <type_traits>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // A work item is 128 weight rows (64 gate + 64 up for gate/up) by up to 8 entries of one expert over two stages: a block of
@@ -72,4 +72,4 @@ __device__ void dm_tile_experts(std::true_type, DmShared& sm, const uint16_t* xh
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

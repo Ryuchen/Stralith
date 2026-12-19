@@ -6,9 +6,9 @@
 //     kernels read them; a pair's rows are bitwise the same alone and in windows of 8 to 128 rows.
 //   - router and top_k: a token's rows are bitwise the same in a window of 1, 8 and 12 rows and at any position in it.
 //   - a microbench line per kernel: microseconds per call, and the weight bytes the pairs read per second.
-#include "basalt/kernels/expert_plan.hpp"
-#include "basalt/kernels/expert_rows.hpp"
-#include "basalt/kernels/moe_ffn.hpp"
+#include "stralith/kernels/expert_plan.hpp"
+#include "stralith/kernels/expert_rows.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -23,7 +23,7 @@
 #include <random>
 #include <vector>
 
-namespace moe = basalt::kernels::moe;
+namespace moe = stralith::kernels::moe;
 
 namespace {
 constexpr int H = 2048, F = 512, E = 256, K = 8;
@@ -302,7 +302,7 @@ int main() {
         // rows t0 .. t0 + n of gx with the choices gi: y [n * K][H], h by pair [n * K][F] (unscrambled)
         auto run = [&](int t0, int n, const std::vector<int32_t>& gi, std::vector<float>& y, std::vector<float>& hp) {
             int32_t* dgi = up(gi);
-            basalt::kernels::moe_plan(dgi, n, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
+            stralith::kernels::moe_plan(dgi, n, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
             const moe::TilePlan tp{tptr, tst, tng, tdst, ttok, n * K};
             moe::gate_up_tile(ex, tp, dgx + (size_t) t0 * H, n, xh, th, nullptr);
             moe::down_tile(ex, tp, th, ty, nullptr);
@@ -312,7 +312,7 @@ int main() {
             const auto dst = down_(tdst, (size_t) n * K);
             hp.assign((size_t) n * K * F, 0.0f);
             for (int en = 0; en < n * K; ++en)
-                for (int r = 0; r < F; ++r) hp[(size_t) dst[(size_t) en] * F + r] = __half2float(__ushort_as_half(h16[(size_t) en * F + basalt::kernels::xt::xh_pos(r)]));
+                for (int r = 0; r < F; ++r) hp[(size_t) dst[(size_t) en] * F + r] = __half2float(__ushort_as_half(h16[(size_t) en * F + stralith::kernels::xt::xh_pos(r)]));
             cudaFree(dgi);
         };
         auto choices = [&](int n, int spread) {
@@ -331,7 +331,7 @@ int main() {
         for (int n = 1; n <= 8; ++n) {
             for (int spread : {K, 12, E}) {
                 int32_t* ids = up(choices(n, spread));
-                basalt::kernels::moe_plan(ids, n, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
+                stralith::kernels::moe_plan(ids, n, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
                 const moe::TilePlan tp{tptr, tst, tng, tdst, ttok, n * K};
                 const int groups = down_(tng, 1)[0];
                 const size_t hn = (size_t) n * K * F, yn = (size_t) n * K * H;
@@ -416,7 +416,7 @@ int main() {
             int32_t* dgi = up(gi);
             const moe::TilePlan tp{tptr, tst, tng, tdst, ttok, rows * K};
             auto fn = [&] {
-                basalt::kernels::moe_plan(dgi, rows, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
+                stralith::kernels::moe_plan(dgi, rows, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
                 moe::gate_up_tile(ex, tp, dgx, rows, xh, th, nullptr);
                 moe::down_tile(ex, tp, th, ty, nullptr);
             };
@@ -449,7 +449,7 @@ int main() {
                         distinct * mat_bytes / td * 1e-3);
             if (rows <= 8) {
                 const double short_us = time1([&] {
-                    basalt::kernels::moe_plan(dgi, rows, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
+                    stralith::kernels::moe_plan(dgi, rows, K, E, dtb, tptr, tst, tng, tdst, ttok, nullptr);
                     moe::nvfp4_short_tiles(ex, tp, dgx, th, ty, nullptr);
                 });
                 std::printf("  NVFP4 short tiles %d rows with plan: %.2f us (standard %.2f us)\n",

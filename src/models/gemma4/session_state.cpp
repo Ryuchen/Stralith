@@ -2,7 +2,7 @@
 // layers' cells, the KV pool's growth and trim, and the expert counts.
 #include "models/gemma4/session_internal.hpp"
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 size_t Session::running_bytes() const {
     size_t n = 0;
@@ -187,4 +187,4 @@ std::vector<Session::CardExperts> Session::experts_by_card() const {
     return core::tier_cards({&t, 1});
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

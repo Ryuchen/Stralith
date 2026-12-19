@@ -1,12 +1,12 @@
-// src/kernels/cuda/exl3_kernels.cu - see include/basalt/kernels/exl3_kernels.hpp.
+// src/kernels/cuda/exl3_kernels.cu - see include/stralith/kernels/exl3_kernels.hpp.
 //
 // The trellis layout, the mul1 codebook and the tile order are ExLlamaV3's (exllamav3_ext/quant, commit
 // bd1f519172406a9560bd5c90e61000691bb69a07; MIT, Copyright (c) 2025 Turboderp, see THIRD_PARTY_LICENSES).  The
-// kernels are Basalt's own.
-#include "basalt/kernels/exl3_kernels.hpp"
-#include "basalt/kernels/cpu/exl3_cpu.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/log.hpp"
+// kernels are Stralith's own.
+#include "stralith/kernels/exl3_kernels.hpp"
+#include "stralith/kernels/cpu/exl3_cpu.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/log.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -27,7 +27,7 @@
 #include "exl3_dequant.cuh"
 #include "exl3_launch.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 
 bool exl3_expert_supported(int gu_type, int d_type, int64_t n_embd, int64_t n_ff) noexcept {
     // the dequantizer's grid y is n_out / 128
@@ -79,12 +79,12 @@ void exl3_expert_grouped(const NativeExpertLayout& L, const unsigned long long* 
                          int64_t grid_groups, float swiglu_limit) {
     if (cap_groups <= 0 || cap_entries <= 0) return;
     if (!exl3_expert_supported(L.gu_type, L.d_type, L.n_embd, L.n_ff)) {
-        basalt::log::error("basalt", "exl3_expert_grouped: types %d / %d at %lld x %lld", L.gu_type, L.d_type,
+        stralith::log::error("stralith", "exl3_expert_grouped: types %d / %d at %lld x %lld", L.gu_type, L.d_type,
                            (long long) L.n_embd, (long long) L.n_ff);
         std::exit(1);
     }
     if (cap_entries > 65535 || cap_groups > 65535) {   // grid y
-        basalt::log::error("basalt", "exl3_expert_grouped: %lld entries, %lld groups", (long long) cap_entries,
+        stralith::log::error("stralith", "exl3_expert_grouped: %lld entries, %lld groups", (long long) cap_entries,
                            (long long) cap_groups);
         std::exit(1);
     }
@@ -136,7 +136,7 @@ void exl3_expert_grouped_v8(int64_t n_embd, int64_t n_ff, const unsigned long lo
                             float swiglu_limit) {
     if (cap_entries <= 0 || n_gu_buckets <= 0 || n_d_buckets <= 0) return;
     if (n_embd <= 0 || n_ff <= 0 || n_embd % kHad != 0 || n_ff % kHad != 0 || cap_entries > 65535) {
-        basalt::log::error("basalt", "exl3_expert_grouped_v8: bad geometry %lld x %lld, entries %lld",
+        stralith::log::error("stralith", "exl3_expert_grouped_v8: bad geometry %lld x %lld, entries %lld",
                            (long long) n_embd, (long long) n_ff, (long long) cap_entries);
         std::exit(1);
     }
@@ -198,7 +198,7 @@ void exl3_expert_grouped_v8(int64_t n_embd, int64_t n_ff, const unsigned long lo
 Exl3ExpertDesc exl3_expert_desc_pair1(int gu_type, int d_type, int64_t n_embd, int64_t n_ff) {
     if (!cpu::stq_pair_supported(gu_type) || !cpu::stq_pair_supported(d_type) ||
         !exl3_expert_supported(gu_type, d_type, n_embd, n_ff)) {
-        basalt::log::error("basalt", "exl3_expert_desc_pair1: unsupported types %d / %d at %lld x %lld",
+        stralith::log::error("stralith", "exl3_expert_desc_pair1: unsupported types %d / %d at %lld x %lld",
                            gu_type, d_type, (long long) n_embd, (long long) n_ff);
         std::exit(1);
     }
@@ -230,7 +230,7 @@ void exl3_expert_grouped_v8_dev(int64_t n_embd, int64_t n_ff, const Exl3ExpertDe
     if (cap_groups <= 0 || cap_entries <= 0) return;
     if (n_embd <= 0 || n_ff <= 0 || n_embd % kHad != 0 || n_ff % kHad != 0 || cap_entries > 65535 ||
         !expert_descs || !ent_expert_ids) {
-        basalt::log::error("basalt", "exl3_expert_grouped_v8_dev: bad geometry %lld x %lld, entries %lld",
+        stralith::log::error("stralith", "exl3_expert_grouped_v8_dev: bad geometry %lld x %lld, entries %lld",
                            (long long) n_embd, (long long) n_ff, (long long) cap_entries);
         std::exit(1);
     }
@@ -329,4 +329,4 @@ void exl3_dequant_down_f16_multi(const NativeExpertLayout& L, const void* const*
     dequant_matrices(L.d_type, a, n, (cudaStream_t) stream);
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -1,13 +1,13 @@
 // src/models/gemma4/kernels/attn.cu - the attention's preparation, the rotary tables and the decode attention's merge
-// (basalt/models/gemma4/kernels.hpp; the chunks in attn_mma.cu).
+// (stralith/models/gemma4/kernels.hpp; the chunks in attn_mma.cu).
 //
 // A warp holds one head row: lane L the dims [L * hd / 32, (L + 1) * hd / 32), so dim i and its rotary partner i + hd / 2
 // sit in lanes L and L + 16. A rotation's cos and sin come from the rotary tables (RopeTab).
-#include "basalt/models/gemma4/kernels.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
 
 #include "attn_split.cuh"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -17,10 +17,10 @@
 #include <stdexcept>
 #include <string>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 void check(const char* what) {
     if (const cudaError_t e = cudaGetLastError(); e != cudaSuccess)
@@ -256,4 +256,4 @@ void attn_decode(const Attn& a, int rows, void* stream) {
     check("attn_merge");
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

@@ -1,11 +1,11 @@
 // src/core/model_file.cpp - the .basalt reader, the byte ranges the loaders share, a small JSON parser and the
 // hc8 table.  Host only.  See the header.
-#include "basalt/core/model_file.hpp"
+#include "stralith/core/model_file.hpp"
 
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -16,7 +16,7 @@
 #include <limits>
 #include <string>
 
-namespace basalt::core {
+namespace stralith::core {
 
 // ================================ byte ranges ================================
 
@@ -42,7 +42,7 @@ bool pread_direct(const std::string& path, void* dst, uint64_t n, uint64_t off) 
     if (n > kMaxU64 - off || off + n > kMaxU64 - (kAlign - 1)) return false;
     const int fd = platform::open_unbuffered(path);
     if (fd < 0) return false;
-    void* bounce = basalt::platform::alloc_aligned((size_t) (std::min<uint64_t>(n, kChunk) + 2 * kAlign), kAlign);
+    void* bounce = stralith::platform::alloc_aligned((size_t) (std::min<uint64_t>(n, kChunk) + 2 * kAlign), kAlign);
     if (bounce == nullptr) { platform::close_fd(fd); return false; }
     bool ok = true;
     for (uint64_t done = 0; ok && done < n;) {
@@ -59,7 +59,7 @@ bool pread_direct(const std::string& path, void* dst, uint64_t n, uint64_t off) 
         if (ok) std::memcpy((uint8_t*) dst + done, (uint8_t*) bounce + (pos - a0), (size_t) len);
         done += len;
     }
-    basalt::platform::free_aligned(bounce);
+    stralith::platform::free_aligned(bounce);
     platform::close_fd(fd);
     return ok;
 }
@@ -338,7 +338,7 @@ bool ModelFile::open(const std::string& path, std::string& err, bool allow_parts
     if (h.version != kModelVersion && h.version != kModelVersionV2) {
         err = path + ": .basalt version " + std::to_string(h.version) + ", this build reads versions " +
               std::to_string(kModelVersionV2) + " and " + std::to_string(kModelVersion) +
-              (h.version < kModelVersionV2 ? "; upgrade it with tools/migrations/basalt_v1_to_v2.py" : "");
+              (h.version < kModelVersionV2 ? "; upgrade it with tools/migrations/stralith_v1_to_v2.py" : "");
         return false;
     }
     if (h.part != 0) { err = name + ": not part 1"; return false; }
@@ -420,7 +420,7 @@ bool ModelFile::open(const std::string& path, std::string& err, bool allow_parts
                 return false;
             }
             s.offset = 0;
-            basalt::log::info("stralith", "mapped %s overlay", s.name.c_str());
+            stralith::log::info("stralith", "mapped %s overlay", s.name.c_str());
         }
 #endif
         sections_.push_back(std::move(s));
@@ -674,4 +674,4 @@ const HcFp8Copy* hc_fp8_find(const std::string& name, int rows, int cols) {
 bool hc_fp8_loaded() { return !hc_fp8_table().empty(); }
 const std::map<std::string, HcFp8Copy>& hc_fp8_all() { return hc_fp8_table(); }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

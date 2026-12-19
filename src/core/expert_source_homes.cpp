@@ -1,18 +1,18 @@
 // src/core/expert_source_homes.cpp - the file-backed source: home regions, top-up and the expert exchanges.
-#include "basalt/core/expert_source.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
+#include "stralith/core/expert_source.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
 
-#include "basalt/core/pinned.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/ram_load.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/direct_file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/quantize_act.hpp"
+#include "stralith/core/pinned.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/ram_load.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/direct_file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/quantize_act.hpp"
 
 #include <cuda_runtime.h>
 
@@ -33,9 +33,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::core {
+namespace stralith::core {
 
 // Main thread only, between requests, after wait_commit / apply_pending / xq_drain: no pool, keep-alive or read-ahead
 // thread reads blob() or the offsets then.  Regions are appended in the offset space (homes_next_ only grows).
@@ -52,7 +52,7 @@ bool FileExpertSource::homes_take(const std::vector<std::pair<int32_t, int32_t>>
     }
     if (total == 0) return true;
     // the RAM left over keeps the homes reserve free above the reserve (what the guard stops a request at)
-    const uint64_t budget = basalt::platform::ram_budget(nullptr, complement_pinned_ || top_pinned_);
+    const uint64_t budget = stralith::platform::ram_budget(nullptr, complement_pinned_ || top_pinned_);
     if (total > budget || homes_reserve_ > budget - total) {
         const uint64_t room = budget > homes_reserve_ ? budget - homes_reserve_ : 0;
         err = "the experts the cache gives back need " + std::to_string((total + (1u << 20) - 1) >> 20) +
@@ -95,7 +95,7 @@ bool FileExpertSource::homes_take(const std::vector<std::pair<int32_t, int32_t>>
                 return false;
             }
             if (complement_locked_ > 0 || top_locked_ > 0)
-                r.locked = basalt::platform::lock_resident(r.arena, bytes).locked_bytes;
+                r.locked = stralith::platform::lock_resident(r.arena, bytes).locked_bytes;
         }
         r.base = homes_next_;
         homes_next_ += bytes;
@@ -158,7 +158,7 @@ uint64_t FileExpertSource::homes_reclaim() {
         }
         if (r.pinned) (void) cudaFreeHost(r.arena);
         else {
-            if (r.locked > 0) basalt::platform::unlock_resident(r.arena, r.locked);
+            if (r.locked > 0) stralith::platform::unlock_resident(r.arena, r.locked);
             std::free(r.arena);
         }
         freed += r.bytes;
@@ -212,8 +212,8 @@ uint64_t FileExpertSource::top_up(const std::vector<std::pair<int32_t, int32_t>>
                                   const std::function<bool(int32_t, int32_t)>& skip, bool pin, int64_t& count) {
     count = 0;
     if (!complement_ready_ || top_arena_ != nullptr || !override_.empty() || !staged_.empty()) return 0;
-    basalt::platform::HostMemory hm;
-    const uint64_t avail = basalt::platform::host_available_memory(hm) ? (pin ? hm.pinnable : hm.available) : 0;
+    stralith::platform::HostMemory hm;
+    const uint64_t avail = stralith::platform::host_available_memory(hm) ? (pin ? hm.pinnable : hm.available) : 0;
     if (avail == 0) return 0;
     // the experts no tier holds; what of them stays in the file keeps the file cache's floor free beside the reserve
     uint64_t want = 0;
@@ -221,7 +221,7 @@ uint64_t FileExpertSource::top_up(const std::vector<std::pair<int32_t, int32_t>>
         for (int32_t e = 0; e < (int32_t) n_expert_; ++e)
             if (complement_offsets_[(size_t) l * (size_t) n_expert_ + (size_t) e] == kNoComplement && !skip(l, e))
                 want += blob_bytes_at(l, e);
-    const uint64_t reserve = plan_reserve(basalt::platform::ram_reserve());
+    const uint64_t reserve = plan_reserve(stralith::platform::ram_reserve());
     const uint64_t keep = file_cache_keep(avail, reserve, pin, want, file_cache_);
     const uint64_t room =
         ram_tier_room(avail, reserve + (pin ? pinned_cache_keep(keep, hm.available - hm.pinnable) : keep), pin);
@@ -266,7 +266,7 @@ uint64_t FileExpertSource::top_up(const std::vector<std::pair<int32_t, int32_t>>
     if (arena == nullptr) {
         arena = std::malloc((size_t) total);
         if (arena == nullptr) return 0;
-        if (pin) locked = basalt::platform::lock_resident(arena, total).locked_bytes;
+        if (pin) locked = stralith::platform::lock_resident(arena, total).locked_bytes;
     }
     LoadPlan top_plan;
     const int top_file = fd_ >= 0 ? top_plan.file_fd(fd_) : top_plan.file(path_);
@@ -284,7 +284,7 @@ uint64_t FileExpertSource::top_up(const std::vector<std::pair<int32_t, int32_t>>
     if (!top_loader.run(top_plan, read_err)) {
         if (pinned_ok) (void) cudaFreeHost(arena);
         else {
-            if (locked > 0) basalt::platform::unlock_resident(arena, locked);
+            if (locked > 0) stralith::platform::unlock_resident(arena, locked);
             std::free(arena);
         }
         return 0;
@@ -489,4 +489,4 @@ int64_t FileExpertSource::commit_exchanges() {
     return n;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

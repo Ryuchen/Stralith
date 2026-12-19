@@ -1,7 +1,7 @@
 // src/models/hy4flash/session_decode.cpp - Session decode windows and drafts, history and logit bias, row resampling and logprobs, device bias and mask, and the draw.
 #include "models/hy4flash/session_internal.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 void Session::turn_count(int n) {
     if (!tier_) return;
@@ -15,7 +15,7 @@ void Session::turn_count(int n) {
 
 void Session::turn_report() {
     if (early_l_ + late_l_ > 0)
-        basalt::log::info("basalt hy4flash", "turn decode hits: first %d tokens %.1f%% (%lld lookups), later %.1f%% (%lld lookups)", kEarlyTokens,
+        stralith::log::info("stralith hy4flash", "turn decode hits: first %d tokens %.1f%% (%lld lookups), later %.1f%% (%lld lookups)", kEarlyTokens,
                           early_l_ ? 100.0 * early_h_ / early_l_ : 0.0, (long long) early_l_, late_l_ ? 100.0 * late_h_ / late_l_ : 0.0,
                           (long long) late_l_);
     turn_tokens_ = early_h_ = early_l_ = late_h_ = late_l_ = 0;
@@ -113,7 +113,7 @@ model::Result Session::copy_logits(int row, float* out) {
     const core::OnDevice on(m_.device());
     if (row < 0 || row >= last_rows_) return {model::Status::Error, "hy4flash: the session keeps the last window's logits only"};
     ToCard head(*this, m_.head_card());
-    basalt::core::device_copy(out, logits_ + (size_t) row * g_.n_vocab, (size_t) g_.n_vocab * 4, cudaMemcpyDeviceToHost);
+    stralith::core::device_copy(out, logits_ + (size_t) row * g_.n_vocab, (size_t) g_.n_vocab * 4, cudaMemcpyDeviceToHost);
     return {};
 }
 
@@ -131,7 +131,7 @@ model::Result Session::row_logprobs(int row0, int n, const int32_t* picks, int t
 // joined first: a wait for the stream before it would never end.
 void Session::diag_sync() {
     std::string e;
-    if (!join_moe(e)) basalt::log::warn("basalt hy4flash", "--diag-dump: %s", e.c_str());
+    if (!join_moe(e)) stralith::log::warn("stralith hy4flash", "--diag-dump: %s", e.c_str());
     cudaStreamSynchronize(stream_);
 }
 
@@ -144,7 +144,7 @@ void Session::dump(const std::string& name, const float* d, int64_t n) {
     const std::string path = m_.diag_dump() + "/" + name + ".f32";
     std::FILE* f = std::fopen(path.c_str(), "ab");
     if (!f) {
-        basalt::log::warn("basalt hy4flash", "--diag-dump: cannot write %s", path.c_str());
+        stralith::log::warn("stralith hy4flash", "--diag-dump: cannot write %s", path.c_str());
         return;
     }
     std::fwrite(h.data(), 4, h.size(), f);
@@ -202,4 +202,4 @@ bool Session::draw(const model::DecodeRequest& r, int t0, int rows, cudaStream_t
     return cudaGetLastError() == cudaSuccess || (err = "the draw failed", false);
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

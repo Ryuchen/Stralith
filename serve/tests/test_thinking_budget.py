@@ -103,7 +103,7 @@ class ThinkingBudget(unittest.TestCase):
                 return e.code, json.loads(e.read())
 
     def openai(self, **extra):
-        return self.post("/v1/chat/completions", {"model": "basalt", "messages": [{"role": "user", "content": "2+2?"}],
+        return self.post("/v1/chat/completions", {"model": "stralith", "messages": [{"role": "user", "content": "2+2?"}],
                                                   "max_tokens": 600, **extra})
 
     def test_off_by_default(self):
@@ -510,7 +510,7 @@ class ThinkingBudget(unittest.TestCase):
 
     def test_anthropic_stream(self):
         from serve.service_core import REASONING_WRAP_UP
-        code, raw = self.post("/v1/messages", {"model": "basalt", "max_tokens": 400, "stream": True,
+        code, raw = self.post("/v1/messages", {"model": "stralith", "max_tokens": 400, "stream": True,
                                                "reasoning_budget_tokens": 30,
                                                "messages": [{"role": "user", "content": "2+2?"}]})
         self.assertEqual(code, 200)
@@ -546,7 +546,7 @@ class ThinkingBudget(unittest.TestCase):
 
     def test_the_launch_default_applies_on_the_anthropic_path_too(self):
         self.svc.reasoning_budget_tokens = 20
-        code, raw = self.post("/v1/messages", {"model": "basalt", "max_tokens": 400, "stream": True,
+        code, raw = self.post("/v1/messages", {"model": "stralith", "max_tokens": 400, "stream": True,
                                                 "messages": [{"role": "user", "content": "2+2?"}]})
         self.assertEqual(code, 200)
         self.assertEqual(self.anthropic_thinking(raw).startswith(ThinkingEngine.THOUGHT[:20]), True)
@@ -558,7 +558,7 @@ class ThinkingBudget(unittest.TestCase):
     def test_anthropics_budget_tokens_is_the_same_budget(self):
         from serve.service_core import REASONING_WRAP_UP
         wrap = REASONING_WRAP_UP.split("</think>")[0]
-        body = {"model": "basalt", "max_tokens": 400, "stream": True,
+        body = {"model": "stralith", "max_tokens": 400, "stream": True,
                 "messages": [{"role": "user", "content": "2+2?"}]}
         code, raw = self.post("/v1/messages", {**body, "thinking": {"type": "enabled", "budget_tokens": 30}})
         self.assertEqual(code, 200)

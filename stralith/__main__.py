@@ -12,7 +12,7 @@ from urllib.request import build_opener, ProxyHandler
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "stralith/qwen4.json"
-BIN = ROOT / "bin/basalt.exe"
+BIN = ROOT / "bin/stralith.exe"
 STATE = Path(os.environ["LOCALAPPDATA"]) / "Stralith"
 KEY = STATE / "api-key.txt"
 VERSION = "0.6.0"
@@ -41,7 +41,7 @@ def check(model, binary, drafter=None):
     from tools.model_file import ModelFile
     from serve.config_check import problems
     check_runtime(binary.parent)
-    for path in (binary, BIN.with_name("basalt-vision.exe"), Path(model["model"])):
+    for path in (binary, BIN.with_name("stralith-vision.exe"), Path(model["model"])):
         if not path.is_file():
             raise FileNotFoundError(path)
     pack = ModelFile(model["model"])
@@ -156,7 +156,7 @@ def main(*, test_runner=None):
         verify(url, model["alias"], KEY)
         return 0
     drafter = args.drafter or model["drafter"]
-    binary = BIN if not args.loop else BIN.with_name("basalt-loop.exe")
+    binary = BIN if not args.loop else BIN.with_name("stralith-loop.exe")
     check(model, binary, drafter=drafter)
     profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
     if args.lora:

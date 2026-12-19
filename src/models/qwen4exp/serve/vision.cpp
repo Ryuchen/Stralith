@@ -1,7 +1,7 @@
 // src/models/qwen4exp/serve/vision.cpp - pictures on Flash-Next's slots: the encoder on the expert cache's lent tail, the
 // pictures' rows through the prompt path, and every slot's own rows of the image position table.
 //
-// The rope kernels read a cell's (t, h, w) from one table (basalt/kernels/mrope.hpp).  It holds an identity range, which
+// The rope kernels read a cell's (t, h, w) from one table (stralith/kernels/mrope.hpp).  It holds an identity range, which
 // every slot without a picture reads, and ranges for the slots whose prompt reads take picture rows (kMropeSlots of them):
 // a slot's windows stage their rotary positions as `offset + cell`, and its prompt reads select the rows from `offset` on
 // as the table.  With a range the offset is `range * cells`.  A text cell past a slot's pictures rotates by the cell
@@ -9,19 +9,19 @@
 // range back and its offset is that shift, so ranges are held only while pictures are read.  Both follow from the slot's
 // pictures alone (their rows, their grids), which is what its running state names, so a conversation parked, restored
 // or continued finds its positions again.
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
-#include "basalt/models/qwen4exp/vision_geometry.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
+#include "stralith/models/qwen4exp/vision_geometry.hpp"
 #include "image_refusal.hpp"
 #include "session.hpp"
 
 #include <cstring>
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
-using basalt::model::Result;
-using basalt::model::Status;
+using stralith::model::Result;
+using stralith::model::Status;
 
 // ---- the table's rows
 
@@ -121,14 +121,14 @@ bool Engine::vis_ensure(int b, int64_t need_end, bool sync_upload, std::string& 
 
     if (sv.needs_sync) {
         {
-            const basalt::core::OnDevice on0(0);
+            const stralith::core::OnDevice on0(0);
             if (cudaDeviceSynchronize() != cudaSuccess) {
                 e = std::string("image positions: ") + cudaGetErrorString(cudaGetLastError());
                 return false;
             }
         }
         for (auto& st : stages) {
-            const basalt::core::OnDevice on(st->dev);
+            const stralith::core::OnDevice on(st->dev);
             if (cudaDeviceSynchronize() != cudaSuccess) {
                 e = std::string("image positions: ") + cudaGetErrorString(cudaGetLastError());
                 return false;
@@ -141,17 +141,17 @@ bool Engine::vis_ensure(int b, int64_t need_end, bool sync_upload, std::string& 
     const size_t bytes = (size_t) (target - from) * 3 * sizeof(int32_t);
     bool ok = true;
     {
-        const basalt::core::OnDevice on0(0);
+        const stralith::core::OnDevice on0(0);
         ok = (sync_upload
-                  ? basalt::core::device_copy(d_mrope + off, mrope_host.data() + off, bytes, cudaMemcpyHostToDevice)
+                  ? stralith::core::device_copy(d_mrope + off, mrope_host.data() + off, bytes, cudaMemcpyHostToDevice)
                   : cudaMemcpyAsync(d_mrope + off, mrope_host.data() + off, bytes, cudaMemcpyHostToDevice, main_stream)) ==
              cudaSuccess;
     }
     for (auto& st : stages) {
-        const basalt::core::OnDevice on(st->dev);
+        const stralith::core::OnDevice on(st->dev);
         ok = ok &&
              (sync_upload
-                  ? basalt::core::device_copy(st->mrope + off, mrope_host.data() + off, bytes, cudaMemcpyHostToDevice)
+                  ? stralith::core::device_copy(st->mrope + off, mrope_host.data() + off, bytes, cudaMemcpyHostToDevice)
                   : cudaMemcpyAsync(st->mrope + off, mrope_host.data() + off, bytes, cudaMemcpyHostToDevice, st->stream)) ==
                  cudaSuccess;
     }
@@ -167,12 +167,12 @@ bool Engine::vis_ensure(int b, int64_t need_end, bool sync_upload, std::string& 
 void Engine::vis_table_shift(int32_t off) {
     const int64_t shift = (int64_t) off * 3;
     {
-        const basalt::core::OnDevice on0(0);
-        basalt::kernels::mrope_table_set(d_mrope + shift);
+        const stralith::core::OnDevice on0(0);
+        stralith::kernels::mrope_table_set(d_mrope + shift);
     }
     for (auto& st : stages) {
-        const basalt::core::OnDevice on(st->dev);
-        basalt::kernels::mrope_table_set(st->mrope + shift);
+        const stralith::core::OnDevice on(st->dev);
+        stralith::kernels::mrope_table_set(st->mrope + shift);
     }
 }
 
@@ -198,7 +198,7 @@ std::vector<Engine::VisImg> Engine::vis_head_imgs(int b, int64_t pos) const {
 
 // ---- the picture rows through the prompt path
 
-Result Engine::slot_embeddings(int b, const float* rows, int n_rows, int64_t pos, basalt::model::ImageGrid grid) {
+Result Engine::slot_embeddings(int b, const float* rows, int n_rows, int64_t pos, stralith::model::ImageGrid grid) {
     if (mrope_host.empty()) return {Status::NotImplemented, "qwen4exp: started without --vision"};
     if (n_rows <= 0) return {};
     if (pos < 0 || pos + n_rows > o.max_context) return {Status::Error, "qwen4exp: the picture passes the context"};
@@ -216,7 +216,7 @@ Result Engine::slot_embeddings(int b, const float* rows, int n_rows, int64_t pos
     row_ptr.assign((size_t) (pos + n_rows), nullptr);
     for (int j = 0; j < n_rows; ++j) row_ptr[(size_t) (pos + j)] = rows + (size_t) j * (size_t) g.n_embd;
     std::vector<int32_t> pads((size_t) (pos + n_rows + 1), (int32_t) o.image_pad_id);
-    basalt::model::PrefillRequest r;
+    stralith::model::PrefillRequest r;
     r.tokens = pads.data() + pos;
     r.n_tokens = n_rows;
     r.pos = pos;
@@ -248,7 +248,7 @@ bool Engine::vis_attach(int64_t tokens, std::string& e) {
     ba_join();
     // the encoder runs on the main card: make it current for the whole borrow, refill and table upload (the caller's
     // thread may have been left on a stage's device).  The stage cards are touched only by the res_upload below.
-    const basalt::core::OnDevice on_main(0);
+    const stralith::core::OnDevice on_main(0);
     if (!ver.wait_commit(e) || !finish_loan_return(true, e)) return false;
     apply_pending(true);
     if (!xq_drain()) { e = "an adaptive swap failed"; return false; }
@@ -271,7 +271,7 @@ bool Engine::vis_attach(int64_t tokens, std::string& e) {
     }
     const size_t row0 = (size_t) std::max<int64_t>(0, p.lb) * (size_t) g.n_expert;
     const size_t row1 = (size_t) std::max<int64_t>(0, p.le) * (size_t) g.n_expert;
-    const int64_t floor = basalt::program::image_lend_floor_rows(host_res, in_ram, p.cache->slots(), row0, row1);
+    const int64_t floor = stralith::program::image_lend_floor_rows(host_res, in_ram, p.cache->slots(), row0, row1);
     // The prompt path may hold no loan at all (a split's main card often keeps its own buffers), so `first` is -1 and
     // the whole tail down to the floor is lendable.
     const int64_t lend_first = p.first >= 0 ? p.first : p.cache->slots();
@@ -286,7 +286,7 @@ bool Engine::vis_attach(int64_t tokens, std::string& e) {
             const size_t i = (size_t) (l * g.n_expert + ex);
             if (host_res[i] >= first) {
                 p.lent.emplace_back((int32_t) i, host_res[i]);
-                host_res[i] = basalt::core::kNotResident;
+                host_res[i] = stralith::core::kNotResident;
             }
         }
     res_upload();
@@ -304,22 +304,22 @@ bool Engine::vis_attach(int64_t tokens, std::string& e) {
 void Engine::vis_detach() {
     if (pf_parts.empty()) return;
     // the refill targets the main card's cache: its own device must be current while the copies are queued
-    const basalt::core::OnDevice on_main(0);
+    const stralith::core::OnDevice on_main(0);
     PfPart& p = pf_parts[0];
     if (vis_attached_tokens > 0) vis_enc.detach();
     vis_attached_tokens = 0;
     std::string e;
     for (const auto& [i, slot] : p.lent) {
         const uint8_t* b = srcp->blob(i / g.n_expert, i % g.n_expert);
-        const int64_t nb = (int64_t) basalt::kernels::cpu::expert_layout().blob_size(i / g.n_expert, i % g.n_expert);
+        const int64_t nb = (int64_t) stralith::kernels::cpu::expert_layout().blob_size(i / g.n_expert, i % g.n_expert);
         if (b == nullptr || !p.cache->fill_slot_queued(slot, b, e, nb)) {
-            basalt::log::error("basalt serve", "image encoder: refilling the expert cache failed: %s", e.c_str());
+            stralith::log::error("stralith serve", "image encoder: refilling the expert cache failed: %s", e.c_str());
             return;
         }
         host_res[(size_t) i] = slot;
     }
     if (!p.lent.empty() && !p.cache->sync_queued(e)) {
-        basalt::log::error("basalt serve", "image encoder: refilling the expert cache failed: %s", e.c_str());
+        stralith::log::error("stralith serve", "image encoder: refilling the expert cache failed: %s", e.c_str());
         return;
     }
     p.lent.clear();
@@ -328,7 +328,7 @@ void Engine::vis_detach() {
     res_upload();
 }
 
-bool Engine::vis_encode(const std::vector<float>& patches, basalt::vision::Size sz, std::vector<float>& rows, std::string& e) {
+bool Engine::vis_encode(const std::vector<float>& patches, stralith::vision::Size sz, std::vector<float>& rows, std::string& e) {
     if (!vis_attach(std::max<int64_t>((int64_t) (sz.w / 16) * (sz.h / 16) / 4, 1), e)) return false;
     if (!vis_enc.encode(patches, sz, rows)) {
         e = "the vision encoder failed: " + vis_enc.last_error();
@@ -341,16 +341,16 @@ bool Engine::vis_encode(const std::vector<float>& patches, basalt::vision::Size 
 
 bool Session::reads_patches() const { return e_.o.vision_in_engine; }
 
-Result Session::encode_image(const uint8_t* data, size_t bytes, std::vector<float>& rows, int& n_rows, basalt::model::ImageGrid& grid) {
+Result Session::encode_image(const uint8_t* data, size_t bytes, std::vector<float>& rows, int& n_rows, stralith::model::ImageGrid& grid) {
     if (!e_.o.vision_in_engine) return {Status::NotImplemented, "qwen4exp: started without --vision"};
-    basalt::vision::Image img;
+    stralith::vision::Image img;
     std::string err;
-    if (!basalt::vision::decode_image(data, bytes, img, err)) return {Status::Error, err};
-    const basalt::vision::Geometry geo = vision_geometry();
-    const basalt::vision::Size sz = basalt::vision::fit_size(img.w, img.h, geo);
+    if (!stralith::vision::decode_image(data, bytes, img, err)) return {Status::Error, err};
+    const stralith::vision::Geometry geo = vision_geometry();
+    const stralith::vision::Size sz = stralith::vision::fit_size(img.w, img.h, geo);
     std::vector<float> planar, patches;
-    basalt::vision::normalize_planar(basalt::vision::to_canvas(img, sz), planar);
-    basalt::vision::patchify(planar, sz, geo, patches);
+    stralith::vision::normalize_planar(stralith::vision::to_canvas(img, sz), planar);
+    stralith::vision::patchify(planar, sz, geo, patches);
     if (Result r = encode_patches(patches, sz.w, sz.h, rows); !r.ok()) return r;
     n_rows = (int) (rows.size() / (size_t) e_.g.n_embd);
     grid = {sz.w / (geo.patch * geo.merge), sz.h / (geo.patch * geo.merge)};
@@ -359,16 +359,16 @@ Result Session::encode_image(const uint8_t* data, size_t bytes, std::vector<floa
 
 Result Session::encode_patches(const std::vector<float>& patches, int w, int h, std::vector<float>& rows) {
     std::string err;
-    if (!e_.vis_encode(patches, basalt::vision::Size{w, h}, rows, err)) return {Status::Error, err};
+    if (!e_.vis_encode(patches, stralith::vision::Size{w, h}, rows, err)) return {Status::Error, err};
     return {};
 }
 
 void Session::images_done() { e_.vis_detach(); }
 
-Result Session::prefill_embeddings(const float* rows, int n_rows, int64_t pos, basalt::model::ImageGrid grid) {
+Result Session::prefill_embeddings(const float* rows, int n_rows, int64_t pos, stralith::model::ImageGrid grid) {
     clear_drawn();
     reading_ = true;
     return e_.slot_embeddings(b_, rows, n_rows, pos, grid);
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

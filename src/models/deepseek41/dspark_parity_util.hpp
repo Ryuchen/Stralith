@@ -1,7 +1,7 @@
 // src/models/deepseek41/dspark_parity_util.hpp - what the DSpark parity program's files share: the failure count, the drafter's geometry, and the two check functions.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "models/deepseek41/kernels/test_util.hpp"
 
 #include <cstdint>

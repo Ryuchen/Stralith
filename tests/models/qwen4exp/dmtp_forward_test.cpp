@@ -10,8 +10,8 @@
 // (draft_core: no embedding table, no head), and OUT.bin takes int32 rows, int32 n_embd, then the scored hidden rows
 // [rows][n_embd] and the conditioner's delta [n_embd], float32.  The Python test diffs them against the reference.
 
-#include "basalt/core/loader.hpp"
-#include "basalt/models/qwen4exp/decode/dmtp.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/models/qwen4exp/decode/dmtp.hpp"
 
 #include <cuda_runtime.h>
 
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt::core;
+using namespace stralith::core;
 
 namespace {
 

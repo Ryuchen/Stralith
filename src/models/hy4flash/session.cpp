@@ -1,9 +1,9 @@
 // src/models/hy4flash/session.cpp - Session construction and card setup, the solo graphs, slot state release, and the card store, load and switch.
 #include "models/hy4flash/session_internal.hpp"
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/core/vmm.hpp"
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 Session::~Session() {
     const core::OnDevice on(m_.device());
@@ -112,7 +112,7 @@ bool Session::init_card(int card, std::string& err) {
         err = "cannot create a stream";
         return false;
     }
-    if (card == 1) mmq1_ = std::make_unique<basalt::prefill::mmq::Context>();   // bound to the card that is current
+    if (card == 1) mmq1_ = std::make_unique<stralith::prefill::mmq::Context>();   // bound to the card that is current
     mmq_ = card == 1 ? mmq1_.get() : &mmq0_;
     const int64_t E = g_.n_embd, ctx = m_.context();
     (void) E;
@@ -217,13 +217,13 @@ model::Result Session::prepare() {
         ToCard hc(*this, m_.head_card());
         size_t free0 = 0, free1 = 0, total = 0;
         cudaDeviceSynchronize();
-        basalt::core::gpu_mem_info(&free0, &total);
+        stralith::core::gpu_mem_info(&free0, &total);
         if (!drafter_init(e)) { set_card(0); return {model::Status::Error, "hy4flash: " + e}; }
         cudaDeviceSynchronize();
-        basalt::core::gpu_mem_info(&free1, &total);
+        stralith::core::gpu_mem_info(&free1, &total);
         m_.drafter_bytes() = free0 > free1 ? free0 - free1 : 0;
         dfly_.release();
-        basalt::log::info("basalt hy4flash", "a slot's drafter takes %.0f MiB, its rings %.0f MiB", (double) m_.drafter_bytes() / 1048576.0,
+        stralith::log::info("stralith hy4flash", "a slot's drafter takes %.0f MiB, its rings %.0f MiB", (double) m_.drafter_bytes() / 1048576.0,
                           (double) running_bytes() / 1048576.0);
     }
     set_card(0);
@@ -265,7 +265,7 @@ bool Session::ensure_slot_active(std::string& err) {
         }
         if (lent && tier_) {
             std::string r;
-            if (!tier_->reclaim(r)) basalt::log::warn("basalt hy4flash", "a slot's drafter took expert slots: %s", r.c_str());
+            if (!tier_->reclaim(r)) stralith::log::warn("stralith hy4flash", "a slot's drafter took expert slots: %s", r.c_str());
         }
     }
     active_state_ = true;
@@ -416,4 +416,4 @@ core::KvFloorShape Hy4Model::kv_floor_shape(int card) const {
     return s;
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

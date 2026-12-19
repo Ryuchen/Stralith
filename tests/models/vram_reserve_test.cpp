@@ -1,16 +1,16 @@
 // tests/models/vram_reserve_test.cpp - every model's default --vram-reserve-mib and the docs row that lists them (no GPU).
 // argv[1]: docs/configuration/index.md
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
 
 #include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <string>
 
-using namespace basalt::models;
-using basalt::program::resolve_vram_reserve;
-using How = basalt::program::VramReserve::How;
+using namespace stralith::models;
+using stralith::program::resolve_vram_reserve;
+using How = stralith::program::VramReserve::How;
 
 int main(int argc, char** argv) {
     int failures = 0;

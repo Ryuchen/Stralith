@@ -1,18 +1,18 @@
 // tests/model/adapter_builtin_test.cpp - the program's own registration: every adapter the build holds, once each, DeepSeek's
 // load error and shipped profiles, and the flags each model reports as lossy. Linking the models needs the CUDA runtime,
 // so this runs where that is installed; no GPU work. ctest passes the repo's data/profiles as the first argument.
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/shipped_profiles.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/flag_table.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/model/kv_formats.hpp"
-#include "basalt/models/builtin.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/program/options.hpp"
-#include "basalt/program/grammar/grammar.hpp"
-#include "basalt/program/grammar/schema.hpp"
-#include "basalt/program/grammar/tool_form.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/shipped_profiles.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/flag_table.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/model/kv_formats.hpp"
+#include "stralith/models/builtin.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/program/options.hpp"
+#include "stralith/program/grammar/grammar.hpp"
+#include "stralith/program/grammar/schema.hpp"
+#include "stralith/program/grammar/tool_form.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -26,7 +26,7 @@
 #include <vector>
 
 int main(int argc, char** argv) {
-    using namespace basalt;
+    using namespace stralith;
     int failures = 0;
     const auto check = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -34,39 +34,39 @@ int main(int argc, char** argv) {
     };
     models::register_builtin_models();
     models::register_builtin_models();
-    // BASALT_MODELS decides which adapters exist: each built model is registered once, each left out is refused by name
+    // STRALITH_MODELS decides which adapters exist: each built model is registered once, each left out is refused by name
     size_t built = 0;
     const auto expect = [&](const char* arch, bool is_built) {
         built += is_built ? 1 : 0;
         check((model::find_adapter(arch) != nullptr) == is_built, is_built ? "a built model is registered" : "a model left out is not registered");
         if (!is_built) {
             const std::string why = model::unavailable_architecture(arch);
-            check(why.find("left out") != std::string::npos && why.find("BASALT_MODELS=") != std::string::npos &&
-                      why.find(std::string("-DBASALT_MODELS=\"")) != std::string::npos && why.find(arch) != std::string::npos,
+            check(why.find("left out") != std::string::npos && why.find("STRALITH_MODELS=") != std::string::npos &&
+                      why.find(std::string("-DSTRALITH_MODELS=\"")) != std::string::npos && why.find(arch) != std::string::npos,
                   "a model left out is refused with the option that adds it");
         }
     };
-#ifdef BASALT_MODEL_QWEN4EXP
+#ifdef STRALITH_MODEL_QWEN4EXP
     expect("qwen4exp", true);
 #else
     expect("qwen4exp", false);
 #endif
-#ifdef BASALT_MODEL_DEEPSEEK41
+#ifdef STRALITH_MODEL_DEEPSEEK41
     expect("deepseek41", true);
 #else
     expect("deepseek41", false);
 #endif
-#ifdef BASALT_MODEL_QWEN35
+#ifdef STRALITH_MODEL_QWEN35
     expect("qwen35", true);
 #else
     expect("qwen35", false);
 #endif
-#ifdef BASALT_MODEL_QWEN35MOE
+#ifdef STRALITH_MODEL_QWEN35MOE
     expect("qwen35moe", true);
 #else
     expect("qwen35moe", false);
 #endif
-#ifdef BASALT_MODEL_HY4FLASH
+#ifdef STRALITH_MODEL_HY4FLASH
     expect("hy4flash", true);
     // and under the architecture its test pack (made from the AngelSlim GGUF) carries
     check(model::find_adapter("hy_v4_flash") != nullptr, "hy4flash also answers to hy_v4_flash");
@@ -74,22 +74,22 @@ int main(int argc, char** argv) {
 #else
     expect("hy4flash", false);
 #endif
-#ifdef BASALT_MODEL_INKLING2
+#ifdef STRALITH_MODEL_INKLING2
     expect("inkling2", true);
 #else
     expect("inkling2", false);
 #endif
-#ifdef BASALT_MODEL_ERNIE55
+#ifdef STRALITH_MODEL_ERNIE55
     expect("ernie55", true);
 #else
     expect("ernie55", false);
 #endif
-#ifdef BASALT_MODEL_GEMMA4
+#ifdef STRALITH_MODEL_GEMMA4
     expect("gemma4", true);
 #else
     expect("gemma4", false);
 #endif
-#ifdef BASALT_MODEL_GLM5NEXT
+#ifdef STRALITH_MODEL_GLM5NEXT
     expect("glm5next", true);
     // and under the architecture a pack converted from the release's GGUF keeps in its gguf_kv
     check(model::find_adapter("glm5-next") != nullptr, "glm5next also answers to glm5-next");
@@ -138,7 +138,7 @@ int main(int argc, char** argv) {
     // the flags as the command line gives them, then the model's finish_flags
     const auto lossy_of = [&](const model::ModelAdapter& a, std::vector<std::string> words) {
         const auto o = a.make_options();
-        words.insert(words.begin(), "basalt");
+        words.insert(words.begin(), "stralith");
         std::vector<char*> argv;
         for (auto& w : words) argv.push_back(w.data());
         for (int i = 1; i < (int) argv.size(); ++i)
@@ -180,7 +180,7 @@ int main(int argc, char** argv) {
         const auto p = lossy_of(*m, {"--route-prior"});
         check(p.size() == 1 && p[0].effect == std::string("--route-prior ") + bare + " changes expert routing", "the bare --route-prior is the model's");
         const auto o = m->make_options();
-        std::vector<std::string> words = {"basalt", "--route-tail-skip", "3"};
+        std::vector<std::string> words = {"stralith", "--route-tail-skip", "3"};
         std::vector<char*> argv;
         for (auto& w : words) argv.push_back(w.data());
         int i = 1;

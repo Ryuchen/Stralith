@@ -23,11 +23,11 @@
 
 #include <cuda_runtime.h>
 
-#include "basalt/core/model_file.hpp"
-#include "basalt/vision/encoder_cuda.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/vision/encoder_cuda.hpp"
 #include "vision_kernels.cuh"
 
-using namespace basalt::vision;
+using namespace stralith::vision;
 
 namespace {
 
@@ -475,7 +475,7 @@ std::map<std::string, std::vector<float>> reference(const Image& img) {
     return tap;
 }
 
-void check_encoder(const basalt::core::FileRange& fr, int w, int h) {
+void check_encoder(const stralith::core::FileRange& fr, int w, int h) {
     Mmproj mp;
     std::string err;
     if (!mp.open(fr, err, "pooled_test")) { std::printf("open: %s\n", err.c_str()); g_fail++; return; }
@@ -572,7 +572,7 @@ int main() {
     check_qkv(60, 42);
     check_glue(7);
     check_glue(280);
-    basalt::core::FileRange fr;
+    stralith::core::FileRange fr;
     fr.path = path;
     check_encoder(fr, 48, 48);      // one cell
     check_encoder(fr, 240, 144);    // 5 x 3 cells

@@ -1,25 +1,25 @@
 // src/models/qwen4exp/decode/dmtp.cpp - the DMTP drafter's runtime: bind, mix, commit, draft and capture.
-#include "basalt/models/qwen4exp/decode/dmtp.hpp"
+#include "stralith/models/qwen4exp/decode/dmtp.hpp"
 
-#include "basalt/core/device_take.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/head_topk.hpp"
-#include "basalt/kernels/logprobs.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q80_screen.hpp"
-#include "basalt/kernels/window_segs.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/qwen4exp/decode/dmtp_checks.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/models/qwen4exp/kernels/dmtp_ops.hpp"
-#include "basalt/models/qwen4exp/kernels/q80_vhead.hpp"
+#include "stralith/core/device_take.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/head_topk.hpp"
+#include "stralith/kernels/logprobs.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q80_screen.hpp"
+#include "stralith/kernels/window_segs.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/qwen4exp/decode/dmtp_checks.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/kernels/dmtp_ops.hpp"
+#include "stralith/models/qwen4exp/kernels/q80_vhead.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -28,9 +28,9 @@
 #include <fstream>
 #include <vector>
 
-namespace basalt::core {
-namespace wg = basalt::kernels::wgemm;
-namespace dk = basalt::kernels;
+namespace stralith::core {
+namespace wg = stralith::kernels::wgemm;
+namespace dk = stralith::kernels;
 
 namespace {
 
@@ -80,7 +80,7 @@ void DmtpDrafter::set_case_dump(std::string path) {
               cudaHostAlloc((void**) &case_tok_, (size_t) c_.block * 4, cudaHostAllocDefault) == cudaSuccess;
     if (ok) std::memset(case_hist_, 0, (size_t) kCaseRows * ld * 4);
     if (!ok) {
-        basalt::log::warn("basalt dmtp", "--exp dmtp_case: the staging buffers failed, no case is written");
+        stralith::log::warn("stralith dmtp", "--exp dmtp_case: the staging buffers failed, no case is written");
         case_path_.clear();
     }
 }
@@ -575,13 +575,13 @@ bool DmtpDrafter::prewarm(std::string& err) {
         return false;
     }
     size_t fb0 = 0, fb1 = 0, tb = 0;
-    basalt::core::gpu_mem_info(&fb0, &tb);
+    stralith::core::gpu_mem_info(&fb0, &tb);
     for (int sess = 0; (size_t) sess < rings_.size(); ++sess)
         if (!capture(sess, true, nullptr, h_mtp_src_, err)) return false;
-    basalt::core::gpu_mem_info(&fb1, &tb);
-    basalt::log::info("basalt dmtp", "draft graphs: %d sessions, %d KiB", (int) rings_.size(),
+    stralith::core::gpu_mem_info(&fb1, &tb);
+    stralith::log::info("stralith dmtp", "draft graphs: %d sessions, %d KiB", (int) rings_.size(),
                       (int) ((fb0 - fb1) >> 10));
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

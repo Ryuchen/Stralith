@@ -1,10 +1,10 @@
 // core::ElasticArray: growing by steps keeps every byte already backed at its address, zeroes the new bytes, and `growth`
 // names exactly what a grow maps; a trim followed by a grow zeroes again; a grow or a session's back that fails part way
 // gives back what it mapped. Needs a CUDA device; skips (77) without one.
-#include "basalt/core/elastic_array.hpp"
-#include "basalt/core/kv_reservoir.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/elastic_array.hpp"
+#include "stralith/core/kv_reservoir.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/vmm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -24,7 +24,7 @@ void check(bool ok, const char* what) {
 }
 
 // the bytes [from, to) of the array, read back
-std::vector<uint8_t> read(const basalt::core::ElasticArray& a, uint64_t from, uint64_t to) {
+std::vector<uint8_t> read(const stralith::core::ElasticArray& a, uint64_t from, uint64_t to) {
     std::vector<uint8_t> h(to - from);
     if (cudaMemcpy(h.data(), a.data() + from, h.size(), cudaMemcpyDeviceToHost) != cudaSuccess) h.clear();
     return h;
@@ -35,13 +35,13 @@ uint8_t pattern(uint64_t i) { return (uint8_t) (i * 131u + 7u); }
 
 int main() {
     int n = 0;
-    if (cudaGetDeviceCount(&n) != cudaSuccess || n == 0 || !basalt::core::vmm::supported()) {
+    if (cudaGetDeviceCount(&n) != cudaSuccess || n == 0 || !stralith::core::vmm::supported()) {
         cudaGetLastError();
         std::puts("no CUDA device with virtual memory management: skipped");
         return 77;
     }
-    using basalt::core::ElasticArray;
-    const uint64_t gran = basalt::core::vmm::granularity();
+    using stralith::core::ElasticArray;
+    const uint64_t gran = stralith::core::vmm::granularity();
     const uint64_t step = gran * 4;
     ElasticArray a;
     std::string err;
@@ -86,11 +86,11 @@ int main() {
     // with a KV floor held: the pages come from the reservoir (free VRAM does not move below the floor), are zeroed again on
     // reuse, and a trim gives them back to the floor first
     {
-        using basalt::core::KvReservoir;
+        using stralith::core::KvReservoir;
         const auto free_mib = [] { size_t f = 0, t = 0; cudaMemGetInfo(&f, &t); return (int64_t) (f >> 20); };
         KvReservoir res;
         ElasticArray b, c;
-        check(res.hold(8 * gran, gran, basalt::core::vmm_page_source(), err), "the floor is held");
+        check(res.hold(8 * gran, gran, stralith::core::vmm_page_source(), err), "the floor is held");
         check(b.open(gran * 20, err, 1) && c.open(gran * 20, err, 1), "open two arrays");
         const int64_t f0 = free_mib();
         check(b.ensure(gran * 6, 0, err, nullptr, &res) && b.backed() == gran * 6 && res.free_pages() == 2, "an ensure takes the floor's pages");
@@ -110,18 +110,18 @@ int main() {
     }
     // a page source that creates `left` pages, then fails as a card out of memory does
     int left = 0;
-    basalt::core::PageSource scarce;
+    stralith::core::PageSource scarce;
     scarce.create = [&left](uint64_t bytes, bool* oom) -> unsigned long long {
         if (left <= 0) {
             if (oom) *oom = true;
             return 0;
         }
         --left;
-        return basalt::core::vmm::create(bytes, oom);
+        return stralith::core::vmm::create(bytes, oom);
     };
-    scarce.release = [](unsigned long long h) { basalt::core::vmm::release(h); };
+    scarce.release = [](unsigned long long h) { stralith::core::vmm::release(h); };
     {   // a grow the reservoir cannot finish gives back every page it took and backs nothing
-        basalt::core::KvReservoir res;
+        stralith::core::KvReservoir res;
         ElasticArray d;
         check(res.open(gran, scarce) && d.open(gran * 8, err, 1), "open a reservoir that runs out and an array");
         left = 3;
@@ -134,11 +134,11 @@ int main() {
     }
     {   // a session's back that maps its first cache and fails on its second gives the first one's pages back, so nothing
         // stays pinned that a trim could not reach; pages_growth counts from nothing, growth from what is backed
-        basalt::core::SharedKvPool shared;
+        stralith::core::SharedKvPool shared;
         constexpr uint64_t kBudget = 1ull << 40;
         shared.pool.set_budget(kBudget);
         check(shared.reservoir.open(gran, scarce), "open the pool's reservoir");
-        basalt::core::PooledKv pk;
+        stralith::core::PooledKv pk;
         check(pk.add(gran, 64, err) != nullptr && pk.add(gran, 64, err) != nullptr, "two caches of a granule a position");
         left = 4;
         bool refused = false;

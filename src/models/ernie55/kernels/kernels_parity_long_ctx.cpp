@@ -2,9 +2,9 @@
 // decode checks: the multi-block radix top-K, the split tensor-core HCA, and graph capture and replay.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/models/ernie55/kernels.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -153,7 +153,7 @@ void test_long_ctx_decode_kernels() {
         cudaGraph_t graph = nullptr;
         cudaGraphExec_t exec = nullptr;
         {
-            basalt::kernels::PdlScope pdl(true, /*first_plain=*/true);
+            stralith::kernels::PdlScope pdl(true, /*first_plain=*/true);
             CUDA_CHECK(cudaStreamBeginCapture(st, cudaStreamCaptureModeRelaxed));
             dsa_indexer_topk_merge(diq.ptr, diw.ptr, didxk.ptr, dpos.ptr, T, 64, 128, tk, win, true, dsel_g.ptr, st,
                                    dsc.ptr, max_pos + 1, dws.ptr);

@@ -2,14 +2,14 @@
 // disk tier.
 #include "session_runtime.hpp"
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 size_t SessionRuntime::spill_to_disk(bool at_exit, size_t limit) {
     ckd_finish();   // a turn checkpoint's state may still be on its way to the host
     size_t written = 0;
     if (at_exit)
         while (conversations->size() > 0) {
-            basalt::core::SavedConversation s = conversations->take(conversations->size() - 1);
+            stralith::core::SavedConversation s = conversations->take(conversations->size() - 1);
             if (disk_has(s.live.ids, s.live.imgs, s.checkpoints, s.cvec)) continue;
             disk.flush();   // each alone in the writer's queue, so none is lost to the ones ahead of it
             if (disk.put(std::move(s), disk_queue_cap())) ++written;
@@ -24,11 +24,11 @@ size_t SessionRuntime::spill_to_disk(bool at_exit, size_t limit) {
         if (session().streams_cells() && !capture_admit(snapshot, floor)) {
             const auto t0 = Clock::now();
             std::string se;
-            if (!write_streamed(ids, imgs, cks, cvec, std::max<uint64_t>(guard_floor, basalt::platform::ram_reserve()), "disk write", se)) return;
+            if (!write_streamed(ids, imgs, cks, cvec, std::max<uint64_t>(guard_floor, stralith::platform::ram_reserve()), "disk write", se)) return;
             // between requests the caller goes on while one was written: only what it will not find to write again
             if (at_exit || disk_has(ids, imgs, cks, cvec)) ++written;
             if (!at_exit)
-                basalt::log::info("basalt serve", "conversation cache: %zu tokens to disk between requests "
+                stralith::log::info("stralith serve", "conversation cache: %zu tokens to disk between requests "
                                   "(written from the session in %.0f ms)", ids.size(),
                                   std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
             return;
@@ -36,10 +36,10 @@ size_t SessionRuntime::spill_to_disk(bool at_exit, size_t limit) {
         if (!disk.fits(snapshot, disk_queue_cap())) return;   // no copy the writer drops
         if (!disk.takes(snapshot, disk_queue_cap())) return;   // nor one its queue refuses now (the next idle spell asks again)
         if (!admit_parking(snapshot, floor, "disk write", ids.size(), snapshot)) return;
-        basalt::core::SavedConversation image;
+        stralith::core::SavedConversation image;
         std::string se;
         if (!capture(image, ids, imgs, cks, cvec, se)) {
-            basalt::log::warn("basalt serve", "conversation cache: not written to disk (%s)", se.c_str());
+            stralith::log::warn("stralith serve", "conversation cache: not written to disk (%s)", se.c_str());
             return;
         }
         if (disk.put(std::move(image), disk_queue_cap())) ++written;
@@ -112,7 +112,7 @@ bool SessionRuntime::park_idle_slot(int b) {
     const size_t cell_est = has_conv ? (session().running_bytes() + session().cells_bytes(positions) +
                             ids.size() * sizeof(int32_t) + imgs.size() * sizeof(ImgKey)) : 0;
     const uint64_t floor = std::max({(uint64_t) o.conversation_cache_min_free_mib << 20,
-                                     disk.enabled() ? disk_floor : 0, basalt::platform::ram_reserve()});
+                                     disk.enabled() ? disk_floor : 0, stralith::platform::ram_reserve()});
     const bool keep = has_conv && (o.conversation_cache_min_tokens <= 0 || positions >= o.conversation_cache_min_tokens);
     bool to_ram = keep && conversations->enabled() && capture_admit(
         cell_est - std::min(cell_est, warm_credit) + park_prefault_inflight_bytes(), floor);
@@ -139,7 +139,7 @@ bool SessionRuntime::park_idle_slot(int b) {
     if (keep && !to_ram && !on_disk && disk.enabled() && positions >= disk_min_floor() && session().streams_cells()) {
         std::string se;
         written_bytes = least_written(positions);
-        written = write_streamed(ids, imgs, cks, cvec, std::max<uint64_t>(guard_floor, basalt::platform::ram_reserve()), "disk write", se,
+        written = write_streamed(ids, imgs, cks, cvec, std::max<uint64_t>(guard_floor, stralith::platform::ram_reserve()), "disk write", se,
                                  noted != since);
         on_disk = written;
         if (!written && why_disk.empty()) why_disk = se.empty() ? "the disk tier would not take it" : se;
@@ -147,10 +147,10 @@ bool SessionRuntime::park_idle_slot(int b) {
     if (!to_ram && !on_disk && keep) {
         if (noted != since) {
             if (why_disk.empty())
-                basalt::log::info("basalt serve", "%s's idle conversation stays in VRAM: %zu MiB do not fit in RAM above "
+                stralith::log::info("stralith serve", "%s's idle conversation stays in VRAM: %zu MiB do not fit in RAM above "
                                   "the %llu MiB floor", who.c_str(), cell_est >> 20, (unsigned long long) (floor >> 20));
             else
-                basalt::log::info("basalt serve", "%s's idle conversation stays in VRAM: %zu MiB do not fit in RAM above "
+                stralith::log::info("stralith serve", "%s's idle conversation stays in VRAM: %zu MiB do not fit in RAM above "
                                   "the %llu MiB floor, and the disk tier does not keep it: %s", who.c_str(),
                                   cell_est >> 20, (unsigned long long) (floor >> 20), why_disk.c_str());
         }
@@ -161,15 +161,15 @@ bool SessionRuntime::park_idle_slot(int b) {
     size_t bytes = 0;
     if (to_ram) {
         try {
-            basalt::core::SavedConversation image;
+            stralith::core::SavedConversation image;
             const std::vector<ConvCheckpoint> none;
             std::string se;
             if (!capture(image, ids, imgs, none, cvec, se)) {
-                basalt::log::warn("basalt serve", "%s's idle conversation stays in VRAM (%s)", who.c_str(), se.c_str());
+                stralith::log::warn("stralith serve", "%s's idle conversation stays in VRAM (%s)", who.c_str(), se.c_str());
                 return false;
             }
-            if (!basalt::core::conversation_memory_admit(basalt::core::conversation_available_memory(), 0, floor)) {
-                basalt::log::info("basalt serve", "%s's idle conversation stays in VRAM: RAM below the %llu MiB floor "
+            if (!stralith::core::conversation_memory_admit(stralith::core::conversation_available_memory(), 0, floor)) {
+                stralith::log::info("stralith serve", "%s's idle conversation stays in VRAM: RAM below the %llu MiB floor "
                                   "after its capture", who.c_str(), (unsigned long long) (floor >> 20));
                 return false;
             }
@@ -179,7 +179,7 @@ bool SessionRuntime::park_idle_slot(int b) {
                     solo_checks(), image.checkpoints, ids, imgs,
                     [this](const std::vector<ImgKey>& m, int64_t l) { return imgs_below(m, l); },
                     [](const int32_t* a, size_t n_ids, const int32_t* d) {
-                        return basalt::core::conversation_ids_equal(a, n_ids, d);
+                        return stralith::core::conversation_ids_equal(a, n_ids, d);
                     });
             }
             bytes = image.bytes();
@@ -187,7 +187,7 @@ bool SessionRuntime::park_idle_slot(int b) {
             for (auto& sc : conversations->take_spilled())
                 if (!disk_has(sc.live.ids, sc.live.imgs, sc.checkpoints, sc.cvec)) disk.put(std::move(sc), disk_queue_cap());
         } catch (const std::bad_alloc&) {
-            basalt::log::warn("basalt serve", "%s's idle conversation stays in VRAM: allocation failed", who.c_str());
+            stralith::log::warn("stralith serve", "%s's idle conversation stays in VRAM: allocation failed", who.c_str());
             return false;
         }
     }
@@ -208,7 +208,7 @@ bool SessionRuntime::park_idle_slot(int b) {
     else if (written) std::snprintf(where, sizeof where, "to disk from the session (%.0f MiB)", (double) written_bytes / 1048576.0);
     else if (on_disk) std::snprintf(where, sizeof where, "kept on disk only");
     else std::snprintf(where, sizeof where, "dropped, below the %d token minimum", o.conversation_cache_min_tokens);
-    basalt::log::info("basalt serve", "%s's idle conversation, %lld tokens, %s in %.0f ms: %lld KV cells back",
+    stralith::log::info("stralith serve", "%s's idle conversation, %lld tokens, %s in %.0f ms: %lld KV cells back",
                       who.c_str(), (long long) positions, where,
                       std::chrono::duration<double, std::milli>(Clock::now() - t0).count(), (long long) freed);
     if (to_ram || written) report_conversations();   // the tier's figures leave the engine only on this line
@@ -247,7 +247,7 @@ bool SessionRuntime::park_idle_engine(std::string&) {
         if (park_idle_slot(it.second)) {
             const int64_t after = slots_now();
             if (before >= 0 && after >= 0)
-                basalt::log::info("basalt serve", "idle: the expert cache %lld -> %lld slots",
+                stralith::log::info("stralith serve", "idle: the expert cache %lld -> %lld slots",
                                   (long long) before, (long long) after);
             kv_ceiling_note();
             return true;
@@ -265,8 +265,8 @@ void SessionRuntime::kv_ceiling_note() {
 }
 
 LookupCounts SessionRuntime::lookup_counts() {
-    const basalt::model::ModelSession::ExpertCounts c = sessions_[0]->expert_counts();
+    const stralith::model::ModelSession::ExpertCounts c = sessions_[0]->expert_counts();
     return {c.hits, c.lookups, c.offloaded, c.files};
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

@@ -5,14 +5,14 @@
 // leading_dense_block_count model layers have no routed experts. There is no Engram in this architecture.
 #pragma once
 
-#include "basalt/core/model_file.hpp"
+#include "stralith/core/model_file.hpp"
 
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
-namespace basalt::models::glm5next {
+namespace stralith::models::glm5next {
 
 struct Geometry {
     int n_layers = 0;          ///< blocks incl. the drafter
@@ -92,4 +92,4 @@ struct Pack {
 /// Opens the pack and fills `p`. False with `err` when it is not a glm5-next pack or is malformed.
 bool open_pack(const std::string& path, Pack& p, std::string& err);
 
-}  // namespace basalt::models::glm5next
+}  // namespace stralith::models::glm5next

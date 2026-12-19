@@ -1,4 +1,4 @@
-// src/models/qwen4exp/kernels/qsa_prompt_union.cu - see include/basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp.
+// src/models/qwen4exp/kernels/qsa_prompt_union.cu - see include/stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp.
 //
 // Query-tile block-union sparse GQA for the prompt path, adapted from NInfer (Apache-2.0, see THIRD_PARTY_LICENSES),
 // src/ops/softmax_attention/qsa/sparse_gqa/rtx5090/block_union.cu (qsa_shared_kv) with its staging helpers
@@ -8,11 +8,11 @@
 // (QK = K * Q^T, PV = V^T * P). The union is built in ascending block order with a bitmap (deterministic) in place of
 // NInfer's hash table. A tile whose union passes the cap (ULIMIT blocks, or less), or whose last query reads more than
 // UDEPTH cells, takes NInfer's split-D kernel instead, per query.
-#include "basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/log.hpp"
-#include "basalt/prefill/i8_rows.cuh"
+#include "stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/log.hpp"
+#include "stralith/prefill/i8_rows.cuh"
 #include "kernels/cuda/fp4_cvt.cuh"
 #include "fwht256.cuh"
 
@@ -31,7 +31,7 @@
 
 #include "qsa_prompt_union_common.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---- the union of a tile's selections: ascending blocks, a byte of membership per cell ----
@@ -139,13 +139,13 @@ __global__ void __launch_bounds__(256) union_kernel(const int32_t* __restrict__ 
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels
 
 #include "qsa_prompt_union_tile.cuh"
 #include "qsa_prompt_union_split_d.cuh"
 #include "qsa_prompt_union_nvfp4.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // The shared-memory opt-in of a kernel, once a device (it also loads the kernel: lazy loading takes tens of milliseconds
@@ -267,9 +267,9 @@ bool union_impl(const void* q, const QsaAttnPools& pools, const int32_t* ids, co
         ok = gate ? launch_split_d_nvfp4<true, BF>(q, pools, ids, steps, cap, n_q, s, attn, q_full, out16, rq, st)
                   : launch_split_d_nvfp4<false, BF>(q, pools, ids, steps, cap, n_q, s, attn, q_full, out16, rq, st);
     } else {
-        // the cap: BASALT_QSA_UNION_CAP (blocks, 1 .. ULIMIT) for a sweep, else ULIMIT; the output is deterministic for a cap
+        // the cap: STRALITH_QSA_UNION_CAP (blocks, 1 .. ULIMIT) for a sweep, else ULIMIT; the output is deterministic for a cap
         static const int limit = [] {
-            const char* e = std::getenv("BASALT_QSA_UNION_CAP");
+            const char* e = std::getenv("STRALITH_QSA_UNION_CAP");
             const int v = e ? std::atoi(e) : ULIMIT;
             return v < 1 ? 1 : v > ULIMIT ? ULIMIT : v;
         }();
@@ -288,7 +288,7 @@ bool union_impl(const void* q, const QsaAttnPools& pools, const int32_t* ids, co
     }
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "qsa_prompt_attn_union: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "qsa_prompt_attn_union: %s", cudaGetErrorString(e));
         std::exit(1);
     }
     return ok;
@@ -328,4 +328,4 @@ bool qsa_prompt_attn_union_bf16(const uint16_t* q, const QsaAttnPools& pools, co
                             q_codes, q_scales);
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -382,7 +382,7 @@ __global__ void gr_silu_q_kernel(const float* __restrict__ lo, int8_t* __restric
         v[i] = F8 ? y : __uint_as_float((uint32_t) bf(y) << 16);
         amax = fmaxf(amax, fabsf(v[i]));
     }
-    amax = basalt::prefill::i8::warp_amax(amax);
+    amax = stralith::prefill::i8::warp_amax(amax);
     if constexpr (F8) {
         const float scale = amax > 0.0f ? amax / 448.0f : 0.0f, inv = scale > 0.0f ? 1.0f / scale : 0.0f;
 #pragma unroll
@@ -390,10 +390,10 @@ __global__ void gr_silu_q_kernel(const float* __restrict__ lo, int8_t* __restric
             lq[t * LR + i * 32 + lane] = (int8_t) __nv_cvt_float_to_fp8(v[i] * inv, __NV_SATFINITE, __NV_E4M3);
         if (lane == 0) ls[t] = scale;
     } else {
-        const float inv = basalt::prefill::i8::row_inv(amax);
+        const float inv = stralith::prefill::i8::row_inv(amax);
 #pragma unroll
-        for (int i = 0; i < PER; ++i) lq[t * LR + i * 32 + lane] = basalt::prefill::i8::code(v[i], inv);
-        if (lane == 0) ls[t] = basalt::prefill::i8::row_scale(amax);
+        for (int i = 0; i < PER; ++i) lq[t * LR + i * 32 + lane] = stralith::prefill::i8::code(v[i], inv);
+        if (lane == 0) ls[t] = stralith::prefill::i8::row_scale(amax);
     }
 }
 // The hc read of one half for a token, all HC streams at once (a 256-thread group per stream, 8 adjacent values per
@@ -536,7 +536,7 @@ __global__ void __launch_bounds__(256 * HC) hc_read_kernel(uint16_t* __restrict_
         if (lane == 0) inj[t * HC + wg] = d;
     }
     if (xq == nullptr) return;
-    amax = basalt::prefill::i8::warp_amax(sh_m[lane]);
+    amax = stralith::prefill::i8::warp_amax(sh_m[lane]);
     if constexpr (F8) {
         const float scale = amax > 0.0f ? amax / 448.0f : 0.0f, inv = scale > 0.0f ? 1.0f / scale : 0.0f;
 #pragma unroll
@@ -557,16 +557,16 @@ __global__ void __launch_bounds__(256 * HC) hc_read_kernel(uint16_t* __restrict_
         if (threadIdx.x == 0) xs[t] = scale;
         return;
     }
-    const float inv = basalt::prefill::i8::row_inv(amax);
+    const float inv = stralith::prefill::i8::row_inv(amax);
 #pragma unroll
     for (int p = 0; p < HR_P; ++p) {
         const int i = gt + p * 256;
         if (i >= HR_V) continue;
         int8_t* q = xq + t * D + (int64_t) c * N + i * 8;
-        basalt::prefill::i8::codes4(q, v[p][0], v[p][1], v[p][2], v[p][3], inv);
-        basalt::prefill::i8::codes4(q + 4, v[p][4], v[p][5], v[p][6], v[p][7], inv);
+        stralith::prefill::i8::codes4(q, v[p][0], v[p][1], v[p][2], v[p][3], inv);
+        stralith::prefill::i8::codes4(q + 4, v[p][4], v[p][5], v[p][6], v[p][7], inv);
     }
-    if (threadIdx.x == 0) xs[t] = basalt::prefill::i8::row_scale(amax);
+    if (threadIdx.x == 0) xs[t] = stralith::prefill::i8::row_scale(amax);
 }
 __global__ void gr_silu_kernel(const float* __restrict__ lo, uint16_t* __restrict__ lo16, uint16_t* __restrict__ lo16_lo,
                                int64_t n) {

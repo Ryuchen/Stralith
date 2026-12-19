@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const webDir = path.join(__dirname, "../web");
 
-// Each locale is its own dictionary file (i18n-<code>.js) in the BASALT_LOCALES shape.
+// Each locale is its own dictionary file (i18n-<code>.js) in the STRALITH_LOCALES shape.
 const codes = fs.readdirSync(webDir)
   .map(f => /^i18n-([a-z]+)\.js$/.exec(f))
   .filter(Boolean)
@@ -18,7 +18,7 @@ const locales = {};
 for (const code of codes) {
   const ctx = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(webDir, `i18n-${code}.js`), "utf8"), ctx);
-  Object.assign(locales, ctx.window.BASALT_LOCALES);
+  Object.assign(locales, ctx.window.STRALITH_LOCALES);
 }
 const en = locales.en;
 assert.ok(Object.keys(en.strings).length > 200, `en dictionary too small: ${Object.keys(en.strings).length} keys`);
@@ -91,7 +91,7 @@ function loadLoader({ stored, language } = {}) {
   const ctx = { console, reloads: 0, saved: {} };
   ctx.window = ctx;
   ctx.location = { reload() { ctx.reloads++; } };
-  ctx.localStorage = { getItem: k => (k === "basalt-lang" && stored) || null, setItem(k, v) { ctx.saved[k] = v; } };
+  ctx.localStorage = { getItem: k => (k === "stralith-lang" && stored) || null, setItem(k, v) { ctx.saved[k] = v; } };
   ctx.navigator = { language };
   ctx.document = {
     documentElement: {},
@@ -214,7 +214,7 @@ for (const f of ["index.html"]) {
   const src = fs.readFileSync(path.join(webDir, f), "utf8").replace(/<(script|style|head)[\s\S]*?<\/\1>/g, "");
   for (const m of src.matchAll(/<(\w+)([^>]*)>([^<]*[A-Za-z][^<]*)</g)) {
     const text = m[3].trim();
-    if (!text || m[2].includes("data-i18n=") || /^(Basalt|j|k|c|[1-4])$/.test(text) || ["option", "b", "em"].includes(m[1])) continue;
+    if (!text || m[2].includes("data-i18n=") || /^(Stralith|j|k|c|[1-4])$/.test(text) || ["option", "b", "em"].includes(m[1])) continue;
     assert.fail(`${f}: static text without data-i18n: <${m[1]}> ${text}`);
   }
 }
@@ -226,7 +226,7 @@ for (const f of ["index.html"]) {
   const off = ctx.BTI18N.onChange(code => seen.push([code, ctx.BTI18N.t("totals.pricingAndTotals"), ctx.BTI18N.tag]));
   ctx.BTI18N.setLang("es");
   assert.equal(ctx.reloads, 0, "setLang must not reload the page");
-  assert.equal(ctx.saved["basalt-lang"], "es");
+  assert.equal(ctx.saved["stralith-lang"], "es");
   assert.equal(ctx.BTI18N.lang, "es");
   assert.equal(ctx.BTI18N.tag, "es-ES");
   assert.equal(ctx.document.documentElement.lang, "es");
@@ -315,7 +315,7 @@ for (const f of ["index.html"]) {
   els.form.onsubmit({ preventDefault() {} });
   assert.deepEqual(got, ["secret-1"]);
   assert.equal(ctx.BTLock.key(), "secret-1");
-  assert.equal(sess["basalt.key"], "secret-1");
+  assert.equal(sess["stralith.key"], "secret-1");
 
   els["#key"].value = "secret-2";
   ctx.BTI18N.setLang("es");
@@ -324,7 +324,7 @@ for (const f of ["index.html"]) {
   els.form.onsubmit({ preventDefault() {} });
   assert.deepEqual(got, ["secret-1", "secret-2"]);
   assert.equal(ctx.BTLock.key(), "secret-2");
-  assert.equal(sess["basalt.key"], "secret-2");
+  assert.equal(sess["stralith.key"], "secret-2");
 }
 
 // No module reloads the page to change language, and every module that draws strings subscribes.

@@ -124,7 +124,7 @@ def main() -> int:
     prefix = build_prefix(args.prefix_blocks)
     min_reused = max(64, args.prefix_blocks * 20)
 
-    with tempfile.TemporaryDirectory(prefix="basalt_resume_drift_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_resume_drift_") as tmp:
         tmp_p = Path(tmp)
         cold = Engine([args.engine, "--model", args.model, "--serve", "--prompt-cache", "0",
                        "--max-context", str(args.max_context), *extra], tmp_p / "cold.log")

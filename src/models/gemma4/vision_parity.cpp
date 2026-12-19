@@ -7,9 +7,9 @@
 // rows [cells][width] as float32) and DIR/<name>.pooled.f32 (the pooled rows before the projection). The time is the mean of
 // N encodes after a first one (the picture's bytes to the card and the rows back included). --cells: the soft-token budget
 // (default 280, the model's). Exit status 1 when an encode fails.
-#include "basalt/core/model_file.hpp"
-#include "basalt/vision/encoder_cuda.hpp"
-#include "basalt/vision/mmproj.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/vision/encoder_cuda.hpp"
+#include "stralith/vision/mmproj.hpp"
 #include "models/gemma4/vision.hpp"
 
 #include <chrono>
@@ -20,8 +20,8 @@
 #include <string>
 #include <vector>
 
-using namespace basalt;
-using namespace basalt::models::gemma4;
+using namespace stralith;
+using namespace stralith::models::gemma4;
 
 namespace {
 

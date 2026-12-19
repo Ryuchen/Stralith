@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---- the attention over a tile's union: one CTA per (tile, KV head), a warp per query ----
@@ -323,7 +323,7 @@ __global__ void __launch_bounds__(256, 1)
     }
     if constexpr (GATE) {
         if (rq.codes == nullptr) return;
-        pmax = basalt::prefill::i8::warp_amax(pmax);
+        pmax = stralith::prefill::i8::warp_amax(pmax);
         if (lane == 0 && qi < n_q) rq.pamax[(size_t) qi * n_kv_heads + head] = pmax;
         if (!rowq_last(rq, group * UQ, n_kv_heads)) return;
         if (qi < n_q) rowq_emit(rq, o16, qi, n_kv_heads, lane, 32);
@@ -331,4 +331,4 @@ __global__ void __launch_bounds__(256, 1)
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -19,7 +19,7 @@ void nvfp4_qk_prepare_checks(std::normal_distribution<float>& nd, int& fails) {
         for (auto& x : qn) x = 1.0f + 0.1f * nd(wr);
         for (auto& x : kn) x = 1.0f + 0.1f * nd(wr);
         const std::vector<int32_t> pos = {5, 5, 5, 6, 9, 11, 7, 7, 7};
-        basalt::kernels::RopeSpec rope;
+        stralith::kernels::RopeSpec rope;
         rope.rot = ROT;
         rope.theta = 1e7f;
         for (int i = 0; i < ROT / 2; ++i) rope.axis[i] = (int8_t) (i % 3 == 1 && i < 33 ? 1 : i % 3 == 2 && i < 30 ? 2 : 0);
@@ -32,14 +32,14 @@ void nvfp4_qk_prepare_checks(std::normal_distribution<float>& nd, int& fails) {
         ck(cudaMemcpy(d_qn, qn.data(), HD * 4, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(d_kn, kn.data(), HD * 4, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(d_pos, pos.data(), pos.size() * 4, cudaMemcpyHostToDevice), "copy");
-        const basalt::kernels::KvInt8 f4 = alloc4(cellv), b4 = alloc4(cellv);
+        const stralith::kernels::KvInt8 f4 = alloc4(cellv), b4 = alloc4(cellv);
         for (const auto& f : {f4, b4}) {
             ck(cudaMemset(f.k, 0, cellv / 2), "memset");
             ck(cudaMemset(f.v, 0, cellv / 2), "memset");
             ck(cudaMemset(f.ks, 0, cellv / 16), "memset");
             ck(cudaMemset(f.vs, 0, cellv / 16), "memset");
         }
-        basalt::kernels::attn_qk_prepare(d_qf, d_k, d_v, d_qn, d_kn, 1e-6f, rope, d_pos, T, NH, NKV, d_qo, nullptr, nullptr, cell0,
+        stralith::kernels::attn_qk_prepare(d_qf, d_k, d_v, d_qn, d_kn, 1e-6f, rope, d_pos, T, NH, NKV, d_qo, nullptr, nullptr, cell0,
                                          nullptr, 256, true, 0, nullptr, f4);
         std::vector<float> qo((size_t) T * NH * HD);
         std::vector<uint8_t> kc4(cellv / 2), vc4(cellv / 2), ks4(cellv / 16), vs4(cellv / 16);
@@ -110,7 +110,7 @@ void nvfp4_qk_prepare_checks(std::normal_distribution<float>& nd, int& fails) {
         // a row's turned queries, codes and scales are its own: every window [s, s + w) of the rows, written into a fresh
         // cache from cell s (not the full launch's cells), gives each row the full launch's bits, alone, first or last
         {
-            const basalt::kernels::KvInt8 w4 = alloc4(cellv);
+            const stralith::kernels::KvInt8 w4 = alloc4(cellv);
             float* d_qw = dev<float>((size_t) T * NH * HD);
             const size_t qrow = (size_t) NH * HD, crow = (size_t) NKV * HD;
             std::vector<float> qw((size_t) T * NH * HD);
@@ -124,7 +124,7 @@ void nvfp4_qk_prepare_checks(std::normal_distribution<float>& nd, int& fails) {
                     ck(cudaMemset(w4.v, 0xab, cellv / 2), "memset");
                     ck(cudaMemset(w4.ks, 0xab, cellv / 16), "memset");
                     ck(cudaMemset(w4.vs, 0xab, cellv / 16), "memset");
-                    basalt::kernels::attn_qk_prepare(d_qf + (size_t) s * NH * 2 * HD, d_k + (size_t) s * crow, d_v + (size_t) s * crow,
+                    stralith::kernels::attn_qk_prepare(d_qf + (size_t) s * NH * 2 * HD, d_k + (size_t) s * crow, d_v + (size_t) s * crow,
                                                      d_qn, d_kn, 1e-6f, rope, d_pos + (size_t) s * 3, w, NH, NKV, d_qw, nullptr,
                                                      nullptr, s, nullptr, 256, true, 0, nullptr, w4);
                     ck(cudaMemcpy(qw.data(), d_qw, (size_t) w * qrow * 4, cudaMemcpyDeviceToHost), "copy");
@@ -156,7 +156,7 @@ void nvfp4_qk_prepare_checks(std::normal_distribution<float>& nd, int& fails) {
         ck(cudaMemcpy(d_qb, qb.data(), qb.size() * 2, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(d_kb, kb.data(), kb.size() * 2, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(d_vb, vb.data(), vb.size() * 2, cudaMemcpyHostToDevice), "copy");
-        basalt::kernels::attn_qk_prepare_bf16(d_qb, d_kb, d_vb, d_qn, d_kn, 1e-6f, rope, d_pos, T, NH, NKV, d_qob, cell0, nullptr, b4,
+        stralith::kernels::attn_qk_prepare_bf16(d_qb, d_kb, d_vb, d_qn, d_kn, 1e-6f, rope, d_pos, T, NH, NKV, d_qob, cell0, nullptr, b4,
                                               nullptr, nullptr);
         std::vector<uint8_t> a(cellv / 2 + cellv / 16), bb(a.size());
         bool same = true;
@@ -194,7 +194,7 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
             return e ? std::ldexp(1.0f + m / 8.0f, e - 7) : std::ldexp(m / 8.0f, -6);
         };
         static const float e2m1[8] = {0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f};
-        basalt::kernels::KvInt8 f4, o8;
+        stralith::kernels::KvInt8 f4, o8;
         f4.fp4 = true;
         ck(cudaMalloc(&f4.k, n / 2), "malloc");
         ck(cudaMalloc(&f4.v, n / 2), "malloc");
@@ -208,7 +208,7 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
         ck(cudaMemcpy(f4.v, c4[1].data(), n / 2, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(f4.ks, s4[0].data(), n / 16, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(f4.vs, s4[1].data(), n / 16, cudaMemcpyHostToDevice), "copy");
-        basalt::kernels::kv4_to_int8(f4, o8, cells, NKV, nullptr);
+        stralith::kernels::kv4_to_int8(f4, o8, cells, NKV, nullptr);
         std::vector<int8_t> g8(n);
         std::vector<uint16_t> gs(n / 64);
         size_t bad = 0;
@@ -223,7 +223,7 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
                     x[i] = (nib & 8 ? -1.0f : 1.0f) * e2m1[nib & 7] * e4m3(s4[t][at / 16]);
                     amax = std::max(amax, std::fabs(x[i]));
                 }
-                const uint16_t h = basalt::kernels::f16_from_f32(amax / 127.0f);
+                const uint16_t h = stralith::kernels::f16_from_f32(amax / 127.0f);
                 const float sc = h2f(h);
                 bad += gs[g] != h;
                 for (int i = 0; i < 64; ++i) {
@@ -237,18 +237,18 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
         if (bad) ++fails;
         if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {   // a 172K-cell layer's copy
             const int64_t big = 172 * 1024;
-            basalt::kernels::KvInt8 b4, b8;
+            stralith::kernels::KvInt8 b4, b8;
             b4.fp4 = true;
             const size_t nb = (size_t) big * NKV * HD;
             cudaMalloc(&b4.k, nb / 2); cudaMalloc(&b4.v, nb / 2); cudaMalloc(&b4.ks, nb / 16); cudaMalloc(&b4.vs, nb / 16);
             cudaMalloc(&b8.k, nb); cudaMalloc(&b8.v, nb); cudaMalloc(&b8.ks, nb / 32); cudaMalloc(&b8.vs, nb / 32);
             cudaMemset(b4.k, 0x35, nb / 2); cudaMemset(b4.v, 0x35, nb / 2); cudaMemset(b4.ks, 0x30, nb / 16); cudaMemset(b4.vs, 0x30, nb / 16);
-            basalt::kernels::kv4_to_int8(b4, b8, big, NKV, nullptr);
+            stralith::kernels::kv4_to_int8(b4, b8, big, NKV, nullptr);
             cudaEvent_t a2, b2;
             cudaEventCreate(&a2);
             cudaEventCreate(&b2);
             cudaEventRecord(a2);
-            for (int i = 0; i < 10; ++i) basalt::kernels::kv4_to_int8(b4, b8, big, NKV, nullptr);
+            for (int i = 0; i < 10; ++i) stralith::kernels::kv4_to_int8(b4, b8, big, NKV, nullptr);
             cudaEventRecord(b2);
             cudaEventSynchronize(b2);
             float ms2 = 0;
@@ -256,15 +256,15 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
             const double bytes2 = (double) nb * 2 * (0.5 + 1.0 / 16 + 1.0 + 1.0 / 32);
             std::printf("bench: kv4_to_int8 %lld cells: %.3f ms (%.0f GB/s)\n", (long long) big, ms2 / 10, bytes2 / (ms2 / 10) / 1e6);
             // decode windows at the end of the same cells, int8 against NVFP4
-            constexpr int TWB = basalt::kernels::kGqaMaxWindow;
-            float* dsb = dev<float>(basalt::kernels::gqa_decode_scratch_floats(big, TWB, NH));
+            constexpr int TWB = stralith::kernels::kGqaMaxWindow;
+            float* dsb = dev<float>(stralith::kernels::gqa_decode_scratch_floats(big, TWB, NH));
             float *dqb = dev<float>((size_t) TWB * NH * HD), *dob = dev<float>((size_t) TWB * NH * HD);
             cudaMemset(dqb, 0x3C, (size_t) TWB * NH * HD * 4);
             for (int T : {1, 16})
                 for (int fmt = 0; fmt < 2; ++fmt) {
-                    const basalt::kernels::KvInt8 kv = fmt ? b4 : b8;
+                    const stralith::kernels::KvInt8 kv = fmt ? b4 : b8;
                     const auto run = [&] {
-                        basalt::kernels::gqa_decode_attn(dqb, nullptr, nullptr, NH, NKV, big - T, T, dsb, big, dob, nullptr, nullptr, kv);
+                        stralith::kernels::gqa_decode_attn(dqb, nullptr, nullptr, NH, NKV, big - T, T, dsb, big, dob, nullptr, nullptr, kv);
                     };
                     for (int i = 0; i < 3; ++i) run();
                     cudaEventRecord(a2);
@@ -290,23 +290,23 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
                     {"15x1+1x4", 15, 1, 1, 4},
                 };
                 const int G = NH / NKV;
-                basalt::kernels::AttnBatchMeta* dmb = nullptr;
-                basalt::kernels::AttnSegKv* dkb = nullptr;
-                ck(cudaMalloc(&dmb, sizeof(basalt::kernels::AttnBatchMeta)), "malloc bench meta");
-                ck(cudaMalloc(&dkb, (size_t) basalt::kernels::kWindowSegsMax * sizeof(basalt::kernels::AttnSegKv)), "malloc bench kv");
+                stralith::kernels::AttnBatchMeta* dmb = nullptr;
+                stralith::kernels::AttnSegKv* dkb = nullptr;
+                ck(cudaMalloc(&dmb, sizeof(stralith::kernels::AttnBatchMeta)), "malloc bench meta");
+                ck(cudaMalloc(&dkb, (size_t) stralith::kernels::kWindowSegsMax * sizeof(stralith::kernels::AttnSegKv)), "malloc bench kv");
                 for (const SegCase& sc : cases) {
                     const int S = sc.n_small + sc.n_wide;
                     for (int fmt = 0; fmt < 2; ++fmt) {
-                        const basalt::kernels::KvInt8 kv = fmt ? b4 : b8;
-                        std::vector<basalt::kernels::AttnSegKv> hkb((size_t) S);
+                        const stralith::kernels::KvInt8 kv = fmt ? b4 : b8;
+                        std::vector<stralith::kernels::AttnSegKv> hkb((size_t) S);
                         for (int k = 0; k < S; ++k) hkb[(size_t) k] = {nullptr, nullptr, kv, {}};
-                        ck(cudaMemcpy(dkb, hkb.data(), hkb.size() * sizeof(basalt::kernels::AttnSegKv), cudaMemcpyHostToDevice), "copy bench kv");
+                        ck(cudaMemcpy(dkb, hkb.data(), hkb.size() * sizeof(stralith::kernels::AttnSegKv), cudaMemcpyHostToDevice), "copy bench kv");
                         int tiles[2] = {0, 0};
                         float us[2] = {0.f, 0.f};
-                        const int max_ntl = basalt::kernels::gqa_decode_segs_dev_ntl(2, 1, big, true, fmt != 0);
+                        const int max_ntl = stralith::kernels::gqa_decode_segs_dev_ntl(2, 1, big, true, fmt != 0);
                         for (int ntl = 1; ntl <= max_ntl; ++ntl) {
                             const int R = 16 * ntl;
-                            basalt::kernels::AttnBatchMeta hmb{};
+                            stralith::kernels::AttnBatchMeta hmb{};
                             hmb.n = S;
                             int row = 0;
                             for (int k = 0; k < S; ++k) {
@@ -319,7 +319,7 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
                             tiles[ntl - 1] = hmb.tile0[S];
                             ck(cudaMemcpy(dmb, &hmb, sizeof hmb, cudaMemcpyHostToDevice), "copy bench meta");
                             const auto run = [&] {
-                                basalt::kernels::gqa_decode_attn_segs_dev(dqb, NH, NKV, row, hmb.tile0[S], dmb, dkb, 1,
+                                stralith::kernels::gqa_decode_attn_segs_dev(dqb, NH, NKV, row, hmb.tile0[S], dmb, dkb, 1,
                                                                           true, fmt != 0, dsb, big, dob, nullptr, nullptr, nullptr, ntl);
                             };
                             for (int i = 0; i < 2; ++i) run();
@@ -331,7 +331,7 @@ void nvfp4_to_int8_checks(int& fails, int argc, char** argv) {
                             us[ntl - 1] = 1000.0f * ms2 / 10.0f;
                         }
                         if (max_ntl == 2) {
-                            const int chosen = basalt::kernels::gqa_decode_segs_dev_ntl(tiles[0], tiles[1], big, true, fmt != 0);
+                            const int chosen = stralith::kernels::gqa_decode_segs_dev_ntl(tiles[0], tiles[1], big, true, fmt != 0);
                             std::printf("bench: segs_dev %-8s x %lld (%s): ntl1=%.1f us ntl2=%.1f us (%.2fx, plan=ntl%d)\n",
                                         sc.name, (long long) big, fmt ? "nvfp4" : "int8", us[0], us[1], us[0] / us[1], chosen);
                         }
@@ -359,8 +359,8 @@ void decode_frozen_checks(int& fails) {
         const size_t n = (size_t) cap * NKV * HD;
         std::vector<uint16_t> hk(n), hv(n);
         for (size_t i = 0; i < n; ++i) {
-            hk[i] = basalt::kernels::f16_from_f32(hn(hr));
-            hv[i] = basalt::kernels::f16_from_f32(hn(hr));
+            hk[i] = stralith::kernels::f16_from_f32(hn(hr));
+            hv[i] = stralith::kernels::f16_from_f32(hn(hr));
         }
         std::vector<int8_t> k8(n), v8(n);
         std::vector<uint16_t> ks(n / 64), vs(n / 64);
@@ -368,7 +368,7 @@ void decode_frozen_checks(int& fails) {
             for (size_t g = 0; g < n / 64; ++g) {
                 float amax = 0;
                 for (int i = 0; i < 64; ++i) amax = std::max(amax, std::fabs(h2f(src[g * 64 + i])));
-                sc[g] = basalt::kernels::f16_from_f32(amax / 127.0f);
+                sc[g] = stralith::kernels::f16_from_f32(amax / 127.0f);
                 const float s16 = h2f(sc[g]);
                 for (int i = 0; i < 64; ++i) q8v[g * 64 + i] = (int8_t) (s16 > 0 ? std::lrint(h2f(src[g * 64 + i]) / s16) : 0);
             }
@@ -378,7 +378,7 @@ void decode_frozen_checks(int& fails) {
         uint16_t *dk = dev<uint16_t>(n), *dv = dev<uint16_t>(n);
         ck(cudaMemcpy(dk, hk.data(), n * 2, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(dv, hv.data(), n * 2, cudaMemcpyHostToDevice), "copy");
-        basalt::kernels::KvInt8 c8;
+        stralith::kernels::KvInt8 c8;
         ck(cudaMalloc(&c8.k, n), "malloc");
         ck(cudaMalloc(&c8.v, n), "malloc");
         ck(cudaMalloc(&c8.ks, ks.size() * 2), "malloc");
@@ -387,11 +387,11 @@ void decode_frozen_checks(int& fails) {
         ck(cudaMemcpy(c8.v, v8.data(), n, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(c8.ks, ks.data(), ks.size() * 2, cudaMemcpyHostToDevice), "copy");
         ck(cudaMemcpy(c8.vs, vs.data(), vs.size() * 2, cudaMemcpyHostToDevice), "copy");
-        constexpr int TW2 = basalt::kernels::kGqaMaxWindow;
+        constexpr int TW2 = stralith::kernels::kGqaMaxWindow;
         std::vector<float> hq((size_t) TW2 * NH * HD);
         for (auto& x : hq) x = 2.0f * hn(hr);
         float *dq = dev<float>(hq.size()), *dout = dev<float>(hq.size());
-        float* dscr = dev<float>(basalt::kernels::gqa_decode_scratch_floats(cap, TW2, NH));
+        float* dscr = dev<float>(stralith::kernels::gqa_decode_scratch_floats(cap, TW2, NH));
         int32_t* dpos = dev<int32_t>(1);
         ck(cudaMemcpy(dq, hq.data(), hq.size() * 4, cudaMemcpyHostToDevice), "copy");
         std::vector<float> got(hq.size());
@@ -410,19 +410,19 @@ void decode_frozen_checks(int& fails) {
         for (int cache = 0; cache < 2; ++cache) {
             const uint16_t* kk = cache ? nullptr : dk;
             const uint16_t* vv = cache ? nullptr : dv;
-            const basalt::kernels::KvInt8 q8 = cache ? c8 : basalt::kernels::KvInt8{};
+            const stralith::kernels::KvInt8 q8 = cache ? c8 : stralith::kernels::KvInt8{};
             for (int T : {1, 2, 5, 8, 12, 16})
                 for (int64_t p0 : starts) {
                     if (p0 + T > cap) continue;
-                    basalt::kernels::gqa_decode_attn(dq, kk, vv, NH, NKV, p0, T, dscr, cap, dout, nullptr, nullptr, q8);
+                    stralith::kernels::gqa_decode_attn(dq, kk, vv, NH, NKV, p0, T, dscr, cap, dout, nullptr, nullptr, q8);
                     fold(hash[cache], (size_t) T * NH * HD);
                 }
             for (int p0 : {1500, 3000}) {
                 ck(cudaMemcpy(dpos, &p0, 4, cudaMemcpyHostToDevice), "copy");
-                basalt::kernels::gqa_decode_attn(dq, kk, vv, NH, NKV, 0, 3, dscr, cap, dout, nullptr, dpos, q8);
+                stralith::kernels::gqa_decode_attn(dq, kk, vv, NH, NKV, 0, 3, dscr, cap, dout, nullptr, dpos, q8);
                 fold(hash[2], (size_t) 3 * NH * HD);
             }
-            basalt::kernels::GqaSeg sg[2];
+            stralith::kernels::GqaSeg sg[2];
             sg[0].T = 5;
             sg[0].k_cache = kk;
             sg[0].v_cache = vv;
@@ -431,26 +431,26 @@ void decode_frozen_checks(int& fails) {
             sg[1] = sg[0];
             sg[1].T = 7;
             sg[1].pos0 = 3333;
-            basalt::kernels::gqa_decode_attn_segs(dq, NH, NKV, sg, 2, dscr, cap, dout, nullptr);
+            stralith::kernels::gqa_decode_attn_segs(dq, NH, NKV, sg, 2, dscr, cap, dout, nullptr);
             fold(hash[3], (size_t) 12 * NH * HD);
             // device-table indirect path must match hash[3] bit for bit across both fp16 and int8 (NTL=1 and NTL=2)
             const int G = NH / NKV;
             const int t1 = (5 * G + 15) / 16 + (7 * G + 15) / 16;
             const int t2 = (5 * G + 31) / 32 + (7 * G + 31) / 32;
-            const int dev_ntl2 = basalt::kernels::gqa_decode_segs_dev_ntl(t1, t2, cap, cache != 0, false);
-            basalt::kernels::AttnSegKv hkv[2] = {
+            const int dev_ntl2 = stralith::kernels::gqa_decode_segs_dev_ntl(t1, t2, cap, cache != 0, false);
+            stralith::kernels::AttnSegKv hkv[2] = {
                 {const_cast<uint16_t*>(kk), const_cast<uint16_t*>(vv), q8, {}},
                 {const_cast<uint16_t*>(kk), const_cast<uint16_t*>(vv), q8, {}},
             };
-            basalt::kernels::AttnBatchMeta* dmeta = nullptr;
-            basalt::kernels::AttnSegKv* dkv = nullptr;
-            ck(cudaMalloc(&dmeta, sizeof(basalt::kernels::AttnBatchMeta)), "malloc meta");
+            stralith::kernels::AttnBatchMeta* dmeta = nullptr;
+            stralith::kernels::AttnSegKv* dkv = nullptr;
+            ck(cudaMalloc(&dmeta, sizeof(stralith::kernels::AttnBatchMeta)), "malloc meta");
             ck(cudaMalloc(&dkv, sizeof hkv), "malloc kv");
             ck(cudaMemcpy(dkv, hkv, sizeof hkv, cudaMemcpyHostToDevice), "copy kv");
             for (int pass = 0; pass < 2; ++pass) {
                 const int ntl = pass == 0 ? 1 : dev_ntl2;
                 const int R = 16 * ntl;
-                basalt::kernels::AttnBatchMeta hmeta{};
+                stralith::kernels::AttnBatchMeta hmeta{};
                 hmeta.n = 2;
                 hmeta.row0[1] = 5;
                 hmeta.row0[2] = 12;
@@ -459,7 +459,7 @@ void decode_frozen_checks(int& fails) {
                 hmeta.pos0[0] = 1000;
                 hmeta.pos0[1] = 3333;
                 ck(cudaMemcpy(dmeta, &hmeta, sizeof hmeta, cudaMemcpyHostToDevice), "copy meta");
-                basalt::kernels::gqa_decode_attn_segs_dev(dq, NH, NKV, 12, hmeta.tile0[2], dmeta, dkv, 1, cache != 0, false, dscr,
+                stralith::kernels::gqa_decode_attn_segs_dev(dq, NH, NKV, 12, hmeta.tile0[2], dmeta, dkv, 1, cache != 0, false, dscr,
                                                           cap, dout, nullptr, nullptr, nullptr, ntl);
                 fold(pass == 0 ? hash_dev : hash_dev2, (size_t) 12 * NH * HD);
             }

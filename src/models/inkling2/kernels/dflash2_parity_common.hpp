@@ -3,8 +3,8 @@
 // device, the check line, and the tests that have a file of their own.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -17,7 +17,7 @@
 
 namespace inkling2_dflash2_parity_detail {
 
-using namespace basalt::models::inkling2;
+using namespace stralith::models::inkling2;
 
 constexpr int E = kWidth;
 constexpr int kVocab = 200064;
@@ -34,7 +34,7 @@ inline std::vector<float> randn(size_t n, float s = 1.f) {
 template <class T> T* dev(const std::vector<T>& h) {
     T* p = nullptr;
     cudaMalloc(&p, std::max<size_t>(h.size() * sizeof(T), 16));
-    basalt::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
+    stralith::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
     return p;
 }
 
@@ -49,7 +49,7 @@ template <class T> T* zeros(size_t n) {
 template <class T> std::vector<T> host(const T* d, size_t n) {
     std::vector<T> h(n);
     cudaDeviceSynchronize();
-    basalt::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
+    stralith::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
     return h;
 }
 

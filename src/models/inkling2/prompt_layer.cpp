@@ -1,7 +1,7 @@
 // src/models/inkling2/prompt_layer.cpp - the prompt path's layer visit: attention, the experts of each quantization and the peer exchange.
 #include "models/inkling2/prompt_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 // False when the experts' staging failed (nothing of the visit's experts is queued then).
 bool Prompt::layer(const Step& s, int rows, int64_t pos0) {
@@ -434,4 +434,4 @@ bool Prompt::experts_fp4(const LayerWeights& w, int n, int rows) {
     return true;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

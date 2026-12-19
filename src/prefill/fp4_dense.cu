@@ -1,4 +1,4 @@
-// src/prefill/fp4_dense.cu - see include/basalt/prefill/fp4_dense.hpp.
+// src/prefill/fp4_dense.cu - see include/stralith/prefill/fp4_dense.hpp.
 // The tile structure follows Infernix's nvfp4_a4_tma_kernel (src/ops/linear/nvfp4/nvfp4_a4_tma.cuh, nvfp4_schedule.cuh,
 // src/ops/common/mbarrier.cuh, mma.cuh): TMA loads into a mbarrier full/empty pipeline, a producer warpgroup beside
 // eight consumer warps (setmaxnreg), the block-scaled m16n8k64 MMA, 128 weight rows x 256 tokens x K 128 per stage,
@@ -11,9 +11,9 @@
 // asked for a few stages before the K loop ends), the consumers write their rounded values into the tile and TMA
 // stores write it out, so no thread waits on a load or a store of its own; the tile's token scales are copied into
 // shared memory at the block's start for the same reason.  FP32 outputs go straight from the accumulators.
-#include "basalt/prefill/fp4_dense.hpp"
+#include "stralith/prefill/fp4_dense.hpp"
 
-#include "basalt/kernels/silu.cuh"
+#include "stralith/kernels/silu.cuh"
 
 #include <cuda.h>
 #include <cuda_bf16.h>
@@ -28,9 +28,9 @@
 #include <cstring>
 #include <type_traits>
 
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::prefill::fp4_dense {
+namespace stralith::prefill::fp4_dense {
 namespace {
 
 constexpr int kBT = 256;                  // tokens per block
@@ -47,7 +47,7 @@ constexpr int kScaleTileBytes = kBT * 16;        // 256 tokens x 16 groups
 
 void ck(cudaError_t e, const char* what) {
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "fp4 dense: %s: %s", what, cudaGetErrorString(e));
+        stralith::log::error("stralith", "fp4 dense: %s: %s", what, cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -606,7 +606,7 @@ TmaDesc map_2d(const void* base, uint64_t cols, uint64_t rows, uint64_t stride, 
                CUtensorMapDataType type = CU_TENSOR_MAP_DATA_TYPE_UINT8) {
     const EncodeFn f = encode_fn();
     if (f == nullptr) {
-        basalt::log::error("basalt", "fp4 dense: cuTensorMapEncodeTiled is unavailable");
+        stralith::log::error("stralith", "fp4 dense: cuTensorMapEncodeTiled is unavailable");
         std::exit(1);
     }
     CUtensorMap m;
@@ -614,7 +614,7 @@ TmaDesc map_2d(const void* base, uint64_t cols, uint64_t rows, uint64_t stride, 
     const cuuint32_t box[2] = {box_c, box_r}, es[2] = {1, 1};
     if (f(&m, type, 2, const_cast<void*>(base), dim, str, box, es, CU_TENSOR_MAP_INTERLEAVE_NONE,
           swizzle, promo, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE) != CUDA_SUCCESS) {
-        basalt::log::error("basalt", "fp4 dense: tensor map of %s failed", what);
+        stralith::log::error("stralith", "fp4 dense: tensor map of %s failed", what);
         std::exit(1);
     }
     TmaDesc d;
@@ -666,7 +666,7 @@ void check(const void* a, const void* b, int64_t rows, int64_t K, int64_t tokens
     const auto al = [](const void* v, size_t n) { return (reinterpret_cast<uintptr_t>(v) & (n - 1)) == 0; };
     if (rows <= 0 || rows % 128 || K <= 0 || K % 256 || tokens <= 0 || ld < rows || (ld & (bf16 ? 7 : 1)) || !al(a, 16) || !al(b, 16) ||
         !al(act, 16) || !al(dst, bf16 ? 16 : 8) || (bf16 && !al(gs, 16))) {
-        basalt::log::error("basalt", "fp4 dense: %s: rows %lld K %lld tokens %lld ld %lld", what, (long long) rows, (long long) K,
+        stralith::log::error("stralith", "fp4 dense: %s: rows %lld K %lld tokens %lld ld %lld", what, (long long) rows, (long long) K,
                            (long long) tokens, (long long) ld);
         std::exit(1);
     }
@@ -681,7 +681,7 @@ size_t act_bytes(int64_t rows, int64_t cols) {
 void quantize(const float* x, int64_t rows, int64_t cols, int64_t ld, void* act, float* gs, void* stream) {
     if (rows <= 0) return;
     if (cols % 256 || (ld & 3) || (reinterpret_cast<uintptr_t>(x) & 15) || (reinterpret_cast<uintptr_t>(act) & 15)) {
-        basalt::log::error("basalt", "fp4 dense: quantize %lld columns, ld %lld", (long long) cols, (long long) ld);
+        stralith::log::error("stralith", "fp4 dense: quantize %lld columns, ld %lld", (long long) cols, (long long) ld);
         std::exit(1);
     }
     uint8_t* codes = (uint8_t*) act;
@@ -695,7 +695,7 @@ void quantize_amax(const uint16_t* x, const float* rowmax, int64_t rows, int64_t
                    void* stream) {
     if (rows <= 0) return;
     if (cols % 256 || (ld & 3) || (reinterpret_cast<uintptr_t>(x) & 15) || (reinterpret_cast<uintptr_t>(act) & 15)) {
-        basalt::log::error("basalt", "fp4 dense: quantize %lld columns, ld %lld", (long long) cols, (long long) ld);
+        stralith::log::error("stralith", "fp4 dense: quantize %lld columns, ld %lld", (long long) cols, (long long) ld);
         std::exit(1);
     }
     uint8_t* codes = (uint8_t*) act;
@@ -710,7 +710,7 @@ void rms_norm_quantize(const float* x, const float* w, float eps, int64_t rows, 
                        void* stream) {
     if (rows <= 0) return;
     if (cols % 256 || (reinterpret_cast<uintptr_t>(x) & 15) || (reinterpret_cast<uintptr_t>(act) & 15)) {
-        basalt::log::error("basalt", "fp4 dense: rms_norm_quantize %lld columns", (long long) cols);
+        stralith::log::error("stralith", "fp4 dense: rms_norm_quantize %lld columns", (long long) cols);
         std::exit(1);
     }
     uint8_t* codes = (uint8_t*) act;
@@ -759,7 +759,7 @@ void rms_norm_quantize(const uint16_t* x, const float* w, float eps, int64_t row
     if (rows <= 0) return;
     if (cols % 256 || (reinterpret_cast<uintptr_t>(x) & 15) || (reinterpret_cast<uintptr_t>(act) & 15) ||
         (xn && (reinterpret_cast<uintptr_t>(xn) & 15))) {
-        basalt::log::error("basalt", "fp4 dense: rms_norm_quantize %lld columns", (long long) cols);
+        stralith::log::error("stralith", "fp4 dense: rms_norm_quantize %lld columns", (long long) cols);
         std::exit(1);
     }
     uint8_t* codes = (uint8_t*) act;
@@ -786,4 +786,4 @@ void swiglu(const void* w_gate, const void* w_up, const float* s_gate, const flo
     launch<true, false>(p, w_gate, w_up, rows, K, act, tokens, (cudaStream_t) stream);
 }
 
-}  // namespace basalt::prefill::fp4_dense
+}  // namespace stralith::prefill::fp4_dense

@@ -13,7 +13,7 @@ where to get it:
   major.minor) or newer. It is the one in `-DCMAKE_CUDA_COMPILER`, `CUDACXX`, `PATH`, `CUDA_PATH` or `/usr/local/cuda/bin`,
   in that order; with a Visual Studio generator, the toolkit of the toolset's `cuda=` or of `CUDA_PATH`, which needs its
   Visual Studio integration.
-- A generator Basalt builds with: Ninja (with `ninja` on `PATH`; on Windows, inside the Visual Studio environment), Unix
+- A generator Stralith builds with: Ninja (with `ninja` on `PATH`; on Windows, inside the Visual Studio environment), Unix
   Makefiles, or Visual Studio 2022 or newer.
 - GCC 13 or newer on Linux, MSVC 19.44 or newer on Windows. Clang is accepted as it is, untested.
 
@@ -24,33 +24,33 @@ needs 3.24.
 
 The `python_env` target, part of every build, runs `uv sync --locked --inexact` in the source tree: `.venv` there gets the
 packages `pyproject.toml` names at the versions `uv.lock` pins, and uv installs a Python 3.12+ when the machine has none.
-`basalt serve` runs the server with that interpreter. Packages added to `.venv` by hand are left in place. The build runs it
+`stralith serve` runs the server with that interpreter. Packages added to `.venv` by hand are left in place. The build runs it
 again after `pyproject.toml` or `uv.lock` changes, or when `.venv` is deleted.
 
-uv is the one on `PATH`, or `-DBASALT_UV=/path/to/uv`. Without one, the configure downloads the uv release
-`cmake/python_env.cmake` pins into the build folder and checks it against its SHA256. `-DBASALT_PYTHON_ENV=OFF` leaves the
+uv is the one on `PATH`, or `-DSTRALITH_UV=/path/to/uv`. Without one, the configure downloads the uv release
+`cmake/python_env.cmake` pins into the build folder and checks it against its SHA256. `-DSTRALITH_PYTHON_ENV=OFF` leaves the
 environment to you (`uv sync` by hand, as for a release archive). `uv sync --group test` adds what the tests need.
 
 ## The CUDA libraries
 
 The CUDA runtime is linked into every program. cuBLAS and cuBLASLt are loaded on first use, through one table of the
-functions Basalt calls (`cmake/cublas.cmake`, `src/platform/cublas_library.cpp`): Linux asks the system loader for
+functions Stralith calls (`cmake/cublas.cmake`, `src/platform/cublas_library.cpp`): Linux asks the system loader for
 `libcublas.so.13` (`LD_LIBRARY_PATH`, then the toolkit's library folder, which a source build writes into each program
-as its RUNPATH, then the loader's cache), Windows looks beside `basalt.exe` and in each `PATH` directory for
-`cublas64_13.dll`. `-DBASALT_CUDA_RUNPATH=OFF` leaves the RUNPATH out, as the release archives do. A program therefore starts without them; `basalt doctor` reports whether they load, and a run that
+as its RUNPATH, then the loader's cache), Windows looks beside `stralith.exe` and in each `PATH` directory for
+`cublas64_13.dll`. `-DSTRALITH_CUDA_RUNPATH=OFF` leaves the RUNPATH out, as the release archives do. A program therefore starts without them; `stralith doctor` reports whether they load, and a run that
 needs them without them stops with one line saying how to install them. A call to a cuBLAS function the table does not
 hold fails to link: add it to the list in `src/platform/cublas_library.cpp`.
 
 ## What is in the repository
 
-- `src/`, `include/`: the engine (`basalt`, `basalt-bench`, `basalt-vision`).
+- `src/`, `include/`: the engine (`stralith`, `stralith-bench`, `stralith-vision`).
 - `serve/`: the Python server with the OpenAI and Anthropic API and the stats page.
 - `tools/`: the converter (`tools/convert/convert.py`), the `.basalt` reader (`model_file.py`), the quality suite (`quality_suite/`), the wikitext KLD gate (`ppl_gate.py`), the
   greedy-identity check and the tokenizer.
 - `tests/`: parity and unit tests. `data/`: expert profiles (`data/profiles`) and benchmark fixtures (`data/bench`).
 
-The build fetches nothing. The ggml and llama.cpp parts Basalt uses (quantization formats, CPU dot products, MMQ) are in `src/` and
-`include/basalt/ggml/`, under the MIT licence in `THIRD_PARTY_LICENSES`.
+The build fetches nothing. The ggml and llama.cpp parts Stralith uses (quantization formats, CPU dot products, MMQ) are in `src/` and
+`include/stralith/ggml/`, under the MIT licence in `THIRD_PARTY_LICENSES`.
 
 `-DWERROR=ON` makes project warnings errors (CI sets it on Linux).
 
@@ -59,7 +59,7 @@ The build fetches nothing. The ggml and llama.cpp parts Basalt uses (quantizatio
 The release preset uses Ninja on Linux and Visual Studio on Windows. Its two steps also run alone, and take options:
 
 ```sh
-cmake --preset release -DBASALT_MODELS=qwen4exp -DBUILD_TESTING=ON
+cmake --preset release -DSTRALITH_MODELS=qwen4exp -DBUILD_TESTING=ON
 cmake --build --preset release
 ```
 
@@ -83,7 +83,7 @@ The generator is fixed when a build folder is first configured: to change it, co
 
 ## Building only some models
 
-`-DBASALT_MODELS=<ids>` is a semicolon list of architecture ids, or `all`, the default, which builds every model, including any added later. A model left out is not compiled at
+`-DSTRALITH_MODELS=<ids>` is a semicolon list of architecture ids, or `all`, the default, which builds every model, including any added later. A model left out is not compiled at
 all: its C++ and CUDA sources, its kernels and its tests are skipped, which is most of the build time for DeepSeek.
 
 | Model | Id |
@@ -99,20 +99,20 @@ all: its C++ and CUDA sources, its kernels and its tests are skipped, which is m
 | GLM-5.3-Flash | `glm5next` |
 
 ```sh
-cmake -S . -B build -DBASALT_MODELS=qwen4exp                  # Flash-Next and Qwen4-35B-A3B only
-cmake -S . -B build -DBASALT_MODELS=deepseek41                # DeepSeek only
-cmake -S . -B build -DBASALT_MODELS=qwen35                    # the 27B only
-cmake -S . -B build -DBASALT_MODELS=hy4flash                  # Hy4-flash only
-cmake -S . -B build -DBASALT_MODELS=inkling2                  # Inkling 2 Mini only
-cmake -S . -B build -DBASALT_MODELS=ernie55                   # ERNIE-5.5-Flash only
-cmake -S . -B build "-DBASALT_MODELS=qwen4exp;deepseek41"     # a list; quote the semicolon
+cmake -S . -B build -DSTRALITH_MODELS=qwen4exp                  # Flash-Next and Qwen4-35B-A3B only
+cmake -S . -B build -DSTRALITH_MODELS=deepseek41                # DeepSeek only
+cmake -S . -B build -DSTRALITH_MODELS=qwen35                    # the 27B only
+cmake -S . -B build -DSTRALITH_MODELS=hy4flash                  # Hy4-flash only
+cmake -S . -B build -DSTRALITH_MODELS=inkling2                  # Inkling 2 Mini only
+cmake -S . -B build -DSTRALITH_MODELS=ernie55                   # ERNIE-5.5-Flash only
+cmake -S . -B build "-DSTRALITH_MODELS=qwen4exp;deepseek41"     # a list; quote the semicolon
 ```
 
-For single-configuration generators, Basalt defaults to `Release` when no build type is set. Pass `-DCMAKE_BUILD_TYPE=Debug` to build with debug settings.
+For single-configuration generators, Stralith defaults to `Release` when no build type is set. Pass `-DCMAKE_BUILD_TYPE=Debug` to build with debug settings.
 
 An unknown id or an empty value stops the configure and names the valid ids. A pack of a model the build left out fails at load with
-`architecture is 'deepseek41', a Basalt model this build left out (built with BASALT_MODELS=qwen4exp); rebuild with cmake
--DBASALT_MODELS="qwen4exp;deepseek41;qwen35" to load it`. The value is kept in the build folder's cache: to change it, pass the option again (`-DBASALT_MODELS=all` goes back to every
+`architecture is 'deepseek41', a Stralith model this build left out (built with STRALITH_MODELS=qwen4exp); rebuild with cmake
+-DSTRALITH_MODELS="qwen4exp;deepseek41;qwen35" to load it`. The value is kept in the build folder's cache: to change it, pass the option again (`-DSTRALITH_MODELS=all` goes back to every
 model).
 
 ## Tests
@@ -121,7 +121,7 @@ Configure with `-DBUILD_TESTING=ON`, build, and run `ctest --test-dir build`.
 
 - Kernel parity tests need the GPU. `expert_parity` and `pool_test` use a synthetic fixture; `--file experts.bin` checks real blobs.
 - Server tests: `uv sync --group test`, then `.venv/bin/python -m pytest serve/tests -q`.
-- Tokenizer parity: register `tokenizer_parity` with `-DBASALT_TOKENIZER_DIR=<a pack's tokenizer/ directory>`.
+- Tokenizer parity: register `tokenizer_parity` with `-DSTRALITH_TOKENIZER_DIR=<a pack's tokenizer/ directory>`.
 
 A tail over-read is a read past the last byte a tensor owns, and the driver hands out device memory in slabs, so a plain
 `compute-sanitizer --tool memcheck` misses one that lands in a neighbouring allocation's bytes. `tools/run_sanitizer.sh`
@@ -130,4 +130,4 @@ runs two controls that plant an over-read and must fault: without them a green r
 the target's own exit status, so the gate reads the error count the sanitizer prints as well: a target that trips an
 over-read and still exits 0 is not a pass.
 
-`basalt-bench` reads its prompts from `data/bench` (run from the repository root, or pass `--fixtures DIR`).
+`stralith-bench` reads its prompts from `data/bench` (run from the repository root, or pass `--fixtures DIR`).

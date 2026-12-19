@@ -1,6 +1,6 @@
-#include "basalt/platform/direct_file.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/mapped_file.hpp"
+#include "stralith/platform/direct_file.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/mapped_file.hpp"
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -15,12 +15,12 @@
 #include <thread>
 #include <vector>
 #if defined(_WIN32)
-#include "basalt/platform/win.hpp"
+#include "stralith/platform/win.hpp"
 #else
 #include <unistd.h>
 #endif
-using basalt::platform::DirectFile;
-using basalt::platform::Completion;
+using stralith::platform::DirectFile;
+using stralith::platform::Completion;
 
 static void check(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
 struct FileCloser { void operator()(std::FILE* f) const { std::fclose(f); } };
@@ -35,8 +35,8 @@ static void call_ok(bool ok, const std::string& error, const char* what) {
 /// the test needs. The build directory is where CMake points it, since a temporary directory is not always
 /// writable for a test run from a build tree.
 static std::string temp_path() {
-#if defined(BASALT_TEST_TMPDIR)
-    const std::string base = BASALT_TEST_TMPDIR;
+#if defined(STRALITH_TEST_TMPDIR)
+    const std::string base = STRALITH_TEST_TMPDIR;
 #elif defined(_WIN32)
     char dir[MAX_PATH];
     const DWORD n = GetTempPathA((DWORD) sizeof dir, dir);
@@ -50,7 +50,7 @@ static std::string temp_path() {
     const unsigned long owner = (unsigned long) getpid();
 #endif
     static std::atomic<unsigned> seq{0};
-    return base + "/basalt-direct-test-" + std::to_string(owner) + "-" + std::to_string(seq++) + ".bin";
+    return base + "/stralith-direct-test-" + std::to_string(owner) + "-" + std::to_string(seq++) + ".bin";
 }
 
 /// A test file of `page_count` alignment-sized pages and an aligned buffer with spare pages for reads that start
@@ -83,7 +83,7 @@ struct Fixture {
 /// Two opens of one file with a bounded issuing pool: reads stay positional, stay on the open that queued them,
 /// and a close leaves neither an in-flight read nor a completion behind.
 static void test_bounded_opens() {
-    using namespace basalt::platform;
+    using namespace stralith::platform;
     const uint32_t page = DirectFile::alignment();
     constexpr unsigned pages = 12;
     Fixture fx(pages, 0);
@@ -149,7 +149,7 @@ static void test_bounded_opens() {
           "reopened read returned incorrect data");
     second.close();
     check(!second.submit(0, fx.at(0), page, 0, error), "closed file accepted a read that cannot complete");
-    check(!second.open("basalt-direct-test-no-such-file.bin", error, 1) && !second.is_open(),
+    check(!second.open("stralith-direct-test-no-such-file.bin", error, 1) && !second.is_open(),
           "open of a missing file accepted");
     check(!second.open(fx.name, error, -1) && !second.is_open(), "negative worker count accepted");
     check(!second.open(fx.name, error, 257) && !second.is_open(), "excessive worker count accepted");
@@ -158,7 +158,7 @@ static void test_bounded_opens() {
 /// A file the process also maps and reads through a cached descriptor, read with either open: every read completes
 /// once with the file's bytes, including the short last page and reads past the end.
 static void test_mapped_elsewhere() {
-    using namespace basalt::platform;
+    using namespace stralith::platform;
     const uint32_t page = DirectFile::alignment();
     constexpr unsigned pages = 40, tail = 123, past_end = 4;
     Fixture fx(pages + 1, 0);
@@ -230,7 +230,7 @@ static void test_mapped_elsewhere() {
 
 /// The same descriptor serves concurrent positional reads without mixing offsets, including a short final sector.
 static void test_unbuffered_descriptor() {
-    namespace fp = basalt::platform;
+    namespace fp = stralith::platform;
     const size_t page = 4096, pages = 64;
     Fixture fx((unsigned) pages, 'x');
     std::string expected(page * pages + 17, 'z');
@@ -379,7 +379,7 @@ static void test_wait_bounds_and_wakes(unsigned max) {
 static void test_buffered_fallback_on_tmpfs() {
     const uint32_t page = DirectFile::alignment();
     constexpr unsigned pages = 4, tail = 29;
-    const std::string path = "/dev/shm/basalt-direct-tmpfs-test-" + std::to_string((unsigned long) getpid()) + ".bin";
+    const std::string path = "/dev/shm/stralith-direct-tmpfs-test-" + std::to_string((unsigned long) getpid()) + ".bin";
     {
         std::ofstream out(path, std::ios::binary | std::ios::trunc);
         if (!out) return;   // /dev/shm unavailable or read-only in this environment
@@ -404,9 +404,9 @@ static void test_buffered_fallback_on_tmpfs() {
     } cleanup{path, DirectFile::alloc_aligned((size_t) (pages + 2) * page)};
     check(cleanup.mem != nullptr, "tmpfs fallback buffer allocation");
     // Only assert bypasses_cache() == false when this mount actually rejects O_DIRECT.
-    const int probe = basalt::platform::open_unbuffered(path);
+    const int probe = stralith::platform::open_unbuffered(path);
     const bool rejects_direct = probe < 0;
-    if (probe >= 0) basalt::platform::close_fd(probe);
+    if (probe >= 0) stralith::platform::close_fd(probe);
 
     DirectFile f;
     std::string error;
@@ -454,7 +454,7 @@ static void test_buffered_fallback_on_tmpfs() {
 /// directory stands in for a file whose reads fail: Linux opens it and fails the read (EISDIR), Windows refuses the
 /// open, and either error must name its code.
 static void test_failed_read_names_error() {
-    const std::string t5 = basalt::platform::os_error_text(5);
+    const std::string t5 = stralith::platform::os_error_text(5);
     check(t5.rfind("error 5: ", 0) == 0 && t5.size() > 9 && t5.back() != '.' && t5.back() != '\n',
           "os_error_text format");
     const std::string dir = temp_path() + ".dir";
@@ -475,7 +475,7 @@ static void test_failed_read_names_error() {
     Completion c;
     check(f.wait(&c, 1, 5000) == 1 && c.tag == 7, "failed read lost its completion");
     check(!c.ok && c.os_error != 0, "a failed read carries no OS error");
-    check(basalt::platform::os_error_text(c.os_error).rfind("error " + std::to_string(c.os_error) + ": ", 0) == 0,
+    check(stralith::platform::os_error_text(c.os_error).rfind("error " + std::to_string(c.os_error) + ": ", 0) == 0,
           "failed read's error text");
     f.close();
 }

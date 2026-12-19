@@ -30,9 +30,9 @@
 
 #include "native_mmvq_small.cuh"
 
-#include "basalt/kernels/dp4a.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
+#include "stralith/kernels/dp4a.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -42,7 +42,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 
 // ============================ Q8_0 in planes (aligned codes [rows][n_in], fp16 scales [rows][n_in/32]) ============================
 
@@ -453,4 +453,4 @@ void launch_q8p_chain(Q8Planes w, const int* row0, const int* n_out, const Q81Bl
 
 }  // namespace
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

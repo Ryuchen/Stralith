@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::qwen4exp::generate {
+namespace stralith::models::qwen4exp::generate {
 
 /// Device memory the first use of a batch window row count's graph is allowed to take beside the experts
 /// (Verifier::batch_graph_count counts the row counts).
@@ -129,4 +129,4 @@ inline std::string prompt_oom_advice(int64_t failed_chunk, bool layer_split, int
     return out;
 }
 
-}  // namespace basalt::models::qwen4exp::generate
+}  // namespace stralith::models::qwen4exp::generate

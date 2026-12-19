@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 bool plan_image(int w, int h, ImagePlan& p, std::string& err) {
     if (w <= 0 || h <= 0) { err = "an empty image"; return false; }
@@ -28,4 +28,4 @@ void image_patches(const vision::Image& src, const ImagePlan& plan, std::vector<
     vision::patchify(planar, plan.canvas, vision_geometry(), patches);
 }
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

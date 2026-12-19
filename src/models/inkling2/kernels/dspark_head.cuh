@@ -5,25 +5,25 @@
 #include "dspark_common.cuh"
 #include "dspark_mix.cuh"
 
-#include "basalt/kernels/head_proxy.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
+#include "stralith/kernels/head_proxy.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
 #include "../../../kernels/cuda/philox.cuh"
-#include "basalt/models/inkling2/dspark_kernels.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/dspark_kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 // ---- the head, screened ------------------------------------------------------------------------------------------------
 //
 // Draft i's logits are l[v] = cap tanh((head_v . h + fold_v . lat_i + fold_b[v]) / cap), h = block row i + 1 and lat_i
-// the recurrence's latent, both as q8_1. The screen (basalt/kernels/head_proxy.cuh) scores every row approximately from
+// the recurrence's latent, both as q8_1. The screen (stralith/kernels/head_proxy.cuh) scores every row approximately from
 // 2-bit copies of the head and the fold: the head term once for all the block's rows (one pass over the copy), the fold
 // term per draft; then the rows near the best are scored exactly (exact_logit) and the exact best is the pick. The
 // reference (dspark_head_exact) scores every row with the same exact_logit, so a pick is the full head's whenever the full
@@ -127,10 +127,10 @@ __global__ void __launch_bounds__(256) combine_h_kernel(const float* __restrict_
         const float xi = s_val[lane];
         const float amax = warp_max(fabsf(xi));
         const float sum = warp_sum(xi);
-        const float d = basalt::kernels::q8_1_finite(amax / 127.0f);
+        const float d = stralith::kernels::q8_1_finite(amax / 127.0f);
         Q81* dst = h_eff_q8 + (int64_t) b * kHeadNb + blk;
-        dst->qs[lane] = basalt::kernels::q8_1_quant(xi, d, amax);
-        if (lane == 0) dst->ds = basalt::kernels::q8_1_ds(d, sum);
+        dst->qs[lane] = stralith::kernels::q8_1_quant(xi, d, amax);
+        if (lane == 0) dst->ds = stralith::kernels::q8_1_ds(d, sum);
     }
 }
 
@@ -471,8 +471,8 @@ __device__ __forceinline__ void pick_or_draw_block(px::Final& f, int n, int n_ti
             e2[j] = exp((double) (s_ex[j] * inv_t) - smx);
             z2 += e2[j];
         }
-        const float u = basalt::kernels::philox_uniform(dm->seed, (uint64_t) ((int64_t) dm->pos + 1 + step_i),
-                                                        basalt::kernels::kPhiloxDraft);
+        const float u = stralith::kernels::philox_uniform(dm->seed, (uint64_t) ((int64_t) dm->pos + 1 + step_i),
+                                                        stralith::kernels::kPhiloxDraft);
         double cum = 0.0;
         int pick_idx = m - 1;
         bool found = false;
@@ -564,4 +564,4 @@ __global__ void __launch_bounds__(256) head_exact_kernel(DsHead h, const Q81* __
 }
 
 }  // namespace
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

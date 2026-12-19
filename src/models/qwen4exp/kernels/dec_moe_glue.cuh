@@ -6,14 +6,14 @@
 
 #include "dec_moe_plan.cuh"
 
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---------------------------------------------------------------- DEC_GLUE & 1: the route inside gate/up
@@ -362,4 +362,4 @@ __global__ void __launch_bounds__(256, 4) dm_glue_gu1_kernel(DmGlueArgs a, Nativ
                                                              block_q8_1* __restrict__ hq);
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

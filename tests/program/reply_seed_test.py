@@ -71,7 +71,7 @@ def main() -> int:
     n = len(prompt)
 
     failures = 0
-    with tempfile.TemporaryDirectory(prefix="basalt_reply_seed_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_reply_seed_") as tmp:
         eng = Engine([args.engine, "--model", args.model, "--serve", "--max-running", "2",
                       "--prompt-cache", "1", "--max-context", "4096", *extra], Path(tmp) / "engine.log")
         try:

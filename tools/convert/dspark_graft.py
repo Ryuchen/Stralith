@@ -152,7 +152,7 @@ def graft(mtp: Path, config: Path, pack: Path, undo_dir: Path) -> None:
 
     entries: dict[str, dict] = {}
     digests: dict[str, str] = {}
-    with tempfile.TemporaryDirectory(prefix="basalt_dspark_graft_", dir=str(pack.parent)) as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_dspark_graft_", dir=str(pack.parent)) as tmp:
         section = Path(tmp) / "dspark.section"
         with section.open("wb") as out:
             for name, form, key, shape, trim in tensors:

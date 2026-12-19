@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---------------------------------------------------------------- a wide window in the int8-row form
@@ -280,4 +280,4 @@ constexpr WideXFn kWideX[MAXT] = {hc_wide_x_kernel<1>, hc_wide_x_kernel<2>, hc_w
                                    hc_wide_x_kernel<5>, hc_wide_x_kernel<6>, hc_wide_x_kernel<7>, hc_wide_x_kernel<8>};
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

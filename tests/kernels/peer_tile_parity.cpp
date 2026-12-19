@@ -5,8 +5,8 @@
 //     bitwise equal rows;
 //   - at hidden 2048 the rows are bitwise those of the main card's gate_up_tile / down_tile;
 //   - against native_expert_grouped (q8_1 activations) the rows agree within the A8 rounding.
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/moe_ffn.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/moe_ffn.hpp"
 
 #include <cuda_runtime.h>
 
@@ -20,8 +20,8 @@
 #include <random>
 #include <vector>
 
-namespace bk = basalt::kernels;
-namespace moe = basalt::kernels::moe;
+namespace bk = stralith::kernels;
+namespace moe = stralith::kernels::moe;
 
 namespace {
 constexpr int K = 8, E = 32, kRows = 12;

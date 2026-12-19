@@ -12,17 +12,17 @@
 //      BF16 gated entry's rows with their int8 image (one part straddles the depth);
 //   3. coverage: the tiles take the kernels the case expects (both by union size, both by depth, or split-D only).
 // Each case also times the gated entry over its call (median of 5, after an L2 flush).
-// --dump PATH [--layers L,...]: the records of a BASALT_QSA_DUMP file (qsa layer, p0, T, cap, then T x cap ids) with
+// --dump PATH [--layers L,...]: the records of a STRALITH_QSA_DUMP file (qsa layer, p0, T, cap, then T x cap ids) with
 // random K/V and queries. --bench times them on the BF16 gated entry with its int8 image, as the prompt path calls it,
 // each call after an L2 flush (median of --reps calls):
 //   READ  each record as one call (a record past 8,192 queries in calls of 4,096), summed by the depth of its first query;
 //   BAND  (--bands) the full tiles of a depth bin grouped by union size, at most --max-tiles a group, each group one call.
-// The cap is BASALT_QSA_UNION_CAP's (the kernel reads it once): a run with 1 puts every tile on split-D and a run with
+// The cap is STRALITH_QSA_UNION_CAP's (the kernel reads it once): a run with 1 puts every tile on split-D and a run with
 // the largest cap every tile within it (and within the depth) on the union kernel, which prices both on the same tiles.
 // Usage: qsa_prompt_union_parity [--dump PATH] [--layers L,...] [--bench] [--bands] [--reps N] [--max-tiles N]
-#include "basalt/models/qwen4exp/kernels/qsa.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_prompt_attn.hpp"
 #include "nvfp4_oracle.hpp"
 
 #include <cuda_fp16.h>
@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-namespace k = basalt::kernels;
+namespace k = stralith::kernels;
 
 namespace {
 constexpr int64_t UQ = 8, NH = 16, HD = 256;
@@ -48,7 +48,7 @@ constexpr int64_t UDEPTH = 32768;
 
 // the union kernel's cap in blocks, read as qsa_prompt_union.cu reads it
 int64_t union_cap() {
-    const char* e = std::getenv("BASALT_QSA_UNION_CAP");
+    const char* e = std::getenv("STRALITH_QSA_UNION_CAP");
     const int64_t v = e ? std::atoll(e) : 2048;
     return v < 1 ? 1 : v > 2048 ? 2048 : v;
 }
@@ -438,7 +438,7 @@ bool check(const char* name, int64_t ctx, int64_t nq, bool aligned, Expect expec
     return ok;
 }
 
-// ---- the microbench on a BASALT_QSA_DUMP file ----
+// ---- the microbench on a STRALITH_QSA_DUMP file ----
 struct Record {
     int64_t layer = 0, p0 = 0, nq = 0, cap = 0;
     std::vector<int32_t> ids;
@@ -605,7 +605,7 @@ int main(int argc, char** argv) {
     int fails = 0;
     if (!do_bench) {
         struct Case { const char* name; int64_t ctx, nq; bool aligned; Expect expect; };
-        const bool sweep = std::getenv("BASALT_QSA_UNION_CAP") != nullptr;   // a swept cap: coverage is not checked
+        const bool sweep = std::getenv("STRALITH_QSA_UNION_CAP") != nullptr;   // a swept cap: coverage is not checked
         const Case cases[] = {{"16K", 16384, 1024, true, Expect::Both},
                               {"tail", 16000, 203, true, Expect::Both},                       // a partial last tile
                               {"across the depth", UDEPTH + 1024, 2048, true, Expect::Depth},   // tiles either side

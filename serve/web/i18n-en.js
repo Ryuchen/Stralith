@@ -1,5 +1,5 @@
-window.BASALT_LOCALES = window.BASALT_LOCALES || {};
-window.BASALT_LOCALES.en = {
+window.STRALITH_LOCALES = window.STRALITH_LOCALES || {};
+window.STRALITH_LOCALES.en = {
   name: "English",
   strings: {
   "totals.pricingAndTotals": "Pricing and totals",
@@ -209,8 +209,8 @@ window.BASALT_LOCALES.en = {
   "static.main.logLevel": "Log level",
   "static.main.openLogsTitle": "Open the logs (L)",
   "static.main.pricingAndTotals": "Pricing and totals",
-  "static.main.supportBasalt": "Support Basalt",
-  "static.monitor.basaltRequests": "Basalt requests",
+  "static.main.supportStralith": "Support Stralith",
+  "static.monitor.stralithRequests": "Stralith requests",
   "static.monitor.requests": "Requests",
   "static.monitor.clearAll": "Clear all",
   "topbar.chat": "Chat",
@@ -455,9 +455,9 @@ window.BASALT_LOCALES.en = {
   "support.altBefore": "No money needed to help: a",
   "support.altLinkText": "community benchmark run",
   "support.close": "Close",
-  "support.ledeFree": "Basalt is free and MIT licensed.",
+  "support.ledeFree": "Stralith is free and MIT licensed.",
   "support.ledeSponsorship": "Sponsorship pays for the tokens behind its development and for time on more hardware to test on.",
-  "support.title": "Support Basalt",
+  "support.title": "Support Stralith",
   "tabs.activeOf": "{active} of {total}",
   "tabs.gpuOne": "{n} GPU",
   "tabs.gpus": "{n} GPUs",

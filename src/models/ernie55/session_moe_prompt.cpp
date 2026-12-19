@@ -1,7 +1,7 @@
 // src/models/ernie55/session_moe_prompt.cpp - ERNIE-5.5-Flash session: the prompt MoE chunk loop.
 #include "models/ernie55/session_internal.hpp"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 bool ErnieSession::moe_prompt(int l, int moe_l, int T, const float* x_lat, const float* exp_w, float* lat_sum,
                 std::string& err) {
@@ -568,4 +568,4 @@ bool ErnieSession::moe_prompt(int l, int moe_l, int T, const float* x_lat, const
     return true;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

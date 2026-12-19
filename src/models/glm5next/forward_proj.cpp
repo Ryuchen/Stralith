@@ -2,19 +2,19 @@
 #include "models/glm5next/forward.hpp"
 #include "models/glm5next/forward_scratch.hpp"
 
-#include "basalt/artifact/dequant.hpp"        // the host dequantizers for an embedding row the pack stores packed
-#include "basalt/artifact/gguf_reader.hpp"  // ggml_type_name, for the dense types a pack carries
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/kernels/dense_ops.hpp"
-#include "basalt/kernels/elementwise.hpp"   // add_inplace, the drafter block's residual adds
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/mhc.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/kernels/router.hpp"
-#include "basalt/platform/file.hpp"  // pread_all, for one embedding row
-#include "basalt/prefill/moe_mmq.hpp"  // the wide-window product against a packed weight
+#include "stralith/artifact/dequant.hpp"        // the host dequantizers for an embedding row the pack stores packed
+#include "stralith/artifact/gguf_reader.hpp"  // ggml_type_name, for the dense types a pack carries
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/kernels/dense_ops.hpp"
+#include "stralith/kernels/elementwise.hpp"   // add_inplace, the drafter block's residual adds
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/mhc.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/kernels/router.hpp"
+#include "stralith/platform/file.hpp"  // pread_all, for one embedding row
+#include "stralith/prefill/moe_mmq.hpp"  // the wide-window product against a packed weight
 
 #include "models/glm5next/kernels/cell_expand.hpp"
 #include "models/glm5next/kernels/expert_sum.hpp"
@@ -40,7 +40,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::glm5next {
+namespace stralith::models::glm5next {
 
 namespace {
 
@@ -442,4 +442,4 @@ bool GlmForward::layernorm_rows(const float* x, const float* w, const float* b, 
     return ck(cudaGetLastError(), "indexer key norm", err);
 }
 
-}  // namespace basalt::models::glm5next
+}  // namespace stralith::models::glm5next

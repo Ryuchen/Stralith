@@ -17,7 +17,7 @@ own conversation differs:
 
 ## The interface
 
-The interface is `include/basalt/model/adapter.hpp`; the shared serve rounds (`src/program/serve/batch_round.cpp`) drive it,
+The interface is `include/stralith/model/adapter.hpp`; the shared serve rounds (`src/program/serve/batch_round.cpp`) drive it,
 from the shared engine (`session_engine.cpp`) and from a model's own serving runtime alike. Every model batches through it:
 one batching path, no model-specific batching mode.
 
@@ -163,7 +163,7 @@ held already.
    graphs of the stretches between. A session whose state the batch path does not cover yet returns false from
    `batch_ready`, and the batch's windows run in turn. `batch_end` (optional) runs once on every exit after `batch_stage`,
    with the status of the stream's sync after every draw (none on an earlier exit); false withholds the window's results.
-4. Run the checks: `basalt --model FILE --max-running 4 --tokens-file PROMPT --diag-batch-check` (every row of every composition
+4. Run the checks: `stralith --model FILE --max-running 4 --tokens-file PROMPT --diag-batch-check` (every row of every composition
    bitwise its alone run from a fresh start, and a control pass that repeats the company pass), then `tools/batch_identity.py ENGINE --model FILE --slots 1,2,4,8` (every slot's tokens, alone
    and together, equal to a one-slot engine's).
 

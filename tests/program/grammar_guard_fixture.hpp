@@ -2,8 +2,8 @@
 #pragma once
 
 #include "tool_form_fixture.hpp"
-#include "basalt/program/grammar/guard.hpp"
-#include "basalt/program/qwen_forms.hpp"
+#include "stralith/program/grammar/guard.hpp"
+#include "stralith/program/qwen_forms.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace grammar_guard_test {
-using namespace basalt::program::grammar;
+using namespace stralith::program::grammar;
 
 inline int g_fail = 0;
 #define CHECK(c)                                                              \

@@ -2,18 +2,18 @@
 #include "models/ernie55/dspark.hpp"
 #include "models/ernie55/dspark_internal.hpp"
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_gemv.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/row_norm.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_gemv.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/row_norm.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 #include "models/ernie55/model.hpp"
 
 #include <cublas_v2.h>
@@ -28,7 +28,7 @@
 #include <string_view>
 #include <vector>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 ErnieDsparkDrafter::ErnieDsparkDrafter(std::unique_ptr<Impl> p) : p_(std::move(p)) {}
 ErnieDsparkDrafter::~ErnieDsparkDrafter() = default;
@@ -174,7 +174,7 @@ std::unique_ptr<ErnieDsparkDrafter> ErnieDsparkDrafter::plan_load(const ErnieMod
     } else {
         if (cache_cap > 0) {
             (void) cudaGetLastError();   // the declined pinning is handled: the same bytes go pageable, just copied slower
-            basalt::log::info("basalt ernie55", "dspark: %.1f GiB of draft experts in pageable RAM (host pinning declined)",
+            stralith::log::info("stralith ernie55", "dspark: %.1f GiB of draft experts in pageable RAM (host pinning declined)",
                               (double) p->dp.experts_bytes / (double) (1ull << 30));
         }
         p->experts_fallback.resize(p->dp.experts_bytes);
@@ -388,4 +388,4 @@ bool ErnieDsparkDrafter::inject_device(int w, int64_t pos0, int n_rows, const fl
     return true;
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

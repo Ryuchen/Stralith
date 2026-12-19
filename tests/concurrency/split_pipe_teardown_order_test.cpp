@@ -68,7 +68,7 @@ void reset_world() {
     g_fates.clear();
 }
 
-// Mirrors basalt::model::ModelSession: the worker's stage 1 reads its payload (the session's KV/window
+// Mirrors stralith::model::ModelSession: the worker's stage 1 reads its payload (the session's KV/window
 // data) through the raw pointer captured at launch, and writes a marker into it.
 struct FakeSession {
     explicit FakeSession(size_t n = 64) : payload(n, 0xA5) {}

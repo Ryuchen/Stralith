@@ -1,17 +1,17 @@
-// src/models/qwen4exp/kernels/qsa_dec_fused.cu - see include/basalt/models/qwen4exp/kernels/qsa_dec_fused.hpp.
+// src/models/qwen4exp/kernels/qsa_dec_fused.cu - see include/stralith/models/qwen4exp/kernels/qsa_dec_fused.hpp.
 //
 // Built with --use_fast_math like native_qsa.cu, native_rope.cu and native_qsa_indexer.cu, whose expressions this
 // repeats; the INT8 append (kv_q8.cu, built without it) uses explicit IEEE instructions.
-#include "basalt/models/qwen4exp/kernels/qsa_dec_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_seg.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/f16_bits.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/qwen4exp/kernels/kv_q4.hpp"
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/kv_k8v5.cuh"
-#include "basalt/models/qwen4exp/kernels/kv_q8.hpp"
-#include "basalt/models/qwen4exp/kernels/mrope.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_dec_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_seg.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/f16_bits.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/qwen4exp/kernels/kv_q4.hpp"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/kv_k8v5.cuh"
+#include "stralith/models/qwen4exp/kernels/kv_q8.hpp"
+#include "stralith/models/qwen4exp/kernels/mrope.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -19,11 +19,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-#include "basalt/models/qwen4exp/shape.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 using models::qwen4exp::kFlash;
 using models::qwen4exp::kMoe;
 using models::qwen4exp::kMoeShape;
@@ -77,4 +77,4 @@ void qsa_dec_q_post(const QsaDecQPost& a, int n, const QsaShapes& s, const RopeS
     }
 }
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

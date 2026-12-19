@@ -6,14 +6,14 @@
 
 #include "dec_moe_experts.cuh"
 
-#include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // The last block of a launch (or of a peer ring) to arrive: zero the group counters for the next one.
@@ -312,4 +312,4 @@ __device__ __forceinline__ void dm_mix_rows_m(int type, const void* w, int rows,
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

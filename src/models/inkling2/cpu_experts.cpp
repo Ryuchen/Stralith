@@ -3,14 +3,14 @@
 
 #include "models/inkling2/cpu_expert_drain.hpp"
 
-#include "basalt/core/progress.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/log.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 #include "models/inkling2/model.hpp"
 
 #include <algorithm>
@@ -26,7 +26,7 @@
 #include <thread>
 #include <vector>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace cpu = kernels::cpu;
 
 static_assert(kBatchRows * 8 <= kMaxPairs, "a batch visit's RAM pairs fit one call");
@@ -121,7 +121,7 @@ struct CpuExperts::Impl {
     // The second card cannot finish a share: nothing may read the rows it owes, so the sticky abort word releases every
     // merge (the calls in flight are discarded, as when the engine ends).
     void peer_failed(const std::string& why) {
-        basalt::log::error("basalt inkling2", "the second card failed: %s", why.c_str());
+        stralith::log::error("stralith inkling2", "the second card failed: %s", why.c_str());
         std::atomic_ref<uint32_t>(bell->abort).store(1, std::memory_order_release);
     }
 
@@ -319,8 +319,8 @@ std::unique_ptr<CpuExperts> CpuExperts::make(const InklingModel& m, std::string&
         g_owner = &p;
         g_abort = [&p] { p.abort_and_drain(); };
     }
-    basalt::core::release_gpu_fn().store(&release_bell);
-    basalt::log::info("basalt inkling2", "experts in RAM run on the CPU: %d pool workers%s", p.pool->workers(),
+    stralith::core::release_gpu_fn().store(&release_bell);
+    stralith::log::info("stralith inkling2", "experts in RAM run on the CPU: %d pool workers%s", p.pool->workers(),
                       p.peer ? ", beside the second card's" : "");
     return out;
 }
@@ -364,4 +364,4 @@ void CpuExperts::wake() {
     }
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

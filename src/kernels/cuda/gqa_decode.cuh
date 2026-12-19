@@ -4,10 +4,10 @@
 
 #include "gqa_common.cuh"
 
-#include "basalt/kernels/gqa_attn.hpp"
-#include "basalt/kernels/kv_cells.cuh"
-#include "basalt/kernels/kv_fp4.cuh"
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/gqa_attn.hpp"
+#include "stralith/kernels/kv_cells.cuh"
+#include "stralith/kernels/kv_fp4.cuh"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // ---------------------------------------------------------------- decode
@@ -142,4 +142,4 @@ __global__ void __launch_bounds__(HD) decode_merge_kernel(const float* part, int
 int decode_splits(int64_t n_chunks) { return (int) std::max<int64_t>(1, std::min<int64_t>(kDecSplits, n_chunks)); }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

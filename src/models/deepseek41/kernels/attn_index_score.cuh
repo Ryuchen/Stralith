@@ -25,7 +25,7 @@
 
 #include "attn_index_common.cuh"
 
-#include "basalt/models/deepseek41/attn_index.hpp"
+#include "stralith/models/deepseek41/attn_index.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -36,7 +36,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 namespace {
 
 // ---- indexer --------------------------------------------------------------------------------------------------
@@ -506,4 +506,4 @@ __global__ void mark_blocks_kernel(const int32_t* __restrict__ cand, const int32
 }
 
 }  // namespace
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

@@ -1,9 +1,9 @@
 // src/models/inkling2/kernels/ops.cu - Inkling 2's block-residual mixes, loop-controller glue, attention preparation
 // (short convolutions, clips, cache writes), output gate, post-sublayer convolutions, expert plan and sum, and softcap.
-#include "basalt/kernels/doorbell.cuh"
-#include "basalt/kernels/expert_plan.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/kernels/doorbell.cuh"
+#include "stralith/kernels/expert_plan.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 #include "prep.cuh"
 
 #include <cuda_fp16.h>
@@ -20,7 +20,7 @@
 
 #include "ops_common.cuh"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 // ---- block residuals ---------------------------------------------------------------------------------------------------
@@ -691,11 +691,11 @@ void expert_prefetch(const int32_t* ids, int n, const unsigned long long* blobs,
     check("expert_prefetch");
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2
 
 #include "ops_router.cuh"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 void router_select_plan(const float* logits, const float* bias, int rows, int k, int n_expert, float weight_scale,
                         int32_t* ids, float* weights, const unsigned long long* blobs, unsigned long long* ptr,
@@ -726,4 +726,4 @@ void softcap(float* x, int rows, int n, int64_t ld, float cap, void* stream) {
     check("softcap");
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

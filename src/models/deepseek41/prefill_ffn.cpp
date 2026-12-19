@@ -1,7 +1,7 @@
 // src/models/deepseek41/prefill_ffn.cpp - PrefillFfnImpl setup, the routed and shared experts' main path and the dense matvec.
 #include "models/deepseek41/prefill_ffn_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 PrefillFfnImpl::~PrefillFfnImpl() {
     core::OnDevice here(device_);
@@ -41,7 +41,7 @@ PrefillFfnImpl::~PrefillFfnImpl() {
 
 bool PrefillFfnImpl::init(std::string& err) {
     core::OnDevice here(device_);
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     all_stq_ = !m_.pack().experts.empty();
     for (const ExpertLayer& e : m_.pack().experts) {
         if (layer_is_exl3(e)) {
@@ -178,7 +178,7 @@ bool PrefillFfnImpl::init(std::string& err) {
             auto sp = std::make_unique<StqPeerPrefill>();
             std::string pe;
             if (!sp->open(dims, pe)) {
-                basalt::log::warn("basalt deepseek41",
+                stralith::log::warn("stralith deepseek41",
                                   "peer STQ prefill unavailable on card %d (%s): the main card stages those experts",
                                   dims.peer_device, pe.c_str());
                 continue;
@@ -230,7 +230,7 @@ void PrefillFfnImpl::prepare_routed(int il, int T, const int32_t* ids, void* str
 bool PrefillFfnImpl::routed(int il, int T, const float* x, const int32_t* ids, const float* w, float* out, void* stream,
             std::string& err) {
     core::OnDevice here(device_);
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     const int K = g_.n_used;
     const ExpertLayer& el = m_.pack().experts[(size_t) il];
     cudaStream_t st = (cudaStream_t) stream;
@@ -238,7 +238,7 @@ bool PrefillFfnImpl::routed(int il, int T, const float* x, const int32_t* ids, c
         tier_tried_ = true;
         std::string terr;
         tier_ = ops_.expert_tier(terr);
-        if (!tier_ && !terr.empty()) basalt::log::warn("basalt deepseek41", "prefill reads experts from the file (%s)", terr.c_str());
+        if (!tier_ && !terr.empty()) stralith::log::warn("stralith deepseek41", "prefill reads experts from the file (%s)", terr.c_str());
     }
     if (layer_is_exl3(el)) {
         ahead_primed_ = false;
@@ -261,7 +261,7 @@ bool PrefillFfnImpl::routed(int il, int T, const float* x, const int32_t* ids, c
         ids_staged_layer_ = -1;
     } else {
         cudaStreamSynchronize(st);
-        basalt::core::device_copy(h_ids_, ids, (size_t) T * K * 4, cudaMemcpyDeviceToHost);
+        stralith::core::device_copy(h_ids_, ids, (size_t) T * K * 4, cudaMemcpyDeviceToHost);
     }
     const int buf = il & 1;
     cudaEventSynchronize(h_done_[buf]);
@@ -425,7 +425,7 @@ bool PrefillFfnImpl::shared(int il, int T, const float* x, float* out, void* str
         return false;
     }
     const int n = g_.n_embd, nf = g_.n_ff_exp * std::max(g_.n_shared, 1);
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     if (!mmq::fits(gt->type, nf) || !mmq::fits(up->type, nf) || !mmq::fits(dn->type, n)) {
         err = "deepseek41: the prompt MMQ path does not cover a shared expert format of this pack";
         return false;
@@ -454,14 +454,14 @@ void PrefillFfnImpl::set_split_share(prefill::PeerShare* share, const prefill::S
 
 bool PrefillFfnImpl::dense_rows(const void* w, int type, int rows, int cols, const float* x, int T, float* out, void* stream) {
     core::OnDevice here(device_);
-    namespace mmq = basalt::prefill::mmq;
+    namespace mmq = stralith::prefill::mmq;
     if (!mmq::fits(type, rows) || mmq::q8_bytes(kSharedRows, cols) > mmq::q8_bytes(max_rows_, g_.n_embd)) return false;
     for (int t0 = 0; t0 < T; t0 += kSharedRows) {
         const int nc = std::min(kSharedRows, T - t0);
         const int32_t b[2] = {0, nc};
         put_words(b, sbnd_, 2, stream);
         mmq::quantize(x + (size_t) t0 * cols, nullptr, xq1_, type, cols, cols, nc, stream);
-        basalt::prefill::mmq::Product p;
+        stralith::prefill::mmq::Product p;
         p.w = w;
         p.type = type;
         p.w_rows = rows;
@@ -482,12 +482,12 @@ bool PrefillFfnImpl::dense_rows(const void* w, int type, int rows, int cols, con
 
 // y[nc][rows] = x . W^T over bounds {0, nc}
 void PrefillFfnImpl::dense(const DevTensor* w, int rows, int cols, const void* xq, int nc, float* dst, void* stream) {
-    basalt::prefill::mmq::Product p;
+    stralith::prefill::mmq::Product p;
     p.w = w->ptr;
     p.type = w->type;
     p.w_rows = rows;
     p.w_cols = cols;
-    p.expert_bytes = basalt::prefill::mmq::matrix_bytes(w->type, rows, cols);
+    p.expert_bytes = stralith::prefill::mmq::matrix_bytes(w->type, rows, cols);
     p.n = 1;
     p.xq = xq;
     p.bounds = sbnd_;
@@ -507,4 +507,4 @@ std::unique_ptr<PrefillFfn> make_prefill_ffn(const DsModel& model, LayerOps& ops
     return p;
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

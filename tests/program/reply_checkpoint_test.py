@@ -82,7 +82,7 @@ def main() -> int:
     n = len(prompt)
 
     results = {}
-    with tempfile.TemporaryDirectory(prefix="basalt_reply_ckpt_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_reply_ckpt_") as tmp:
         for name, keys in (("with reply=N", f" reply={n}"), ("without", "")):
             eng = Engine([args.engine, "--model", args.model, "--serve", "--prompt-cache", "1", "--max-context", "4096", *extra],
                          Path(tmp) / "engine.log")

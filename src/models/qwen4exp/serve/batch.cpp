@@ -1,13 +1,13 @@
 // src/models/qwen4exp/serve/batch.cpp - the batch slots' rounds on Flash-Next: the shared rounds (batch_round.cpp) over
 // the slots' sessions (slot_session.cpp), with the elastic KV and the adaptive tier between rounds.
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/decode_host_timing.hpp"
-#include "basalt/core/window_clock.hpp"
-#include "basalt/models/qwen4exp/shared_names.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/decode_host_timing.hpp"
+#include "stralith/core/window_clock.hpp"
+#include "stralith/models/qwen4exp/shared_names.hpp"
 #include "session.hpp"
 
-namespace basalt::models::qwen4exp::serve {
+namespace stralith::models::qwen4exp::serve {
 
 uint64_t Engine::row_hash(int c, int t) {
     lh_buf.resize((size_t) n_vocab);
@@ -39,7 +39,7 @@ bool Engine::round_begin(int running, std::string& e) {
         const double st0_ms = ver.ms_stage_run + (pipe_batch_on ? ver_b.ms_stage_run : 0.0);
         const double st1_ms = n_stages > 1 ? stage_ver(1).ms_stage_run + (pipe_batch_on ? stage_verb(1).ms_stage_run : 0.0) : 0.0;
         const double pj = (double) std::max<int64_t>(1, bt_pipe);
-        basalt::log::info("basalt batch", "%lld windows, %.2f rows each: window %.2f ms (commit %.2f, draft %.2f), between windows %.2f ms, "
+        stralith::log::info("stralith batch", "%lld windows, %.2f rows each: window %.2f ms (commit %.2f, draft %.2f), between windows %.2f ms, "
                           "round upkeep %.2f ms, stage0 %.2f ms, stage1 %.2f ms, pipelined %lld (chain A %lld, chain B %lld), s0 %.2f ms, s1 %.2f ms, drains %lld (%lld for upkeep)",
                           (long long) bt_windows, bt_rows / w, bt_run / w, bt_commit / w, bt_draft / w, bt_gap / w, bt_up / w, st0_ms / w, st1_ms / w,
                           (long long) bt_pipe, (long long) bt_chain[0], (long long) bt_chain[1], bt_s0 / pj, bt_s1 / pj,
@@ -54,7 +54,7 @@ bool Engine::round_begin(int running, std::string& e) {
             const auto& d = drive.d;
             const DispSnap n1{ver.ms_wait, ver.ms_pool, ver.ms_host, d.ms_plan, d.ms_actq, d.ms_jobs, d.ms_run, d.multi_misses, d.multi_entries, d.cache_hits, d.pcie_experts, d.peer_entries};
             const double L = (double) g.n_layers;
-            basalt::log::info("basalt batch", "per window: GPU-reach wait %.2f ms, host per layer %.2f ms (plan %.2f, activations %.2f, jobs %.2f, CPU run %.2f), stage %.2f; "
+            stralith::log::info("stralith batch", "per window: GPU-reach wait %.2f ms, host per layer %.2f ms (plan %.2f, activations %.2f, jobs %.2f, CPU run %.2f), stage %.2f; "
                               "per layer: %.2f CPU experts (%.2f entries), %.2f VRAM hits, %.2f over PCIe, %.2f on the peer GPU; staged copies %.1f GB/s measured",
                               (n1.wait - bt_ds.wait) / w, (n1.pool - bt_ds.pool) / w, (n1.plan - bt_ds.plan) / w, (n1.actq - bt_ds.actq) / w,
                               (n1.jobs - bt_ds.jobs) / w, (n1.run - bt_ds.run) / w, (n1.host - bt_ds.host) / w,
@@ -63,8 +63,8 @@ bool Engine::round_begin(int running, std::string& e) {
             bt_ds = n1;
         }
         const std::string pr = ver.profile_report();   // --profile: the window's GPU stages
-        if (!pr.empty()) basalt::log::raw("basalt batch GPU stages (ms/window):%s\n", pr.c_str());
-        basalt::log::info("basalt batch", "per window: %.2f slots, %.2f tokens kept, %.2f drafts offered, %.2f accepted",
+        if (!pr.empty()) stralith::log::raw("stralith batch GPU stages (ms/window):%s\n", pr.c_str());
+        stralith::log::info("stralith batch", "per window: %.2f slots, %.2f tokens kept, %.2f drafts offered, %.2f accepted",
                           (double) bt_slotwin / w, (double) bt_tokens / w, (double) bt_dr_off / w, (double) bt_dr_acc / w);
         bt_slotwin = bt_tokens = bt_dr_off = bt_dr_acc = 0;
         bt_windows = bt_rows = 0;
@@ -76,10 +76,10 @@ bool Engine::round_begin(int running, std::string& e) {
     if (give_back_due_) {
         give_back_due_ = false;
         std::string ge;
-        if (!pipe_give_back(ge) && !ge.empty()) basalt::log::warn("basalt serve", "pipe batch: chain B keeps its VRAM (%s)", ge.c_str());
+        if (!pipe_give_back(ge) && !ge.empty()) stralith::log::warn("stralith serve", "pipe batch: chain B keeps its VRAM (%s)", ge.c_str());
     }
     room_take();
-    using Host = basalt::core::DecodeHostTiming;
+    using Host = stralith::core::DecodeHostTiming;
     Host::mark(-1);
     apply_pending(o.reproducible);   // --reproducible: swaps take their next phase at each round
     Host::mark(Host::kApplyPending);
@@ -103,7 +103,7 @@ bool Engine::round_begin(int running, std::string& e) {
                 // for them while the worker runs them
                 if (ok && was == 1 && xq_stage == 2) {
                     if (std::function<void()> copies = ver.take_post_launch()) {
-                        if (basalt::core::diagnostics().decode_timing) {
+                        if (stralith::core::diagnostics().decode_timing) {
                             ba_thr.run([this, copies = std::move(copies)] {
                                 const auto start = Clock::now();
                                 copies();
@@ -127,12 +127,12 @@ bool Engine::round_begin(int running, std::string& e) {
             }
         }
         std::string perr;
-        if (ok && acted && !ver.dm_presync(perr)) basalt::log::warn("basalt serve", "%s", perr.c_str());
+        if (ok && acted && !ver.dm_presync(perr)) stralith::log::warn("stralith serve", "%s", perr.c_str());
         if (!ok) { e = "an adaptive refill failed"; return false; }
         ba_ms += std::chrono::duration<double, std::milli>(Clock::now() - ta).count();
         if (ba_win % 2000 == 0 && ba_win > 0) {   // the swap rate and the hit rate over the last 2000 windows
             const int64_t h = drive.d.cache_hits, m = drive.d.multi_misses;
-            basalt::log::info("basalt batch adapt", "window %lld: %lld swaps in %lld rounds, VRAM hits %.2f and CPU "
+            stralith::log::info("stralith batch adapt", "window %lld: %lld swaps in %lld rounds, VRAM hits %.2f and CPU "
                                  "experts %.2f per layer-window, %lld rounds ranked during the drafts", (long long) ba_win,
                          (long long) (ba_swaps - ba_swaps_l), (long long) (ba_rounds - ba_rounds_l),
                          (double) (h - ba_h_l) / (2000.0 * g.n_layers), (double) (m - ba_m_l) / (2000.0 * g.n_layers),
@@ -153,7 +153,7 @@ bool Engine::round_begin(int running, std::string& e) {
         ba_ms += std::chrono::duration<double, std::milli>(Clock::now() - ta).count();
         if (ba_win % 2000 == 0 && ba_win > 0) {   // the swap rate and the hit rate over the last 2000 windows
             const int64_t h = drive.d.cache_hits, m = drive.d.multi_misses;
-            basalt::log::info("basalt batch adapt", "split window %lld: %lld swaps in %lld rounds, VRAM hits %.2f and CPU "
+            stralith::log::info("stralith batch adapt", "split window %lld: %lld swaps in %lld rounds, VRAM hits %.2f and CPU "
                                  "experts %.2f per layer-window", (long long) ba_win, (long long) (ba_swaps - ba_swaps_l),
                          (long long) (ba_rounds - ba_rounds_l), (double) (h - ba_h_l) / (2000.0 * g.n_layers),
                          (double) (m - ba_m_l) / (2000.0 * g.n_layers));
@@ -169,7 +169,7 @@ bool Engine::round_begin(int running, std::string& e) {
         else if (xq_stage != 0 || ba_job || !pending.empty()) why = 3;
         else if (!pipe_experts_home()) why = 7;
         else {
-            basalt::core::Verifier* const vs[4] = {chains_[0].v0, chains_[0].v1, chains_[1].v0, chains_[1].v1};
+            stralith::core::Verifier* const vs[4] = {chains_[0].v0, chains_[0].v1, chains_[1].v0, chains_[1].v1};
             for (int k = 0; k < 4 && why == 0; ++k) {
                 if (!vs[k]->zero_doorbell()) why = 4;
                 else if (vs[k]->batch_streamed()) why = 5;
@@ -185,7 +185,7 @@ bool Engine::round_begin(int running, std::string& e) {
                                                 "off: an expert swap is in flight", "off: a verifier's windows ring the host (not zero-doorbell)",
                                                 "off: a slot's K/V is streamed", "off: a row count's graphs are not captured",
                                                 "off: experts are out of VRAM"};
-            basalt::log::info("basalt batch", "pipe batch: %s (verifier %d of A0 A1 B0 B1, rows %d)", text[why], why_v, why_r);
+            stralith::log::info("stralith batch", "pipe batch: %s (verifier %d of A0 A1 B0 B1, rows %d)", text[why], why_v, why_r);
             pipe_why_ = why;
         }
     }
@@ -197,13 +197,13 @@ bool Engine::round_begin(int running, std::string& e) {
 // One window of the slots' segments on the verifier: segment i is reqs[i] in slot ss[i]'s state.  The last window's
 // commit lands first; each row's pick goes to win_out.  The window is two halves: s0 runs settle, the rings, the slot
 // tables and the card-0 stage; s1 runs the stages after it (the chain's tail) and the counters.
-bool Engine::slot_windows(Session* const* ss, const basalt::model::DecodeRequest* reqs, int n, std::string& e) {
+bool Engine::slot_windows(Session* const* ss, const stralith::model::DecodeRequest* reqs, int n, std::string& e) {
     WinArgs w;
     return slot_windows_s0(ss, reqs, n, 0, w, e) && slot_windows_s1(w, e);
 }
 
-bool Engine::slot_windows_s0(Session* const* ss, const basalt::model::DecodeRequest* reqs, int n, int c, WinArgs& w, std::string& e) {
-    constexpr int MR = basalt::kernels::kVerifyMaxT;
+bool Engine::slot_windows_s0(Session* const* ss, const stralith::model::DecodeRequest* reqs, int n, int c, WinArgs& w, std::string& e) {
+    constexpr int MR = stralith::kernels::kVerifyMaxT;
     struct SlotDrawn { bool valid; int64_t pos; int32_t anchor; int n; } drawn[MR];
     for (int i = 0; i < n; ++i) {
         Session& s = *ss[i];
@@ -224,13 +224,13 @@ bool Engine::slot_windows_s0(Session* const* ss, const basalt::model::DecodeRequ
     for (int i = 0; i < n; ++i)
         if (!df_rings(ss[i]->b_, e)) return false;
     for (int i = 0; i < n; ++i) {
-        const basalt::model::DecodeRequest& r = reqs[i];
+        const stralith::model::DecodeRequest& r = reqs[i];
         if (r.n_tokens < 1 || R + r.n_tokens > MR) { e = "a batch window of more than " + std::to_string(MR) + " rows"; return false; }
         Session& s = *ss[i];
         s.chain_ = c & 1;
         slots[i] = s.b_;
         {   // the slot's draws: the request's sampling and its draw counter (greedy without one)
-            basalt::kernels::SamplerParams sp;
+            stralith::kernels::SamplerParams sp;
             sp.greedy = true;
             if (r.sampling != nullptr) sp = *r.sampling;
             s.last_sp_ = sp;
@@ -239,7 +239,7 @@ bool Engine::slot_windows_s0(Session* const* ss, const basalt::model::DecodeRequ
             sp.q_ids = nullptr;
             sp.q_p = nullptr;
             sp.q_n = 0;
-            const float draw_scale = (float) basalt::core::exp_flag("df2_draw_temp", 0.4);
+            const float draw_scale = (float) stralith::core::exp_flag("df2_draw_temp", 0.4);
             if (df_on && draw_scale > 0.0f && sp.draw_drafts && !sp.greedy && sp.temperature > 0.0f && r.drawn_drafts &&
                 r.n_tokens > 1 && drawn[i].valid && drawn[i].pos == r.pos && drawn[i].anchor == r.tokens[0] &&
                 r.n_tokens - 1 <= drawn[i].n && r.n_tokens - 1 <= s.n_dr_) {
@@ -272,7 +272,7 @@ bool Engine::slot_windows_s0(Session* const* ss, const basalt::model::DecodeRequ
     int32_t* const dh = (c & 1) != 0 && d_hist_b != nullptr ? d_hist_b : d_hist;   // each chain its own buffer
     if (pen_h > 0) {
         for (int i = 0; i < n; ++i) {
-            const basalt::model::DecodeRequest& r = reqs[i];
+            const stralith::model::DecodeRequest& r = reqs[i];
             const int hl = r.history != nullptr ? r.history_len : 0;
             for (int j = 0; j < r.n_tokens; ++j) {
                 int32_t* row = hist_stage.data() + (size_t) (ss[i]->r0_ + j) * (size_t) pen_h;
@@ -280,8 +280,8 @@ bool Engine::slot_windows_s0(Session* const* ss, const basalt::model::DecodeRequ
                 if (hl > 0) std::copy(r.history + (size_t) j * hl, r.history + (size_t) (j + 1) * hl, row + (pen_h - hl));
             }
         }
-        const basalt::core::OnDevice on_h(hist_dev);
-        if (basalt::core::device_copy(dh, hist_stage.data(), (size_t) R * (size_t) pen_h * sizeof(int32_t), cudaMemcpyHostToDevice) != cudaSuccess) {
+        const stralith::core::OnDevice on_h(hist_dev);
+        if (stralith::core::device_copy(dh, hist_stage.data(), (size_t) R * (size_t) pen_h * sizeof(int32_t), cudaMemcpyHostToDevice) != cudaSuccess) {
             e = "batch: the penalty histories could not be staged";
             return false;
         }
@@ -307,8 +307,8 @@ bool Engine::slot_windows_s0(Session* const* ss, const basalt::model::DecodeRequ
 bool Engine::slot_windows_s1(WinArgs& w, std::string& e) {
     bool ok = true;
     Chain& ch = chain(w.chain);
-    for (basalt::core::Verifier* v = ch.v0; ok && v->continues();) {
-        basalt::core::Verifier* nx = v->next_stage();
+    for (stralith::core::Verifier* v = ch.v0; ok && v->continues();) {
+        stralith::core::Verifier* nx = v->next_stage();
         ok = nx->run_slot_segs_one(w.slots, w.lens, w.n, w.tok, w.pos, win_pool_fn, v->next_user(), ch.out, e);
         v = nx;
     }
@@ -332,11 +332,11 @@ bool Engine::slot_windows_s1(WinArgs& w, std::string& e) {
 
 void Engine::measure_link(int c) {
     const std::vector<int32_t>& fg = drive.d.fetch_groups;
-    basalt::core::Verifier& cv = *chain(c).v0;
-    if (o.reproducible || fg.empty() || chain(c).rows <= (cv.dm_rows() > 0 ? cv.dm_rows() : basalt::kernels::kVerifyHostPlanRows)) return;   // only the host-planned windows copy inline
+    stralith::core::Verifier& cv = *chain(c).v0;
+    if (o.reproducible || fg.empty() || chain(c).rows <= (cv.dm_rows() > 0 ? cv.dm_rows() : stralith::kernels::kVerifyHostPlanRows)) return;   // only the host-planned windows copy inline
     std::vector<unsigned long long> st;
     if (!cv.link_stamps(st)) return;
-    const auto& lay = basalt::kernels::cpu::expert_layout();
+    const auto& lay = stralith::kernels::cpu::expert_layout();
     double bytes = 0.0, ns = 0.0;
     for (size_t l = 0; l < fg.size() && 2 * l + 1 < st.size(); ++l) {
         if (fg[l] <= 0 || st[2 * l] == 0 || st[2 * l + 1] <= st[2 * l]) continue;
@@ -366,12 +366,12 @@ bool Engine::commit_settle(int c, std::string& e) {
     return ok;
 }
 
-bool Engine::window_parts(basalt::core::WindowParts& p) const {
+bool Engine::window_parts(stralith::core::WindowParts& p) const {
     // both chains' stages: the dedup guards against the two chains overlapping or a chain cycling (ver_same can be
     // its own next with split_same), so no Verifier is summed twice and a cycle stops the walk instead of looping
-    const basalt::core::Verifier* seen[16];
+    const stralith::core::Verifier* seen[16];
     int n_seen = 0;
-    const auto add = [&](const basalt::core::Verifier* v) {
+    const auto add = [&](const stralith::core::Verifier* v) {
         for (int i = 0; i < n_seen; ++i) {
             if (seen[i] == v) return false;
         }
@@ -383,14 +383,14 @@ bool Engine::window_parts(basalt::core::WindowParts& p) const {
         p.launch_ms += v->ms_launch;
         return true;
     };
-    for (const basalt::core::Verifier* v = &ver; v != nullptr && add(v); v = v->next_stage()) {}
-    for (const basalt::core::Verifier* v = &ver_b; v != nullptr && add(v); v = v->next_stage()) {}
+    for (const stralith::core::Verifier* v = &ver; v != nullptr && add(v); v = v->next_stage()) {}
+    for (const stralith::core::Verifier* v = &ver_b; v != nullptr && add(v); v = v->next_stage()) {}
     // the side time is not the verifier chains' own: take it from the shared clock's side totals so the gap lines
     // show measured side time instead of 0
-    const basalt::core::window_clock::Totals w = basalt::core::window_clock::read();
+    const stralith::core::window_clock::Totals w = stralith::core::window_clock::read();
     p.side_gpu_wait_ms = (double) w.side_gpu_wait / 1e6;
     p.side_cpu_ms = (double) w.side_cpu / 1e6;
     return true;
 }
 
-}  // namespace basalt::models::qwen4exp::serve
+}  // namespace stralith::models::qwen4exp::serve

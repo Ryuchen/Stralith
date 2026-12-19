@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 constexpr int kE = kWidth;
 constexpr int kQ = kHeads * kHeadDim;      // 3072
@@ -21,4 +21,4 @@ inline int64_t full_cells(int64_t context) { return context + kDsBlock; }
 
 void ws_need(const DsparkGeometry& d, size_t& partial, size_t& tickets);
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

@@ -2,14 +2,14 @@
 // layout and the Engram table, all from the pack's meta section (tools/convert/arch/hy4flash.py writes it).
 #pragma once
 
-#include "basalt/core/model_file.hpp"
+#include "stralith/core/model_file.hpp"
 
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
-namespace basalt::models::hy4flash {
+namespace stralith::models::hy4flash {
 
 struct Geometry {
     int n_layers = 0, n_embd = 0, n_vocab = 0, n_ff = 0, n_dense = 0;
@@ -79,4 +79,4 @@ struct Pack {
 /// engine does not run.
 bool open_pack(const std::string& path, Pack& p, std::string& err);
 
-}  // namespace basalt::models::hy4flash
+}  // namespace stralith::models::hy4flash

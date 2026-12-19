@@ -1,6 +1,6 @@
 // tests/program/script_guard_test.cpp - unit tests for Unicode script classification and ScriptGuard.
-#include "basalt/program/grammar/guard.hpp"
-#include "basalt/program/script_guard.hpp"
+#include "stralith/program/grammar/guard.hpp"
+#include "stralith/program/script_guard.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -19,7 +19,7 @@ void check(bool cond, const char* msg) {
     }
 }
 
-using namespace basalt::program;
+using namespace stralith::program;
 
 void test_defaults() {
     CommonOptions o;

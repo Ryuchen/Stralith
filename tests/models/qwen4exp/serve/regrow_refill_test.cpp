@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace {
-using namespace basalt::models::qwen4exp::serve;
+using namespace stralith::models::qwen4exp::serve;
 using Evicted = std::vector<std::pair<int32_t, int32_t>>;
 constexpr int32_t kOut = -1;
 

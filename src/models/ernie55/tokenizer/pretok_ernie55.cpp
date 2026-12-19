@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 using program::tokenizer::cpt_flag_table;
@@ -113,4 +113,4 @@ void pretok_ernie55(const char* text, size_t size, std::vector<size_t>& ends) {
     }
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

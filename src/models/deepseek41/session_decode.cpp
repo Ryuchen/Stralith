@@ -1,7 +1,7 @@
 // src/models/deepseek41/session_decode.cpp - Session drafting and decode windows, row resampling, logprobs, device bias and mask, and the draw prepare.
 #include "models/deepseek41/session_internal.hpp"
 
-namespace basalt::models::deepseek41 {
+namespace stralith::models::deepseek41 {
 
 model::Result Session::draft_begin(int32_t anchor, int64_t pos, int n) {
     if (!drafter_) return {model::Status::NotImplemented, "deepseek41: no drafter is loaded"};
@@ -176,7 +176,7 @@ model::Result Session::copy_logits(int row, float* out) {
     ToCard hc(*this, head_);
     const cudaStream_t st = stream_;
     cudaStreamSynchronize(st);
-    if (basalt::core::device_copy(out, logits_ + (size_t) row * g_.n_vocab, (size_t) g_.n_vocab * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess)
+    if (stralith::core::device_copy(out, logits_ + (size_t) row * g_.n_vocab, (size_t) g_.n_vocab * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess)
         return {model::Status::Error, "the head logits copy failed"};
     return {};
 }
@@ -292,7 +292,7 @@ void Session::dump(const char* name, int layer, int64_t pos, const void* dev, si
     if (dump_dir_.empty()) return;
     std::vector<char> h(bytes);
     cudaStreamSynchronize(stream_);
-    basalt::core::device_copy(h.data(), dev, bytes, cudaMemcpyDefault);   // device or mapped host memory
+    stralith::core::device_copy(h.data(), dev, bytes, cudaMemcpyDefault);   // device or mapped host memory
     const std::string path = dump_dir_ + "/" + name + "." + std::to_string(layer) + "." + std::to_string(pos) + ".bin";
     if (FILE* f = std::fopen(path.c_str(), "wb")) {
         std::fwrite(h.data(), 1, bytes, f);
@@ -315,4 +315,4 @@ void Session::engram_prev(int64_t pos, int32_t* prev) const {
     }
 }
 
-}  // namespace basalt::models::deepseek41
+}  // namespace stralith::models::deepseek41

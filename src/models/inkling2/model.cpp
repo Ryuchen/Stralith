@@ -1,38 +1,38 @@
 // src/models/inkling2/model.cpp - loads an Inkling 2 pack: every weight to the main card (with the layer split the later
 // layers' to the second), the embedding to mapped host memory, then the context sized from what the weights leave.
 #include "models/inkling2/model_internal.hpp"
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/device.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/device.hpp"
 #include "models/inkling2/caches.hpp"
 #include "models/inkling2/model.hpp"
 
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/core/start_refusal.hpp"
-#include "basalt/core/mapped_table.hpp"
-#include "basalt/core/vmm.hpp"
-#include "basalt/core/window_sync.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/log.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
-#include "basalt/prefill/peer_share.hpp"
-#include "basalt/prefill/q8_gemm.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/model/multi_gpu.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/core/start_refusal.hpp"
+#include "stralith/core/mapped_table.hpp"
+#include "stralith/core/vmm.hpp"
+#include "stralith/core/window_sync.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/log.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
+#include "stralith/prefill/peer_share.hpp"
+#include "stralith/prefill/q8_gemm.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/model/multi_gpu.hpp"
 #include "models/inkling2/loan_layout.hpp"
 #include "models/inkling2/plan_charge.hpp"
 #include "models/inkling2/prompt.hpp"
@@ -53,7 +53,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 // the plan's batch width and a lone slot's window follow the kernels' widths (plan_charge.hpp is CUDA-free for its test)
 static_assert(kPlanBatchRows == kBatchRows && kPlanSlotRows == kDecodeRows, "plan_charge.hpp follows kernels.hpp");
 namespace {
@@ -226,7 +226,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
     {
         const program::VramReserve reserve = program::resolve_vram_reserve(req.vram_reserve_given, req.vram_reserve_mib,
                                                                            models::kInkling2Reserve.mib, (int) (driver_floor() / kMiB));
-        program::log_vram_reserve("basalt inkling2", reserve);
+        program::log_vram_reserve("stralith inkling2", reserve);
         spare_ = reserve.how == program::VramReserve::How::Default ? 0 : (uint64_t) reserve.mib * kMiB;   // (0: each step's own default)
     }
     cudaGetDevice(&device_);
@@ -268,7 +268,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
         it.off = t->offset;
         it.bytes = t->bytes;
         core::MappedTable embd;
-        if (!core::alloc_mapped_or_vram(t->bytes, it, "basalt inkling2", "the token embedding",
+        if (!core::alloc_mapped_or_vram(t->bytes, it, "stralith inkling2", "the token embedding",
                                         [&](uint64_t b) { return device_buf(b); }, embd, err))
             return fail(err);
         embd_host_ = static_cast<uint16_t*>(embd.host);
@@ -314,7 +314,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
     // the first layer's q rows — and decode may then read them as they are (session_forward.cpp), while every other path keeps
     // the Q8_0 copy the loader rounds from the same tensor.
     trunk_bf16_ = trunk_bf16(pack_);
-    if (trunk_bf16_) log::info("basalt inkling2", "trunk: BF16 in the pack, decode reads it as BF16");
+    if (trunk_bf16_) log::info("stralith inkling2", "trunk: BF16 in the pack, decode reads it as BF16");
     for (int l = 0; l < g.n_layers; ++l) {
         LayerWeights& w = layers_[(size_t) l];
         ldev_ = card_device(card_of(l));   // the layer's weights on its card
@@ -419,7 +419,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
         }
         // the experts' layout; they load once the context has said how many stay on the card
         const ExpertLayer& el = pack_.experts[(size_t) l];
-        if (!basalt::kernels::native_expert_supported(el.gu_type, el.d_type, g.n_embd, g.n_ff_exp))
+        if (!stralith::kernels::native_expert_supported(el.gu_type, el.d_type, g.n_embd, g.n_ff_exp))
             return fail("layer " + std::to_string(l) + ": no grouped expert kernels for gate/up type " +
                         std::to_string(el.gu_type) + ", down type " + std::to_string(el.d_type));
         w.gu_type = el.gu_type;
@@ -442,12 +442,12 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
     uint64_t vision_modules = 0;
     if (req.vision) {
         size_t before = 0, after = 0, total_b = 0;
-        basalt::core::gpu_mem_info(&before, &total_b);
+        stralith::core::gpu_mem_info(&before, &total_b);
         if (!vis_.stage(pack_.vision, g.n_embd, err)) return fail("vision: " + err);
-        basalt::core::gpu_mem_info(&after, &total_b);
+        stralith::core::gpu_mem_info(&after, &total_b);
         vision_modules = std::min<uint64_t>(before > after ? before - after : 0, kCardSpare / 4);
         vis_.set_lender({[this](uint64_t bytes, std::string& e) { return lend_room(bytes, e); }, [this] { refill(); }});
-        basalt::log::info("basalt inkling2", "image encoder: %.2f GiB staged in page-locked RAM, 0 GiB of the card kept for it (its "
+        stralith::log::info("stralith inkling2", "image encoder: %.2f GiB staged in page-locked RAM, 0 GiB of the card kept for it (its "
                           "kernels' %.0f MiB inside the card's spare; a request's pictures borrow up to %.2f GiB of expert memory "
                           "and give it back)",
                           (double) vis_.weights_bytes() / (double) kGiB, (double) vision_modules / (double) kMiB,
@@ -529,7 +529,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
             for (int c = 0; c < 2; ++c) {
                 cudaSetDevice(card_device(c));
                 size_t f = 0, tb = 0;
-                basalt::core::gpu_mem_info(&f, &tb);
+                stralith::core::gpu_mem_info(&f, &tb);
                 fb[(size_t) c] = f;
             }
             cudaSetDevice(device_);
@@ -554,7 +554,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
         // go to RAM, just enough (spill.hpp). --expert-cache N keeps at most N on the card (a diagnostic).
         {
             size_t free_b = 0, total_b = 0;
-            if (const cudaError_t e = basalt::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
+            if (const cudaError_t e = stralith::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
                 return fail(std::string("cannot read the card's memory: ") + cudaGetErrorString(e));
             std::vector<uint64_t> stride;
             for (const LayerWeights& w : layers_) stride.push_back(w.expert_stride);
@@ -625,7 +625,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                                              core::kv_floor_size(req.kv_floor, asked, want, floor_shape(0).plan.conv))
                     return floor_refusal(asked);
                 if (fits(lo))
-                    basalt::log::warn("basalt inkling2", "slots: %d of the %d --max-running allows fit beside one conversation of "
+                    stralith::log::warn("stralith inkling2", "slots: %d of the %d --max-running allows fit beside one conversation of "
                                       "--max-context %lld on CUDA%d; the rest are not made",
                                       lo, asked, (long long) want, device_);
                 n_sess = lo;
@@ -637,7 +637,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
             uint64_t short_b = short_now();
             const size_t first_buffer = dev_.size();
             for (int attempt = 0;; ++attempt) {
-                basalt::log::info("basalt inkling2", "card plan: %.2f GiB free; experts %.2f GiB, the slots' own %.2f GiB (%.1f MiB each), "
+                stralith::log::info("stralith inkling2", "card plan: %.2f GiB free; experts %.2f GiB, the slots' own %.2f GiB (%.1f MiB each), "
                                   "shared and spare %.2f GiB, the least pool %.2f GiB",
                                   (double) free_b / (double) kGiB, (double) full / (double) kGiB,
                                   (double) (own_on(0) * (uint64_t) n_sess) / (double) kGiB, (double) own_on(0) / (double) kMiB,
@@ -662,7 +662,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                         heat_.start((size_t) g.n_layers * g.n_expert, g.n_expert, spill_.ram, visits);
                         uint64_t ram = 0;
                         for (int l = 0; l < g.n_layers; ++l) ram += (uint64_t) spill_.n_spill[(size_t) l] * stride[(size_t) l];
-                        basalt::log::info("basalt inkling2",
+                        stralith::log::info("stralith inkling2",
                                           "experts: %lld of %lld in RAM (%.2f GiB, the least routed%s), %.2f GiB on the card with %.0f MiB of "
                                           "prompt staging, so --max-context %lld fits",
                                           (long long) spill_.spilled, (long long) g.n_layers * g.n_expert, (double) ram / (double) kGiB,
@@ -674,14 +674,14 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                     if (!peer_open(req.gpus, err)) return {model::Status::Error, err};
                     int64_t held = 0;
                     for (int n : peer_n_) held += n;
-                    basalt::log::info("basalt inkling2", "gpu-mode peer: %lld of the %lld experts in RAM are on CUDA%d (%.2f GiB), %lld stay on the CPU",
+                    stralith::log::info("stralith inkling2", "gpu-mode peer: %lld of the %lld experts in RAM are on CUDA%d (%.2f GiB), %lld stay on the CPU",
                                       (long long) held, (long long) spill_.spilled, peer_->device(), (double) peer_bytes_ / (double) kGiB,
                                       (long long) (spill_.spilled - held));
                 }
                 compute_prefill_arena_();
                 if (!adaptive) {
                     if (model::Result r = load_experts(reads, file, experts); !r.ok()) return r;
-                    if (const cudaError_t e = basalt::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
+                    if (const cudaError_t e = stralith::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
                         return fail(std::string("cannot read the card's memory: ") + cudaGetErrorString(e));
                     if (model::Result r = size_pool(0, free_b); !r.ok()) return r;
                     break;
@@ -689,7 +689,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                 core::LoadPlan expert_reads;
                 const int expert_file = expert_reads.file_fd(fd_);
                 if (model::Result r = load_experts(expert_reads, expert_file, experts); !r.ok()) return r;
-                if (const cudaError_t e = basalt::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
+                if (const cudaError_t e = stralith::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
                     return fail(std::string("cannot read the card's memory: ") + cudaGetErrorString(e));
                 const model::Result budget = size_pool(0, free_b);
                 if (budget.ok()) {
@@ -699,13 +699,13 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                 if (attempt == 3) return budget;
                 const uint64_t shortfall = kept_on(0) + pool_on(0) - free_b;
                 short_b = retry_spill_need(full, has_spill_ ? spill_.device : full, shortfall, pool_on(0));
-                basalt::log::warn("basalt inkling2",
+                stralith::log::warn("stralith inkling2",
                                   "startup placement: %llu MiB short beside the requested context; replanning fixed experts (%d/3)",
                                   (unsigned long long) ((shortfall + kMiB - 1) / kMiB), attempt + 1);
                 expert_reads = {};
                 if (model::Result r = discard_start_experts(first_buffer); !r.ok()) return r;
                 experts = 0;
-                if (const cudaError_t e = basalt::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
+                if (const cudaError_t e = stralith::core::gpu_mem_info(&free_b, &total_b); e != cudaSuccess)
                     return fail(std::string("cannot read the card's memory after cleanup: ") + cudaGetErrorString(e));
                 short_b = std::max(short_b, short_now());
                 if (rank.empty() && !req.expert_profile.empty()) {
@@ -738,7 +738,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                     return (long long) lo;
                 };
                 const long long each = reach(n_sess);
-                basalt::log::info("basalt inkling2",
+                stralith::log::info("stralith inkling2",
                                   "KV pool%s: %.0f MiB, %lld positions across the %d slot%s (%lld a slot when all are full; one slot "
                                   "can reach %lld)",
                                   cards() > 1 ? (" on CUDA" + std::to_string(card_device(c))).c_str() : "",
@@ -746,7 +746,7 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
                                   reach(1));
             }
     }
-    basalt::log::info("basalt inkling2", "weights on the GPU: dense %.2f GiB, experts %.2f GiB; the embedding in %s (%.2f GiB)",
+    stralith::log::info("stralith inkling2", "weights on the GPU: dense %.2f GiB, experts %.2f GiB; the embedding in %s (%.2f GiB)",
                       (double) dense / (double) kGiB, (double) experts / (double) kGiB,
                       embd_host_ ? "host memory" : "VRAM",
                       (double) (n_vocab * n_embd * 2) / (double) kGiB);
@@ -759,4 +759,4 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan& 
     return r;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

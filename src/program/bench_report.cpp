@@ -1,4 +1,4 @@
-// src/program/bench_report.cpp - the basalt-bench report: the table, the community row and the JSON.
+// src/program/bench_report.cpp - the stralith-bench report: the table, the community row and the JSON.
 
 #include "bench_nvml.hpp"
 #include "bench_options.hpp"
@@ -6,7 +6,7 @@
 
 namespace {
 
-using basalt::program::json_quote;
+using stralith::program::json_quote;
 
 // Streaming JSON writer: commas and key/value pairing are tracked here.
 class JW {
@@ -46,7 +46,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
                  const Nvml& nvml, const std::vector<Nvml::Snap>& gpus_start, const std::vector<Result>& results,
                  const std::string& peer_line, const std::string& engine_args_text, const std::string& lossy,
                  const std::vector<std::string>& perf_args, const std::string& community_model, const Hardware& hw,
-                 const basalt::program::quality::Summary& quality, const KldGate& kld, bool do_perf, bool do_quality,
+                 const stralith::program::quality::Summary& quality, const KldGate& kld, bool do_perf, bool do_quality,
                  bool do_kld) {
     // ---- report
     const std::string model = arg_value(args, "--model");
@@ -78,7 +78,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
         power = fmt("%.0f W", primary.effective_power_limit_w());
     } else if (primary_bus.empty() && !gpus_start.empty() && gpus_start[0].effective_power_limit_w() > 0) {
         power = fmt("%.0f W", gpus_start[0].effective_power_limit_w());
-    } else if (const auto smi = basalt::platform::capture_output(
+    } else if (const auto smi = stralith::platform::capture_output(
                    {"nvidia-smi", "-i", primary_bus.empty() ? "0" : primary_bus,
                     "--query-gpu=power.limit,enforced.power.limit", "--format=csv,noheader,nounits"}, false);
                smi) {
@@ -88,7 +88,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
     // Under --community a discrete GPU cannot use --power-label; the community-row check below reports any unread limit.
     const bool primary_integrated = have_primary && primary.vram_gib <= 0;
     if (power == "unknown" && !primary_integrated && !o.community)
-        basalt::log::warn("basalt-bench", "the power limit could not be read; pass --power-label W");
+        stralith::log::warn("stralith-bench", "the power limit could not be read; pass --power-label W");
 
     // one table row per test: values over the repetitions
     struct Row {
@@ -139,7 +139,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
 
     std::string rep;
     if (o.format == "md" && do_perf) {
-        rep += fmt("basalt-bench  build %s  power limit %s%s\n\n", BASALT_BENCH_GIT, power.c_str(), lossy.empty() ? "" : "  LOSSY");
+        rep += fmt("stralith-bench  build %s  power limit %s%s\n\n", STRALITH_BENCH_GIT, power.c_str(), lossy.empty() ? "" : "  LOSSY");
         std::vector<std::array<std::string, 4>> cells;
         cells.push_back({"test", "t/s", "accept %", "draft len"});
         for (const Row& r : rows) {
@@ -166,7 +166,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
         }
     }
     std::string community_row;
-    basalt::program::CommunityRow crow;
+    stralith::program::CommunityRow crow;
     if (o.community) {
         // one aggregate per direction over the single cold pass: tokens over time summed across requests
         double pre_tps[2] = {0, 0}, pre_s[2] = {0, 0}, dec_tok = 0, dec_ms = 0;
@@ -180,7 +180,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
                 dec_tok += (double) x.d.generated;
                 dec_ms += x.d.decode_ms;
                 for (int k = 0; k < 3; ++k)
-                    if (x.name == basalt::program::kCommunityTestNames[k]) {
+                    if (x.name == stralith::program::kCommunityTestNames[k]) {
                         t_tok[k] += (double) x.d.generated;
                         t_ms[k] += x.d.decode_ms;
                         t_acc[k] += (double) x.d.accepted;
@@ -191,8 +191,8 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
         }
         std::string gpu_err;
         std::vector<std::pair<std::string, Nvml::Snap>> cards;
-        const uint64_t ram_b = basalt::platform::total_physical_memory();
-        for (const std::string& id : basalt::program::split_gpu_ids(info.count("gpus") ? info["gpus"] : "")) {
+        const uint64_t ram_b = stralith::platform::total_physical_memory();
+        for (const std::string& id : stralith::program::split_gpu_ids(info.count("gpus") ? info["gpus"] : "")) {
             Nvml::Snap g;
             if (!nvml.snap_bus(id, g) || g.name.empty()) {
                 gpu_err = "NVML could not read the GPU at " + id;
@@ -227,7 +227,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
         if (gpu_err.empty() && (pre_tps[0] <= 0 || pre_tps[1] <= 0 || dec_ms <= 0)) gpu_err = "a request reported no time";
         if (gpu_err.empty() && ram_b == 0) gpu_err = "the system RAM size could not be read";
         if (!gpu_err.empty()) {
-            basalt::log::error("basalt-bench", "cannot write the community row: %s", gpu_err.c_str());
+            stralith::log::error("stralith-bench", "cannot write the community row: %s", gpu_err.c_str());
             std::fputs(rep.c_str(), stdout);
             return 1;
         }
@@ -236,20 +236,20 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
         std::strftime(day, sizeof day, "%Y-%m-%d", std::localtime(&now));
         crow.submitter = o.submitter;
         crow.date = day;
-        crow.commit = BASALT_BENCH_GIT;
-        crow.engine_version = BASALT_VERSION;
+        crow.commit = STRALITH_BENCH_GIT;
+        crow.engine_version = STRALITH_VERSION;
         crow.preset = "community-1";
         crow.model = community_model;
         if (!info.count("kv") || info["kv"].empty()) {
-            basalt::log::error("basalt-bench", "cannot write the community row: the engine did not report its KV cache format");
+            stralith::log::error("stralith-bench", "cannot write the community row: the engine did not report its KV cache format");
             return 1;
         }
         crow.kv = info["kv"];
         crow.ram_gib = (double) ram_b / (double) (1ull << 30);
         crow.cpu = hw.cpu;
         crow.ram_gbps = hw.ram_gbps;
-        crow.os = basalt::platform::host_os_name();
-        crow.quant = info.count("quant") ? info["quant"] : basalt::program::kUnknownLabel;
+        crow.os = stralith::platform::host_os_name();
+        crow.quant = info.count("quant") ? info["quant"] : stralith::program::kUnknownLabel;
         crow.prefill_16k_tps = pre_tps[0];
         crow.prefill_64k_tps = pre_tps[1];
         crow.decode_tps = dec_tok / (dec_ms / 1000.0);
@@ -265,7 +265,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
             if (perf_args[k] == "--model") { ++k; continue; }
             crow.engine_args += (crow.engine_args.empty() ? "" : " ") + perf_args[k];
         }
-        community_row = basalt::program::community_row_text(crow);
+        community_row = stralith::program::community_row_text(crow);
         rep += "\n" + hardware_text(hw, cards);
         rep += fmt("\ncommunity-1: prefill 16K %.1f t/s (%.1f s), prefill 64K %.1f t/s (%.1f s), decode %.1f t/s (%.0f tokens in %.1f s), "
                    "each measured cold\n",
@@ -273,7 +273,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
     }
     if (o.format == "md" && do_quality) {
         rep += fmt("\nquality suite: %s (role=%s, top=%d, max_context=%d, boot=%d%s)\n",
-                   quality.ref_path.c_str(), basalt::program::quality::role_filter_name(quality.role),
+                   quality.ref_path.c_str(), stralith::program::quality::role_filter_name(quality.role),
                    quality.top_k, quality.max_context, quality.boot, quality.smoke ? ", smoke" : "");
         if (!quality.ran) {
             rep += "quality suite failed: " + quality.err + "\n";
@@ -313,10 +313,10 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
     if (o.format == "json") {
         JW j;
         j.begin_obj();
-        j.key("engine_version"); j.str(BASALT_VERSION);
-        j.key("commit"); j.str(BASALT_BENCH_GIT);
-        j.key("build_type"); j.str(BASALT_BENCH_BUILD_TYPE);
-        j.key("cuda_toolkit"); j.str(BASALT_BENCH_CUDA);
+        j.key("engine_version"); j.str(STRALITH_VERSION);
+        j.key("commit"); j.str(STRALITH_BENCH_GIT);
+        j.key("build_type"); j.str(STRALITH_BENCH_BUILD_TYPE);
+        j.key("cuda_toolkit"); j.str(STRALITH_BENCH_CUDA);
         j.key("power_limit"); j.str(power);
         j.key("repetitions"); j.integer(o.reps);
         j.key("driver"); j.str(nvml.driver());
@@ -376,7 +376,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
             } else {
                 j.key("tok_s"); j.num(tok_s(r.d));
                 j.key("tokens"); j.integer(r.d.generated);
-                j.key("token_ids_sha256"); j.str(basalt::program::sha256_hex(r.d.token_ids));
+                j.key("token_ids_sha256"); j.str(stralith::program::sha256_hex(r.d.token_ids));
                 j.key("decode_ms"); j.num(r.d.decode_ms);
                 j.key("drafted"); j.integer(r.d.offered);
                 j.key("accepted"); j.integer(r.d.accepted);
@@ -418,7 +418,7 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
             j.key("error"); j.str(quality.err);
             j.key("ref"); j.str(quality.ref_path);
             j.key("ref_model"); j.str(quality.ref_model);
-            j.key("role"); j.str(basalt::program::quality::role_filter_name(quality.role));
+            j.key("role"); j.str(stralith::program::quality::role_filter_name(quality.role));
             j.key("smoke"); j.boolean(quality.smoke);
             j.key("top_k"); j.integer(quality.top_k);
             j.key("max_context"); j.integer(quality.max_context);
@@ -482,29 +482,29 @@ int bench_report(const Options& o, const std::vector<std::string>& args, std::ma
     }
     std::fputs(rep.c_str(), stdout);
     if (!community_row.empty()) {
-        const std::string dir = o.community_dir.empty() ? std::string(BASALT_BENCH_SOURCE_DIR) + "/docs/community" : o.community_dir;
+        const std::string dir = o.community_dir.empty() ? std::string(STRALITH_BENCH_SOURCE_DIR) + "/docs/community" : o.community_dir;
         std::string why;
-        basalt::program::CommunityEdit edit;
+        stralith::program::CommunityEdit edit;
         bool added = false;
         std::error_code dir_ec;
         // a release build names the checkout of the machine that built it: never create that path here
         if (o.community_dir.empty() && !fs::is_directory(dir, dir_ec))
             why = "the checkout this build came from is not on this machine; give --community-dir DIR";
         else
-            added = basalt::program::community_write_run(dir, crow, why, &edit);
+            added = stralith::program::community_write_run(dir, crow, why, &edit);
         std::printf("\nCOMMUNITY ROW:\n%s\n", (added ? edit.row_text : community_row).c_str());
         std::fflush(stdout);
         if (added && edit.replaced) {
-            basalt::log::info("basalt-bench", "%s already held a run of this setup (submitter, model, quant, GPUs, CPU, RAM, system): it was overwritten",
+            stralith::log::info("stralith-bench", "%s already held a run of this setup (submitter, model, quant, GPUs, CPU, RAM, system): it was overwritten",
                               edit.path.c_str());
             if (!edit.notes.empty())
-                basalt::log::info("basalt-bench", "its notes were kept: \"%s\". Check they still apply to this run", edit.notes.c_str());
-            basalt::log::info("basalt-bench", "review the file, commit it and open a pull request (docs/community.md)");
+                stralith::log::info("stralith-bench", "its notes were kept: \"%s\". Check they still apply to this run", edit.notes.c_str());
+            stralith::log::info("stralith-bench", "review the file, commit it and open a pull request (docs/community.md)");
         } else if (added) {
-            basalt::log::info("basalt-bench", "the run was written to %s; review it, commit it and open a pull request (docs/community.md)",
+            stralith::log::info("stralith-bench", "the run was written to %s; review it, commit it and open a pull request (docs/community.md)",
                               edit.path.c_str());
         } else {
-            basalt::log::warn("basalt-bench", "the run was not written under %s (%s); save the row above as docs/community/runs/MODEL/ID.json "
+            stralith::log::warn("stralith-bench", "the run was not written under %s (%s); save the row above as docs/community/runs/MODEL/ID.json "
                               "(MODEL: the model name in lower case, ID: see docs/community.md), run python3 tools/check_benchmarks.py --fix on "
                               "docs/community and open a pull request (docs/community.md)", dir.c_str(), why.c_str());
         }

@@ -2,9 +2,9 @@
 // checks: the dequantized and packed operands, the preabsorbed attention and the prompt router against the decode one.
 #include "kernels_parity_common.hpp"
 
-#include "basalt/models/ernie55/kernels.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
-#include "basalt/kernels/bf16_gemv.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
+#include "stralith/kernels/bf16_gemv.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -144,7 +144,7 @@ void test_prefill_fast_kernels() {
         drx.upload(rx);
         drw.upload(rw_bf16);
         bf16_widen_f32(drw.ptr, drw_wide.ptr, (int64_t) rw_f.size(), nullptr);
-        basalt::kernels::bf16_gemv_fp32_mmvf_cols(drx.ptr, drw.ptr, dry_dec.ptr, RH, RN, RT, nullptr);
+        stralith::kernels::bf16_gemv_fp32_mmvf_cols(drx.ptr, drw.ptr, dry_dec.ptr, RH, RN, RT, nullptr);
         CUDA_CHECK(cudaDeviceSynchronize());
         std::vector<float> hw_wide(rw_f.size()), hy_dec((size_t) RT * RN);
         drw_wide.download(hw_wide);

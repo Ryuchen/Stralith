@@ -1,12 +1,12 @@
 // src/models/qwen35/loaded.cpp - the Qwen3.5 loader's members: planning, loading, card splits and the sessions it makes.
 #include "models/qwen35/loaded.hpp"
 #include "models/qwen35/sizing.hpp"
-#include "basalt/core/alloc_granule.hpp"
-#include "basalt/kernels/nvfp4_planes.hpp"
-#include "basalt/core/start_refusal.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/core/alloc_granule.hpp"
+#include "stralith/kernels/nvfp4_planes.hpp"
+#include "stralith/core/start_refusal.hpp"
+#include "stralith/core/vmm.hpp"
 
-namespace basalt::models::qwen35 {
+namespace stralith::models::qwen35 {
 
 // --vram-reserve-mib on this model: given as it is, none when unset (program/flag_rules.hpp)
 program::VramReserve vram_reserve(const model::LoadRequest& req) {
@@ -125,7 +125,7 @@ bool run_rope(const GgufFile& gg, dense::Geometry& g, const model::RopeFlags& ro
               std::string& err) {
     g.rope.scaling.freq_base = g.rope.theta;
     g.rope.scaling.orig_ctx = (double) (g.context_length > 0 ? g.context_length : 262144);
-    if (!model::resolve_rope_scaling(rope, model::rope_keys(gg, is_moe(gg) ? "qwen35moe" : "qwen35"), max_context, "basalt qwen35",
+    if (!model::resolve_rope_scaling(rope, model::rope_keys(gg, is_moe(gg) ? "qwen35moe" : "qwen35"), max_context, "stralith qwen35",
                                      g.rope.scaling, err)) {
         err = "qwen35: " + err;
         return false;
@@ -163,7 +163,7 @@ std::string Loaded::gpu_report(int card) const {
 model::Result Loaded::plan(const model::LoadRequest& req, core::LoadPlan& reads, std::vector<std::unique_ptr<model::ModelSession>>&) {
     std::string err;
     if (req.paths.empty()) return {model::Status::Error, "qwen35: no model path"};
-    program::log_vram_reserve("basalt qwen35", vram_reserve(req));
+    program::log_vram_reserve("stralith qwen35", vram_reserve(req));
     if (!plan_load(req, reads, err)) return {model::Status::Error, err};
     return {};
 }
@@ -173,7 +173,7 @@ model::Result Loaded::attach(const model::LoadRequest& req, std::vector<std::uni
     if (stage_.device >= 0) {
         std::string err;
         if (!dense::warm_prompt_split(*model_, err)) return {model::Status::Error, err};
-        core::log_prompt_split("basalt qwen35", {stage_});
+        core::log_prompt_split("stralith qwen35", {stage_});
     }
     const uint64_t reserve = (uint64_t) vram_reserve(req).mib << 20;
     for (int i = 0; i < std::max(req.sessions, 1); ++i) {
@@ -181,7 +181,7 @@ model::Result Loaded::attach(const model::LoadRequest& req, std::vector<std::uni
         // with the KV pool a slot costs nothing idle: slots past the first are made while the pool still holds one
         // conversation of the whole context (running slots are admitted by its pages)
         if (i > 0 && !dense::room_for_session(*model_, reserve)) {
-            basalt::log::info("basalt qwen35", "%d slots of %d: the next would leave the KV pool short of one conversation "
+            stralith::log::info("stralith qwen35", "%d slots of %d: the next would leave the KV pool short of one conversation "
                               "of the whole context", i, req.sessions);
             break;
         }
@@ -223,7 +223,7 @@ bool Loaded::plan_load(const model::LoadRequest& req, core::LoadPlan& reads, std
     o.kv_pool = req.gpus.mode != program::GpuMode::Split && o.kv_resident == 0;
     o.kv_floor = o.kv_pool ? req.kv_floor : 0;
     if (!o.kv_pool && req.kv_floor != 0)
-        basalt::log::info("basalt qwen35", "--kv-pool %s: with %s every slot's cells for the whole --max-context are allocated at start and "
+        stralith::log::info("stralith qwen35", "--kv-pool %s: with %s every slot's cells for the whole --max-context are allocated at start and "
                           "held, so the floor is held already", core::kv_floor_text(req.kv_floor).c_str(),
                           req.gpus.mode == program::GpuMode::Split ? "a layer split" : "--kv-resident");
     const bool want_block = o.drafter == dense::Drafter::Block, want_mtp = o.drafter == dense::Drafter::Mtp;
@@ -259,7 +259,7 @@ bool Loaded::plan_load(const model::LoadRequest& req, core::LoadPlan& reads, std
             embd_dev_ = p;
             return p;
         };
-        if (!core::alloc_mapped_or_vram(embd_bytes, embd_it, "basalt qwen35", "the token embedding", alloc_embd, embd, err))
+        if (!core::alloc_mapped_or_vram(embd_bytes, embd_it, "stralith qwen35", "the token embedding", alloc_embd, embd, err))
             return false;
     }
     embd_ = embd.host;
@@ -366,12 +366,12 @@ bool Loaded::plan_load(const model::LoadRequest& req, core::LoadPlan& reads, std
         d.present = true;
     }
     size_t free_b = 0, total_b = 0;
-    basalt::core::gpu_mem_info(&free_b, &total_b);
-    basalt::log::info("basalt qwen35", "%zu tensors, %.2f GiB on the GPU, %.2f GiB of embedding in %s; "
+    stralith::core::gpu_mem_info(&free_b, &total_b);
+    stralith::log::info("stralith qwen35", "%zu tensors, %.2f GiB on the GPU, %.2f GiB of embedding in %s; "
                       "%.2f GiB free", n_tensors_, (double) dev_bytes_ / 1073741824.0, (double) embd_bytes / 1073741824.0,
                       embd_ ? "page-locked RAM" : "VRAM", (double) free_b / 1073741824.0);
     if (split_at_ > 0 && !many)
-        basalt::log::info("basalt qwen35", "layer split: %.2f GiB of layers %d-%d on CUDA%d", (double) peer_bytes_ / 1073741824.0, split_at_,
+        stralith::log::info("stralith qwen35", "layer split: %.2f GiB of layers %d-%d on CUDA%d", (double) peer_bytes_ / 1073741824.0, split_at_,
                           g.n_layers - 1, req.gpus.cards[1].device);
     o.host_embedding_bytes = embd_ ? embd_bytes : 0;
     o.gpu_weight_bytes = dev_bytes_ + peer_bytes_ + (embd_dev_ ? embd_bytes : 0);
@@ -395,13 +395,13 @@ bool Loaded::plan_load(const model::LoadRequest& req, core::LoadPlan& reads, std
                              : split_at_ > 0           ? dense::stage_main_bytes(g, w.dflash)
                                                        : dense::prompt_split_main_bytes(g, w.dflash, o.max_context));
     if (const uint64_t host_b = dense::session_host_bytes(g, o.max_context, o.kv_format(), o.kv_resident))
-        basalt::log::info("basalt qwen35", "K/V streaming: %lld of %lld cells per attention layer in VRAM, %.2f GiB in page-locked "
+        stralith::log::info("stralith qwen35", "K/V streaming: %lld of %lld cells per attention layer in VRAM, %.2f GiB in page-locked "
                           "RAM per slot", (long long) dense::resident_cells(o.max_context, o.kv_resident), (long long) o.max_context,
                           (double) host_b / 1073741824.0);
     const uint64_t reserve = (uint64_t) vram_reserve(req).mib << 20;
     const uint64_t spare_b = reserve + (512ull << 20);
     if (need_b + spare_b > free_b) {
-        err = basalt::core::refuse_settings("qwen35: " + std::to_string((long long) o.sessions) + " session(s) of " +
+        err = stralith::core::refuse_settings("qwen35: " + std::to_string((long long) o.sessions) + " session(s) of " +
                                             std::to_string((long long) o.max_context) + " cells need " +
                                             std::to_string((unsigned long long) (need_b >> 20)) + " MiB, " +
                                             std::to_string((unsigned long long) (free_b >> 20)) +
@@ -445,7 +445,7 @@ bool Loaded::plan_cards(const GgufFile& gg, const dense::Geometry& g, const dens
     uint64_t all = s.fixed[0];
     for (uint64_t b : s.layer) all += b;
     if (all > s.room[0]) {
-        err = basalt::core::refuse_settings("gpu-mode peer: Qwen3.8-27B and its cells need " + model::gib(all) + " on " +
+        err = stralith::core::refuse_settings("gpu-mode peer: Qwen3.8-27B and its cells need " + model::gib(all) + " on " +
                                             req.gpus.cards[0].label + ", " + model::gib(s.room[0]) +
                                             " free; use gpu-mode split or lower --max-context or --max-running");
         return false;
@@ -468,7 +468,7 @@ model::SplitSpec Loaded::split_spec(const model::GpuCards& c) const {
     for (const model::GpuCards::Card& card : c.cards) {
         size_t free_b = 0, total = 0;
         const core::OnDevice on(card.device);
-        basalt::core::gpu_mem_info(&free_b, &total);
+        stralith::core::gpu_mem_info(&free_b, &total);
         free.push_back(free_b);
     }
     return plan_pack(*gg_, *geo_, *opt_, *bd_, free, vram_reserve(*req_).mib);
@@ -499,7 +499,7 @@ bool Loaded::split_place(const model::SplitCut& cut, const std::vector<int>& dev
                       (double) cut.need[i] / 1073741824.0, devices[i], i + 1 == devices.size() ? "" : ",");
         line += buf;
     }
-    basalt::log::info("basalt qwen35", "%s", line.c_str());
+    stralith::log::info("stralith qwen35", "%s", line.c_str());
     return true;
 }
 
@@ -836,4 +836,4 @@ bool Loaded::linear(const GgufFile& gg, const std::string& base, int64_t rows, i
     return true;
 }
 
-}  // namespace basalt::models::qwen35
+}  // namespace stralith::models::qwen35

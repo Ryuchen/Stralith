@@ -1,13 +1,13 @@
-#include "basalt/core/device_copy.hpp"
+#include "stralith/core/device_copy.hpp"
 #include "common.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/models/qwen4exp/decode/gdn_head_split.hpp"
-#include "basalt/platform/compiler.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/models/qwen4exp/decode/gdn_head_split.hpp"
+#include "stralith/platform/compiler.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/log.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 using namespace verify_detail;
 
 std::string Verifier::profile_report() {
@@ -146,7 +146,7 @@ std::string DecodeEvents::report() {
                                 "window", "run entry>launch"};
     std::string out;
     char b[400];
-    std::snprintf(b, sizeof b, "basalt decode events (GPU ms, %zu windows; median / mean):", v[0].size());
+    std::snprintf(b, sizeof b, "stralith decode events (GPU ms, %zu windows; median / mean):", v[0].size());
     out = b;
     for (int i = 0; i < 8; ++i) {
         if (v[i].empty()) continue;
@@ -247,7 +247,7 @@ std::string DecodeEvents::report() {
 
 void Verifier::collect_profile() {
     const ModelGeometry& g = *g_;
-    basalt::core::device_copy(prof_h_.data(), prof_, prof_h_.size() * 8, cudaMemcpyDeviceToHost);
+    stralith::core::device_copy(prof_h_.data(), prof_, prof_h_.size() * 8, cudaMemcpyDeviceToHost);
     const int64_t L = g.n_layers;
     auto at = [&](int64_t l, int i) { return prof_h_[(size_t) (l * kProfPer + i)]; };
     // the derived columns read stamps the hc-read kernels write themselves or the next layer's first; a slot no kernel
@@ -290,8 +290,8 @@ void Verifier::collect_profile() {
 #ifdef STRALITH_LOCAL
     // Solo decode can bypass the batch reporter. Match the --wait-stats interval.
     if (prof_windows_ == 200)
-        basalt::log::raw("stralith GPU stages (ms/window):%s\n", profile_report().c_str());
+        stralith::log::raw("stralith GPU stages (ms/window):%s\n", profile_report().c_str());
 #endif
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

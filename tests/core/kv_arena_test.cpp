@@ -3,9 +3,9 @@
 // (a KV floor, --kv-pool full|N) the cells, bytes and cuts are the same and the floor's pages never leave the process.
 // Needs a CUDA device with virtual memory management (exits 77 without one: the arena then allocates whole and gives
 // nothing back).
-#include "basalt/models/qwen4exp/decode/kv_arena.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/vmm.hpp"
+#include "stralith/models/qwen4exp/decode/kv_arena.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/vmm.hpp"
 
 #include <cuda_runtime.h>
 
@@ -22,7 +22,7 @@ int fail(const char* what, const std::string& err = "") {
 
 size_t free_vram() {
     size_t f = 0, t = 0;
-    basalt::core::gpu_mem_info(&f, &t);
+    stralith::core::gpu_mem_info(&f, &t);
     return f;
 }
 
@@ -45,7 +45,7 @@ int main() {
     // INT8 geometry of one QSA layer: per page of 64 cells, 4 KV heads x 128 codes (K, V) and 2 scales each (K, V)
     constexpr int64_t kPage = 64, kPages = 4096;
     const std::vector<uint64_t> page_bytes = {kPage * 4 * 128, kPage * 4 * 128, kPage * 4 * 2 * 2, kPage * 4 * 2 * 2};
-    basalt::core::KvArena a;
+    stralith::core::KvArena a;
     std::string err;
     if (!a.open(page_bytes, kPages, kPage, err)) return fail("open", err);
     if (a.flat()) {
@@ -94,7 +94,7 @@ int main() {
         constexpr uint64_t kRow = 512, kTab = 128;
         std::vector<uint8_t> table((size_t) (kPages * kTab));
         for (size_t i = 0; i < table.size(); ++i) table[i] = (uint8_t) (i * 7 + 3);
-        basalt::core::KvArena b;
+        stralith::core::KvArena b;
         if (!b.open({kPage * 64, kRow, kPage * kTab / 64}, kPages, kPage, err, {0, 2 * kRow, 0})) return fail("open tail", err);
         b.set_contents(2, table);
         if (!b.map(1, err) || b.cells() < kPage) return fail("map one page", err);
@@ -119,7 +119,7 @@ int main() {
     // on a grid, one deep map is given back to the first grid line at or above the cut, the cells below kept
     {
         constexpr int64_t kGrid = 128 * kPage;
-        basalt::core::KvArena d;
+        stralith::core::KvArena d;
         if (!d.open(page_bytes, kPages, kPage, err)) return fail("open grid", err);
         d.set_extent_cells(kGrid);
         if (!d.map(kGrid, err) || !d.map(8 * kGrid, err) || d.cells() < 8 * kGrid) return fail("map grid", err);
@@ -127,7 +127,7 @@ int main() {
         if (!d.unmap(2 * kGrid + 1, err) || d.cells() != 3 * kGrid || d.mapped_bytes() != d.bytes_for(3 * kGrid))
             return fail("unmap to the grid", err);
         if (!all(d.array(0), 3 * kGrid / kPage * page_bytes[0], 0x5a)) return fail("kept below the grid line");
-        basalt::core::KvArena one;
+        stralith::core::KvArena one;
         if (!one.open(page_bytes, kPages, kPage, err) || !one.map(kGrid, err) || !one.map(8 * kGrid, err) ||
             !one.unmap(2 * kGrid + 1, err) || one.mapped_bytes() != one.bytes_for(8 * kGrid))
             return fail("one mapping per call stays", err);
@@ -136,7 +136,7 @@ int main() {
     // and an extent that starts one cell past a cut stays
     {
         constexpr int64_t kGrid = 128 * kPage;
-        basalt::core::KvArena e;
+        stralith::core::KvArena e;
         if (!e.open(page_bytes, kPages, kPage, err)) return fail("open unmap_bytes", err);
         e.set_extent_cells(kGrid);
         if (!e.map(kGrid, err) || !e.map(8 * kGrid, err)) return fail("map unmap_bytes", err);
@@ -157,15 +157,15 @@ int main() {
     // that comes back is zero when it is taken again; above it the pages go back to the driver
     {
         constexpr int64_t kGrid = 128 * kPage;
-        const uint64_t gran = basalt::core::vmm::granularity();
-        basalt::core::KvReservoir res;
-        if (!res.open(gran, basalt::core::vmm_page_source())) return fail("open the reservoir");
+        const uint64_t gran = stralith::core::vmm::granularity();
+        stralith::core::KvReservoir res;
+        if (!res.open(gran, stralith::core::vmm_page_source())) return fail("open the reservoir");
         int dev = 0;
         if (cudaGetDevice(&dev) != cudaSuccess) return fail("the current device");
-        basalt::core::KvArena r, plain;   // `r` is opened with the card's reservoir set, `plain` without one
-        basalt::core::KvArena::set_card_reservoir(dev, &res);
+        stralith::core::KvArena r, plain;   // `r` is opened with the card's reservoir set, `plain` without one
+        stralith::core::KvArena::set_card_reservoir(dev, &res);
         const bool opened = r.open(page_bytes, kPages, kPage, err);
-        basalt::core::KvArena::set_card_reservoir(dev, nullptr);
+        stralith::core::KvArena::set_card_reservoir(dev, nullptr);
         if (!opened || !plain.open(page_bytes, kPages, kPage, err)) return fail("open with a reservoir", err);
         r.set_extent_cells(kGrid);
         plain.set_extent_cells(kGrid);
@@ -177,7 +177,7 @@ int main() {
         if (!r.map(kGrid, err) || !plain.map(kGrid, err) || !same()) return fail("map before the floor", err);
         if (res.owned_bytes() != r.mapped_bytes() || res.free_bytes() != 0) return fail("the arena's pages are the reservoir's");
         const uint64_t floor = r.bytes_for(4 * kGrid);
-        if (!res.hold(floor, gran, basalt::core::vmm_page_source(), err)) return fail("hold the floor", err);
+        if (!res.hold(floor, gran, stralith::core::vmm_page_source(), err)) return fail("hold the floor", err);
         if (res.owned_bytes() != floor || res.free_bytes() != floor - r.mapped_bytes()) return fail("the cells backed before count toward the floor");
         // inside the floor
         const size_t held = free_beside();

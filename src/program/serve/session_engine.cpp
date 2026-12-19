@@ -2,11 +2,11 @@
 // commands, and run_session.
 #include "session_runtime.hpp"
 
-namespace basalt::program::serve {
+namespace stralith::program::serve {
 
 int SessionRuntime::init_before_input() {
     if (sessions_.size() != (size_t) std::max(o.batch, 1)) {   // the start makes one per slot
-        basalt::log::error("basalt serve", "the model has %zu sessions for %d slots", sessions_.size(), std::max(o.batch, 1));
+        stralith::log::error("stralith serve", "the model has %zu sessions for %d slots", sessions_.size(), std::max(o.batch, 1));
         return 1;
     }
     // one policy for the solo windows and one for the batch windows, whose rounds cost differently; --reproducible
@@ -22,26 +22,26 @@ int SessionRuntime::init_before_input() {
     conversations.emplace((size_t) o.conversation_cache_mib << 20, (size_t) o.conversation_cache_slots,
                           o.conversation_cache_eviction == CommonOptions::ConversationEviction::Value);
     if (o.conversation_cache_mib > 0 && o.conversation_cache_eviction == CommonOptions::ConversationEviction::Value)
-        basalt::log::info("basalt serve", "conversation cache: value eviction, the least expected prefill saved per MiB leaves first");
+        stralith::log::info("stralith serve", "conversation cache: value eviction, the least expected prefill saved per MiB leaves first");
     // Parked conversations are the one host region here nothing else pins, so left alone the OS compresses them
     // and every restore is paid for in major faults.
     conversations->enable_default_lock();
     if (o.conversation_cache_disk_mib > 0) {
         const auto t0 = Clock::now();
-        std::string text = "basalt conversation state " + model_.desc().arch + " vision_in_engine " + (o.vision_in_engine ? "1" : "0");
-        if (const std::string rope = basalt::model::rope_flag_words(o.rope); !rope.empty()) text += " " + rope;
-        const uint64_t identity = basalt::core::conversation_store_hash_file(
-            o.model, basalt::core::conversation_store_hash(text.data(), text.size(), 1));
+        std::string text = "stralith conversation state " + model_.desc().arch + " vision_in_engine " + (o.vision_in_engine ? "1" : "0");
+        if (const std::string rope = stralith::model::rope_flag_words(o.rope); !rope.empty()) text += " " + rope;
+        const uint64_t identity = stralith::core::conversation_store_hash_file(
+            o.model, stralith::core::conversation_store_hash(text.data(), text.size(), 1));
         std::string de;
         disk.set_row_cells(session().disk_row_cells());
         if (o.prompt_cache <= 0) {
-            basalt::log::warn("basalt serve", "conversation cache on disk off: --prompt-cache 0");
+            stralith::log::warn("stralith serve", "conversation cache on disk off: --prompt-cache 0");
         } else if (!disk.open(o.conversation_cache_dir, identity, (uint64_t) o.conversation_cache_disk_mib << 20, de)) {
-            basalt::log::warn("basalt serve", "conversation cache on disk off: %s", de.c_str());
+            stralith::log::warn("stralith serve", "conversation cache on disk off: %s", de.c_str());
         } else {
             conversations->set_spill(true);
             const auto st = disk.stats();
-            basalt::log::info("basalt serve", "conversation cache on disk: %s, %zu conversations of this model "
+            stralith::log::info("stralith serve", "conversation cache on disk: %s, %zu conversations of this model "
                               "(%.2f GiB), budget %lld MiB, at most %lld MiB of RAM on their way to it, indexed in "
                               "%.0f ms", o.conversation_cache_dir.c_str(), st.files, (double) st.bytes / 1073741824.0,
                               (long long) o.conversation_cache_disk_mib, (long long) o.conversation_cache_disk_queue_mib,
@@ -51,31 +51,31 @@ int SessionRuntime::init_before_input() {
     if (o.grammar) {   // the token texts the grammar walks, read from the pack's tokenizer files
         std::vector<uint8_t> vj, tj;
         std::string gerr;
-        basalt::program::grammar::PackVocab pv;
+        stralith::program::grammar::PackVocab pv;
         std::vector<int32_t> ends(o.eos_ids.begin(), o.eos_ids.end());
-        if (!basalt::core::read_range(model_file.range("tokenizer/vocab.json"), vj, gerr) ||
-            !basalt::core::read_range(model_file.range("tokenizer/token_type.json"), tj, gerr) ||
-            !basalt::program::grammar::vocab_from_pack(std::string_view((const char*) vj.data(), vj.size()),
+        if (!stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, gerr) ||
+            !stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, gerr) ||
+            !stralith::program::grammar::vocab_from_pack(std::string_view((const char*) vj.data(), vj.size()),
                                                        std::string_view((const char*) tj.data(), tj.size()),
                                                        (size_t) n_vocab, ends, pv, gerr)) {
-            basalt::log::error("basalt serve", "--grammar on: %s", gerr.c_str());
+            stralith::log::error("stralith serve", "--grammar on: %s", gerr.c_str());
             return 2;
         }
         vocab_ = std::move(pv);
     }
     {
-        auto sv = std::make_shared<basalt::program::ScriptVocab>();
+        auto sv = std::make_shared<stralith::program::ScriptVocab>();
         if (vocab_ && vocab_->vocab) {
             sv->build(*vocab_->vocab);
         } else {
             std::vector<uint8_t> vj, tj;
             std::string serr;
             std::vector<std::string> bytes;
-            basalt::program::grammar::PackVocab markers;
+            stralith::program::grammar::PackVocab markers;
             std::vector<int32_t> ends(o.eos_ids.begin(), o.eos_ids.end());
-            if (basalt::core::read_range(model_file.range("tokenizer/vocab.json"), vj, serr) &&
-                basalt::core::read_range(model_file.range("tokenizer/token_type.json"), tj, serr) &&
-                basalt::program::grammar::decode_pack_bytes(std::string_view((const char*) vj.data(), vj.size()),
+            if (stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, serr) &&
+                stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, serr) &&
+                stralith::program::grammar::decode_pack_bytes(std::string_view((const char*) vj.data(), vj.size()),
                                                             std::string_view((const char*) tj.data(), tj.size()),
                                                             (size_t) n_vocab, ends, bytes, markers, serr)) {
                 sv->build(bytes, ends);
@@ -90,32 +90,32 @@ int SessionRuntime::init_before_input() {
 // benchmark row records
 std::string SessionRuntime::identity_words() const {
     std::string ids;
-    for (const basalt::model::GpuCards::Card& c : o.gpus.cards) {
+    for (const stralith::model::GpuCards::Card& c : o.gpus.cards) {
         const int d = c.device;
         std::string bus;
-        if (basalt::core::device_pci_bus_id(d, bus)) ids += (ids.empty() ? "" : ",") + bus;
+        if (stralith::core::device_pci_bus_id(d, bus)) ids += (ids.empty() ? "" : ",") + bus;
     }
-    const std::string quant = basalt::program::identify_pack(model_file).quant;
+    const std::string quant = stralith::program::identify_pack(model_file).quant;
     return "quant=" + quant + " gpus=" + ids + " ";
 }
 
 int SessionRuntime::init_after_input() {
     if (!reserve_checkpoints()) return 1;
     for (auto& s : sessions_)
-        if (const basalt::model::Result r = s->prepare(); !r.ok()) {
-            basalt::log::error("basalt serve", "%s", r.message.c_str());
+        if (const stralith::model::Result r = s->prepare(); !r.ok()) {
+            stralith::log::error("stralith serve", "%s", r.message.c_str());
             return 1;
         }
     note_free_vram();
     start_guard();
     // whether the in-engine encoder reads video: FFmpeg found, for a model that reads the shared patches
-    if (o.vision_in_engine && sessions_[0]->reads_patches()) std::printf("%s\n", basalt::vision::video_line().c_str());
+    if (o.vision_in_engine && sessions_[0]->reads_patches()) std::printf("%s\n", stralith::vision::video_line().c_str());
     std::printf("INFO %s%s\n", (identity_words() + sessions_[0]->info_words()).c_str(),
                 sessions_[0]->prefill_yieldable() ? " prefill_yield_media=1 media_cache=1" : " media_cache=1");
     kv_ceiling_note();
     std::printf("READY %lld stop\n", (long long) o.max_context);
     std::fflush(stdout);
-    basalt::core::progress_at("idle");
+    stralith::core::progress_at("idle");
     return 0;
 }
 
@@ -129,7 +129,7 @@ void SessionRuntime::print_info() {
                                           : std::string();
     const std::string resident = o.resident_budget_given
         ? " resident_budget_requested_bytes=" + std::to_string(o.resident_budget) : std::string();
-    std::printf("INFO logit_bias=%lld context=%lld spec=%d mtp_max=%d lookup=%d%s%s engine=" BASALT_VERSION "\n",
+    std::printf("INFO logit_bias=%lld context=%lld spec=%d mtp_max=%d lookup=%d%s%s engine=" STRALITH_VERSION "\n",
                 (long long) n_vocab, (long long) o.max_context, o.spec, o.mtp_max_t, lookup_on() ? o.suffix_draft : 0,
                 slots.c_str(), resident.c_str());
 }
@@ -164,7 +164,7 @@ bool SessionRuntime::vram_command(const std::string& cmd, std::string& e, bool, 
         }
     }
     int64_t slots = 0;
-    if (const basalt::model::Result r = session().set_vram_reserve(reserve, slots); !r.ok()) {
+    if (const stralith::model::Result r = session().set_vram_reserve(reserve, slots); !r.ok()) {
         e = r.message;
         return false;
     }
@@ -173,22 +173,22 @@ bool SessionRuntime::vram_command(const std::string& cmd, std::string& e, bool, 
 
 void SessionRuntime::sleep_command(bool down, std::string& e, std::string& reply) {
     int64_t slots = -1;
-    if (const basalt::model::Result r = session().set_low_memory(down, slots); !r.ok()) {
+    if (const stralith::model::Result r = session().set_low_memory(down, slots); !r.ok()) {
         e = r.message;
         return;
     }
     model_reply(-1, slots, &reply);
 }
 
-int run_session(CommonOptions& o, basalt::core::ModelFile& file, const basalt::model::ModelAdapter& adapter,
-                basalt::model::Started& started) {
-    basalt::core::progress_at("starting the session");
+int run_session(CommonOptions& o, stralith::core::ModelFile& file, const stralith::model::ModelAdapter& adapter,
+                stralith::model::Started& started) {
+    stralith::core::progress_at("starting the session");
     std::string err;
     SessionRuntime runtime(o, file, err, started);
-    const basalt::core::GpuLeftRunningExit left_running;
+    const stralith::core::GpuLeftRunningExit left_running;
     runtime.pre_ = adapter.pretokenizer();
     runtime.pres_ = adapter.pretokenizers();
     return runtime.execute();
 }
 
-}  // namespace basalt::program::serve
+}  // namespace stralith::program::serve

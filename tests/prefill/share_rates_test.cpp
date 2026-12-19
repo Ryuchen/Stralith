@@ -1,16 +1,16 @@
 // tests/prefill/share_rates_test.cpp - the layer's share rates from two cards' rates and the geometry (host only).
-#include "basalt/prefill/peer_share.hpp"
+#include "stralith/prefill/peer_share.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <vector>
 
-using basalt::prefill::kMmqMacsPerSmCycle;
-using basalt::prefill::share_rates;
-using basalt::prefill::peer_plan;
-using basalt::prefill::peer_take;
-using basalt::prefill::SharePlan;
-using basalt::prefill::ShareRates;
+using stralith::prefill::kMmqMacsPerSmCycle;
+using stralith::prefill::share_rates;
+using stralith::prefill::peer_plan;
+using stralith::prefill::peer_take;
+using stralith::prefill::SharePlan;
+using stralith::prefill::ShareRates;
 
 static int g_fail = 0;
 #define CHECK(c)                                                          \

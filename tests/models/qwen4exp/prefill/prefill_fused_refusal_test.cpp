@@ -7,13 +7,13 @@
 // not.  The geometry is the active shape's, with a small expert count and layer range; the layout is loaded
 // process-wide, because the fp4 and MXFP8 paths read their layer's row at construction.  Exit 77 without a CUDA
 // device.  The struct's name is the friend declaration prefill.hpp makes for it (the WeightTableFixture pattern).
-#include "basalt/models/qwen4exp/prefill/prefill.hpp"
-#include "basalt/models/qwen4exp/decode/layout.hpp"
-#include "basalt/models/qwen4exp/decode/layer.hpp"
-#include "basalt/models/qwen4exp/decode/session.hpp"
-#include "basalt/models/qwen4exp/shape.hpp"
-#include "basalt/core/expert_cache.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/prefill/prefill.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/decode/session.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
+#include "stralith/core/expert_cache.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
 #include "models/qwen4exp/prefill/run.hpp"
 #include "models/qwen4exp/prefill/experts.hpp"
 
@@ -26,13 +26,13 @@
 #include <vector>
 
 namespace {
-namespace cpu = basalt::kernels::cpu;
-using basalt::core::ExpertCache;
-using basalt::core::ModelGeometry;
-using basalt::core::QsaState;
-using basalt::core::SessionState;
-using basalt::core::WeightTable;
-using basalt::prefill::Prefill;
+namespace cpu = stralith::kernels::cpu;
+using stralith::core::ExpertCache;
+using stralith::core::ModelGeometry;
+using stralith::core::QsaState;
+using stralith::core::SessionState;
+using stralith::core::WeightTable;
+using stralith::prefill::Prefill;
 
 constexpr int64_t LAYERS = 2, NEXP = 16, LIVE = 4, CHUNK = 256;
 constexpr int kNvfp4 = 40;
@@ -55,7 +55,7 @@ bool load_layout(int embd, int ff, std::string& err) {
 }  // namespace
 
 // in the befriending class's namespace, as the WeightTableFixture pattern does
-namespace basalt::prefill {
+namespace stralith::prefill {
 
 struct PrefillFusedRefusalTest {
     static int run() {
@@ -65,7 +65,7 @@ struct PrefillFusedRefusalTest {
             return 77;
         }
         std::string err;
-        const auto s = basalt::models::qwen4exp::active_shape();
+        const auto s = stralith::models::qwen4exp::active_shape();
         if (!load_layout(s.embd, s.ff, err)) {
             std::printf("FAIL: layout: %s\n", err.c_str());
             return 1;
@@ -140,6 +140,6 @@ struct PrefillFusedRefusalTest {
     }
 };
 
-}  // namespace basalt::prefill
+}  // namespace stralith::prefill
 
-int main() { return basalt::prefill::PrefillFusedRefusalTest::run(); }
+int main() { return stralith::prefill::PrefillFusedRefusalTest::run(); }

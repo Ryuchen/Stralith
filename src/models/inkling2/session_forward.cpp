@@ -1,7 +1,7 @@
 // src/models/inkling2/session_forward.cpp - a session's forward: scratch allocation, layer visits, the side lanes, the head and the batch's admit and complete.
 #include "models/inkling2/session_internal.hpp"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 
 // On the current device.
 void* Session::alloc(size_t bytes, bool& ok) {
@@ -296,7 +296,7 @@ void Session::run_layer(const Visit& v, const float* hid, const float* const* bl
                            w.blob_table, x.ex_ptr_, x.ex_start_, x.ex_ng_, x.ex_dst_, x.ex_tok_, k.stream,
                            k.ex_tally + (size_t) l * g_.n_expert, k.rec_blobs + (size_t) vi * kAheadExperts, k.rec_n + vi);
     } else {
-        basalt::kernels::moe_plan(ids, rows, g_.n_used, g_.n_expert, w.blob_table, x.ex_ptr_, x.ex_start_, x.ex_ng_, x.ex_dst_, x.ex_tok_, k.stream,
+        stralith::kernels::moe_plan(ids, rows, g_.n_used, g_.n_expert, w.blob_table, x.ex_ptr_, x.ex_start_, x.ex_ng_, x.ex_dst_, x.ex_tok_, k.stream,
                  k.ex_tally + (size_t) l * g_.n_expert, k.rec_blobs + (size_t) vi * kAheadExperts, k.rec_n + vi);
     }
     if (on_cpu) sh_->cpu->start(l, rows, ids, k.stream);
@@ -491,7 +491,7 @@ bool Session::layers(int rows, int head, int64_t full_keys, std::string& err, bo
         err.clear();
         if (!retried && graphs_.evict_oldest()) continue;
         if (graphless_.empty())
-            basalt::log::warn("basalt inkling2", "a window's graph found no device memory: windows of its shape run without one");
+            stralith::log::warn("stralith inkling2", "a window's graph found no device memory: windows of its shape run without one");
         graphless_.insert(key);
         body(rows, head, full_keys);
         return true;
@@ -524,7 +524,7 @@ bool Session::drain_fills() noexcept {
     }
     if (!out) {
         m_.wedge();
-        basalt::log::error("basalt inkling2", "a projection fill's completion could not be confirmed; restart the engine");
+        stralith::log::error("stralith inkling2", "a projection fill's completion could not be confirmed; restart the engine");
     }
     return out;
 }
@@ -733,4 +733,4 @@ bool Session::check(std::string& err) {
     return true;
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2

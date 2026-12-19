@@ -3,13 +3,13 @@
 // scale per row), the token embedding in mapped host memory.
 #pragma once
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/memory_plan.hpp"
-#include "basalt/kernels/window_gemm.hpp"
-#include "basalt/model/batch_driver.hpp"
-#include "basalt/models/gemma4/kernels.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/memory_plan.hpp"
+#include "stralith/kernels/window_gemm.hpp"
+#include "stralith/model/batch_driver.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
 #include "models/gemma4/pack.hpp"
 #include "models/gemma4/vision_encoder.hpp"   // [vision]
 
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 
 constexpr int64_t kDefaultContext = 8192;
 /// Rows of a prompt chunk (prompt.hpp): a window layer's ring holds its window and a chunk.
@@ -30,7 +30,7 @@ struct Mat {
     const uint8_t* w = nullptr;
     const float* scale = nullptr;
     int64_t rows = 0, K = 0;
-    basalt::kernels::wgemm::Format fmt = basalt::kernels::wgemm::Format::F8;
+    stralith::kernels::wgemm::Format fmt = stralith::kernels::wgemm::Format::F8;
 };
 
 struct LayerWeights {
@@ -215,4 +215,4 @@ core::KvFloorShape kv_floor_shape(const Pack& pack, KvType kv, bool drafter, int
 /// The split-K workspace of the decode window's NVFP4 MLP products (floats of partial sums, tickets); 0 for FP8.
 void mlp_workspace(const Geometry& g, int64_t n_ff_pad, bool mlp_nvfp4, size_t& partial, size_t& tickets);
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

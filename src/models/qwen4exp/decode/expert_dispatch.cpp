@@ -1,20 +1,20 @@
 // src/models/qwen4exp/decode/expert_dispatch.cpp - the pool's side of a layer: which routed experts go where.
-#include "basalt/core/expert_source.hpp"
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/models/qwen4exp/decode/expert_dispatch.hpp"
-#include "basalt/core/load_progress.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/models/qwen4exp/geometry.hpp"
-#include "basalt/core/pinned.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/platform/direct_file.hpp"
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/system.hpp"
-#include "basalt/kernels/elementwise.hpp"
-#include "basalt/kernels/quantize_act.hpp"
-#include "basalt/models/qwen4exp/kernels/s2_expert_grouped.hpp"
-#include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+#include "stralith/core/expert_source.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/models/qwen4exp/decode/expert_dispatch.hpp"
+#include "stralith/core/load_progress.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/models/qwen4exp/geometry.hpp"
+#include "stralith/core/pinned.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/platform/direct_file.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/system.hpp"
+#include "stralith/kernels/elementwise.hpp"
+#include "stralith/kernels/quantize_act.hpp"
+#include "stralith/models/qwen4exp/kernels/s2_expert_grouped.hpp"
+#include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
 #include <cuda_runtime.h>
 #include <algorithm>
 #include <atomic>
@@ -33,9 +33,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
-namespace basalt::core {
+namespace stralith::core {
 
 // ================================ THE ADAPTER ================================
 
@@ -59,7 +59,7 @@ void expert_pool_dispatch(void* user, const float*, const int32_t*, const float*
     ExpertDispatch& d = *(ExpertDispatch*) user;
     if (d.failed) return;   // a previous layer already failed; do not make it worse
 
-    using namespace basalt::kernels::cpu;
+    using namespace stralith::kernels::cpu;
     // Clause 3: the blob's internal offsets are compile-time constants, so a mismatched geometry does not
     // produce a wrong answer - it produces a walk off the end of the blob into the next expert's bytes, which
     // is finite and plausible.  Refuse, name the number, and let the driver report it.
@@ -80,7 +80,7 @@ namespace {
 // are fixed arrays of this many entries: every row of the widest window the verifier holds (kVerifyMaxT) with the model's
 // 10 routed experts must fit, since a window planned for the zero-doorbell graph runs on this dispatch whenever an
 // expert leaves VRAM before it runs.  A larger k is refused at run time rather than written past them.
-constexpr int64_t kMaxWindowRows = basalt::kernels::kVerifyMaxT;
+constexpr int64_t kMaxWindowRows = stralith::kernels::kVerifyMaxT;
 constexpr int64_t kMaxWindowEntries = kMaxWindowRows * 10;
 // entries of one group the grouped GPU kernels take (s2_expert_grouped.cu's GMAX)
 constexpr int kGroupMaxEntries = 8;
@@ -88,7 +88,7 @@ constexpr int kGroupMaxEntries = 8;
 
 void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
                                 float* out) {
-    using namespace basalt::kernels::cpu;
+    using namespace stralith::kernels::cpu;
     if (d.failed) return;
     if (n_tok < 1 || n_tok > kMaxWindowRows) {
         d.failed = true;
@@ -260,14 +260,14 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
                     : (e >= 0 && e < d.n_expert && d.peer != nullptr && d.peer->has(d.layers, e)) ? 2 : -1;
         }
     }
-    const bool peer_ok = d.peer != nullptr && n <= basalt::core::PeerExperts::capacity();
+    const bool peer_ok = d.peer != nullptr && n <= stralith::core::PeerExperts::capacity();
     if (d.peer != nullptr && !ext && !peer_ok)   // a wide window: the peer's entries run on the CPU, from the host's blob
         for (int64_t i = 0; i < n; ++i)
             if (kind[i] == 2) kind[i] = -1;
     if (peer_ok && !ext) {         // multi-GPU: start the second GPU's share before the CPU's own work
         std::string perr;
         if (!d.peer->launch(d.layers, x_f, ids, n_tok, k, kind, perr, out)) {
-            basalt::log::error("basalt", "%s (layer %lld)", perr.c_str(), (long long) d.layers);
+            stralith::log::error("stralith", "%s (layer %lld)", perr.c_str(), (long long) d.layers);
             d.failed = true;
             d.fail = "the peer GPU's experts could not be launched";
             d.fail_layer = d.layers;
@@ -286,7 +286,7 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
             bool cpu = false;   // an id of -1 (dropped by the route tail skip) needs no activation
             for (int64_t j = t * k; j < (t + 1) * k; ++j) cpu |= kind[j] < 0 && ids[j] >= 0;
             if (!cpu) continue;
-            if (native && basalt::kernels::cpu::q2_native_kernels(lay.fmt[(size_t) d.layers].gu_type))   // a native Q2_0 pack: the Q2_0 kernels' activations
+            if (native && stralith::kernels::cpu::q2_native_kernels(lay.fmt[(size_t) d.layers].gu_type))   // a native Q2_0 pack: the Q2_0 kernels' activations
                 act_quant_any(x_f + (size_t) t * H, H, d.act_multi[(size_t) t]);
             else if (native)
                 native_quant_act(lay.fmt[(size_t) d.layers], x_f + (size_t) t * H, d.nact_multi.data() + (size_t) t * act_stride);
@@ -378,7 +378,7 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
     if (peer_ok && !ext) {         // multi-GPU: the second GPU's rows, into the same mapped rows
         std::string perr;
         if (!d.peer->finish(out, perr)) {
-            basalt::log::error("basalt", "%s (layer %lld)", perr.c_str(), (long long) d.layers);
+            stralith::log::error("stralith", "%s (layer %lld)", perr.c_str(), (long long) d.layers);
             d.failed = true;
             d.fail = "the peer GPU's experts failed";
             d.fail_layer = d.layers;
@@ -429,7 +429,7 @@ void expert_hit_run(void* user, void* stream, HitPhase phase, const int32_t* ids
                 // count of distinct experts moved rather than of looks.
                 const uint8_t* b = d.src->blob(d.layers, e);
                 std::string ferr;
-                if (b == nullptr || !d.cache->fill_slot(cand, b, cs, ferr, (int64_t) basalt::kernels::cpu::expert_layout().blob_size(d.layers, e))) {
+                if (b == nullptr || !d.cache->fill_slot(cand, b, cs, ferr, (int64_t) stralith::kernels::cpu::expert_layout().blob_size(d.layers, e))) {
                     d.failed = true;
                     d.fail = "the expert cache could not fill a slot";
                     d.fail_layer = d.layers;
@@ -475,9 +475,9 @@ void expert_hit_run(void* user, void* stream, HitPhase phase, const int32_t* ids
             return;
         }
         // the layer's width: its activation row, the q8_0 blocks and the scales are sized by it (token_path.cpp)
-        basalt::kernels::quantize_q8_0_scaled(d.mixed, d.x_q8_0_hit, d.x_q8_0_hit_scale,
-                                              (int64_t) basalt::kernels::cpu::expert_layout().fmt[(size_t) d.layers].n_embd, cs);
-        basalt::kernels::moe_hit_grouped_s2(d.cache_base, d.d_slot, d.d_dst, d.n_hits, d.cache_blob,
+        stralith::kernels::quantize_q8_0_scaled(d.mixed, d.x_q8_0_hit, d.x_q8_0_hit_scale,
+                                              (int64_t) stralith::kernels::cpu::expert_layout().fmt[(size_t) d.layers].n_embd, cs);
+        stralith::kernels::moe_hit_grouped_s2(d.cache_base, d.d_slot, d.d_dst, d.n_hits, d.cache_blob,
                 d.x_q8_0_hit, d.hit_scratch, d.hit_out, cs, d.x_q8_0_hit_scale);
         d.hit_pending = true;
         if (d.hit_done != nullptr) {
@@ -499,9 +499,9 @@ void expert_hit_run(void* user, void* stream, HitPhase phase, const int32_t* ids
         if (cudaEventQuery((cudaEvent_t) d.hit_done) == cudaSuccess) ++d.hit_ready;
         else ++d.hit_late;
     }
-    basalt::kernels::add_inplace(d.parts_out, d.hit_out, d.parts_elems, cs);
+    stralith::kernels::add_inplace(d.parts_out, d.hit_out, d.parts_elems, cs);
 }
 
 // ================================ THE RESIDENT ARENA ================================
 
-}  // namespace basalt::core
+}  // namespace stralith::core

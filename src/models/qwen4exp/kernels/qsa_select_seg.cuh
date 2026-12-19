@@ -4,15 +4,15 @@
 
 #include "qsa_select_common.cuh"
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/qwen4exp/kernels/qsa_seg.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/qwen4exp/kernels/qsa_seg.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 #include <type_traits>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 constexpr int MQS = 16;   // queries of one CTA row
 __global__ void __launch_bounds__(SCORE_WARPS * 32) block_scores_seg_kernel(QsaSegTable tab,
@@ -231,4 +231,4 @@ __global__ void __launch_bounds__(SCORE_WARPS * 32, 2) block_scores_rg_kernel(co
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

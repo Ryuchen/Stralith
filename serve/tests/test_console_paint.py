@@ -69,11 +69,11 @@ class ConsoleStyling(unittest.TestCase):
         engine = SimpleNamespace(loading=False, known_ctx=4096, log_ready_pos=10)
         with redirect_stdout(tee):
             cb = engine_echo(engine)
-            for line in ("basalt serve: warning: slow", "basalt serve: error: stall", "  pool: 0 waiting",
-                         "basalt serve: info: fine"):
+            for line in ("stralith serve: warning: slow", "stralith serve: error: stall", "  pool: 0 waiting",
+                         "stralith serve: info: fine"):
                 cb(line, 100)
-        self.assertEqual(out.getvalue(), f"{YELLOW}basalt serve: warning: slow{RESET}\n"
-                                         f"{RED}basalt serve: error: stall{RESET}\n"
+        self.assertEqual(out.getvalue(), f"{YELLOW}stralith serve: warning: slow{RESET}\n"
+                                         f"{RED}stralith serve: error: stall{RESET}\n"
                                          f"{RED}  pool: 0 waiting{RESET}\n")
         self.assertEqual(self.paint(tagged("warning", "low RAM")), f"{YELLOW}[server] warning  low RAM{RESET}")
         self.assertEqual(self.paint(tagged("error", "no room")), f"{RED}[server] error    no room{RESET}")

@@ -4,12 +4,12 @@
 //   - 128:1 streaming compressor with additive APE[pos % 128], softmax-weighted sum, RMSNorm, YaRN RoPE, cache store
 //   - Multi-query attention over compressed blocks + sliding window with per-head attn_sink
 //   - Inverse interleaved RoPE on VHA-mixed attention output
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
-#include "basalt/kernels/mma_f16.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
+#include "stralith/kernels/mma_f16.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -30,7 +30,7 @@
 #include "hca_kernels.cuh"
 #include "hca_mma512.cuh"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 void hca_q_rope(float* q, const int32_t* pos, int n_tokens, int n_heads, int head_dim, float rms_eps,
                 const RopeTable& rt, void* stream) {
@@ -145,6 +145,6 @@ void hca_attention(const float* q, const uint8_t* comp_cache, const uint8_t* win
 }
 
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55
 
 #include "hca_split.cuh"

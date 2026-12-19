@@ -4,7 +4,7 @@
 
 #include "hca_common.cuh"
 
-#include "basalt/kernels/mma_f16.cuh"
+#include "stralith/kernels/mma_f16.cuh"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // ---- Blackwell tensor-core prefill attention (the prefill pass: n_tokens > 8) --------------------------------------------------
@@ -42,13 +42,13 @@ constexpr size_t mma512_smem() {
 
 #if !defined(__CUDA_ARCH__) || __CUDA_ARCH__ >= 800
 
-// the FP16 MMA inlines and the wider -> FP16 conversions Basalt's attention kernels share
-using basalt::kernels::mma_f16::bf2_to_h2;
-using basalt::kernels::mma_f16::e4m3x2_to_h2_f32scale;
-using basalt::kernels::mma_f16::f32_to_h_clamped;
-using basalt::kernels::mma_f16::ldsm4;
-using basalt::kernels::mma_f16::ldsm4t;
-using basalt::kernels::mma_f16::mma16816h;
+// the FP16 MMA inlines and the wider -> FP16 conversions Stralith's attention kernels share
+using stralith::kernels::mma_f16::bf2_to_h2;
+using stralith::kernels::mma_f16::e4m3x2_to_h2_f32scale;
+using stralith::kernels::mma_f16::f32_to_h_clamped;
+using stralith::kernels::mma_f16::ldsm4;
+using stralith::kernels::mma_f16::ldsm4t;
+using stralith::kernels::mma_f16::mma16816h;
 
 // Eight values of a cache row's chunk ch (of 64) as eight packed FP16 values, ready for the shared-memory staging.
 // FP16 rows: the eight halves. FP8 rows: chunks below 56 are eight E4M3 codes times their 64-value group's scale
@@ -263,4 +263,4 @@ __global__ void __launch_bounds__(256) hca_attention_mma512_kernel(const float* 
 #endif  // __CUDA_ARCH__ >= 800
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

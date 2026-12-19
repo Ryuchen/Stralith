@@ -403,7 +403,7 @@ class Config(unittest.TestCase):
         return str(path)
 
     def test_the_pack_gives_the_dialect_and_the_recommended_sampling(self):
-        engine_bin = self.dir / "basalt"
+        engine_bin = self.dir / "stralith"
         engine_bin.write_text("")
         cfg = modelfile.model_config(modelfile.ModelSpec(self.pack(), engine_words=("--spec", "3")), str(engine_bin))
         self.assertEqual(cfg["arch"], "hy_v4_flash")

@@ -30,7 +30,7 @@ int probe_parity() {
         check(cudaMalloc(&d_p, (size_t) T * sizeof(float)), "probe probs");
         check(cudaMemcpy(d_l, l.data(), l.size() * sizeof(float), cudaMemcpyHostToDevice), "probe copy");
         for (const Case& c : cases) {
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.top_k = c.top_k; p.top_p = c.top_p; p.min_p = c.min_p; p.temperature = c.temp; p.seed = 77; p.counter = 1000;
             const int k = sampled_k(p.top_k, NV);
             std::vector<SelList> lists;
@@ -47,8 +47,8 @@ int probe_parity() {
             const int nq = T - 1;   // as the verifier asks: the last row has no draft
             check(cudaMemcpy(d_q, q.data(), (size_t) T * sizeof(int), cudaMemcpyHostToDevice), "probe query copy");
             check(cudaMemset(d_p, 0xFF, (size_t) T * sizeof(float)), "probe fill");
-            basalt::kernels::sample_tokens(d_l, T, NV, nullptr, 0, p, d_r, nullptr);
-            basalt::kernels::sample_tokens_probe(d_l, T, NV, nullptr, 0, p, d_o, d_q, nq, d_p, nullptr);
+            stralith::kernels::sample_tokens(d_l, T, NV, nullptr, 0, p, d_r, nullptr);
+            stralith::kernels::sample_tokens_probe(d_l, T, NV, nullptr, 0, p, d_o, d_q, nq, d_p, nullptr);
             check(cudaDeviceSynchronize(), "probe sync");
             std::vector<int> ref((size_t) T), got((size_t) T);
             std::vector<float> pr((size_t) T);
@@ -74,9 +74,9 @@ int probe_parity() {
             // width: each row alone gives the same probability, bit for bit
             int width_diff = 0;
             for (int t = 0; t < std::min(nq, 8); ++t) {
-                basalt::kernels::SamplerParams p1 = p;
+                stralith::kernels::SamplerParams p1 = p;
                 p1.counter = p.counter + (uint64_t) t;
-                basalt::kernels::sample_tokens_probe(d_l + (size_t) t * NV, 1, NV, nullptr, 0, p1, d_o, d_q + t, 1, d_p, nullptr);
+                stralith::kernels::sample_tokens_probe(d_l + (size_t) t * NV, 1, NV, nullptr, 0, p1, d_o, d_q + t, 1, d_p, nullptr);
                 float one = 0.0f;
                 int pick1 = 0;
                 check(cudaMemcpy(&one, d_p, 4, cudaMemcpyDeviceToHost), "probe width back");
@@ -110,9 +110,9 @@ void bench_sampled() {
         check(cudaMalloc(&d_o, (size_t) T * sizeof(int)), "bench out");
         check(cudaMemcpy(d_l, l.data(), l.size() * sizeof(float), cudaMemcpyHostToDevice), "bench copy");
         for (int k : {20, 64, 1000, 0}) {   // 1000 and 0 (the whole vocabulary): the wide path
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.top_k = k; p.top_p = 0.95f; p.temperature = 0.7f; p.seed = 1;
-            for (int w = 0; w < 3; ++w) basalt::kernels::sample_tokens(d_l, T, NV, nullptr, 0, p, d_o, s);
+            for (int w = 0; w < 3; ++w) stralith::kernels::sample_tokens(d_l, T, NV, nullptr, 0, p, d_o, s);
             check(cudaStreamSynchronize(s), "bench warmup");
             cudaEvent_t e0, e1;
             check(cudaEventCreate(&e0), "event");
@@ -121,7 +121,7 @@ void bench_sampled() {
             check(cudaEventRecord(e0, s), "record");
             for (int it = 0; it < iters; ++it) {
                 p.counter = (uint64_t) it;
-                basalt::kernels::sample_tokens(d_l, T, NV, nullptr, 0, p, d_o, s);
+                stralith::kernels::sample_tokens(d_l, T, NV, nullptr, 0, p, d_o, s);
             }
             check(cudaEventRecord(e1, s), "record");
             check(cudaEventSynchronize(e1), "bench sync");
@@ -137,7 +137,7 @@ void bench_sampled() {
             check(cudaEventRecord(e0, s), "record");
             for (int it = 0; it < iters; ++it) {
                 p.counter = (uint64_t) it;
-                basalt::kernels::sample_tokens_probe(d_l, T, NV, nullptr, 0, p, d_o, d_q, T, d_p, s);
+                stralith::kernels::sample_tokens_probe(d_l, T, NV, nullptr, 0, p, d_o, d_q, T, d_p, s);
             }
             check(cudaEventRecord(e1, s), "record");
             check(cudaEventSynchronize(e1), "bench sync");
@@ -162,7 +162,7 @@ void bench_sampled() {
 // `bench`: then the per-call time of each at the engine's vocabulary and the default chain (top_k 20, top_p 0.95,
 // temperature 0.6), rows 1..8, and the engine's split with its kept lists out.
 int split_parity(bool bench) {
-    using namespace basalt::kernels;
+    using namespace stralith::kernels;
     int bad = 0;
     std::mt19937 rng(91);
     cudaStream_t s = nullptr;
@@ -367,7 +367,7 @@ int split_parity(bool bench) {
 int dist_loop() {
     for (long case_no = 1;; ++case_no) {
         int nv = 0, top_k = 0, split = 0;
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         int read = std::scanf("%d %d %f %f %f %f %f %f %f %f %f %f %f %f %f %d", &nv, &top_k, &p.top_p, &p.min_p,
                               &p.temperature, &p.tfs_z, &p.typical_p, &p.top_a, &p.xtc_prob, &p.xtc_thresh,
                               &p.dyna_low, &p.dyna_high, &p.dyna_exp, &p.smooth_factor, &p.smooth_curve, &split);
@@ -385,7 +385,7 @@ int dist_loop() {
         }
         p.top_k = top_k;
         p.min_keep = 1;
-        if (split < 0) split = (top_k <= 0 || top_k > basalt::kernels::kSamplerNarrowMax) ? 3 : 2;
+        if (split < 0) split = (top_k <= 0 || top_k > stralith::kernels::kSamplerNarrowMax) ? 3 : 2;
         // one row per token, every row the same logits, so qprob[t] is the probability of token t
         std::vector<float> rows((size_t) nv * nv);
         std::vector<int> query((size_t) nv), out((size_t) nv);
@@ -402,7 +402,7 @@ int dist_loop() {
         check(cudaMemcpy(dl, rows.data(), rows.size() * sizeof(float), cudaMemcpyHostToDevice), "dist upload logits");
         check(cudaMemcpy(dq, query.data(), query.size() * sizeof(int), cudaMemcpyHostToDevice), "dist upload query");
         check(cudaMemset(dp, 0xFF, out.size() * sizeof(float)), "dist fill probs");
-        basalt::kernels::sample_tokens_split(split, dl, nv, nv, nullptr, 0, p, do_, dq, nv, dp, nullptr);
+        stralith::kernels::sample_tokens_split(split, dl, nv, nv, nullptr, 0, p, do_, dq, nv, dp, nullptr);
         check(cudaDeviceSynchronize(), "dist run");
         std::vector<float> prob((size_t) nv);
         check(cudaMemcpy(prob.data(), dp, prob.size() * sizeof(float), cudaMemcpyDeviceToHost), "dist back");
@@ -461,12 +461,12 @@ int drawn_parity() {
     int* dtop = nullptr;
     check(cudaMalloc(&dtop, (size_t) rows * 32 * sizeof(int)), "kept lists");
     for (const int top_k : {20, 32}) for (const int split : {0, 1, 2}) {
-        basalt::kernels::SamplerParams p;
+        stralith::kernels::SamplerParams p;
         p.top_k = top_k; p.top_p = 0.95f; p.temperature = 0.9f; p.seed = 99;
         // the ids that can come out: the kept list (top_ids) and q's; p of each queried through qprob (rows ask for
         // different ids)
         p.top_ids = dtop; p.n_top = 32;
-        basalt::kernels::sample_tokens_split(split, dl, rows, vocab, nullptr, 0, p, dout, nullptr, 0, nullptr, nullptr);
+        stralith::kernels::sample_tokens_split(split, dl, rows, vocab, nullptr, 0, p, dout, nullptr, 0, nullptr, nullptr);
         std::vector<int> kept_list(32);
         check(cudaMemcpy(kept_list.data(), dtop, 32 * sizeof(int), cudaMemcpyDeviceToHost), "kept list read");
         p.top_ids = nullptr; p.n_top = 0;
@@ -479,7 +479,7 @@ int drawn_parity() {
             for (int t = 0; t < rows && i0 + t < ids.size(); ++t) qq[(size_t) t] = ids[i0 + t];
             std::vector<float> pr((size_t) rows);
             check(cudaMemcpy(dquery, qq.data(), rows * sizeof(int), cudaMemcpyHostToDevice), "query upload");
-            basalt::kernels::sample_tokens_split(split, dl, rows, vocab, nullptr, 0, p, dout, dquery, rows, dprob, nullptr);
+            stralith::kernels::sample_tokens_split(split, dl, rows, vocab, nullptr, 0, p, dout, dquery, rows, dprob, nullptr);
             check(cudaMemcpy(pr.data(), dprob, rows * sizeof(float), cudaMemcpyDeviceToHost), "prob read");
             for (int t = 0; t < rows && i0 + t < ids.size(); ++t) pw[i0 + t] = pr[(size_t) t];
         }
@@ -499,7 +499,7 @@ int drawn_parity() {
             for (int t = 0; t < rows; ++t) dr[(size_t) t] = qid[(size_t) qdraw(rng)];
             check(cudaMemcpy(dd, dr.data(), rows * sizeof(int), cudaMemcpyHostToDevice), "drafts upload");
             p.counter = (uint64_t) c * rows;
-            basalt::kernels::sample_tokens_split(split, dl, rows, vocab, nullptr, 0, p, dout, nullptr, 0, nullptr, nullptr);
+            stralith::kernels::sample_tokens_split(split, dl, rows, vocab, nullptr, 0, p, dout, nullptr, 0, nullptr, nullptr);
             check(cudaMemcpy(out.data(), dout, rows * sizeof(int), cudaMemcpyDeviceToHost), "out read");
             for (int t = 0; t < rows; ++t) {
                 n += 1;
@@ -530,7 +530,7 @@ int drawn_parity() {
         for (int t = 0; t < rows; ++t) std::copy(wone.begin(), wone.end(), wl.begin() + (size_t) t * vocab);
         check(cudaMemcpy(dl, wl.data(), wl.size() * sizeof(float), cudaMemcpyHostToDevice), "wide drawn logits upload");
         for (const int top_k : {256, 0}) {
-            basalt::kernels::SamplerParams p;
+            stralith::kernels::SamplerParams p;
             p.top_k = top_k; p.top_p = 0.90f; p.temperature = 0.9f; p.seed = 137;
             std::vector<int> ids = qid;
             std::vector<double> pw(ids.size(), 0.0);
@@ -539,7 +539,7 @@ int drawn_parity() {
                 for (int t = 0; t < rows && i0 + t < ids.size(); ++t) qq[(size_t) t] = ids[i0 + t];
                 std::vector<float> pr((size_t) rows);
                 check(cudaMemcpy(dquery, qq.data(), rows * sizeof(int), cudaMemcpyHostToDevice), "wide query upload");
-                basalt::kernels::sample_tokens_split(3, dl, rows, vocab, nullptr, 0, p, dout, dquery, rows, dprob, nullptr);
+                stralith::kernels::sample_tokens_split(3, dl, rows, vocab, nullptr, 0, p, dout, dquery, rows, dprob, nullptr);
                 check(cudaMemcpy(pr.data(), dprob, rows * sizeof(float), cudaMemcpyDeviceToHost), "wide prob read");
                 for (int t = 0; t < rows && i0 + t < ids.size(); ++t) pw[i0 + t] = pr[(size_t) t];
             }
@@ -558,7 +558,7 @@ int drawn_parity() {
                 for (int t = 0; t < rows; ++t) dr[(size_t) t] = qid[(size_t) qdraw(rng)];
                 check(cudaMemcpy(dd, dr.data(), rows * sizeof(int), cudaMemcpyHostToDevice), "wide drafts upload");
                 p.counter = (uint64_t) c * rows;
-                basalt::kernels::sample_tokens_split(3, dl, rows, vocab, nullptr, 0, p, dout, nullptr, 0, nullptr, nullptr);
+                stralith::kernels::sample_tokens_split(3, dl, rows, vocab, nullptr, 0, p, dout, nullptr, 0, nullptr, nullptr);
                 check(cudaMemcpy(out.data(), dout, rows * sizeof(int), cudaMemcpyDeviceToHost), "wide out read");
                 for (int t = 0; t < rows; ++t) {
                     n += 1;
@@ -578,27 +578,27 @@ int drawn_parity() {
             check(cudaEventCreate(&e0), "e0");
             check(cudaEventCreate(&e1), "e1");
             const int b_rows = 8, iters = 400;
-            basalt::kernels::sampler_wide_reserve(vocab, gs);
-            basalt::kernels::SamplerParams pb = p;
+            stralith::kernels::sampler_wide_reserve(vocab, gs);
+            stralith::kernels::SamplerParams pb = p;
             pb.n_drawn = b_rows - 1;
-            for (int w = 0; w < 20; ++w) basalt::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
+            for (int w = 0; w < 20; ++w) stralith::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
             check(cudaStreamSynchronize(gs), "warm couple");
             check(cudaEventRecord(e0, gs), "rec0");
             for (int it = 0; it < iters; ++it) {
                 pb.counter = (uint64_t) it * b_rows;
-                basalt::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
+                stralith::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
             }
             check(cudaEventRecord(e1, gs), "rec1");
             check(cudaEventSynchronize(e1), "sync1");
             float ms_couple = 0.0f, ms_plain = 0.0f;
             check(cudaEventElapsedTime(&ms_couple, e0, e1), "el couple");
             pb.n_drawn = 0;
-            for (int w = 0; w < 20; ++w) basalt::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
+            for (int w = 0; w < 20; ++w) stralith::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
             check(cudaStreamSynchronize(gs), "warm plain");
             check(cudaEventRecord(e0, gs), "rec2");
             for (int it = 0; it < iters; ++it) {
                 pb.counter = (uint64_t) it * b_rows;
-                basalt::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
+                stralith::kernels::sample_tokens(dl, b_rows, vocab, nullptr, 0, pb, dout, gs);
             }
             check(cudaEventRecord(e1, gs), "rec3");
             check(cudaEventSynchronize(e1), "sync3");

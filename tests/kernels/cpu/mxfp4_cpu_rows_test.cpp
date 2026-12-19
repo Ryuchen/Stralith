@@ -2,14 +2,14 @@
 // against ggml's single-token MXFP4 dot (bitwise equal) and a double-precision reference.
 //
 //     build/mxfp4_cpu_rows_test [--bench]
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/cpu/expert_layout.hpp"
-#include "basalt/kernels/cpu/mxfp4_avx2.hpp"
-#include "basalt/kernels/cpu/mxfp4_avx512.hpp"
-#include "basalt/kernels/cpu/mxfp4_neon.hpp"
-#include "basalt/kernels/cpu/native_expert.hpp"
-#include "basalt/kernels/cpu/swiglu.hpp"
-#include "basalt/platform/compiler.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/cpu/expert_layout.hpp"
+#include "stralith/kernels/cpu/mxfp4_avx2.hpp"
+#include "stralith/kernels/cpu/mxfp4_avx512.hpp"
+#include "stralith/kernels/cpu/mxfp4_neon.hpp"
+#include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/cpu/swiglu.hpp"
+#include "stralith/platform/compiler.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -22,7 +22,7 @@
 #include <thread>
 #include <vector>
 
-namespace cpu = basalt::kernels::cpu;
+namespace cpu = stralith::kernels::cpu;
 
 namespace {
 
@@ -86,7 +86,7 @@ int check(int n, int rows, bool gate, bool edge_scales, Mode mode, const cpu::Sw
         for (int k = 1; k < 17; ++k) weights[i + k] = (uint8_t) rng();
     }
     const auto traits = [&](ggml_type t) -> const ggml_type_traits_cpu* {
-        if constexpr (basalt::platform::kArm64) {
+        if constexpr (stralith::platform::kArm64) {
             (void) wide;
             return ggml_get_type_traits_cpu(t);
         } else {
@@ -214,7 +214,7 @@ int check_extremes(Mode mode) {
         ap[t] = acts[t].data();
     }
     const ggml_type_traits_cpu* dot = nullptr;
-    if constexpr (basalt::platform::kArm64) {
+    if constexpr (stralith::platform::kArm64) {
         (void) wide;
         dot = ggml_get_type_traits_cpu(GGML_TYPE_MXFP4);
     } else {
@@ -372,7 +372,7 @@ void run_bench() {
         };
         for (bool gate : {true, false}) {
             for (int nt : {1, 4, 6}) {
-                if constexpr (basalt::platform::kArm64) {
+                if constexpr (stralith::platform::kArm64) {
                     bench_one("NEON", gate, Mode::Neon, nt, 1);
                     if (threads > 1) bench_one("NEON", gate, Mode::Neon, nt, threads);
                 } else {
@@ -398,7 +398,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i)
         if (std::string(argv[i]) == "--bench") bench = true;
     std::vector<Mode> modes;
-    if constexpr (basalt::platform::kArm64) {
+    if constexpr (stralith::platform::kArm64) {
         if (!cpu::cpu_neon_ok()) {
             std::printf("mxfp4_cpu_rows_test SKIPPED: this CPU lacks Arm64 NEON dotprod\n");
             return 77;
@@ -432,7 +432,7 @@ int main(int argc, char** argv) {
         }
         bad += check_extremes(m);
     }
-    if constexpr (!basalt::platform::kArm64) {
+    if constexpr (!stralith::platform::kArm64) {
         if (cpu::mxfp4_256_fits(0, 64) || cpu::mxfp4_256_fits(64, 0) || cpu::mxfp4_256_fits(-64, 64) ||
             !cpu::mxfp4_256_fits(64, 64))
             ++bad;
@@ -444,7 +444,7 @@ int main(int argc, char** argv) {
         run_mode(m, true, nullptr, 0, 0, 256, nullptr, 4, nullptr, 3, 3);
         run_mode(m, false, nullptr, 0, 0, 256, nullptr, 4, nullptr, 5, 2);
     }
-    if constexpr (basalt::platform::kArm64) {
+    if constexpr (stralith::platform::kArm64) {
         cpu::mxfp4_neon_gu_rows(nullptr, 0, 0, 256, cpu::SwiGlu{}, nullptr, 0, nullptr, 0, 1);
         cpu::mxfp4_neon_down_rows(nullptr, 0, 256, nullptr, 0, nullptr, 0, 1);
     } else if (cpu::cpu_avx512_ok()) {

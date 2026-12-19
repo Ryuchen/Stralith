@@ -1,15 +1,15 @@
 #include "common.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/models/qwen4exp/decode/verify.hpp"
-#include "basalt/models/qwen4exp/decode/native_head.hpp"
-#include "basalt/models/qwen4exp/decode/gdn_head_split.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/core/peer_experts.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/core/progress.hpp"
-#include "basalt/log.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/models/qwen4exp/decode/verify.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/decode/gdn_head_split.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/core/peer_experts.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/core/progress.hpp"
+#include "stralith/log.hpp"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace basalt::core {
+namespace stralith::core {
 using namespace verify_detail;
 
 const void* hc8_table_adopt(const std::string& name, const uint16_t* w, int rows, int cols, LoadPlan& reads) {
@@ -25,7 +25,7 @@ const void* hc8_table_adopt(const std::string& name, const uint16_t* w, int rows
     if (c == nullptr) return nullptr;
     int8_t* q = nullptr;
     uint16_t* s = nullptr;
-    const void* key = basalt::kernels::hc8_register(w, rows, cols, &q, &s);
+    const void* key = stralith::kernels::hc8_register(w, rows, cols, &q, &s);
     if (key == nullptr || q == nullptr) return key;
     int dev = 0;
     cudaGetDevice(&dev);
@@ -68,7 +68,7 @@ void fp8_read_into(const HcFp8Copy& c, uint8_t* at, LoadPlan& reads) {
     it.bytes = (uint64_t) c.rows * 2;
     it.dev = at + fp8_codes_room(c);
     reads.add(it);
-    basalt::kernels::hc_fp8_mix_register(at, at, (const uint16_t*) (at + fp8_codes_room(c)));
+    stralith::kernels::hc_fp8_mix_register(at, at, (const uint16_t*) (at + fp8_codes_room(c)));
 }
 }  // namespace
 
@@ -143,14 +143,14 @@ uint64_t Verifier::hc8_plan_bytes(const std::function<bool(const std::string&)>&
             if (name.rfind("mtp.", 0) != 0 && has(name)) total += fp8_room(c);
         return total;
     }
-    if (!basalt::kernels::hc8_enabled()) return 0;
+    if (!stralith::kernels::hc8_enabled()) return 0;
     for (const Hc8Tensor& t : hc8_tensors(g))
         if (has(t.name)) total += hc8_copy_bytes(t);
     return total;
 }
 
 bool Verifier::prepare_hc8(const WeightTable& wt, const ModelGeometry& g, LoadPlan& reads, std::string& err) {
-    if (hc_fp8_loaded() || !basalt::kernels::hc8_enabled()) return true;   // (hc_fp8_place placed the FP8 rows)
+    if (hc_fp8_loaded() || !stralith::kernels::hc8_enabled()) return true;   // (hc_fp8_place placed the FP8 rows)
     const std::vector<Hc8Tensor> tensors = hc8_tensors(g);
     for (const Hc8Tensor& t : tensors) {
         const WeightRef* r = wt.find(t.name);
@@ -160,9 +160,9 @@ bool Verifier::prepare_hc8(const WeightTable& wt, const ModelGeometry& g, LoadPl
             return false;
         }
     }
-    basalt::log::info("basalt hc8", "8-bit hyper-connection copies, %.0f MiB of VRAM",
-                 (double) basalt::kernels::hc8_bytes() / 1048576.0);
+    stralith::log::info("stralith hc8", "8-bit hyper-connection copies, %.0f MiB of VRAM",
+                 (double) stralith::kernels::hc8_bytes() / 1048576.0);
     return true;
 }
 
-}  // namespace basalt::core
+}  // namespace stralith::core

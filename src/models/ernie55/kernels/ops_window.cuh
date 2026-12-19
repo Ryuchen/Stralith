@@ -4,9 +4,9 @@
 
 #include "ops_common.cuh"
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 // ---- decode windows' fused launches (the bits of the sequences they replace) --------------------------------------
 
@@ -347,4 +347,4 @@ void merge_gate_q8(const float* src, const float* gate, int n_tokens, int n_grou
                    n_tokens, n_groups, gout, (Q81*) xq);
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

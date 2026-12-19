@@ -129,7 +129,7 @@ def main() -> int:
     question = fixture(fixtures, "struct")[:40]
     ok = True
 
-    with tempfile.TemporaryDirectory(prefix="basalt_sleep_wake_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_sleep_wake_") as tmp:
         store, log_path = Path(tmp) / "conversations", Path(tmp) / "engine.log"
         store.mkdir()
         # the context is above the cells a slot backs at start: an expert cache is then in segments, as its SLEEP needs

@@ -1,11 +1,11 @@
 // tests/core/expert_tier_v8_homes_test.cpp - tiered multi-class VRAM slots for v8 main-card homes (homes_.main > 0):
 // capacity-matched placement, VRAM savings vs uniform max_b, capacity-safe home swaps with file spill, and exact
 // zero-slack sizing when all experts reside as main-card homes.
-#include "basalt/core/expert_tier.hpp"
+#include "stralith/core/expert_tier.hpp"
 
-#include "basalt/core/loader.hpp"
-#include "basalt/kernels/iq_kernels.hpp"
-#include "basalt/platform/file.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/kernels/iq_kernels.hpp"
+#include "stralith/platform/file.hpp"
 
 #include <cuda_runtime.h>
 
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-using namespace basalt;
+using namespace stralith;
 
 static int g_fail = 0;
 #define CHECK(c)                                                              \
@@ -53,7 +53,7 @@ int main() {
     const uint64_t a_md = (l_md.bytes + 255) / 256 * 256;
     const uint64_t a_sm = (l_sm.bytes + 255) / 256 * 256;
 
-    const std::string path = std::string(BASALT_TEST_TMPDIR) + "/expert_tier_v8_homes.bin";
+    const std::string path = std::string(STRALITH_TEST_TMPDIR) + "/expert_tier_v8_homes.bin";
     std::vector<uint8_t> data;
     std::vector<core::ExpertTierSpec::Layer> layers(kLayers);
     Lcg rng{67890};
@@ -99,7 +99,7 @@ int main() {
     //    and capacity-safe home swaps when experts spill to the file (spare_ >= 0).
     {
         core::ExpertTierSpec s4;
-        s4.area = "basalt test";
+        s4.area = "stralith test";
         s4.name = "test-v8-homes-tiered";
         s4.n_layers = kLayers;
         s4.n_expert = kExperts;
@@ -177,7 +177,7 @@ int main() {
     // 2. v8 3-class full-resident main homes (homes_.main == kExperts): exact zero-slack multi-class sizing.
     {
         core::ExpertTierSpec s5;
-        s5.area = "basalt test";
+        s5.area = "stralith test";
         s5.name = "test-v8-homes-all";
         s5.n_layers = kLayers;
         s5.n_expert = kExperts;

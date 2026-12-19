@@ -9,11 +9,11 @@
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 
-namespace basalt::prefill::fused {
+namespace stralith::prefill::fused {
 namespace {
 // ---- v2 (see the top of the file).  A work item: 256 weight rows (gate/up: 128 features, the gate and up rows of 8
 // features per m16 tile as above; down: 256 outputs) x up to 128 routed rows of one expert (group()'s 64-row tiles
@@ -331,4 +331,4 @@ v2_kernel(const Batch b, const NativeGeom geo, const Tables tb, const uint8_t* _
 #endif
 }
 }  // namespace
-}  // namespace basalt::prefill::fused
+}  // namespace stralith::prefill::fused

@@ -4,8 +4,8 @@
 
 #include "mla_dsa_common.cuh"
 
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 __global__ void dsa_q_rope_kernel(float* __restrict__ q, const int32_t* __restrict__ pos, int n_heads,
@@ -157,4 +157,4 @@ __global__ void store_idx_k_kernel(const float* __restrict__ ik, const int32_t* 
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

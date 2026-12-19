@@ -1,10 +1,10 @@
-// src/platform/memory_internal.hpp - what the files of basalt/platform/memory.hpp share: their system headers, and the
+// src/platform/memory_internal.hpp - what the files of stralith/platform/memory.hpp share: their system headers, and the
 // huge-page policy a region asks about.
 #pragma once
 
-#include "basalt/platform/memory.hpp"
-#include "basalt/platform/process.hpp"
-#include "basalt/platform/working_set.hpp"
+#include "stralith/platform/memory.hpp"
+#include "stralith/platform/process.hpp"
+#include "stralith/platform/working_set.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -21,7 +21,7 @@
 #include <thread>
 #include <vector>
 #if defined(_WIN32)
-#include "basalt/platform/win.hpp"
+#include "stralith/platform/win.hpp"
 #include <dxgi1_4.h>
 #include <malloc.h>   // _aligned_malloc, _aligned_free, _heapmin
 #else
@@ -35,10 +35,10 @@
 #endif
 #include <cerrno>
 #include <cstring>
-#include "basalt/log.hpp"
-#include "basalt/platform/system.hpp"
+#include "stralith/log.hpp"
+#include "stralith/platform/system.hpp"
 
-namespace basalt::platform {
+namespace stralith::platform {
 
 // The memory files' own helpers: their namespace keeps these names apart from the same names in the platform's other files.
 namespace memory_detail {
@@ -69,4 +69,4 @@ ThpAdviceResult apply_thp_advice(void* p, uint64_t bytes);
 }  // namespace memory_detail
 using namespace memory_detail;
 
-}  // namespace basalt::platform
+}  // namespace stralith::platform

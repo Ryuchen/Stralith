@@ -1,11 +1,11 @@
-// src/models/inkling2/kernels/dspark.cu - the DSpark drafter's own kernels (basalt/models/inkling2/dspark_kernels.hpp).
-#include "basalt/models/inkling2/dspark_kernels.hpp"
+// src/models/inkling2/kernels/dspark.cu - the DSpark drafter's own kernels (stralith/models/inkling2/dspark_kernels.hpp).
+#include "stralith/models/inkling2/dspark_kernels.hpp"
 
-#include "basalt/kernels/head_proxy.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
+#include "stralith/kernels/head_proxy.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
 #include "../../../kernels/cuda/philox.cuh"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -23,7 +23,7 @@
 #include "dspark_mix.cuh"
 #include "dspark_head.cuh"
 
-namespace basalt::models::inkling2 {
+namespace stralith::models::inkling2 {
 namespace {
 
 // ---- the folds, once at load ---------------------------------------------------------------------------------------------
@@ -228,6 +228,6 @@ void dspark_split_rnn(const uint16_t* w, uint16_t* w_sp, uint16_t* w_h, uint16_t
     check("split");
 }
 
-}  // namespace basalt::models::inkling2
+}  // namespace stralith::models::inkling2
 
 #include "dspark_batch.cuh"

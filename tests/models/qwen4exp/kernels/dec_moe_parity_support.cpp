@@ -83,7 +83,7 @@ double time_us(cudaStream_t s, int iters, const std::function<void()>& f) {
 // kernel publishes when it reads a residency table while an upload lands): the peer must neither hang nor fault.
 // `gguf` null: synthetic NVFP4 experts (--nvfp4).  The peer's L2 warm-up runs in warm_pct % of the windows
 // (--stress-warm, default 75), with random predictor rows.
-void stress(const basalt::GgufFile* gguf, int l, int gt, int dt, int windows, bool dup, bool torn, unsigned seed,
+void stress(const stralith::GgufFile* gguf, int l, int gt, int dt, int windows, bool dup, bool torn, unsigned seed,
             int warm_pct) {
     const auto L = K::native_expert_layout(gt, dt, H, FF);
     constexpr int NX0 = 32, NP = 48, NX1 = 64, RINGS = 48;

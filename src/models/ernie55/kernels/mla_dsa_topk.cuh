@@ -5,14 +5,14 @@
 #include "mla_dsa_common.cuh"
 #include "mla_dsa_indexer.cuh"
 
-#include "basalt/kernels/pdl.hpp"
+#include "stralith/kernels/pdl.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // ---- Multi-block warp-aggregated radix Top-K for decode windows (saturates all SMs, CUDA-graph & PDL safe) ----
@@ -371,4 +371,4 @@ __global__ void __launch_bounds__(kSelMultiThreads) dsa_sel_emit_kernel(
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

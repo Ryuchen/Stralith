@@ -1,8 +1,8 @@
 // tests/kernels/moe_mxfp8_test.cpp - prefill::mxfp8 parity against double-precision CPU reference on real Inkling 2
 // Mini expert shapes (E=2304, F=1152) and --bench TOP/s. Exit 77 without a GPU.
-#include "basalt/prefill/moe_mxfp8.hpp"
+#include "stralith/prefill/moe_mxfp8.hpp"
 #define GGML_COMMON_DECL_CPP
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -16,7 +16,7 @@
 #include <random>
 #include <vector>
 
-namespace mx = basalt::prefill::mxfp8;
+namespace mx = stralith::prefill::mxfp8;
 
 namespace {
 void ck(cudaError_t e, const char* what) {

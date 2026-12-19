@@ -4,7 +4,7 @@
 
 #include "mla_dsa_common.cuh"
 
-#include "basalt/kernels/mma_f16.cuh"
+#include "stralith/kernels/mma_f16.cuh"
 
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // ---- Tensor-core FP16 MMA pre-absorbed sparse MLA attention (kv_lora = 512, qk_rope = 64 -> D = 576) -----------
@@ -32,13 +32,13 @@ constexpr size_t dsa_mma512_smem() {
 
 #if !defined(__CUDA_ARCH__) || __CUDA_ARCH__ >= 800
 
-// the FP16 MMA inlines and the wider -> FP16 conversions Basalt's attention kernels share
-using basalt::kernels::mma_f16::bf2_to_h2;
-using basalt::kernels::mma_f16::e4m3x2_to_h2_f32scale;
-using basalt::kernels::mma_f16::f32_to_h_clamped;
-using basalt::kernels::mma_f16::ldsm4;
-using basalt::kernels::mma_f16::ldsm4t;
-using basalt::kernels::mma_f16::mma16816h;
+// the FP16 MMA inlines and the wider -> FP16 conversions Stralith's attention kernels share
+using stralith::kernels::mma_f16::bf2_to_h2;
+using stralith::kernels::mma_f16::e4m3x2_to_h2_f32scale;
+using stralith::kernels::mma_f16::f32_to_h_clamped;
+using stralith::kernels::mma_f16::ldsm4;
+using stralith::kernels::mma_f16::ldsm4t;
+using stralith::kernels::mma_f16::mma16816h;
 
 // Eight values of a DSA latent KV row's chunk ch (of 72: 64 c_kv + 8 k_pe) as eight packed FP16 values.
 // FP8 layout (kDsaFp8RowBytes = 656, 16-byte aligned): 512 E4M3 c_kv + 4 float scales (128-value groups -> ch >> 4)
@@ -236,4 +236,4 @@ __global__ void __launch_bounds__(256) dsa_mla_attention_preabsorbed_mma512_kern
 #endif  // __CUDA_ARCH__ >= 800
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

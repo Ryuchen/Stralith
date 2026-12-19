@@ -4,12 +4,12 @@
 // the output head and the drafter (cards(), card_of(), head_card()).
 #pragma once
 
-#include "basalt/core/expert_tier.hpp"
-#include "basalt/core/pooled_kv.hpp"
-#include "basalt/model/adapter.hpp"
-#include "basalt/model/memory_plan.hpp"
-#include "basalt/model/split_hooks.hpp"
-#include "basalt/platform/mapped_file.hpp"
+#include "stralith/core/expert_tier.hpp"
+#include "stralith/core/pooled_kv.hpp"
+#include "stralith/model/adapter.hpp"
+#include "stralith/model/memory_plan.hpp"
+#include "stralith/model/split_hooks.hpp"
+#include "stralith/platform/mapped_file.hpp"
 #include "models/ernie55/context_policy.hpp"
 #include "models/ernie55/dspark.hpp"
 #include "models/ernie55/pack.hpp"
@@ -21,11 +21,11 @@
 #include <string>
 #include <vector>
 
-namespace basalt::kernels::cpu {
+namespace stralith::kernels::cpu {
 class ExpertPool;
 }
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 
 /// The drafter's hot experts a stage caches on its card (--draft-experts auto) for `avail`, the card's memory once its
 /// sessions' startup caches and a GiB for the drafter's dense weights and scratch are counted: a 96 GB card caches 96, a
@@ -154,4 +154,4 @@ private:
 
 std::unique_ptr<model::ModelSession> make_session(ErnieModel& model, std::string& err);
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

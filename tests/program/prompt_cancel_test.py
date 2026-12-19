@@ -53,7 +53,7 @@ def main() -> int:
     # 9 opens a turn; the first marker after the system part establishes the root.
     prompt = [5] * root + [9, 12] + [6] * 65536 + [9, 13, 5]
     sibling = [7] * 200 + [9, 13, 5]
-    with tempfile.TemporaryDirectory(prefix="basalt_prompt_cancel_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stralith_prompt_cancel_") as tmp:
         eng = Engine([args.engine, "--model", args.model, "--serve", "--max-running", "2", "--prompt-cache", "2",
                       "--turn-token", "9", "--prompt-cache-root", "2048",
                       "--max-context", str(len(prompt) + 4096), *extra], Path(tmp) / "engine.log")

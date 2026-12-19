@@ -8,8 +8,8 @@
 //   3. unless --no-bench: us per call and GB/s of the rows moved.
 //
 //     build/prefill_hc_up_mix_q_test [--no-bench]
-#include "basalt/models/qwen4exp/prefill/kernels.hpp"
-#include "basalt/models/qwen4exp/shape.hpp"
+#include "stralith/models/qwen4exp/prefill/kernels.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-namespace P = basalt::prefill;
+namespace P = stralith::prefill;
 
 namespace {
 
@@ -231,7 +231,7 @@ int main(int argc, char** argv) {
     const bool bench = !(argc > 1 && std::string(argv[1]) == "--no-bench");
     int ndev = 0;
     if (cudaGetDeviceCount(&ndev) != cudaSuccess || ndev == 0) { std::printf("no CUDA device: skipped\n"); return 77; }
-    basalt::models::qwen4exp::active_shape_index_ref() = basalt::models::qwen4exp::kA3bShape;
+    stralith::models::qwen4exp::active_shape_index_ref() = stralith::models::qwen4exp::kA3bShape;
     for (const int64_t T : {int64_t{1000}, int64_t{8192}}) {
         check_case(true, T, bench && T == 8192);
         check_case(false, T, bench && T == 8192);

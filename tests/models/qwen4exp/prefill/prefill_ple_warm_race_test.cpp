@@ -4,9 +4,9 @@
 // worker thread beside driver traffic on the main thread - the prompt read beside decode - complete without the
 // driver stalling.
 // Exit 77 without a CUDA device or with too little free VRAM for the warm-up buffers.
-#include "basalt/models/qwen4exp/prefill/gemm.hpp"
+#include "stralith/models/qwen4exp/prefill/gemm.hpp"
 
-#include <basalt/platform/system.hpp>
+#include <stralith/platform/system.hpp>
 
 #include <cuda_runtime.h>
 
@@ -35,32 +35,32 @@ int main() {
     cudaDeviceSynchronize();  // the first call in a process pays the library load; keep it out of the timings
 
     // Primer: settle any lazily-spawned cuBLAS/driver-internal threads before counting threads.
-    basalt::prefill::Gemm::warm_ple_products(256);
+    stralith::prefill::Gemm::warm_ple_products(256);
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
     // 1. The warm-up blocks its caller.
     const int64_t rows = 17000;
-    const int threads_before = basalt::platform::threads_in_disk_wait().threads;  // 0 where the OS has no listing
+    const int threads_before = stralith::platform::threads_in_disk_wait().threads;  // 0 where the OS has no listing
     const auto t0 = std::chrono::steady_clock::now();
-    basalt::prefill::Gemm::warm_ple_products(rows);
+    stralith::prefill::Gemm::warm_ple_products(rows);
     const double warm_ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     std::printf("warm-up of %lld rows took %.1f ms\n", (long long) rows, warm_ms);
     check("the warm-up runs on the calling thread (blocks until done)", warm_ms >= 3.0);
 
     const auto t1 = std::chrono::steady_clock::now();
-    basalt::prefill::Gemm::warm_ple_products(rows);
+    stralith::prefill::Gemm::warm_ple_products(rows);
     const double dedup_ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
     check("a repeated row count is deduplicated", dedup_ms * 4.0 < warm_ms);
 
     // 2. No warm-up thread outlives the call (skipped where the OS lists no threads).
     if (threads_before > 0) {
-        const int threads_after = basalt::platform::threads_in_disk_wait().threads;
+        const int threads_after = stralith::platform::threads_in_disk_wait().threads;
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         check("no warm-up thread is spawned",
               threads_after == threads_before &&
-                  basalt::platform::threads_in_disk_wait().threads == threads_before);
+                  stralith::platform::threads_in_disk_wait().threads == threads_before);
     }
 
     // 3. Warm-ups on one thread beside driver traffic on another.  Each shape is new, so every call is a real
@@ -74,7 +74,7 @@ int main() {
     }
     std::atomic<bool> worker_done{false};
     std::thread worker([&] {
-        for (int64_t r = 2000; r < 2000 + 100 * 97; r += 97) basalt::prefill::Gemm::warm_ple_products(r);
+        for (int64_t r = 2000; r < 2000 + 100 * 97; r += 97) stralith::prefill::Gemm::warm_ple_products(r);
         worker_done.store(true);
     });
     for (int i = 0; i < 5000 && !worker_done.load(); ++i) {

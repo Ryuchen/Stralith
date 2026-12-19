@@ -10,7 +10,7 @@
 #include <string_view>
 #include <utility>
 
-namespace basalt::program::tokenizer {
+namespace stralith::program::tokenizer {
 
 namespace {
 
@@ -470,4 +470,4 @@ size_t match_words(const std::vector<uint32_t>& cps, const std::vector<uint16_t>
     return run - p >= 2 ? run - 1 : run;
 }
 
-}  // namespace basalt::program::tokenizer
+}  // namespace stralith::program::tokenizer

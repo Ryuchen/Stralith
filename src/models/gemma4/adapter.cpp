@@ -1,19 +1,19 @@
 // Gemma 4 adapter: registers the architecture, validates and describes the file from its `gemma4.*` metadata, and loads
 // the pack into a Gemma4Model.
-#include "basalt/artifact/gguf_reader.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/core/model_file.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/flags.hpp"
-#include "basalt/models/gemma4/kernels.hpp"
-#include "basalt/program/options.hpp"
+#include "stralith/artifact/gguf_reader.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/core/model_file.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/flags.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
+#include "stralith/program/options.hpp"
 #include "models/gemma4/meta.hpp"
 #include "models/gemma4/model.hpp"
 
 #include <algorithm>
 #include <cstdlib>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 namespace {
 
 // The checkpoint's tokenizer has no pre-tokenizer (its split on spaces runs after the normalizer has replaced them): a
@@ -76,7 +76,7 @@ public:
     // --kv: the attention caches; --spec, --suffix-draft, --draft-log: the drafter's windows
     model::KvFormats kv_formats() const override { return {{"fp16"}, {"fp8"}}; }
     std::optional<int> finish_flags(program::CommonOptions& o) const override {
-        if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt gemma4")) return code;
+        if (const auto code = model::check_kv(kv_formats(), o.kv, "stralith gemma4")) return code;
         // the pack's assistant drafter offers its own draft count plus the anchor unless --spec caps it
         core::ModelFile file;
         std::string err;
@@ -84,7 +84,7 @@ public:
         const core::Json* n = kv ? kv->get("gemma4.assistant.draft_tokens") : nullptr;
         if (!o.spec_given) o.spec = n ? std::min(kRows, (int) n->num() + 1) : 0;
         if (o.spec >= 2 && !n) {
-            basalt::log::warn("basalt gemma4", "--spec %d off: the pack has no drafter", o.spec);
+            stralith::log::warn("stralith gemma4", "--spec %d off: the pack has no drafter", o.spec);
             o.spec = 0;
         }
         return std::nullopt;
@@ -104,4 +104,4 @@ private:
 
 std::unique_ptr<model::ModelAdapter> make_adapter() { return std::make_unique<Adapter>(); }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

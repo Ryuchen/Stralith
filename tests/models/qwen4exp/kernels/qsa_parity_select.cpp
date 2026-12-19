@@ -28,7 +28,7 @@ void qsa_select_checks(QsaCtx& c) {
     int64_t width = 0;
     {
         const int64_t T = SEL_T;
-        width = basalt::kernels::qsa_selection_width(T, S);
+        width = stralith::kernels::qsa_selection_width(T, S);
         std::vector<float> pk((size_t) T * NKV * HD), pv((size_t) T * NKV * HD), praw((size_t) T * IDXD);
         std::vector<std::vector<double>> k16((size_t) T), v16((size_t) T);
         RefCache pc;
@@ -61,7 +61,7 @@ void qsa_select_checks(QsaCtx& c) {
         }
         const int64_t p_nbid = T / R;                // 525 complete blocks; the spare key sits at row 525
         const int64_t page_size = 64, n_pages = (T + page_size - 1) / page_size;
-        basalt::kernels::QsaShapes Sp = S;           // the granule lives in the shapes: see section 1
+        stralith::kernels::QsaShapes Sp = S;           // the granule lives in the shapes: see section 1
         Sp.page_size = page_size;
         std::vector<int32_t> table((size_t) n_pages);
         for (int64_t i = 0; i < n_pages; ++i) table[(size_t) i] = (int32_t) (n_pages - 1 - i);   // REVERSED
@@ -73,7 +73,7 @@ void qsa_select_checks(QsaCtx& c) {
         dpv_all.put(pv);
         Dev<uint16_t> dpk((size_t) n_pages * NKV * page_size * HD), dpv((size_t) n_pages * NKV * page_size * HD);
         for (int64_t t = 0; t < T; ++t)
-            basalt::kernels::kv_append(dpk.p, dpv.p, dtab.p, t, dpk_all.p + (size_t) t * NKV * HD,
+            stralith::kernels::kv_append(dpk.p, dpv.p, dtab.p, t, dpk_all.p + (size_t) t * NKV * HD,
                                        dpv_all.p + (size_t) t * NKV * HD, Sp, nullptr);
 
         const size_t ppooled_n = (size_t) (p_nbid + 1) * IDXD;
@@ -81,21 +81,21 @@ void qsa_select_checks(QsaCtx& c) {
         Dev<int32_t> dblockpos2(1);
         Dev<int32_t> dpos2(1);
         Dev<float> draw((size_t) IDXD);
-        basalt::kernels::QsaIndexerBuffers bufs{dptail.p, dpdead.p, dpp.p, basalt::kernels::qsa_real_shapes().idx_dim, dblockpos2.p};
+        stralith::kernels::QsaIndexerBuffers bufs{dptail.p, dpdead.p, dpp.p, stralith::kernels::qsa_real_shapes().idx_dim, dblockpos2.p};
         for (int64_t t = 0; t < T; ++t) {
             check(cudaMemcpy(draw.p, &praw[(size_t) t * IDXD], (size_t) IDXD * 4, cudaMemcpyHostToDevice), "raw");
             const int32_t tpos = (int32_t) t;
             check(cudaMemcpy(dpos2.p, &tpos, 4, cudaMemcpyHostToDevice), "pos2");
-            basalt::kernels::indexer_key_append(draw.p, dpos2.p, 0, dw_kn.p, EPS, bufs, S, dcos.p, dsin.p,
+            stralith::kernels::indexer_key_append(draw.p, dpos2.p, 0, dw_kn.p, EPS, bufs, S, dcos.p, dsin.p,
                                                 nullptr);
         }
         Dev<float> dqidx, dsc;
         dqidx.put(q_idx);
         dsc.alloc((size_t) T);
-        basalt::kernels::qsa_index(dpp.p, p_nbid, dqidx.p, nullptr, S, T, dsc.p, nullptr);
+        stralith::kernels::qsa_index(dpp.p, p_nbid, dqidx.p, nullptr, S, T, dsc.p, nullptr);
 
         Dev<int32_t> dsel((size_t) T);
-        basalt::kernels::topk_512(dsc.p, T, S, T, dsel.p, nullptr);
+        stralith::kernels::topk_512(dsc.p, T, S, T, dsel.p, nullptr);
         const std::vector<int32_t> sel_sparse = dsel.get((size_t) width);
         const std::vector<float> pool32 = dpp.get(ppooled_n);
         const std::vector<double> pool64 = as_d(pool32);
@@ -142,10 +142,10 @@ void qsa_select_checks(QsaCtx& c) {
         dsel2.put(sel);
         const int64_t nsel = (int64_t) sel.size();
         Dev<uint16_t> dks((size_t) nsel * NKV * HD), dvs((size_t) nsel * NKV * HD);
-        basalt::kernels::kv_gather(dpk.p, dpv.p, dtab.p, dsel2.p, nsel, Sp, dks.p, dvs.p, nullptr);
+        stralith::kernels::kv_gather(dpk.p, dpv.p, dtab.p, dsel2.p, nsel, Sp, dks.p, dvs.p, nullptr);
         Dev<float> dqq, dattn((size_t) NH * HD), dwt((size_t) NH * nsel);
         dqq.put(q);
-        basalt::kernels::qsa_attend(dqq.p, dks.p, dvs.p, nsel, S, dattn.p, dwt.p, nullptr);
+        stralith::kernels::qsa_attend(dqq.p, dks.p, dvs.p, nsel, S, dattn.p, dwt.p, nullptr);
         const std::vector<double> attn = as_d(dattn.get((size_t) NH * HD));
         const std::vector<double> wts = as_d(dwt.get((size_t) NH * nsel));
 
@@ -193,7 +193,7 @@ void qsa_select_checks(QsaCtx& c) {
         dqf.put(q_full);
         dattnf.put(as_f(attn));
         Dev<uint16_t> dgate((size_t) NH * HD);
-        basalt::kernels::qsa_gate_apply(dattnf.p, dqf.p, S, dgate.p, nullptr);
+        stralith::kernels::qsa_gate_apply(dattnf.p, dqf.p, S, dgate.p, nullptr);
         const std::vector<uint16_t> gate16 = dgate.get((size_t) NH * HD);
         const std::vector<double> qf64 = as_d(q_full);
         const std::vector<double> gwant = ref_gate(attn, qf64, NH, HD, Alt{});
@@ -236,10 +236,10 @@ void qsa_select_checks(QsaCtx& c) {
                 Dev<int32_t> did;
                 did.put(ids);
                 Dev<uint16_t> dk2((size_t) ids.size() * NKV * HD), dv2((size_t) ids.size() * NKV * HD);
-                basalt::kernels::kv_gather(dpk.p, dpv.p, dtab.p, did.p, (int64_t) ids.size(), Sp, dk2.p, dv2.p,
+                stralith::kernels::kv_gather(dpk.p, dpv.p, dtab.p, did.p, (int64_t) ids.size(), Sp, dk2.p, dv2.p,
                                            nullptr);
                 Dev<float> da((size_t) NH * HD);
-                basalt::kernels::qsa_attend(dqq.p, dk2.p, dv2.p, (int64_t) ids.size(), S, da.p, nullptr, nullptr);
+                stralith::kernels::qsa_attend(dqq.p, dk2.p, dv2.p, (int64_t) ids.size(), S, da.p, nullptr, nullptr);
                 return as_d(da.get((size_t) NH * HD));
             };
             const std::vector<double> dense_attn = attend_ids(dense_all);
@@ -258,7 +258,7 @@ void qsa_select_checks(QsaCtx& c) {
         Dev<float> dq((size_t) NH * HD), dattn((size_t) NH * HD);
         dq.put(std::vector<float>((size_t) NH * HD, 1.0f));
         dattn.put(std::vector<float>((size_t) NH * HD, 7.0f));
-        basalt::kernels::qsa_attend(dq.p, nullptr, nullptr, 0, S, dattn.p, nullptr, nullptr);
+        stralith::kernels::qsa_attend(dq.p, nullptr, nullptr, 0, S, dattn.p, nullptr, nullptr);
         const std::vector<float> got = dattn.get((size_t) NH * HD);
         bool allz = true;
         for (float x : got) if (x != 0.0f) allz = false;
@@ -270,7 +270,7 @@ void qsa_select_checks(QsaCtx& c) {
         const int64_t T = MAXC;                      // 32,768 cells = 32K of context
         const int64_t nbid = T / R;
         const int64_t ps = S.page_size, n_pages = (T + ps - 1) / ps;
-        const int64_t w = basalt::kernels::qsa_selection_width(T, S);
+        const int64_t w = stralith::kernels::qsa_selection_width(T, S);
         std::printf("\n  --bench at n_kv = %lld, page_size %lld, selection width %lld\n", (long long) T,
                     (long long) ps, (long long) w);
         std::vector<int32_t> table((size_t) n_pages);
@@ -284,7 +284,7 @@ void qsa_select_checks(QsaCtx& c) {
         Dev<float> dkz, dvz;
         dkz.put(kz);
         dvz.put(vz);
-        basalt::kernels::kv_append(dpk.p, dpv.p, dtab.p, 0, dkz.p, dvz.p, S, nullptr);
+        stralith::kernels::kv_append(dpk.p, dpv.p, dtab.p, 0, dkz.p, dvz.p, S, nullptr);
 
         const size_t ppooled_n = (size_t) (nbid + 1) * IDXD;
         Dev<float> dpp((size_t) ppooled_n), dsc((size_t) T);
@@ -320,21 +320,21 @@ void qsa_select_checks(QsaCtx& c) {
         };
         const int reps = 20;
         timeit("qsa_index  (8193 pooled rows x 4 heads)", reps,
-               [&] { basalt::kernels::qsa_index(dpp.p, nbid, dqidx.p, nullptr, S, T, dsc.p, nullptr); });
+               [&] { stralith::kernels::qsa_index(dpp.p, nbid, dqidx.p, nullptr, S, T, dsc.p, nullptr); });
         timeit("topk_512   (32768 cells)", reps,
-               [&] { basalt::kernels::topk_512(dsc.p, T, S, w, dsel.p, nullptr); });
-        basalt::kernels::topk_512(dsc.p, T, S, w, dsel.p, nullptr);
+               [&] { stralith::kernels::topk_512(dsc.p, T, S, w, dsel.p, nullptr); });
+        stralith::kernels::topk_512(dsc.p, T, S, w, dsel.p, nullptr);
         timeit("kv_gather  (2051 ids through the page table)", reps,
-               [&] { basalt::kernels::kv_gather(dpk.p, dpv.p, dtab.p, dsel.p, w, S, dks.p, dvs.p, nullptr); });
+               [&] { stralith::kernels::kv_gather(dpk.p, dpv.p, dtab.p, dsel.p, w, S, dks.p, dvs.p, nullptr); });
         timeit("qsa_attend (2051 selected, 24 heads)", reps,
-               [&] { basalt::kernels::qsa_attend(dq.p, dks.p, dvs.p, w, S, dattn.p, dwt.p, nullptr); });
+               [&] { stralith::kernels::qsa_attend(dq.p, dks.p, dvs.p, w, S, dattn.p, dwt.p, nullptr); });
         timeit("kv_append  (one cell, 2 heads x 256)", 200,
-               [&] { basalt::kernels::kv_append(dpk.p, dpv.p, dtab.p, 0, dkz.p, dvz.p, S, nullptr); });
+               [&] { stralith::kernels::kv_append(dpk.p, dpv.p, dtab.p, 0, dkz.p, dvz.p, S, nullptr); });
         timeit("ONE QSA LAYER (index+topk+gather+attend)", reps, [&] {
-            basalt::kernels::qsa_index(dpp.p, nbid, dqidx.p, nullptr, S, T, dsc.p, nullptr);
-            basalt::kernels::topk_512(dsc.p, T, S, w, dsel.p, nullptr);
-            basalt::kernels::kv_gather(dpk.p, dpv.p, dtab.p, dsel.p, w, S, dks.p, dvs.p, nullptr);
-            basalt::kernels::qsa_attend(dq.p, dks.p, dvs.p, w, S, dattn.p, dwt.p, nullptr);
+            stralith::kernels::qsa_index(dpp.p, nbid, dqidx.p, nullptr, S, T, dsc.p, nullptr);
+            stralith::kernels::topk_512(dsc.p, T, S, w, dsel.p, nullptr);
+            stralith::kernels::kv_gather(dpk.p, dpv.p, dtab.p, dsel.p, w, S, dks.p, dvs.p, nullptr);
+            stralith::kernels::qsa_attend(dq.p, dks.p, dvs.p, w, S, dattn.p, dwt.p, nullptr);
         });
     }
 }

@@ -1,10 +1,10 @@
 // src/models/deepseek41/dspark_parity_sampling.cpp - the DSpark parity program's stochastic draft sampling checks.
 #include "dspark_parity_util.hpp"
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/sampler.hpp"
-#include "basalt/models/deepseek41/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/sampler.hpp"
+#include "stralith/models/deepseek41/kernels.hpp"
 #include "models/deepseek41/dspark.hpp"
 #include "models/deepseek41/dspark_kernels.hpp"
 #include "models/deepseek41/kernels/test_util.hpp"
@@ -19,7 +19,7 @@
 #include <random>
 #include <vector>
 
-using namespace basalt::models::deepseek41;
+using namespace stralith::models::deepseek41;
 using dstest::check;
 using dstest::Dev;
 
@@ -138,7 +138,7 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
 
     auto check_case = [&](const char* label, const std::vector<float>& host_row, const Dev<float>& dev_row,
                           const DsparkDrawMeta& m, int step_i, cudaGraphExec_t graph = nullptr) -> bool {
-        check(basalt::core::device_copy(ds_meta.p, &m, sizeof(m), cudaMemcpyHostToDevice), "meta h2d");
+        check(stralith::core::device_copy(ds_meta.p, &m, sizeof(m), cudaMemcpyHostToDevice), "meta h2d");
         if (graph) {
             check(cudaGraphLaunch(graph, qs), "sample graph launch");
         } else {
@@ -202,7 +202,7 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
     // Microbench dspark_sample_row at DeepSeek-V4.1 vocab (129,280)
     {
         const DsparkDrawMeta bm{100, 42ull, 64, 1, 0.7f, 0.95f, 0.05f};
-        check(basalt::core::device_copy(ds_meta.p, &bm, sizeof(bm), cudaMemcpyHostToDevice), "bm meta");
+        check(stralith::core::device_copy(ds_meta.p, &bm, sizeof(bm), cudaMemcpyHostToDevice), "bm meta");
         for (int i = 0; i < 5; ++i)
             dspark_sample_row(ds_log.p, kV, ds_meta.p, 0, ds_pick.p, ds_qids.p, ds_qp.p, ds_ws.p, qs);
         cudaEventRecord(e0, qs);
@@ -216,7 +216,7 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
         std::printf("bench: dspark_sample_row (V=%d, k=64) %.1f us\n", kV, 1000.0 * sms / kSReps);
     }
 
-    // End-to-end Leviathan/Chen losslessness: dspark_sample_row -> basalt::kernels::sample_tokens(..., n_drawn=1)
+    // End-to-end Leviathan/Chen losslessness: dspark_sample_row -> stralith::kernels::sample_tokens(..., n_drawn=1)
     {
         constexpr int kSV = 4096;
         constexpr int kDraws = 16000;
@@ -255,7 +255,7 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
             m_q.pos = n;
             check(cudaMemcpyAsync(d_m.p, &m_q, sizeof(m_q), cudaMemcpyHostToDevice, qs), "m_q h2d");
             dspark_sample_row(dq_log.p, kSV, d_m.p, 0, d_draft.p, d_qids.p, d_qp.p, ds_ws.p, qs);
-            basalt::kernels::SamplerParams sp{};
+            stralith::kernels::SamplerParams sp{};
             sp.top_k = m_q.top_k;
             sp.top_p = m_q.top_p;
             sp.min_p = m_q.min_p;
@@ -269,7 +269,7 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
             sp.q_p = d_qp.p;
             sp.q_n = kDsparkQMax;
             sp.n_drawn = 1;
-            basalt::kernels::sample_tokens(dp_log.p, 1, kSV, nullptr, 0, sp, d_out.p, qs);
+            stralith::kernels::sample_tokens(dp_log.p, 1, kSV, nullptr, 0, sp, d_out.p, qs);
             check(cudaMemcpyAsync(h_pair + 0, d_draft.p, sizeof(int32_t), cudaMemcpyDeviceToHost, qs), "draft d2h");
             check(cudaMemcpyAsync(h_pair + 1, d_out.p, sizeof(int32_t), cudaMemcpyDeviceToHost, qs), "out d2h");
             check(cudaStreamSynchronize(qs), "draw sync");
@@ -306,12 +306,12 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
         Dev<int32_t> d_drafts(kDsparkBlock), d_wout(kRows), d_wqids((size_t) kDsparkBlock * kDsparkQMax);
         Dev<float> d_wqp((size_t) kDsparkBlock * kDsparkQMax);
         const DsparkDrawMeta wm{500, 314159ull, 64, 1, 0.7f, 0.95f, 0.05f};
-        check(basalt::core::device_copy(ds_meta.p, &wm, sizeof(wm), cudaMemcpyHostToDevice), "wm h2d");
+        check(stralith::core::device_copy(ds_meta.p, &wm, sizeof(wm), cudaMemcpyHostToDevice), "wm h2d");
         for (int i = 0; i < kDsparkBlock; ++i) {
             dspark_sample_row(d_wlog.p + (size_t) i * kV, kV, ds_meta.p, i, d_drafts.p + i,
                               d_wqids.p + (size_t) i * kDsparkQMax, d_wqp.p + (size_t) i * kDsparkQMax, ds_ws.p, qs);
         }
-        basalt::kernels::SamplerParams sp{};
+        stralith::kernels::SamplerParams sp{};
         sp.top_k = wm.top_k;
         sp.top_p = wm.top_p;
         sp.min_p = wm.min_p;
@@ -325,7 +325,7 @@ void dspark_parity_sampling(std::mt19937& rng, std::normal_distribution<float>& 
         sp.q_p = d_wqp.p;
         sp.q_n = kDsparkQMax;
         sp.n_drawn = kDsparkBlock;
-        basalt::kernels::sample_tokens(d_wlog.p, kRows, kV, nullptr, 0, sp, d_wout.p, qs);
+        stralith::kernels::sample_tokens(d_wlog.p, kRows, kV, nullptr, 0, sp, d_wout.p, qs);
         check(cudaStreamSynchronize(qs), "window sync");
         const auto dr = d_drafts.down();
         const auto out = d_wout.down();

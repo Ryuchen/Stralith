@@ -2,13 +2,13 @@
 // the token mask applied to a logit.
 #pragma once
 
-#include "basalt/kernels/sampler.hpp"
+#include "stralith/kernels/sampler.hpp"
 
 #include <cuda_runtime.h>
 
 #include <cstdint>
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 __device__ __forceinline__ uint64_t row_counter(const SamplerParams& p, int t) {
@@ -43,4 +43,4 @@ __device__ __forceinline__ float masked_logit(const float* l, int v, const Sampl
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

@@ -1,16 +1,16 @@
-// src/models/qwen4exp/kernels/hc_fused.cu - see include/basalt/models/qwen4exp/kernels/hc_fused.hpp.
+// src/models/qwen4exp/kernels/hc_fused.cu - see include/stralith/models/qwen4exp/kernels/hc_fused.hpp.
 //
 // Built WITHOUT fast math, like fused_gr.cu, so the hc arithmetic below is fused_gr.cu's expressions compiled the
 // same way.  The router part reproduces kernels built WITH fast math (the MMVF GEMV and the native top-10): those
 // operations are spelled out as the flush-to-zero PTX instructions that build emits.
-#include "basalt/core/cuda_cc.hpp"
-#include "basalt/core/device_copy.hpp"
-#include "basalt/core/diag.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_finite.hpp"
+#include "stralith/core/cuda_cc.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/core/diag.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_finite.hpp"
 
 #include <cooperative_groups.h>
 #include <cuda.h>
@@ -28,7 +28,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <vector>
-#include "basalt/log.hpp"
+#include "stralith/log.hpp"
 
 // One translation unit on purpose.  A .cu file is one CUDA module, and a module loads as a whole at the first use of
 // any of its kernels (the engine loads kernels lazily).  The .cuh parts are this file's sections by role, included
@@ -40,7 +40,7 @@
 #include "hc_fused_i8.cuh"
 #include "hc_fused_kernel.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 #ifndef FZ_DEV_ONLY   // host side: another translation unit (the mid chain) takes only the device code
 
 #ifndef HC_FUSED_READ
@@ -49,13 +49,13 @@ bool hc_fused_q8_rows_ok() { return true; }
 unsigned hc_fused_pub_arrivals() { return NRT; }
 #endif
 
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels
 
 #include "hc_fused_wide.cuh"
 #include "hc_fused_wide_hc8.cuh"
 #include "hc_fused_hc8.cuh"
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 
 #ifdef HC_FUSED_VARIANT
 bool hc_fused_supported_a3b() { return dev_info().ok; }
@@ -153,7 +153,7 @@ static void hc_fused_read_tile(const HcFusedArgs& a, void* stream, bool chain = 
         (a.w_gate_sh && (!a.w_router || !a.gate_sh || (reinterpret_cast<uintptr_t>(a.w_gate_sh) & 15u) != 0)) ||
         (a.xq_sh && !a.w_router) || (a.c_parts && (a.T != 1 || !a.apply || !a.c_w || a.c_k < 1 || a.c_k > 16)) ||
         ((a.i8_down == nullptr) != (a.i8_up == nullptr))) {
-        basalt::log::error("basalt", "hc_fused_read: invalid arguments or unsupported device");
+        stralith::log::error("stralith", "hc_fused_read: invalid arguments or unsupported device");
         std::exit(1);
     }
     HcLaunch L{};
@@ -185,7 +185,7 @@ static void hc_fused_read_tile(const HcFusedArgs& a, void* stream, bool chain = 
                  (a.w_inject == nullptr || (h.q_inject != nullptr && h.s_inject != nullptr));
         }
         if (!q8) {
-            basalt::log::error("basalt", "hc_fused_read: the matrices need their 8-bit copies (hc8_prepare)");
+            stralith::log::error("stralith", "hc_fused_read: the matrices need their 8-bit copies (hc8_prepare)");
             std::exit(1);
         }
         if (a.w_inject == nullptr) h.q_inject = nullptr;
@@ -195,7 +195,7 @@ static void hc_fused_read_tile(const HcFusedArgs& a, void* stream, bool chain = 
     L.lg64 = d.lg + (size_t) L.slot * MAXT * NE;
     CUtensorMap maps[6];
     if (!cn_maps(L.a, maps)) {
-        basalt::log::error("basalt", "hc_fused_read: the tensor maps of the 8-bit matrices failed");
+        stralith::log::error("stralith", "hc_fused_read: the tensor maps of the 8-bit matrices failed");
         std::exit(1);
     }
     std::memcpy(L.tm, maps, sizeof L.tm);
@@ -204,7 +204,7 @@ static void hc_fused_read_tile(const HcFusedArgs& a, void* stream, bool chain = 
                (cudaStream_t) stream, L);
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "hc_fused_read: %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "hc_fused_read: %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -215,20 +215,20 @@ static void hc_fused_read_wide(const HcFusedArgs& a, void* stream) {
     const cudaStream_t s = (cudaStream_t) stream;
     if (!d.ok || a.T > kHcMaxWindow || !a.R || !a.R_out || !a.w_norm || !a.lo || !a.rs || !a.mixed || !a.xn ||
         (a.w_inject && !a.inject_out) || (a.apply && (!a.bo_prev || !a.inj_prev)) || (a.apply && a.inj_prev == a.inject_out)) {
-        basalt::log::error("basalt", "hc_fused_read: invalid arguments for a wide int8-row read");
+        stralith::log::error("stralith", "hc_fused_read: invalid arguments for a wide int8-row read");
         std::exit(1);
     }
     HcLaunch L{};
     L.a = a;
     HcFusedArgs& h = L.a;
     if (a.w_inject != nullptr && h.q_inject == nullptr && !hc8_lookup(a.w_inject, &h.q_inject, &h.s_inject)) {
-        basalt::log::error("basalt", "hc_fused_read: w_inject needs its 8-bit copy (hc8_prepare)");
+        stralith::log::error("stralith", "hc_fused_read: w_inject needs its 8-bit copy (hc8_prepare)");
         std::exit(1);
     }
     if (a.w_inject == nullptr) h.q_inject = nullptr;
     CUtensorMap maps[6];
     if (!cn_maps(h, maps)) {
-        basalt::log::error("basalt", "hc_fused_read: the tensor maps of the 8-bit matrices failed");
+        stralith::log::error("stralith", "hc_fused_read: the tensor maps of the 8-bit matrices failed");
         std::exit(1);
     }
     std::memcpy(L.tm, maps, sizeof L.tm);
@@ -257,13 +257,13 @@ static void hc_fused_read_wide(const HcFusedArgs& a, void* stream) {
     } else {
         constexpr int kUpCols = 320;   // native_i8row_mmvq's columns a call
         for (int c0 = 0; c0 < T; c0 += kUpCols)
-            basalt::kernels::native_i8row_mmvq(h.i8_up, W.loq + (size_t) c0 * (LR / 32), h.xn + (size_t) c0 * D, LR, D,
+            stralith::kernels::native_i8row_mmvq(h.i8_up, W.loq + (size_t) c0 * (LR / 32), h.xn + (size_t) c0 * D, LR, D,
                                                std::min(kUpCols, T - c0), stream);
         launch_pdl(hc_wide_mix_kernel, dim3((unsigned) T, N / THREADS), dim3(THREADS), (size_t) 0, s, L);
     }
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "hc_fused_read (wide): %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "hc_fused_read (wide): %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -278,7 +278,7 @@ static void hc_fused_read_wide_hc8(const HcFusedArgs& a, void* stream) {
         (a.w_router && (!a.logits || !a.ids || !a.weights)) || (a.apply && a.inj_prev == a.inject_out) ||
         (a.w_gate_sh && (!a.w_router || !a.gate_sh || (reinterpret_cast<uintptr_t>(a.w_gate_sh) & 15u) != 0)) ||
         (a.xq_sh && !a.w_router)) {
-        basalt::log::error("basalt", "hc_fused_read: invalid arguments for a wide 8-bit read");
+        stralith::log::error("stralith", "hc_fused_read: invalid arguments for a wide 8-bit read");
         std::exit(1);
     }
     HcLaunch L{};
@@ -294,14 +294,14 @@ static void hc_fused_read_wide_hc8(const HcFusedArgs& a, void* stream) {
                  (a.w_inject == nullptr || (h.q_inject != nullptr && h.s_inject != nullptr));
         }
         if (!q8) {
-            basalt::log::error("basalt", "hc_fused_read: the matrices need their 8-bit copies (hc8_prepare)");
+            stralith::log::error("stralith", "hc_fused_read: the matrices need their 8-bit copies (hc8_prepare)");
             std::exit(1);
         }
         if (a.w_inject == nullptr) h.q_inject = nullptr;
     }
     CUtensorMap maps[6];
     if (!cn_maps(h, maps)) {
-        basalt::log::error("basalt", "hc_fused_read: the tensor maps of the 8-bit matrices failed");
+        stralith::log::error("stralith", "hc_fused_read: the tensor maps of the 8-bit matrices failed");
         std::exit(1);
     }
     std::memcpy(L.tm, maps, sizeof L.tm);
@@ -344,7 +344,7 @@ static void hc_fused_read_wide_hc8(const HcFusedArgs& a, void* stream) {
 #endif
     const cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) {
-        basalt::log::error("basalt", "hc_fused_read (wide hc8): %s", cudaGetErrorString(e));
+        stralith::log::error("stralith", "hc_fused_read (wide hc8): %s", cudaGetErrorString(e));
         std::exit(1);
     }
 }
@@ -363,7 +363,7 @@ void HC_FUSED_READ(const HcFusedArgs& a, void* stream) {
     if (a.n_embd == 2048) {   // the 2048-wide shape: the pack's hc_fp8 rows read as NInfer's FP8 mix chain, else the 8-bit copies' read built at that width
         if (!hc_fp8_mix_has(a.w_down)) return hc_fused_read_a3b(a, stream);
         if (!hc_fp8_mix_read(a, stream)) {
-            basalt::log::error("basalt", "hc_fused_read: the FP8 read refused its arguments");
+            stralith::log::error("stralith", "hc_fused_read: the FP8 read refused its arguments");
             std::exit(1);
         }
         return;
@@ -371,12 +371,12 @@ void HC_FUSED_READ(const HcFusedArgs& a, void* stream) {
 #endif
 #ifdef HC_FUSED_VARIANT
     if (a.w_router != nullptr) {
-        basalt::log::error("basalt", "hc_fused_read: the router part is built at Flash-Next's width only");
+        stralith::log::error("stralith", "hc_fused_read: the router part is built at Flash-Next's width only");
         std::exit(1);
     }
 #endif
     if (a.n_embd != N) {
-        basalt::log::error("basalt", "hc_fused_read: built for width %d, called at %d", N, a.n_embd);
+        stralith::log::error("stralith", "hc_fused_read: built for width %d, called at %d", N, a.n_embd);
         std::exit(1);
     }
     if (a.T <= MAXT) {
@@ -392,7 +392,7 @@ void HC_FUSED_READ(const HcFusedArgs& a, void* stream) {
         return;
     }
     if (a.T > kHcMaxWindow || a.pub_ctr != nullptr) {
-        basalt::log::error("basalt", "hc_fused_read: a window of %d tokens%s", a.T, a.pub_ctr != nullptr ? " with published counts" : "");
+        stralith::log::error("stralith", "hc_fused_read: a window of %d tokens%s", a.T, a.pub_ctr != nullptr ? " with published counts" : "");
         std::exit(1);
     }
     for (int t0 = 0; t0 < a.T; t0 += MAXT) {
@@ -447,4 +447,4 @@ void hc_test_hold_sms(int k, int* go, int* started, void* stream) {
 #endif
 
 #endif
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

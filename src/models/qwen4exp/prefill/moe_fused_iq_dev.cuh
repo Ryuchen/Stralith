@@ -10,11 +10,11 @@
 
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
-#include "basalt/ggml/ggml_common.h"
+#include "stralith/ggml/ggml_common.h"
 
 #include <cstdint>
 
-namespace basalt::prefill::fused {
+namespace stralith::prefill::fused {
 namespace {
 
 // ---- activations in natural order: one warp per 64 values
@@ -288,4 +288,4 @@ __device__ __forceinline__ void v2_dec(const uint8_t* sm, uint32_t ro, int ib, u
 }
 #endif
 }  // namespace
-}  // namespace basalt::prefill::fused
+}  // namespace stralith::prefill::fused

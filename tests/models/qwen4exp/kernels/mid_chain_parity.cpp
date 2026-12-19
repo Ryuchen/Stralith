@@ -17,15 +17,15 @@
 // it ends only after the release.  Held for less than the wait bound (MKB_NS) it has the bits of a free launch; held
 // longer, its waits give up at the bound and set the abort word (wait_abort.hpp) instead of trapping, the resident CTAs
 // leave, the last one runs on an SM they free, the launch ends cleanly, and the next launch is bitwise again.  The mid_chain_hold build has a short bound for this.
-#include "basalt/kernels/gdn_window.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
-#include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
-#include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
-#include "basalt/models/qwen4exp/shape.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/native_mmvq.hpp"
-#include "basalt/kernels/wait_abort.hpp"
+#include "stralith/kernels/gdn_window.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/models/qwen4exp/kernels/hc_fused.hpp"
+#include "stralith/models/qwen4exp/kernels/mid_chain.hpp"
+#include "stralith/models/qwen4exp/shape.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
+#include "stralith/kernels/wait_abort.hpp"
 
 #include <cuda_runtime.h>
 
@@ -41,7 +41,7 @@
 #include <string>
 #include <vector>
 
-namespace K = basalt::kernels;
+namespace K = stralith::kernels;
 
 #ifndef MKB_NS
 #define MKB_NS 2000000000ull   // the kernel's wait bound (attn_chain_bound.cuh)
@@ -135,7 +135,7 @@ struct Bufs {
 // stream without the recurrence), today's dense_tc_pair, and dense_tc over the same bytes as one projection; then the chain's
 // phase times from its stamps.  Timing only: the inputs are random and nothing is compared.
 static int a3b_bench() {
-    namespace Q = basalt::models::qwen4exp;
+    namespace Q = stralith::models::qwen4exp;
     Q::active_shape_index_ref() = Q::kA3bShape;
     const int N = 2048, HV = 32, HK = 16, S = 128, C = 2 * HK * S + HV * S, ZV = HV * S, NQ = C, NZ = ZV, NO_IN = ZV, NO = N, NB = N / 256;
     const int TM = K::kMidChainMaxT, NL = 48, reps = 20;
@@ -284,7 +284,7 @@ static int a3b_bench() {
 // sets); the stamping build runs on the device's grid and the smallest, with its points checked to stay in their CTA's
 // record.  Random inputs; Q6_K, Q8_0 and row-scaled INT8 projections.
 static int a3b_parity() {
-    namespace Q = basalt::models::qwen4exp;
+    namespace Q = stralith::models::qwen4exp;
     Q::active_shape_index_ref() = Q::kA3bShape;
     const int N = 2048, HV = 32, HK = 16, S = 128, C = 2 * HK * S + HV * S, ZV = HV * S, NQ = C, NZ = ZV, NO = N;
     const int TM = K::kMidChainMaxT;

@@ -1,7 +1,7 @@
 // src/models/qwen4exp/kernels/dec_moe_peer.cuh - the peer window kernel, on dec_moe.cuh's device code.  One TU a variant (dec_moe_peer_*.cu): this kernel is by far the slowest to compile.
 #pragma once
 
-namespace basalt::kernels {
+namespace stralith::kernels {
 namespace {
 
 // The peer's shared memory: the expert rings' or the mixer recurrence's (never both at once in a block).
@@ -252,4 +252,4 @@ __global__ void __launch_bounds__(kDmThreads, TILE ? 2 : 4) dm_peer_kernel(DmPee
 }
 
 }  // namespace
-}  // namespace basalt::kernels
+}  // namespace stralith::kernels

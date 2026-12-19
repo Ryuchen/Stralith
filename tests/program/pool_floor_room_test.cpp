@@ -4,13 +4,13 @@
 // more does not fit: the count a refusal names starts, and the next is refused.
 #include "pool_floor_room.hpp"
 
-#include "basalt/core/kv_floor.hpp"
+#include "stralith/core/kv_floor.hpp"
 
 #include <cstdio>
 #include <vector>
 
 namespace {
-using namespace basalt::models::qwen4exp::serve;
+using namespace stralith::models::qwen4exp::serve;
 int fails = 0;
 void check(bool ok, const char* what) {
     if (!ok) {
@@ -63,8 +63,8 @@ struct FakeCache {
 }  // namespace
 
 int main() {
-    using basalt::core::KvFloorPlan;
-    using basalt::core::kKvFloorFull;
+    using stralith::core::KvFloorPlan;
+    using stralith::core::kKvFloorFull;
     {   // the lowest cut: a granule start over the tail, a large segment's start before it, the mapped end when none may go
         const FakeCache c(4, 512 * kMiB, 300);
         const CacheTail t = c.tail();
@@ -129,8 +129,8 @@ int main() {
             check(cut >= 0 && c.slots_after(cut) >= cache_floor, "its cut leaves the cache its floor");
             const int64_t freed = cut < t.mapped ? c.shrink(cut) : 0;
             check(freed == t.mapped - cut && free_room + freed >= lack, "and frees its pages above the reserve");
-            const std::vector<basalt::core::KvFloorCard> card{{"m", plan, room}};
-            check(basalt::core::kv_floor_refusal(n, card).empty() && !basalt::core::kv_floor_refusal(n + 1, card).empty(),
+            const std::vector<stralith::core::KvFloorCard> card{{"m", plan, room}};
+            check(stralith::core::kv_floor_refusal(n, card).empty() && !stralith::core::kv_floor_refusal(n + 1, card).empty(),
                   "the count starts, the next is refused");
         }
     // the pool's headroom for the batch windows' graphs: only beside slots that run batch kernels

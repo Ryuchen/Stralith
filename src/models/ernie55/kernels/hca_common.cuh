@@ -2,9 +2,9 @@
 // layout, the cache-row readers and the Q norm + RoPE warp.
 #pragma once
 
-#include "basalt/models/ernie55/kernels.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
 
-#include "basalt/models/ernie55/cache_layout.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -15,10 +15,10 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kRopeDim = layout::kHcaRopeDim;
 constexpr int kRopePairs = kRopeDim / 2;
@@ -121,4 +121,4 @@ __device__ __forceinline__ void hca_q_norm_rope_warp(float* head_ptr, int head_d
 }
 
 }  // namespace
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55

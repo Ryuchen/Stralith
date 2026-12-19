@@ -1,4 +1,4 @@
-// src/program/bench_options.cpp - basalt-bench usage text and command-line parsing.
+// src/program/bench_options.cpp - stralith-bench usage text and command-line parsing.
 
 #include "bench_options.hpp"
 
@@ -8,26 +8,26 @@ namespace bench_detail {
 
 void usage(const std::string& engine) {
     std::printf(
-        "basalt-bench - the standard benchmark: decode fixtures, prefill depths, quality suite, wikitext KLD gate\n"
+        "stralith-bench - the standard benchmark: decode fixtures, prefill depths, quality suite, wikitext KLD gate\n"
         "\n"
-        "usage: basalt-bench --model FILE.basalt [options] [-- ENGINE ARGS...]\n"
+        "usage: stralith-bench --model FILE.basalt [options] [-- ENGINE ARGS...]\n"
         "\n"
         "what to run (default: -p 16384 -t conv,struct,prose; giving one of -p / -t runs only what is given)\n"
-        BASALT_BENCH_HELP_RUN
+        STRALITH_BENCH_HELP_RUN
         "\n"
         "community row\n"
-        BASALT_BENCH_HELP_COMMUNITY
+        STRALITH_BENCH_HELP_COMMUNITY
         "\n"
-        BASALT_BENCH_HELP_HARDWARE
+        STRALITH_BENCH_HELP_HARDWARE
         "\n"
         "engine\n"
-        BASALT_BENCH_HELP_ENGINE
+        STRALITH_BENCH_HELP_ENGINE
         "  -- ARGS...         the same engine arguments, after --: replacing and adding flags\n"
         "  built in (only what the measurement needs, each replaced by giving the flag): --max-context sized\n"
         "  to the fixtures\n"
         "\n"
         "output\n"
-        BASALT_BENCH_HELP_OUTPUT
+        STRALITH_BENCH_HELP_OUTPUT
         "  progress goes to stderr\n"
         "\n"
         "fixtures (--fixtures DIR, default %s)\n"
@@ -52,9 +52,9 @@ void usage(const std::string& engine) {
     // the engine's flags are defined once, in the engine: print its own help
     std::string bin = engine.empty() ? engine_default() : engine;
     if (!bin.empty() && fs::exists(bin)) {
-        std::printf("\nEngine flags (passed to basalt):\n");
+        std::printf("\nEngine flags (passed to stralith):\n");
         std::fflush(stdout);
-        if (const auto help = basalt::platform::capture_output({bin, "--help"}, true)) std::fputs(help->c_str(), stdout);
+        if (const auto help = stralith::platform::capture_output({bin, "--help"}, true)) std::fputs(help->c_str(), stdout);
     }
 }
 
@@ -112,7 +112,7 @@ bool parse_args(int argc, char** argv, Options& o, std::string& err) {
         else if (a == "--quality-top") { o.quality_top = std::atoi(next("--quality-top").c_str()); o.quality_mod_set = true; }
         else if (a == "--quality-role") {
             const std::string r = next("--quality-role");
-            if (err.empty() && !basalt::program::quality::parse_role_filter(r, o.quality_role)) {
+            if (err.empty() && !stralith::program::quality::parse_role_filter(r, o.quality_role)) {
                 err = "--quality-role takes assistant, other, or all";
                 return false;
             }

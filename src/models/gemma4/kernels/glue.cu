@@ -1,21 +1,21 @@
-// src/models/gemma4/kernels/glue.cu - the glue between the products (basalt/models/gemma4/kernels.hpp): a block per row,
+// src/models/gemma4/kernels/glue.cu - the glue between the products (stralith/models/gemma4/kernels.hpp): a block per row,
 // its sums in a fixed order, so a row's bits do not depend on the rows beside it.
-#include "basalt/models/gemma4/kernels.hpp"
+#include "stralith/models/gemma4/kernels.hpp"
 
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/doorbell.cuh"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/kernels/q8_1_fm.cuh"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/doorbell.cuh"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/kernels/q8_1_fm.cuh"
 
 #include <cuda_runtime.h>
 
 #include <stdexcept>
 #include <string>
 
-namespace basalt::models::gemma4 {
+namespace stralith::models::gemma4 {
 namespace {
 
-namespace bk = basalt::kernels;
+namespace bk = stralith::kernels;
 
 constexpr int kThreads = 256;
 constexpr int kEndThreads = 1024;   // ffn_end: one block per row reads its k experts' rows, so the block is wide
@@ -294,4 +294,4 @@ void moe_merge(const int32_t* ids, int rows, int k, const unsigned long long* ta
     check("moe_merge");
 }
 
-}  // namespace basalt::models::gemma4
+}  // namespace stralith::models::gemma4

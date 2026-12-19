@@ -110,16 +110,16 @@ jobs:
           MODE: ${{ vars.COMMUNITY_AUTOMERGE }}
         run: python3 tools/community_apply.py "${RUNNER_TEMP}/outcome.json" "${MODE}" "${RUNNER_TEMP}/plan.json"
 
-      # Comments (and the reaction) are posted as the GitHub App (basalt-code-review-bot) when it is configured; the token
+      # Comments (and the reaction) are posted as the GitHub App (stralith-code-review-bot) when it is configured; the token
       # is pull-requests write only. Without the App they fall back to the workflow's own token.
       - name: Bot token for comments
         id: bot
-        if: vars.BASALT_REVIEW_APP_CLIENT_ID != ''
+        if: vars.STRALITH_REVIEW_APP_CLIENT_ID != ''
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.BASALT_REVIEW_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BASALT_REVIEW_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.STRALITH_REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STRALITH_REVIEW_APP_PRIVATE_KEY }}
           permission-pull-requests: write
 
       - name: Labels, review request and comment
@@ -173,8 +173,8 @@ jobs:
         if: steps.apply.outputs.merge == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.BASALT_REVIEW_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BASALT_REVIEW_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.STRALITH_REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STRALITH_REVIEW_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 

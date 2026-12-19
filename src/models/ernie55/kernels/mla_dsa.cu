@@ -5,11 +5,11 @@
 //   - Lightning Indexer scoring (ReLU(iq . ik) * weights * (1 / sqrt(idx_dim * idx_heads))), top-K over [0..pos-win),
 //     merged with trailing sliding window [max(0, pos-win+1)..pos]
 //   - Absorbed sparse MLA attention over selected positions with per-head softmax_offset sink and Q8_0 kv_b_proj
-#include "basalt/models/ernie55/kernels.hpp"
-#include "basalt/kernels/mma_f16.cuh"
-#include "basalt/kernels/mxfp4_scale.hpp"
-#include "basalt/kernels/pdl.hpp"
-#include "basalt/models/ernie55/cache_layout.hpp"
+#include "stralith/models/ernie55/kernels.hpp"
+#include "stralith/kernels/mma_f16.cuh"
+#include "stralith/kernels/mxfp4_scale.hpp"
+#include "stralith/kernels/pdl.hpp"
+#include "stralith/models/ernie55/cache_layout.hpp"
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
@@ -32,7 +32,7 @@
 #include "mla_dsa_attention.cuh"
 #include "mla_dsa_mma512.cuh"
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 // Dequantizes `n_keys` rows of `idx_k_cache[k0 .. k0+n_keys)` into BF16 `[n_keys, idx_dim]` for Tensor-Core GEMM.
@@ -239,12 +239,12 @@ void dsa_mla_attention_preabsorbed(const float* q_lat, const float* q_full, cons
     if (n_tokens > 8 && kv_lora == 512 && qk_rope == 64) {
         // the dynamic shared-memory opt-in and the sm_80+ check, once per device and instantiation; a card that
         // rejects either keeps the one-block-a-head-group kernel
-        static basalt::kernels::mma_f16::MmaSmemCache smem_cache[2];
+        static stralith::kernels::mma_f16::MmaSmemCache smem_cache[2];
         const bool mma_usable =
-            fp8 ? basalt::kernels::mma_f16::mma_smem_ready(smem_cache[1],
+            fp8 ? stralith::kernels::mma_f16::mma_smem_ready(smem_cache[1],
                                                            dsa_mla_attention_preabsorbed_mma512_kernel<true>,
                                                            dsa_mma512_smem())
-                : basalt::kernels::mma_f16::mma_smem_ready(smem_cache[0],
+                : stralith::kernels::mma_f16::mma_smem_ready(smem_cache[0],
                                                            dsa_mla_attention_preabsorbed_mma512_kernel<false>,
                                                            dsa_mma512_smem());
         if (mma_usable) {
@@ -263,6 +263,6 @@ void dsa_mla_attention_preabsorbed(const float* q_lat, const float* q_full, cons
         q_lat, q_full, kv_cache, attn_sink, sel_idx, n_tokens, n_heads, qk_nope, sel_width, fp8, o_lat_f16);
 }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55
 
 #include "mla_dsa_split.cuh"

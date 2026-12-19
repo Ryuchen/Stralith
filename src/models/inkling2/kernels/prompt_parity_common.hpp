@@ -3,8 +3,8 @@
 // copies between host and device, the report and timing lines, and the tests that have a file of their own.
 #pragma once
 
-#include "basalt/core/device_copy.hpp"
-#include "basalt/models/inkling2/kernels.hpp"
+#include "stralith/core/device_copy.hpp"
+#include "stralith/models/inkling2/kernels.hpp"
 
 #include <cuda_runtime.h>
 
@@ -20,7 +20,7 @@
 
 namespace inkling2_prompt_parity_detail {
 
-using namespace basalt::models::inkling2;
+using namespace stralith::models::inkling2;
 
 constexpr int E = kWidth;
 inline std::mt19937 rng(29);
@@ -37,12 +37,12 @@ inline std::vector<float> randn(size_t n, float s = 1.f, float mean = 0.f) {
 template <class T> T* dev(const std::vector<T>& h) {
     T* p = nullptr;
     cudaMalloc(&p, h.size() * sizeof(T) + 16);
-    basalt::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
+    stralith::core::device_copy(p, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
     return p;
 }
 template <class T> std::vector<T> host(const T* d, size_t n) {
     std::vector<T> h(n);
-    basalt::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
+    stralith::core::device_copy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost);
     return h;
 }
 template <class T> T* zeros(size_t n) {

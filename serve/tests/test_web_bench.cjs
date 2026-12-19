@@ -137,7 +137,7 @@ const vm = require("node:vm");
 
   const hFallback = await runBenchAuth({
     btLock: undefined,
-    sessionStorage: { getItem: k => (k === "basalt.key" ? "stored-bench-key" : null), setItem() {} },
+    sessionStorage: { getItem: k => (k === "stralith.key" ? "stored-bench-key" : null), setItem() {} },
   });
   assert.equal(hFallback.length, 4);
   assert.ok(hFallback.every(h => h === "Bearer stored-bench-key"), `expected fallback sessionStorage key, got ${JSON.stringify(hFallback)}`);

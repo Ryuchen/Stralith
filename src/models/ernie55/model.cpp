@@ -2,18 +2,18 @@
 // BF16 token embeddings to host RAM, output head BF16->Q8_0 on GPU 0, and MXFP4 routed experts via core::ExpertTier.
 #include "models/ernie55/model.hpp"
 
-#include "basalt/models/vram_reserve.hpp"
-#include "basalt/program/flag_rules.hpp"
-#include "basalt/core/loader.hpp"
-#include "basalt/core/gpu_mem_info.hpp"
-#include "basalt/core/on_device.hpp"
-#include "basalt/ggml/ggml.h"
-#include "basalt/kernels/bf16_bits.hpp"
-#include "basalt/kernels/cpu/pool.hpp"
-#include "basalt/log.hpp"
-#include "basalt/model/pack_json.hpp"
-#include "basalt/platform/file.hpp"
-#include "basalt/prefill/moe_mmq.hpp"
+#include "stralith/models/vram_reserve.hpp"
+#include "stralith/program/flag_rules.hpp"
+#include "stralith/core/loader.hpp"
+#include "stralith/core/gpu_mem_info.hpp"
+#include "stralith/core/on_device.hpp"
+#include "stralith/ggml/ggml.h"
+#include "stralith/kernels/bf16_bits.hpp"
+#include "stralith/kernels/cpu/pool.hpp"
+#include "stralith/log.hpp"
+#include "stralith/model/pack_json.hpp"
+#include "stralith/platform/file.hpp"
+#include "stralith/prefill/moe_mmq.hpp"
 
 #include <cuda_runtime.h>
 
@@ -22,7 +22,7 @@
 #include <numeric>
 #include <string_view>
 
-namespace basalt::models::ernie55 {
+namespace stralith::models::ernie55 {
 namespace {
 
 constexpr uint64_t kGiB = 1ull << 30;
@@ -109,7 +109,7 @@ core::ExpertTierSpec ErnieModel::tier_spec(int card) const {
     const Geometry& g = pack_.geo;
     const int lo = tier_lo(card), n = tier_n(card);
     core::ExpertTierSpec s;
-    s.area = "basalt ernie55";
+    s.area = "stralith ernie55";
     s.name = "ernie55";
     s.n_layers = n;
     s.n_expert = g.n_expert;
@@ -226,7 +226,7 @@ model::SplitSpec ErnieModel::split_spec(const model::GpuCards& c) const {
     for (const model::GpuCards::Card& card : c.cards) {
         core::OnDevice here(card.device);
         size_t free_b = 0, total_b = 0;
-        const uint64_t r = basalt::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? free_b : 0;
+        const uint64_t r = stralith::core::gpu_mem_info(&free_b, &total_b) == cudaSuccess ? free_b : 0;
         split_room_.push_back(r);
         room_total += r;
     }
@@ -267,7 +267,7 @@ bool ErnieModel::split_place(const model::SplitCut& cut, const std::vector<int>&
     int cut_l = cut.first[1];
     if (cut_l <= g.n_dense) {   // card 0 keeps a layer its tier can serve its experts from
         cut_l = g.n_dense + 1;
-        basalt::log::info("basalt ernie55", "layer split: the cut moved to layer %d, so the first card holds an expert layer",
+        stralith::log::info("stralith ernie55", "layer split: the cut moved to layer %d, so the first card holds an expert layer",
                           cut_l);
     }
     if (req_ && req_->spec >= 2 && pack_.dspark.present) {  // the drafter reads its target layers' caches and selections,
@@ -301,7 +301,7 @@ bool ErnieModel::split_place(const model::SplitCut& cut, const std::vector<int>&
     }
     cut_ = cut_l;
     second_ = devices.size() > 1 ? devices[1] : -1;
-    basalt::log::info("basalt ernie55", "layer split: layers 0..%d on CUDA%d, %d..%d with the head on CUDA%d", cut_ - 1,
+    stralith::log::info("stralith ernie55", "layer split: layers 0..%d on CUDA%d, %d..%d with the head on CUDA%d", cut_ - 1,
                       device_, cut_, g.n_layers - 1, second_);
     return true;
 }
@@ -453,16 +453,16 @@ model::Result ErnieModel::plan(const model::LoadRequest& req, core::LoadPlan& re
             size_t free_b = 0, total_b = 0;
             {
                 core::OnDevice here(card_device(head_card()));
-                if (basalt::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) free_b = 0;   // probe failed: no cache
+                if (stralith::core::gpu_mem_info(&free_b, &total_b) != cudaSuccess) free_b = 0;   // probe failed: no cache
             }
             const uint64_t avail = free_b > reserve ? (uint64_t) free_b - reserve : 0;
             gpu_cache = dspark_auto_cache(avail);
-            basalt::log::info("basalt ernie55", "dspark: auto gpu-cache %d experts/stage (%.1f GiB free after caches)",
+            stralith::log::info("stralith ernie55", "dspark: auto gpu-cache %d experts/stage (%.1f GiB free after caches)",
                               gpu_cache, (double) avail / (double) kGiB);
         }
         dspark_ = ErnieDsparkDrafter::plan_load(*this, file, reads, std::max(req.sessions, 1), gpu_cache, err);
         if (!dspark_) return {model::Status::Error, err};
-        basalt::log::info("basalt ernie55",
+        stralith::log::info("stralith ernie55",
                           "dspark drafter: %d stages, block=%d, gpu-cache=%d/stage, %.2f GiB GPU %d + %.2f GiB RAM, windows <= %d (--spec 0: off)",
                           dspark_->n_stages(), dspark_->block_size(), gpu_cache,
                           (double) dspark_->device_bytes() / (double) kGiB, card_device(head_card()),
@@ -485,7 +485,7 @@ model::Result ErnieModel::plan(const model::LoadRequest& req, core::LoadPlan& re
                     if (card_of(l) == c) (g.is_dsa(l) ? dsa : hca) += 1;
                 size_t free_b = 0, total_b = 0;
                 core::OnDevice here(card_device(c));
-                basalt::core::gpu_mem_info(&free_b, &total_b);
+                stralith::core::gpu_mem_info(&free_b, &total_b);
                 const ctxp::Plan p = ctxp::plan_context(
                     want, g.context_length, free_b / n_sessions, hca, dsa, hca_ratio,
                     g.hca_head_dim, g.mla_kv_lora, g.mla_qk_rope, g.idx_dim, cache_fmt_, (int) n_sessions);
@@ -496,7 +496,7 @@ model::Result ErnieModel::plan(const model::LoadRequest& req, core::LoadPlan& re
             ctx_ = least;
         } else {
             size_t free_b = 0, total_b = 0;
-            basalt::core::gpu_mem_info(&free_b, &total_b);
+            stralith::core::gpu_mem_info(&free_b, &total_b);
             const int n_sessions = std::max(req.sessions, 1);
             const ctxp::Plan p = ctxp::plan_context(
                 req.max_context > 0 ? req.max_context : kDefaultContext, g.context_length,
@@ -507,14 +507,14 @@ model::Result ErnieModel::plan(const model::LoadRequest& req, core::LoadPlan& re
         }
     }
 
-    basalt::log::info("basalt ernie55", "%zu dense tensors (%.2f GiB on GPU %d), ctx=%lld, kv=%s, %d HCA + %d MLA-DSA",
+    stralith::log::info("stralith ernie55", "%zu dense tensors (%.2f GiB on GPU %d), ctx=%lld, kv=%s, %d HCA + %d MLA-DSA",
                       dev_.size(), (double) dense_bytes / (double) kGiB, device_, (long long) ctx_,
                       cache_fp8() ? "fp8" : "fp16", g.num_hca_layers(), g.num_dsa_layers());
 
     flags_ = req;
     {
         const program::VramReserve reserve = program::resolve_vram_reserve(req.vram_reserve_given, req.vram_reserve_mib, models::kErnie55Reserve.mib, 0);
-        program::log_vram_reserve("basalt ernie55", reserve);
+        program::log_vram_reserve("stralith ernie55", reserve);
         flags_.vram_reserve_mib = reserve.mib;
     }
     path_ = path;
@@ -543,4 +543,4 @@ model::Result ErnieModel::attach(const model::LoadRequest&, std::vector<std::uni
 
 model::PeerHooks* ErnieModel::peer() const { return cards() == 1 ? shared_tier_[0].tier.get() : nullptr; }
 
-}  // namespace basalt::models::ernie55
+}  // namespace stralith::models::ernie55
