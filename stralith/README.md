@@ -118,7 +118,7 @@ Python 环境首次由 uv 按 uv.lock 建立。运行库版本固定在 [NVIDIA 
 
 主引擎和可选的 Loop 后端共用这套开发文件。主引擎静态链接 CUDA Runtime，加载 `bin` 中的 `cublas64_13.dll` 和 `cublasLt64_13.dll`。构建时也会复制配套的 `cudart64_13.dll`。运行仍需兼容的 NVIDIA 驱动、Python 环境和视觉服务所需的 FFmpeg。换机器请同步所用模型和适配器，并调整配置里的路径。官方版对照才需要额外准备 `build-independent/reference/basalt-v0.7.3-windows-x64.zip`。构建产物、第三方运行库及权重不纳入 Git。许可证见 [LICENSE](../LICENSE) 和 [第三方声明](../THIRD_PARTY_LICENSES)。
 
-重建默认版本后，运行 `pwsh -NoProfile -File .\stralith\compile-loop.ps1` 构建可选后端。脚本优先使用本地 Git 已保存的源码对象，缺失时从对应分支拉取并按固定提交导出。源码与构建目录在 `build-independent/loop-8220aeb6` 下。运行 [Loop 参数与日志测试](test_loop.py) 可用 `.\.venv\Scripts\python.exe -m pytest stralith/test_loop.py -q`。
+重建默认版本后，运行 `pwsh -NoProfile -File .\stralith\compile-loop.ps1` 构建可选后端。脚本优先使用本地 Git 已保存的源码对象，缺失时从标签 `v0.7.3-loop.8220aeb6` 拉取，核对提交后导出。源码与构建目录在 `build-independent/loop-8220aeb6` 下。运行 [Loop 参数与日志测试](test_loop.py) 可用 `.\.venv\Scripts\python.exe -m pytest stralith/test_loop.py -q`。
 
 [查看 v0.2 验收与同后端对照](results-v0.2.md)。
 

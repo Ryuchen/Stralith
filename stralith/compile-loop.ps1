@@ -8,8 +8,10 @@ try {
     $out="$dir/out"
     git cat-file -e "$rev^{commit}" 2>$null
     if ($LASTEXITCODE) {
-        git fetch --no-tags https://github.com/Ryuchen/Stralith.git integration/official-prs-20261211
+        git fetch --no-tags https://github.com/Ryuchen/Stralith.git refs/tags/v0.7.3-loop.8220aeb6
         if ($LASTEXITCODE) {throw 'Loop source unavailable'}
+        $fetched=git rev-parse --verify 'FETCH_HEAD^{commit}'
+        if ($LASTEXITCODE -or $fetched -ne $rev) {throw 'Unexpected Loop source revision'}
     }
     New-Item -ItemType Directory -Force $src | Out-Null
     git archive --format=tar --output="$dir/loop.tar" $rev
