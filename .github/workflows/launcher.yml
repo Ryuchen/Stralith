@@ -1,0 +1,50 @@
+name: Launcher
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher.yml'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: launcher
+
+jobs:
+  library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: cargo +stable fmt --check
+      - run: cargo +stable clippy --locked --no-default-features --all-targets --no-deps -- -D warnings
+      - run: cargo +stable test --locked --no-default-features
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - name: Locate Windows SDK resource and shader compilers
+        shell: pwsh
+        run: |
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $sdk = Get-ChildItem $kits -Directory | Sort-Object Name -Descending |
+            Where-Object { (Test-Path "$_/x64/rc.exe") -and (Test-Path "$_/x64/fxc.exe") } |
+            Select-Object -First 1
+          if (!$sdk) { throw 'Windows SDK with fxc.exe and rc.exe required' }
+          "$sdk/x64" | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+      - run: cargo +stable clippy --locked --release --all-targets --no-deps -- -D warnings
+      - run: cargo +stable build --locked --release
+      - run: cargo +stable test --locked --release

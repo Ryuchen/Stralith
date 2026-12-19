@@ -1,0 +1,11 @@
+mod api;
+mod benchmark;
+pub(crate) mod editor;
+mod hardware;
+mod home;
+mod logs;
+mod overview;
+mod requests;
+mod settings;
+mod slots;
+mod stats;

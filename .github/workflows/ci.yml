@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       native: ${{ steps.files.outputs.native }}
+      launcher: ${{ steps.files.outputs.launcher }}
       models: ${{ steps.files.outputs.models }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -55,15 +56,19 @@ jobs:
           to_json() { python3 -c 'import json,sys; print(json.dumps(sorted(set(sys.argv[1:]))))' "$@"; }
           all_models=$(to_json $builtin)
           if [ "$EVENT" != pull_request ]; then
+            echo "launcher=true" >> "$GITHUB_OUTPUT"
             echo "native=true" >> "$GITHUB_OUTPUT"
             echo "models=$all_models" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          launcher=false
           native=false
           shared_native=false
           touched_models=""
           while IFS= read -r f; do
             case "$f" in
+              launcher/*|.github/workflows/launcher.yml) launcher=true; continue ;;
+              .github/workflows/ci.yml) launcher=true ;;
               tools/tokenizer.py|tools/check_benchmarks.py|tools/iq_fixture.py)
                 native=true; shared_native=true; continue ;;   # CPU tests run these
               serve/*|tools/*.py|tools/convert/*|tools/migrations/*|tools/quality_suite/*|pyproject.toml|uv.lock|*.md|docs/*) continue ;;
@@ -85,8 +90,14 @@ jobs:
           else
             models=$(to_json $touched_models)
           fi
+          echo "launcher=$launcher" >> "$GITHUB_OUTPUT"
           echo "native=$native" | tee -a "$GITHUB_OUTPUT"
           echo "models=$models" | tee -a "$GITHUB_OUTPUT"
+
+  launcher:
+    needs: changes
+    if: needs.changes.outputs.launcher == 'true'
+    uses: ./.github/workflows/launcher.yml
 
   lint:
     runs-on: ubuntu-24.04
@@ -264,7 +275,7 @@ jobs:
   # the one required check of the main ruleset: every job above passed or was skipped
   ci-ok:
     if: always()
-    needs: [changes, lint, build-test, build-single-model]
+    needs: [changes, launcher, lint, build-test, build-single-model]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

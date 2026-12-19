@@ -51,6 +51,8 @@ $config | ConvertTo-Json -Depth 20 | Set-Content $path -Encoding utf8NoBOM
 
 ## 构建与启动
 
+Windows 用户可以用 [Stralith 桌面启动器](launcher/README.md) 选择模型、调整参数、启停服务和查看日志。它和命令行共用 [qwen4.json](stralith/qwen4.json) 和本机服务设置。
+
 本仓库使用本机工具链布局。先按[重建说明](stralith/README.md#重建)准备 `build-independent/dev/` 下的 MSVC、Windows SDK、CUDA 13、CMake 和 Ninja。还需要兼容的 NVIDIA 驱动、PowerShell 7、uv 和 Python 3.12。视频解码需要 FFmpeg 共享库，视频测试另需带 libx264 的 ffmpeg 命令。
 
 在仓库中完成[模型下载](#模型下载)与工具链准备后执行。已有编译产物和 Python 环境时可跳过第一行。
