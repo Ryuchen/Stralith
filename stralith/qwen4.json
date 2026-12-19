@@ -2,7 +2,7 @@
   "version": 2,
   "models": [
     {
-      "model": "G:/Basalt/models/Qwen4-35B-A3B-Official-ZhStyle-NVFP4.basalt",
+      "model": "G:/Basalt/models/Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL.basalt",
       "alias": "Qwen4-35B-A3B",
       "gpu": "0",
       "max-context": 262144,
