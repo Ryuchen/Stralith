@@ -405,9 +405,9 @@ class ListFlags(unittest.TestCase):
         self.assertIsNone(config.engine_flags_of("/no/such/engine"))
 
     def test_the_built_engine_lists_the_flags_its_parser_takes(self):
-        binary = Path(__file__).resolve().parents[2] / "bin/stralith"
+        binary = Path(__file__).resolve().parents[2] / "bin" / ("stralith.exe" if sys.platform == "win32" else "stralith")
         if not binary.exists():
-            self.skipTest("no built bin/stralith")
+            self.skipTest(f"no built {binary.name}")
         known = config.engine_flags_of(str(binary))
         self.assertIn("--list-flags", known)
         self.assertIn("--gpu-plan", known)
