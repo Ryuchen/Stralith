@@ -37,7 +37,7 @@ def check_runtime(directory):
             raise FileNotFoundError(f"Missing local runtime {directory / name}. Run stralith/compile.ps1")
 
 
-def check(model, binary, drafter=None):
+def check(model, binary, key_file=KEY, drafter=None):
     from tools.model_file import ModelFile
     from serve.config_check import problems
     check_runtime(binary.parent)
@@ -58,7 +58,7 @@ def check(model, binary, drafter=None):
         raise ValueError(json.dumps(errors, ensure_ascii=False))
     print("Qwen4 • NVFP4 •", drafter or model["drafter"], "• vision", model["vision"])
     print("FFmpeg", shutil.which("ffmpeg") or "check shared libraries")
-    print("API key file", KEY, flush=True)
+    print("API key file", key_file, flush=True)
 
 
 def prepare_adapter(directory, scale, drafter):
@@ -134,16 +134,29 @@ def main(*, test_runner=None):
     if args.lan and args.action != "serve":
         parser.error("--lan requires serve")
     model, port = prepare()
+    key_file = KEY
+    service = STATE / "service.json"
+    custom = args.action in ("serve", "status", "bench", "switch") and service.is_file()
+    if custom:
+        settings = json.loads(service.read_text(encoding="utf-8-sig"))
+        port = settings["port"]
+        if type(port) is not int or not 1 <= port <= 65535 or settings["host"] not in ("127.0.0.1", "0.0.0.0"):
+            raise ValueError("Invalid host or port in service.json")
+        key_file = Path(settings["api_key_file"])
+        if not key_file.is_absolute() or not key_file.is_file() or not key_file.read_bytes().strip():
+            raise ValueError("Missing or empty service API key file")
+        if args.action == "serve":
+            args.lan = args.lan or settings["host"] == "0.0.0.0"
     url = f"http://127.0.0.1:{port}"
     print(f"Stralith {VERSION}  |  {url}/v1", flush=True)
     if args.action == "switch":
         from .switch import request
-        current = request(url, KEY, {})
+        current = request(url, key_file, {})
         if not args.lora:
             print(json.dumps(current, indent=2))
             return 0
         profile = prepare_adapter(args.lora, args.lora_scale, current["drafter"])
-        result = request(url, KEY, {"previous": current["profile"]["digest"], "profile": profile})
+        result = request(url, key_file, {"previous": current["profile"]["digest"], "profile": profile})
         print(json.dumps(result, indent=2))
         return 0
     if args.action == "status":
@@ -153,11 +166,11 @@ def main(*, test_runner=None):
         return 0
     if args.action == "bench":
         from .verify import verify
-        verify(url, model["alias"], KEY)
+        verify(url, model["alias"], key_file)
         return 0
     drafter = args.drafter or model["drafter"]
     binary = BIN if not args.loop else BIN.with_name("stralith-loop.exe")
-    check(model, binary, drafter=drafter)
+    check(model, binary, key_file, drafter)
     profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
     if args.lora:
         from .zhstyle import BASE
@@ -166,6 +179,11 @@ def main(*, test_runner=None):
         cfg = json.loads(CONFIG.read_bytes())
         cfg["models"][0]["model"] = str(BASE)
         config = Path.home() / "qwen4.json"
+        config.write_text(json.dumps(cfg), encoding="utf-8")
+    if custom:
+        cfg = json.loads(config.read_bytes())
+        cfg["server"]["port"] = port
+        config = Path.home() / "service-runtime.json"
         config.write_text(json.dumps(cfg), encoding="utf-8")
     extra = ["--drafter", drafter] if args.drafter else []
     if args.nvfp4_tiles and args.fused_proj:
@@ -198,20 +216,20 @@ def main(*, test_runner=None):
     if args.loop:
         from .loop import options, validate
         extra = options(STATE, args.loop, drafter)
-        validate(binary, CONFIG, extra)
+        validate(binary, config, extra)
     print(f"Backend {binary.name} | passes {args.loop or 1} | {drafter}", flush=True)
     engine_args = ["--config", str(config), "--python", sys.executable]
     if args.action == "doctor":
         return subprocess.call([BIN, "doctor", *engine_args])
     with socket.socket() as probe:
         try:
-            probe.bind(("127.0.0.1", port))
+            probe.bind(("0.0.0.0" if args.lan else "127.0.0.1", port))
         except OSError as exc:
             raise RuntimeError(f"Port {port} unavailable. Existing processes left running.") from exc
-    if not KEY.exists():
+    if not custom and not KEY.exists():
         with KEY.open("x", encoding="ascii") as target:
             target.write(secrets.token_urlsafe(32) + "\n")
-    auth = ["--api-key-file", str(KEY)]
+    auth = ["--api-key-file", str(key_file)]
     if args.lan:
         extra.extend(["--host", "0.0.0.0"])
         print(f"LAN enabled on port {port}, API key required", flush=True)
@@ -244,7 +262,7 @@ def main(*, test_runner=None):
         # but explicitly bind the current Python API to the recurrent executable.
         rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
         return rc or subprocess.call([sys.executable, "-m", "serve.server", "--engine-bin",
-                                      binary, "--config", CONFIG, *auth, *extra])
+                                      binary, "--config", config, *auth, *extra])
     return subprocess.call([BIN, "serve", *engine_args, *auth, *extra])
 
 
