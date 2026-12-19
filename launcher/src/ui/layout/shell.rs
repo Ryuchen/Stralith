@@ -59,7 +59,9 @@ impl Launcher {
                 } else {
                     t("启动服务")
                 })
-                .disabled(external || !model.is_some_and(|m| m.bytes.is_some()))
+                .disabled(
+                    self.library.scanning || external || !model.is_some_and(|m| m.bytes.is_some()),
+                )
         };
 
         h_flex()
@@ -86,7 +88,12 @@ impl Launcher {
                     .h(px(36.))
                     .icon(symbol(glyph!("options"), FG, 18.))
                     .label(t("模型参数"))
-                    .disabled(model.is_none())
+                    .disabled(
+                        model.is_none()
+                            || self.bench.running
+                            || self.library.scanning
+                            || self.library.switching.is_some(),
+                    )
                     .on_click(cx.listener(|v, _, window, cx| v.open_editor(window, cx))),
             )
             .child(launch)

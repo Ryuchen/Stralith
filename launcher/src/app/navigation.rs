@@ -81,6 +81,7 @@ impl Launcher {
             }
             Page::Logs if !self.nav.local_log => vec![LOGS.into()],
             Page::Api => self.api_paths(),
+            Page::Config | Page::Bench => vec![Endpoint::Models.path().into()],
             _ => Vec::new(),
         }
     }

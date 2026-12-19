@@ -7,6 +7,7 @@ use std::{
 
 #[derive(Clone, Debug)]
 pub struct Model {
+    pub discovered: bool,
     pub name: String,
     pub path: PathBuf,
     pub bytes: Option<u64>,
@@ -161,6 +162,7 @@ impl Profile {
                 .unwrap_or("")
                 .to_string();
             models.push(Model {
+                discovered: false,
                 name,
                 path,
                 bytes,
@@ -212,15 +214,36 @@ impl Profile {
             model.path.display()
         );
         let mut cfg = self.raw.clone();
-        cfg["models"].as_array_mut().unwrap()[..=index].rotate_right(1);
-        // Mirror the local CLI's combined mode without changing the saved model.
-        let entry = &cfg["models"][0];
-        if entry["drafter"] == "mtp"
-            && model.name == "Qwen4-35B-A3B"
-            && entry.get("exp").is_none()
-            && cfg["engine"].get("exp").is_none()
-        {
-            cfg["models"][0]["exp"] = "stralith_proj=1,stralith_nvfp4=1".into();
+        let entries = cfg["models"].as_array_mut().unwrap();
+        let base = entries[0].clone();
+        let combined = base["drafter"] == "mtp"
+            && self.models[0].name == "Qwen4-35B-A3B"
+            && base.get("exp").is_none()
+            && self.raw["engine"].get("exp").is_none();
+        for m in self.models.iter().filter(|m| m.discovered) {
+            let mut entry = base.clone();
+            entry["model"] = serde_json::json!(m.path);
+            entry["alias"] = m.name.clone().into();
+            // Never share a configured cache directory between different weights.
+            if let Some(obj) = entry.as_object_mut() {
+                obj.shift_remove("conversation-cache-dir");
+            }
+            entries.push(entry);
+        }
+        for (m, entry) in self.models.iter().zip(entries.iter_mut()) {
+            if combined && (m.discovered || m.name == "Qwen4-35B-A3B") {
+                entry["exp"] = "stralith_proj=1,stralith_nvfp4=1".into();
+            }
+        }
+        entries[..=index].rotate_right(1);
+        if self.models.iter().any(|m| m.discovered) {
+            entries.retain(|e| {
+                self.models.iter().any(|m| {
+                    m.bytes.is_some()
+                        && (e["alias"] == m.name
+                            || self.root().join(e["model"].as_str().unwrap_or("")) == m.path)
+                })
+            });
         }
         if cfg["server"].is_null() {
             cfg["server"] = serde_json::json!({})
@@ -228,6 +251,10 @@ impl Profile {
         let server = cfg["server"]
             .as_object_mut()
             .context("server 必须是 JSON 对象")?;
+        if self.models.iter().any(|m| m.discovered) {
+            server.insert("max-loaded-models".into(), 1.into());
+            server.insert("model-cache-mib".into(), 0.into());
+        }
         server.insert("port".into(), self.port.into());
         server.insert(
             "host".into(),

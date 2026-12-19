@@ -1,5 +1,6 @@
 mod evaluation;
 mod lifecycle;
+mod models;
 mod navigation;
 mod state;
 mod subscriptions;

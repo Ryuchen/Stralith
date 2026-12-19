@@ -16,7 +16,7 @@ impl Launcher {
         self.session.error = Some(s.clone());
         self.note(s)
     }
-    pub(crate) fn reload(&mut self) {
+    pub(crate) fn reload(&mut self, cx: &mut Context<Self>) {
         self.bench.cancel();
         if self.session.service.is_some() {
             return;
@@ -63,6 +63,7 @@ impl Launcher {
             }
             Err(e) => self.fail(format!("{e:#}")),
         }
+        self.scan_models(old, cx);
     }
     pub(crate) fn choose(&mut self, cx: &mut Context<Self>) {
         let picker = cx.prompt_for_paths(PathPromptOptions {
@@ -79,7 +80,7 @@ impl Launcher {
                     if v.session.service.is_none() {
                         v.session.path = file;
                         v.session.lan = false;
-                        v.reload();
+                        v.reload(cx);
                         cx.notify()
                     }
                 });
@@ -88,6 +89,9 @@ impl Launcher {
         .detach();
     }
     pub(crate) fn control(&mut self, cx: &mut Context<Self>) {
+        if self.library.scanning {
+            return;
+        }
         self.bench.cancel();
         self.session.error = None;
         self.reset_snapshot();
@@ -107,7 +111,9 @@ impl Launcher {
                     self.session.lines.clear();
                     self.session.events.clear();
                     self.session.service = Some(service);
-                    self.nav.page = Page::Overview;
+                    if self.nav.page != Page::Bench {
+                        self.nav.page = Page::Overview;
+                    }
                     self.session.status = Health::Loading(String::new());
                 }
                 Err(e) => self.fail(format!("{e:#}")),

@@ -7,6 +7,7 @@ impl Launcher {
         Self::sample_hardware(cx);
         cx.on_app_quit(|v, _| {
             v.bench.cancel();
+            v.library.cancel();
             v.session.service.take();
             async {}
         })
@@ -111,6 +112,17 @@ impl Launcher {
                                     changed = true;
                                 }
                             }
+                        }
+                        if let stralith_launcher::Health::Ready(name) = &state
+                            && v.editor.is_none()
+                            && v.session.service.is_some()
+                            && let Some(i) = v
+                                .session
+                                .profile
+                                .as_ref()
+                                .and_then(|p| p.models.iter().position(|m| &m.name == name))
+                        {
+                            v.session.selected = i;
                         }
                         if state != v.session.status {
                             v.session.status = state;

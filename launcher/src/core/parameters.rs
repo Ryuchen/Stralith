@@ -300,6 +300,11 @@ pub(crate) fn existing_key<'a>(entry: &'a Value, key: &'a str) -> &'a str {
 
 impl Profile {
     pub fn overrides(&self, index: usize, key: &str) -> (String, String) {
+        let index = if self.models[index].discovered {
+            0
+        } else {
+            index
+        };
         let entry = &self.raw["models"][index];
         let shared = &self.raw["engine"];
         (
@@ -314,6 +319,11 @@ impl Profile {
         index: usize,
         changes: &[(&str, String)],
     ) -> Result<Option<PathBuf>> {
+        let index = if self.models.get(index).context("模型不存在")?.discovered {
+            0
+        } else {
+            index
+        };
         let mut next = self.raw.clone();
         let entry = next["models"].get_mut(index).context("模型不存在")?;
         for (key, s) in changes {

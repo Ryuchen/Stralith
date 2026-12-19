@@ -29,7 +29,7 @@ impl Read for Response<'_> {
             if job.cancelled() {
                 return Err(ErrorKind::ConnectionAborted.into());
             }
-            if self.started.elapsed() > Duration::from_secs(120) {
+            if self.started.elapsed() > Duration::from_secs(1800) {
                 return Err(ErrorKind::TimedOut.into());
             }
             match self.socket.read(buf) {
@@ -119,7 +119,7 @@ fn exchange<'a>(
             headers.len() < 32768
                 && start.elapsed()
                     < if payload.is_some() {
-                        Duration::from_secs(120)
+                        Duration::from_secs(1800)
                     } else {
                         Duration::from_secs(3)
                     }
@@ -192,6 +192,42 @@ impl Evaluation {
         self.cancelled
             .store(true, std::sync::atomic::Ordering::Release);
     }
+    pub fn load(&self, port: u16, key: Option<&Path>, model: &str) -> Result<()> {
+        let (state, secured) = probe(port);
+        if matches!(&state,Health::Ready(active) if active==model) {
+            return Ok(());
+        }
+        ensure!(
+            matches!(
+                state,
+                Health::Ready(_) | Health::Idle(_) | Health::Loading(_)
+            ),
+            "Stralith unavailable"
+        );
+        ensure!(!secured || key.is_some(), "Missing API key");
+        ensure!(!self.cancelled(), "Cancelled");
+        let payload = serde_json::to_vec(&serde_json::json!({"model":model}))?;
+        let (status, r) = exchange(
+            connect(port)?,
+            port,
+            "/v1/load",
+            if secured { key } else { None },
+            Some(&payload),
+            Some(self),
+        )?;
+        let reply = body(r)?;
+        ensure!(
+            status == 200,
+            "{model} · HTTP {status} · {}",
+            reply["error"]["message"].as_str().unwrap_or("load failed")
+        );
+        ensure!(
+            reply["model"] == model && reply["loaded"] == true,
+            "{model} · load incomplete"
+        );
+        Ok(())
+    }
+
     pub fn answer(
         &self,
         port: u16,

@@ -2,7 +2,54 @@ use crate::ui::prelude::*;
 
 impl Launcher {
     pub(crate) fn config_panel(&self, cx: &mut Context<Self>) -> Div {
-        let locked = self.session.service.is_some();
+        let locked = self.session.service.is_some() || self.library.scanning || self.bench.running;
+        let online = self.session.service.is_some();
+        let folder = self
+            .library
+            .folder
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| t("仅配置文件").into());
+        let mut library = panel().child(
+            h_flex()
+                .gap(space::INLINE)
+                .child(symbol(glyph!("folder_open"), BLUE, ICON_SECTION))
+                .child(title(t("模型目录")))
+                .child(label(folder, DIM, TABLE_TEXT).flex_1().truncate())
+                .child(
+                    Button::new("default-folder")
+                        .small()
+                        .ghost()
+                        .label(t("恢复默认"))
+                        .disabled(locked)
+                        .on_click(cx.listener(|v, _, _, cx| v.set_folder(None, cx))),
+                )
+                .child(
+                    Button::new("model-folder")
+                        .small()
+                        .label(t("选择模型目录"))
+                        .disabled(locked)
+                        .on_click(cx.listener(|v, _, _, cx| v.choose_folder(cx))),
+                ),
+        );
+        let note = if self.library.scanning {
+            t("正在扫描模型…")
+        } else if online {
+            t("点击切换模型，服务一次只加载一个权重。更换目录需先停服。")
+        } else {
+            t("自动识别兼容的 .basalt 权重。点击模型设为启动首选，原配置保留。")
+        };
+        library = library.child(label(note, DIM, TABLE_TEXT));
+        if let Some(error) = &self.library.warning {
+            library = library.child(label(error.clone(), AMBER, TABLE_TEXT));
+        }
+        if let Some((model, _)) = &self.library.switching {
+            library = library.child(label(
+                format!("{}  {model}", t("正在切换"),),
+                BLUE,
+                TABLE_TEXT,
+            ));
+        }
         let mut models = panel().child(
             h_flex()
                 .gap(space::GROUP)
@@ -24,7 +71,7 @@ impl Launcher {
                         .label(t("重新读取"))
                         .disabled(locked)
                         .on_click(cx.listener(|v, _, _, cx| {
-                            v.reload();
+                            v.reload(cx);
                             cx.notify()
                         })),
                 )
@@ -38,7 +85,27 @@ impl Launcher {
         );
         if let Some(p) = &self.session.profile {
             for (i, m) in p.models.iter().enumerate() {
-                let selected = i == self.session.selected;
+                let selected = if online {
+                    matches!(&self.session.status, Health::Ready(n) if *n==m.name)
+                } else {
+                    i == self.session.selected
+                };
+                let status = self
+                    .model_list()
+                    .and_then(|rows| rows.iter().find(|r| r["id"] == m.name))
+                    .and_then(|r| r["status"]["value"].as_str());
+                let failed = status == Some("failed");
+                let enabled = m.bytes.is_some()
+                    && !self.library.scanning
+                    && !self.bench.running
+                    && self.library.switching.is_none()
+                    && !failed
+                    && (if online {
+                        !selected
+                            && matches!(self.session.status, Health::Ready(_) | Health::Idle(_))
+                    } else {
+                        self.session.status == Health::Offline
+                    });
                 models = models.child(
                     h_flex()
                         .id(("config", i))
@@ -46,14 +113,10 @@ impl Launcher {
                         .gap(space::GROUP)
                         .rounded_md()
                         .bg(rgb(if selected { 0x16354a } else { BG }))
-                        .when(!locked, |e| {
+                        .when(enabled, |e| {
                             e.cursor_pointer()
                                 .hover(|s| s.bg(rgb(LINE)))
-                                .on_click(cx.listener(move |v, _, _, cx| {
-                                    v.session.selected = i;
-                                    v.session.error = None;
-                                    cx.notify()
-                                }))
+                                .on_click(cx.listener(move |v, _, _, cx| v.select_model(i, cx)))
                         })
                         .child(
                             v_flex()
@@ -71,6 +134,23 @@ impl Launcher {
                                 ),
                         )
                         .child(label(gb(m.bytes), FG, TABLE_TEXT))
+                        .when(online && !selected, |e| {
+                            e.child(label(
+                                if failed {
+                                    t("不可用")
+                                } else {
+                                    t("切换加载")
+                                },
+                                if failed {
+                                    RED
+                                } else if enabled {
+                                    BLUE
+                                } else {
+                                    DIM
+                                },
+                                TABLE_TEXT,
+                            ))
+                        })
                         .when(selected, |e| e.child(ico(IconName::Check, MINT))),
                 );
             }
@@ -157,6 +237,7 @@ impl Launcher {
         v_flex()
             .gap(space::SECTION)
             .flex_shrink_0()
+            .child(library)
             .child(models)
             .child(config)
     }

@@ -321,7 +321,19 @@
     "ple_reads_in_flight": "PLE reads in flight",
     "ple_row_cache": "PLE row cache",
     "rows": "rows",
-    "auto": "Auto"
+    "auto": "Auto",
+    "choose_model_dir": "Choose folder",
+    "reset_folder": "Reset",
+    "config_only": "Config only",
+    "scan_error": "Scan failed",
+    "none_compatible": "No compatible models found",
+    "share_first": "Shares settings with the first model",
+    "scan_busy": "Scanning models…",
+    "swap_desc": "Click to switch models. Stop the server before changing the directory.",
+    "scan_desc": "Compatible .basalt packs appear automatically. Click a model to load it first.",
+    "switch_busy": "Switching",
+    "unavailable_model": "Unavailable",
+    "load_other": "Load model"
   },
   "validation": {
     "enter_an_integer": "Enter an integer",

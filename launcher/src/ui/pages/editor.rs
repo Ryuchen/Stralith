@@ -366,11 +366,16 @@ impl Launcher {
                 self.editor = None;
                 if self.session.service.is_some() {
                     match Profile::read(&self.session.path) {
-                        Ok(p) => self.session.profile = Some(p),
+                        Ok(mut p) => {
+                            p.add_packs(&self.library.packs);
+                            self.session.selected =
+                                p.models.iter().position(|m| m.name == name).unwrap_or(0);
+                            self.session.profile = Some(p)
+                        }
                         Err(err) => self.fail(ui_format!("saved_but_failed_to_refresh", err = err)),
                     }
                 } else {
-                    self.reload();
+                    self.reload(cx);
                 }
                 if let Some(path) = backup {
                     self.note(ui_format!(
@@ -464,7 +469,19 @@ impl Launcher {
                     .gap(space::GROUP)
                     .flex_shrink_0()
                     .child(label(t("模型参数"), FG, 23.).font_weight(FontWeight::SEMIBOLD))
-                    .child(label(model.name.clone(), DIM, BODY).flex_1().truncate())
+                    .child(
+                        label(
+                            if model.discovered {
+                                format!("{} · {}", model.name, t("共用首个模型的参数"))
+                            } else {
+                                model.name.clone()
+                            },
+                            DIM,
+                            BODY,
+                        )
+                        .flex_1()
+                        .truncate(),
+                    )
                     .child(
                         Button::new("reset")
                             .ghost()

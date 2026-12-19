@@ -321,7 +321,19 @@
     "ple_reads_in_flight": "PLE 并发读取数",
     "ple_row_cache": "PLE 行缓存",
     "rows": "行",
-    "auto": "自动"
+    "auto": "自动",
+    "choose_model_dir": "选择模型目录",
+    "reset_folder": "恢复默认",
+    "config_only": "仅配置文件",
+    "scan_error": "扫描失败",
+    "none_compatible": "目录中没有兼容的模型",
+    "share_first": "共用首个模型的参数",
+    "scan_busy": "正在扫描模型…",
+    "swap_desc": "点击切换模型，服务一次只加载一个权重。更换目录需先停服。",
+    "scan_desc": "自动识别兼容的 .basalt 权重。点击模型设为启动首选，原配置保留。",
+    "switch_busy": "正在切换",
+    "unavailable_model": "不可用",
+    "load_other": "切换加载"
   },
   "validation": {
     "enter_an_integer": "请输入整数",
