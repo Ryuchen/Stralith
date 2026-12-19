@@ -6,7 +6,7 @@
 - 默认配置优先使用 `%LOCALAPPDATA%\Stralith\service.json` 的端口、监听地址和密钥路径。没有该文件时使用模型配置的端口，默认仅限本机。开启局域网访问需要密钥文件。
 - Qwen4 MTP 配置未指定 `exp` 时，启动器在临时配置中启用与 `--combined` 相同的两项优化。
 - 「模型参数」支持采样、思考与视觉、上下文、性能和高级选项。四档预设只修改思考强度与预算。保存后重启服务生效，原文件备份到配置目录下的 `backups/config/launcher/`。
-- 完整日志在仓库的 `logs/serve/`。关闭窗口会停止本次启动的服务。对外部服务只做监测，手动开始评测后会向当前本机服务提交推理请求。
+- 完整日志在仓库的 `logs/serve/`。关闭窗口会停止本次启动的服务。外部服务由原进程管理。手动开始评测后，启动器会请求加载所选模型并发送题目。
 
 ## 界面
 
@@ -32,11 +32,15 @@
 
 ## 模型评测
 
-在「模型评测」选择 CMMLU、MMLU、ARC-Challenge 或 GSM8K。可先离线预览首题，加载模型后选择 5、25、100 题或全部。运行期间可以切换页面或取消评测。点击成绩行查看题目、标准答案和原始回答。「复制结果」可将制表符分隔的成绩粘贴到表格中。仅在窗口内保留当前一轮成绩，重新开始会替换成绩。服务自身的请求记录仍按引擎配置处理。
+在「模型评测」选择 CMMLU、MMLU、ARC-Challenge 或 GSM8K，勾选一个或多个模型，再选题量和思考强度。可先离线预览首题。服务启动后以 `/v1/models` 返回的可用模型和共同支持的思考档位为准。默认关闭思考。评测时优先使用这次选择的档位，不修改模型参数。
+
+勾选顺序决定加载顺序。启动器只抽一次题，先调用 `/v1/load` 切换到目标模型，再逐题发送请求。每个模型完成整组题目后再加载下一个，结束时保留最后加载的模型。运行期间可切页或取消，取消会停止后续请求，已发出的加载操作可能仍会在服务端完成。
+
+对比表列出各模型进度、正确率、平均每题耗时和累计思考 token 数。耗时不含模型加载。点击模型行查看明细，再点击题目查看标准答案和实际回答。可复制单个模型或全部模型的 TSV 明细，包含思考档位、预算和实际用量。窗口仅保留当前一轮成绩，服务自己的请求记录遵守引擎配置。
 
 题库使用 [oMLX 的测试数据](https://github.com/jundot/omlx/tree/ac72c2f80a8d4d4888c8d7765382e117b39c8361/omlx/eval/data)，各数据集遵循各自的许可。新机器在仓库根目录运行 `pwsh -NoProfile -File .\launcher\scripts\install-benchmarks.ps1`。脚本固定版本并校验 SHA-256，文件保存在 `%LOCALAPPDATA%\Stralith\benchmarks`，也可用 `-SourceDirectory` 从已有目录安装。启动器不会自动联网下载题库。
 
-本地评测使用固定排列、零样本提示、温度 0、关闭思考，串行调用本机 `/v1/chat/completions`。选择题按字母判分，限 32 tokens。GSM8K 按末尾 `####` 后的整数或单独的整数判分，限 768 tokens。无法解析的回答计错，传输失败中断评测，正确率仅统计已返回的题目。提示、抽样和评分策略与 oMLX 的部分标准流程不同，适合在相同条件下做本机对比。
+本地评测使用固定排列、零样本提示、温度 0，串行调用本机 `/v1/chat/completions`。关闭思考时，选择题限 32 tokens，GSM8K 限 768 tokens。开启思考会增加思考预算和 128 tokens 余量。最低、低、中、高、很高和最高分别使用 512、1024、4096、8192、16384、24576 tokens 的预算。选择题按字母判分，GSM8K 按末尾 `####` 后的整数或单独的整数判分。只评最终答案。无法解析的回答计错，加载或请求失败会标记该模型中断并继续下一个。正确率只统计已返回的题目，比较时请核对完成进度。提示、抽样和评分与 oMLX 的部分标准流程不同。
 
 ## 代码组织
 
@@ -81,3 +85,5 @@ GitHub Actions 在 Ubuntu 上检查不含桌面依赖的库，在 Windows 上编
 在本机设置 `STRALITH_CONFIG` 为模型配置的绝对路径，准备好四个题库和空闲显存后，可运行 `cargo test --locked --release --test stralith local_benchmark -- --ignored --nocapture`。测试用临时配置和空闲回环端口启动服务，每个题库执行一题，检查接口、硬件、专家与请求耗时，结束后关闭服务。
 
 [GPUI Kit 许可](LICENSE-GPUI-KIT) · [Lucide 图标许可](LICENSE-LUCIDE) · [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)（@fluentui/svg-icons 1.1.348，[MIT](assets/icons/LICENSE.txt)，[声明](assets/icons/NOTICE.txt)）
+
+可用 `cargo test --locked --release --test catalog switch_local_models -- --ignored --nocapture` 在临时端口验证目录扫描、加载切换、单模型驻留和两模型同题评测。需要空闲显卡、两个兼容的 Qwen4 权重和 CMMLU 题库。

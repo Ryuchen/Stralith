@@ -179,6 +179,11 @@ pub fn health(port: u16) -> Health {
     probe(port).0
 }
 
+pub struct CompletionResult {
+    pub content: String,
+    pub reasoning_tokens: Option<u64>,
+}
+
 /// Cancellation token shared by the UI and its sequential evaluation worker.
 #[derive(Default)]
 pub struct Evaluation {
@@ -235,16 +240,15 @@ impl Evaluation {
         model: &str,
         prompt: &str,
         limit: u32,
-    ) -> Result<String> {
+        effort: super::Effort,
+    ) -> Result<CompletionResult> {
         let (h, secured) = probe(port);
         ensure!(
             matches!(h,Health::Ready(ref n) if n==model),
             "Stralith model unavailable or changed"
         );
         ensure!(!secured || key.is_some(), "Missing API key");
-        let data = serde_json::to_vec(
-            &serde_json::json!({"model":model,"messages":[{"role":"user","content":prompt}],"max_tokens":limit,"temperature":0,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}),
-        )?;
+        let data = serde_json::to_vec(&effort.request(model, prompt, limit))?;
         let stream = connect(port)?;
         ensure!(!self.cancelled(), "Cancelled");
         let (status, r) = exchange(
@@ -255,13 +259,26 @@ impl Evaluation {
             Some(&data),
             Some(self),
         )?;
-        ensure!(status == 200, "Stralith HTTP {status}");
-        let reply: Completion = serde_json::from_value(body(r)?)?;
-        reply
+        let value = body(r)?;
+        ensure!(
+            status == 200,
+            "HTTP {status} · {}",
+            value["error"]["message"]
+                .as_str()
+                .unwrap_or("completion failed")
+        );
+        let reasoning_tokens =
+            value["usage"]["completion_tokens_details"]["reasoning_tokens"].as_u64();
+        let reply: Completion = serde_json::from_value(value)?;
+        let content = reply
             .choices
             .into_iter()
             .next()
             .and_then(|c| c.message.content)
-            .context("Missing completion content")
+            .context("Missing completion content")?;
+        Ok(CompletionResult {
+            content,
+            reasoning_tokens,
+        })
     }
 }

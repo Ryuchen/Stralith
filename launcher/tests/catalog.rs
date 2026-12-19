@@ -100,6 +100,40 @@ fn switch_local_models() {
             .count(),
         1
     );
+    use stralith_launcher::{
+        api::Effort,
+        benchmark::{Runner, Step, Suite},
+    };
+    let models = vec![second.clone(), p.models[0].name.clone()];
+    assert!(Effort::Low.supported(&models, rows));
+    let runner = Runner {
+        suite: Suite::Cmmlu,
+        models,
+        port,
+        key: p.key.clone(),
+        job: Default::default(),
+        effort: Effort::Low,
+    };
+    let mut prompts = Vec::new();
+    for (index, step) in runner.start(1).unwrap() {
+        match step {
+            Step::Loaded => println!("model {} ready", index + 1),
+            Step::Failed(e) => panic!("{e}"),
+            Step::Answer(a) => {
+                println!("answer {:?}, elapsed {:.2}s", a.parsed, a.seconds);
+                assert!(
+                    a.parsed.is_some(),
+                    "No final answer: {:?}",
+                    a.reply.chars().take(50).collect::<String>()
+                );
+                println!("Reasoning tokens: {:?}", a.reasoning_tokens);
+                prompts.push(a.q.prompt);
+            }
+        }
+    }
+    assert_eq!(prompts.len(), 2);
+    assert_eq!(prompts[0], prompts[1]);
+    assert_eq!(health(port), Health::Ready(p.models[0].name.clone()));
     service.stop().unwrap();
     fs::remove_file(&service.log).unwrap();
 }

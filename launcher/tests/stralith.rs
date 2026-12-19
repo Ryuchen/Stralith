@@ -67,11 +67,16 @@ fn local_benchmark() {
             suite,
             port: profile.port,
             key: profile.key.clone(),
-            model: profile.models[0].name.clone(),
+            models: vec![profile.models[0].name.clone()],
+            effort: Default::default(),
             job: Default::default(),
         };
         let mut run = runner.start(1).unwrap();
-        let answer = run.next().unwrap().unwrap();
+        use stralith_launcher::benchmark::Step;
+        assert!(matches!(run.next(), Some((0, Step::Loaded))));
+        let Some((0, Step::Answer(answer))) = run.next() else {
+            panic!("no answer")
+        };
         assert!(run.next().is_none());
         println!("{suite:?}: {:?} / {}", answer.parsed, answer.q.answer);
         assert!(answer.parsed.is_some(), "{suite:?}: {}", answer.reply);

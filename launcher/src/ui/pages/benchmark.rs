@@ -86,8 +86,8 @@ impl Launcher {
     }
     pub(crate) fn benchmark(&self, cx: &mut Context<Self>) -> Div {
         let b = &self.bench;
-        let ready =
-            matches!(self.session.status, Health::Ready(_)) && self.session.profile.is_some();
+        let selected = self.selected_models();
+        let ready = self.can_run(&selected);
         let mut grid = h_flex().gap(space::GROUP).w_full();
         for (i, (suite, name, icon, tint)) in suite_cards().into_iter().enumerate() {
             let (title, _, count) = suite.info();
@@ -163,7 +163,7 @@ impl Launcher {
                     })),
             );
         } else {
-            if !ready {
+            if !ready && !matches!(self.session.status, Health::Ready(_) | Health::Idle(_)) {
                 controls = controls.child(label(t("请先启动并加载模型"), AMBER, TABLE_TEXT))
             }
             controls = controls.child(
@@ -181,21 +181,22 @@ impl Launcher {
             .gap(space::SECTION)
             .child(grid)
             .child(
-                panel().child(controls).child(
-                    h_flex()
-                        .gap(space::INLINE)
-                        .child(symbol(glyph!("target"), BLUE, ICON_ACTION))
-                        .child(label(
-                            t("固定抽样 · 零样本 · 温度 0 · 关闭思考 · 每次发送一道题"),
-                            DIM,
-                            13.,
-                        )),
-                ),
+                panel()
+                    .when(!b.running, |d| {
+                        d.child(self.model_picker(&selected, cx)).child(rule())
+                    })
+                    .child(self.thinking_controls(&selected, cx))
+                    .child(controls)
+                    .child(label(
+                        t("固定抽样 · 零样本 · 温度 0 · 每次发送一道题"),
+                        DIM,
+                        CAPTION,
+                    )),
             );
         if let Some(e) = &b.error {
             view = view.child(label(e.clone(), RED, BODY))
         }
-        if b.result.as_ref().is_none_or(|r| r.suite != b.suite)
+        if b.reports.first().is_none_or(|r| r.suite != b.suite)
             && let Some(q) = &b.preview
         {
             view = view.child(
@@ -211,7 +212,11 @@ impl Launcher {
                     .child(label(q.prompt.clone(), FG, VALUE).line_height(px(24.))),
             );
         }
-        if let Some(r) = &b.result {
+        if let Some(r) = b.reports.get(b.view) {
+            view = view.child(self.comparison(cx));
+            if let Some(e) = &r.error {
+                view = view.child(label(e.clone(), RED, BODY));
+            }
             view = view.child(self.report(r, cx));
         }
         view
@@ -219,15 +224,7 @@ impl Launcher {
     fn report(&self, r: &Report, cx: &mut Context<Self>) -> Div {
         let b = &self.bench;
         let n = r.answers.len();
-        let status = if b.running {
-            t("评测中")
-        } else if n == r.goal {
-            t("已完成")
-        } else if b.job.cancelled() {
-            t("已取消")
-        } else {
-            t("已中断")
-        };
+        let status = b.status(b.view);
         let mut results = panel()
             .gap(space::INLINE)
             .child(
@@ -235,6 +232,15 @@ impl Launcher {
                     .gap(space::GROUP)
                     .child(symbol(glyph!("beaker"), BLUE, 20.))
                     .child(title(r.suite.info().0))
+                    .child(label(
+                        format!(
+                            "{} · {}",
+                            t("思考强度"),
+                            super::comparison::effort_name(r.effort)
+                        ),
+                        PURPLE,
+                        TABLE_TEXT,
+                    ))
                     .child(label(r.model.clone(), DIM, TABLE_TEXT).flex_1().truncate())
                     .child(label(format!("{status}   {n} / {}", r.goal), BLUE, BODY))
                     .child(
@@ -249,7 +255,7 @@ impl Launcher {
                             })
                             .disabled(n == 0 || b.running)
                             .on_click(cx.listener(|v, _, _, cx| {
-                                if let Some(r) = &v.bench.result {
+                                if let Some(r) = v.bench.reports.get(v.bench.view) {
                                     cx.write_to_clipboard(ClipboardItem::new_string(r.tsv()));
                                     v.bench.copied = true;
                                     cx.notify()

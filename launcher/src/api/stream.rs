@@ -134,7 +134,7 @@ mod tests {
         let token = job.clone();
         let (tx, rx) = mpsc::channel();
         let worker = std::thread::spawn(move || {
-            let result = token.answer(port, None, "unit", "hello", 32);
+            let result = token.answer(port, None, "unit", "hello", 32, crate::api::Effort::Off);
             tx.send(result.is_err()).unwrap();
         });
         let accept = || {

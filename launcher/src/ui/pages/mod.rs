@@ -1,5 +1,6 @@
 mod api;
 mod benchmark;
+mod comparison;
 pub(crate) mod editor;
 mod hardware;
 mod home;
