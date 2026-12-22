@@ -13,6 +13,7 @@
 #include "stralith/kernels/cpu/swiglu.hpp"
 #include "stralith/kernels/f16_bits.hpp"
 #include "stralith/log.hpp"
+#include "stralith/platform/compiler.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -204,6 +205,12 @@ void stq_rows(Exl3Isa isa, int type, const uint8_t* w, int n_in, const Exl3Act* 
         stralith::log::error("stralith", "stq_rows: type %d, isa %d, %d tokens, n_in %d, rows [%d, %d) are not supported", type,
                            (int) isa, nt, n_in, r0, r1);
         std::abort();
+    }
+    if constexpr (platform::kArm64) {
+        if (isa == Exl3Isa::neon) {
+            exl3_detail::stq_rows_neon(n, w, n_in, a, nt, out, r0, r1);
+            return;
+        }
     }
     if (isa == Exl3Isa::avx512) exl3_detail::stq_rows_avx512(n, w, n_in, a, nt, out, r0, r1);
     else if (isa == Exl3Isa::avx2) {
