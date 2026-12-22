@@ -72,6 +72,14 @@ stralith_embed_manifest(load_summary_test)
 stralith_cpu_test(NAME load_summary_test COMMAND load_summary_test)
 set_tests_properties(load_summary_test PROPERTIES TIMEOUT 60)
 
+if(Python3_Interpreter_FOUND)
+  stralith_cpu_test(NAME bench_selectors_test
+                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_bench_flags.py
+                          BenchFlags.test_empty_workload_selectors_are_rejected)
+  set_tests_properties(bench_selectors_test PROPERTIES
+    ENVIRONMENT "STRALITH_BIN=$<TARGET_FILE:stralith>;STRALITH_BENCH_BIN=$<TARGET_FILE:stralith-bench>")
+endif()
+
 # the engine as a child process: an error line in a healthy start does not fail it, an exit before READY does (CPU only)
 add_executable(engine_session_test tests/program/engine_session_test.cpp)
 target_link_libraries(engine_session_test PRIVATE engine_session warnings)
