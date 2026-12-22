@@ -65,6 +65,14 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(platform_exec_interrupt_test PROPERTIES TIMEOUT 30)
 endif()
 
+if(MSVC AND Python3_Interpreter_FOUND)
+  stralith_cpu_test(NAME windows_crt_imports_test
+                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/platform/crt_imports_test.py
+                          $<TARGET_FILE:stralith> $<TARGET_FILE:stralith-bench>
+                          $<TARGET_FILE:stralith-device> $<TARGET_FILE:stralith-vision>)
+  set_tests_properties(windows_crt_imports_test PROPERTIES TIMEOUT 30)
+endif()
+
 # the engine's load lines condensed for stralith-bench: lines, throttling, terminal mode (CPU only)
 add_executable(load_summary_test tests/program/load_summary_test.cpp)
 target_link_libraries(load_summary_test PRIVATE engine_session warnings)
