@@ -19,6 +19,7 @@
 #include "stralith/core/hit_hook.hpp"
 #include "stralith/core/model_file.hpp"
 #include "stralith/core/ram_load.hpp"
+#include "stralith/core/shared_ram.hpp"
 #include "stralith/kernels/cpu/pool.hpp"
 #include "stralith/platform/mapped_file.hpp"
 
@@ -352,6 +353,8 @@ public:
     // Call between verify windows (the pool reads the offsets during one).
     void set_spares(int64_t n) { spares_want_ = n; }
     int64_t spares_free() const { return (int64_t) spare_free_.size(); }
+    bool complement_shared() const { return complement_shared_.valid(); }
+    bool complement_shared_attached() const { return complement_shared_.valid() && !complement_shared_.is_owner(); }
     /// A free place for `layer`'s blob (or `expert`'s exact v8 size when `expert >= 0`), or nullptr.
     uint8_t* spare_take(int64_t layer, uint64_t& off, int64_t expert = -1);
     /// `out` (held by no place) is read from the place at `off` from now on.
@@ -448,6 +451,7 @@ private:
     void* complement_arena_ = nullptr;
     const uint8_t* complement_host_ = nullptr;
     RamAllocation complement_allocation_;
+    SharedRamRegion complement_shared_;
     const uint8_t* complement_device_ = nullptr;
     std::vector<uint64_t> complement_slice_at_;
     std::vector<const uint8_t*> complement_slice_dev_;
