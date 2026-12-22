@@ -19,12 +19,17 @@
 # sidecar beside itself. The top directory is the same fixed path in both stages
 # because the venv's own scripts name it absolutely.
 #
+# The server runs as the unprivileged user stralith (uid and gid 1000) and writes
+# only to /data and /tmp, so the image runs with a read-only root
+# (--read-only --tmpfs /tmp). See docs/platforms.md#container-image.
+#
 # Mounts:
 #   /data    stralith_config.json (v2; tools/migrations/config_v1_to_v2.py converts
-#            an older file) and, since HOME is pinned there, the server's folder
-#            per model under ~/.cache/stralith: its engine log and, when the
-#            conversation disk tier is on, that tier
-#   /models  the .basalt model files
+#            an older file), its totals file beside it and, since HOME is pinned
+#            there, the server's folder per model under ~/.cache/stralith: its
+#            engine log and, when the conversation disk tier is on, that tier.
+#            Writable by uid 1000.
+#   /models  the .basalt model files, read-only
 
 ARG CUDA_TAG=13.4.3
 
@@ -76,9 +81,26 @@ COPY --from=builder /opt/stralith/LICENSE \
                   /opt/stralith/THIRD_PARTY_LICENSES \
                   /opt/stralith/
 
+# The bytecode is compiled here, as the read-only tree cannot take it at run
+# time; unchecked-hash keeps it valid whatever the files' times.
+RUN python3 -m compileall -q -j 0 --invalidation-mode unchecked-hash \
+        /opt/stralith/serve /opt/stralith/tools /opt/stralith/.venv/lib
+
+# The ubuntu base's own uid 1000 user gives way to stralith, which owns /data and
+# nothing else: the tree under /opt/stralith stays root's.
+RUN if getent passwd ubuntu >/dev/null; then userdel ubuntu && rm -rf /home/ubuntu; fi \
+    && if getent group ubuntu >/dev/null; then groupdel ubuntu; fi \
+    && groupadd --gid 1000 stralith \
+    && useradd --uid 1000 --gid stralith --home-dir /data --no-create-home --shell /usr/sbin/nologin stralith \
+    && mkdir -p /data /models \
+    && chown stralith:stralith /data
+
 ENV HOME=/data \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/opt/stralith/bin:$PATH
+
+USER 1000:1000
 
 # Serve the config from the /data mount, bound to 0.0.0.0 so a mapped port
 # reaches the server (loopback is the built-in default). Arguments given after
