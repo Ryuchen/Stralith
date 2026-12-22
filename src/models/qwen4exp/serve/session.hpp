@@ -79,6 +79,8 @@ public:
                                               stralith::core::ConversationKvReuse& reuse, size_t* reused_bytes) override;
     stralith::model::Result restore_cells(const std::vector<stralith::core::ConversationKv>& kv, int64_t positions) override;
     bool copies_cells() const override;
+    int64_t idle_copy_limit() const override;
+    stralith::model::Result copy_idle_end(stralith::model::ModelSession& from, int64_t positions) override;
     bool can_copy_cells_from(const stralith::model::ModelSession& from, int64_t positions) const override;
     stralith::model::Result copy_cells_from(stralith::model::ModelSession& from, int64_t positions) override;
     bool streams_cells() const override;
