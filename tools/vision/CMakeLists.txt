@@ -95,8 +95,7 @@ stralith_ship_to_bin(stralith-vision)
 # UTF-8 as the process code page and long paths. Built here directly rather than through the root project's helper,
 # because this project also configures on its own.
 if(MSVC)
-  target_link_options(stralith-vision PRIVATE "/MANIFEST:EMBED"
-                      "/MANIFESTINPUT:${VISION_ROOT}/src/platform/stralith.exe.manifest")
+  target_sources(stralith-vision PRIVATE ${VISION_ROOT}/src/platform/stralith.exe.manifest)
 endif()
 
 if(BUILD_TESTING)
