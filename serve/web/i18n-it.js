@@ -6,6 +6,7 @@ window.STRALITH_LOCALES.it = {
   "hero.decode": "Decode",
   "hero.decodeLastRequest": "ultima richiesta",
   "hero.allSlots": "tutti gli slot",
+  "hero.last2s": "ultimi 2 s",
   "hero.oneSlotBusy": "1 slot · occupato",
   "hero.oneSlotIdle": "1 slot · inattivo",
   "hero.prefill": "Prefill",
