@@ -75,6 +75,11 @@ target_link_libraries(model_file PUBLIC platform warnings)
 # The executables a release ships go to <source>/bin for every generator. A plain RUNTIME_OUTPUT_DIRECTORY gets a
 # per-configuration subdirectory (bin/Release) from the multi-config generators (Visual Studio, Ninja Multi-Config),
 # and the engine finds data/ and its sibling programs relative to bin/; the generator expression stops that.
+# STRALITH_BIN_DIR redirects the shipped release binaries elsewhere (e.g. a CI/artifacts
+# dir) without writing the source tree; it defaults to <source>/bin.
+if(NOT DEFINED STRALITH_BIN_DIR)
+  set(STRALITH_BIN_DIR "${STRALITH_CMAKE_ROOT}/bin")
+endif()
 function(stralith_ship_to_bin target)
-  set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${STRALITH_CMAKE_ROOT}/bin>")
+  set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${STRALITH_BIN_DIR}>")
 endfunction()
