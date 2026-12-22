@@ -2,6 +2,7 @@
 #pragma once
 
 #include "models/qwen35/loaded.hpp"
+#include "stralith/models/qwen35/session_room.hpp"
 
 namespace stralith::models::qwen35 {
 
