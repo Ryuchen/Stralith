@@ -11,7 +11,6 @@
 #include "stralith/kernels/cpu/expert_layout.hpp"
 #include "stralith/kernels/cpu/native_expert.hpp"
 #include "stralith/kernels/exl3_kernels.hpp"
-#include "stralith/platform/compiler.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -150,12 +149,10 @@ void mixed() {
 void per_expert() {
     namespace c = stralith::kernels::cpu;
     std::string err;
-    if constexpr (stralith::platform::kArm64) {
-        c::NativeFmt f_exl3;
-        std::string exl3_err;
-        check(!c::native_fmt(c::kExl3TypeBase + 4, c::kExl3TypeBase + 4, 2560, 640, f_exl3, exl3_err),
-              "EXL3 mul1 native_fmt is refused on Arm64 builds");
-    }
+    c::NativeFmt f_exl3;
+    std::string exl3_err;
+    check(c::native_fmt(c::kExl3TypeBase + 4, c::kExl3TypeBase + 4, 2560, 640, f_exl3, exl3_err) && f_exl3.bytes > 0,
+          "valid EXL3 mul1 native_fmt is accepted" + (exl3_err.empty() ? "" : ": " + exl3_err));
     const int t40 = c::kStqPairTypeBase + (40 - 24) / 2;   // n = 40 (2.5 bpw)
     const int t32 = c::kStqPairTypeBase + (32 - 24) / 2;   // n = 32 (2.0 bpw)
     const int t24 = c::kStqPairTypeBase + (24 - 24) / 2;   // n = 24 (1.5 bpw)
