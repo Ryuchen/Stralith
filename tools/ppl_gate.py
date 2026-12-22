@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-ENGINE_BIN = Path(__file__).resolve().parents[1] / "bin" / "stralith"
+ENGINE_BIN = Path(__file__).resolve().parents[1] / "bin" / ("stralith.exe" if sys.platform == "win32" else "stralith")
 SHUTDOWN_TIMEOUT_S = 60
 
 

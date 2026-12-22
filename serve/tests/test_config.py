@@ -730,9 +730,9 @@ class EveryOption(unittest.TestCase):
             check_engine_flags(file_words, known, "config")
 
     def test_the_built_engine_accepts_every_flag(self):
-        engine_bin = ROOT / "bin/stralith"
+        engine_bin = ROOT / "bin" / ("stralith.exe" if sys.platform == "win32" else "stralith")
         if not engine_bin.exists():
-            self.skipTest("no built bin/stralith")
+            self.skipTest(f"no built {engine_bin.relative_to(ROOT)}")
         listed = engine_flags_of(str(engine_bin)) or set()
         self.assertIsNone(built_flag_mismatch(listed))
 

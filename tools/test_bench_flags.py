@@ -6,14 +6,16 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ENGINE = Path(os.environ.get("STRALITH_BIN", ROOT / "bin" / "stralith"))
-BENCH = Path(os.environ.get("STRALITH_BENCH_BIN", ROOT / "bin" / "stralith-bench"))
+_SUFFIX = ".exe" if sys.platform == "win32" else ""
+ENGINE = Path(os.environ.get("STRALITH_BIN", ROOT / "bin" / f"stralith{_SUFFIX}"))
+BENCH = Path(os.environ.get("STRALITH_BENCH_BIN", ROOT / "bin" / f"stralith-bench{_SUFFIX}"))
 TABLE = tomllib.loads((ROOT / "data/flags.toml").read_text(encoding="utf-8"))
 # bench's own options that share an engine flag's name
 BENCH_OWNED = {"--" + key for key in TABLE["bench"] if key in TABLE["engine"]}
@@ -24,7 +26,7 @@ def engine_flags() -> list[str]:
     return sorted(set(re.findall(r"^\s+(--[a-z0-9][a-z0-9-]*)", out, re.M)))
 
 
-@unittest.skipUnless(ENGINE.is_file() and BENCH.is_file(), "build bin/stralith and bin/stralith-bench first")
+@unittest.skipUnless(ENGINE.is_file() and BENCH.is_file(), f"build {ENGINE.name} and {BENCH.name} first")
 class BenchFlags(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
