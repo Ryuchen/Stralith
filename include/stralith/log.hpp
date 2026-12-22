@@ -15,6 +15,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "stralith/platform/format_check.hpp"
@@ -22,6 +23,10 @@
 namespace stralith::log {
 
 enum class Level { info, warning, error };
+
+/// The first word of every engine line's tag, and of the older two-word form. Offsets into a line derive from its
+/// length, so nothing here counts the letters by hand.
+inline constexpr std::string_view kPrefix = "stralith";
 
 namespace detail {
 
@@ -118,17 +123,21 @@ struct Parsed {
 };
 
 inline bool parse(const std::string& line, Parsed& out) {
-    if (line.compare(0, 6, "stralith") != 0) return false;
-    for (const char* legacy : {"stralith error: ", "stralith warning: "}) {
-        const std::string head = legacy;
-        if (line.compare(0, head.size(), head) == 0) {
-            out = {head[7] == 'e' ? Level::error : Level::warning, "stralith", line.substr(head.size())};
+    if (line.compare(0, kPrefix.size(), kPrefix) != 0) return false;
+    // the older two-word form, before an area existed: "stralith error: <text>", "stralith warning: <text>"
+    const size_t at = kPrefix.size() + 1;
+    if (line.size() > at && line[kPrefix.size()] == ' ') {
+        const bool err = line.compare(at, 7, "error: ") == 0;
+        const bool warn = !err && line.compare(at, 9, "warning: ") == 0;
+        if (err || warn) {
+            out = {err ? Level::error : Level::warning, std::string(kPrefix),
+                   line.substr(at + (err ? 7 : 9))};
             return true;
         }
     }
     const size_t colon = line.find(": ");
     if (colon == std::string::npos) return false;
-    for (size_t i = 6; i < colon; ++i) {
+    for (size_t i = kPrefix.size(); i < colon; ++i) {
         const char c = line[i];
         const bool word = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
         if (!word && c != ' ' && c != '-') return false;
