@@ -88,25 +88,20 @@ Flow Request::complete() {
     //                    not in [lookups])
     //      [windows]   (the decode windows of this run; a window's tokens are the server's tokens per window)
     //      [read ms]   (the net prompt read: from the RESUME to the read's end, without the restore's time)
-    ram_out = runtime_.ram_stop.load() || !kv_stop.empty();
+    std::string ram_msg;
+    {
+        std::lock_guard<std::mutex> lock(runtime_.ram_stop_mu);
+        ram_msg = runtime_.ram_stop_reason;
+    }
+    ram_out = !ram_msg.empty() || !kv_stop.empty();
     if (!kv_stop.empty()) {
         stralith::log::warn("stralith serve", "request stopped after %lld tokens: %s", (long long) produced_n,
                           kv_stop.c_str());
         std::printf("ERR %s\n", kv_stop.c_str());
     } else if (ram_out) {
         // the client gets the reason as the request's error; the engine stays up for the next request
-        uint64_t avail = 0, floor = 0;
-        stralith::platform::MemoryStalls stalls;
-        (void) stralith::platform::ram_guard_level(&avail, &floor, &stalls);
-        // what the engine grew by since it was ready, and what the rest of the drop in free RAM went to
-        const uint64_t footprint = (uint64_t) stralith::platform::process_memory().footprint_mib << 20;
-        const uint64_t own = runtime_.ready_footprint > 0 && footprint > runtime_.ready_footprint
-                                 ? footprint - runtime_.ready_footprint : 0;
-        const uint64_t drop = runtime_.ready_avail > avail ? runtime_.ready_avail - avail : 0;
-        const std::string msg = stralith::platform::ram_stop_message(avail, floor, stralith::platform::ram_hard_floor(floor),
-                                                                   stalls, drop > own ? drop - own : 0, own);
-        stralith::log::error("stralith", "%s", msg.c_str());
-        std::printf("ERR %s\n", msg.c_str());
+        stralith::log::error("stralith", "%s", ram_msg.c_str());
+        std::printf("ERR %s\n", ram_msg.c_str());
     }
     runtime_.stats_tick(true);   // the request's last counts, ahead of its end
     for (const std::string& l : runtime_.gaps.take_lines()) stralith::log::raw_text(l);   // the last gap warning lines first
