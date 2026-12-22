@@ -9,6 +9,7 @@
 #include "stralith/platform/compiler.hpp"
 #include "stralith/platform/direct_file.hpp"
 #include "stralith/platform/memory.hpp"
+#include "stralith/platform/process.hpp"
 #include "stralith/platform/system.hpp"
 
 #include <cuda_runtime.h>
@@ -901,19 +902,10 @@ struct ScopedShareEnv {
             had_prev = true;
             prev = p;
         }
-#if defined(_WIN32)
-        _putenv_s("STRALITH_RAM_TABLE_SHARE", val.c_str());
-#else
-        setenv("STRALITH_RAM_TABLE_SHARE", val.c_str(), 1);
-#endif
+        stralith::platform::set_env("STRALITH_RAM_TABLE_SHARE", val);
     }
     ~ScopedShareEnv() {
-#if defined(_WIN32)
-        _putenv_s("STRALITH_RAM_TABLE_SHARE", had_prev ? prev.c_str() : "");
-#else
-        if (had_prev) setenv("STRALITH_RAM_TABLE_SHARE", prev.c_str(), 1);
-        else unsetenv("STRALITH_RAM_TABLE_SHARE");
-#endif
+        stralith::platform::set_env("STRALITH_RAM_TABLE_SHARE", had_prev ? prev : "");
     }
 };
 
