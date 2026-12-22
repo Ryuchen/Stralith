@@ -4,15 +4,42 @@
 """
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ENGINE = Path(os.environ.get("STRALITH_BIN", ROOT / "bin" / "stralith")).resolve()
+ENGINE = Path(os.environ.get("STRALITH_BIN",
+                             ROOT / "bin" / ("stralith.exe" if sys.platform == "win32" else "stralith"))).resolve()
 
 
-@unittest.skipUnless(ENGINE.is_file(), "build bin/stralith first")
+def recording_stub(d: Path, out: Path) -> Path:
+    """A program that writes its own arguments, one per line, to `out` and exits 0."""
+    if sys.platform != "win32":
+        stub = d / "python"
+        stub.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{out}"\n')
+        stub.chmod(0o755)
+        return stub
+    # The engine starts the interpreter through CreateProcessW, which runs a batch file, and moves the child's
+    # directory to the repository root first: every path in the body has to be absolute. `%~1` drops the quotes the
+    # spawn adds around an argument holding a space, and writing the redirect before the command keeps echo from
+    # appending a space to the line.
+    stub = d / "python.cmd"
+    body = ["@echo off",
+            f'type nul > "{out}"',
+            ":loop",
+            'if "%~1"=="" goto end',
+            f'>>"{out}" echo %~1',
+            "shift",
+            "goto loop",
+            ":end",
+            "exit /b 0"]
+    stub.write_text("\r\n".join(body) + "\r\n", encoding="ascii")
+    return stub
+
+
+@unittest.skipUnless(ENGINE.is_file(), f"build {ENGINE.name} first")
 class ServeLauncher(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -21,10 +48,7 @@ class ServeLauncher(unittest.TestCase):
         (d / "m.basalt").write_text("")
         (d / "c.json").write_text("{}")
         self.out = d / "argv.txt"
-        stub = d / "python"                            # records its arguments, one per line
-        stub.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{self.out}"\n')
-        stub.chmod(0o755)
-        self.stub = stub
+        self.stub = recording_stub(d, self.out)
 
     def tearDown(self):
         self.tmp.cleanup()
