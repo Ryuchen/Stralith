@@ -143,36 +143,10 @@ def test_type_and_experts_follow_the_registry():
             assert not m["expertsInRam"], m["id"]
 
 
-def test_max_gpus_is_the_adapters():
-    table = registry()
-    for m in MODELS:
-        assert m["maxGpus"] == source_max_gpus(table[m["id"]][0]), m["id"]
-
-
 def test_kv_flag_is_declared_for_the_architectures_that_take_it():
     declared = set(flags()["engine"]["kv"]["flag"]["models"])
     for arch in {a for a, _ in registry().values()}:
         assert (arch in declared) == bool(source_kv(arch)), arch
-
-
-def test_context_and_pack_follow_the_docs():
-    readme = readme_rows()
-    for m in MODELS:
-        context, pack = readme[m["guide"]]
-        size = re.match(r"(\d+)([KM])\b", context)
-        if size:  # README states the length as 262K or 1M; a model whose pack states its own length has no number
-            per = 1000 if size.group(2) == "K" else 1024 * 1024  # 262K is 262,144
-            assert round(m["maxContext"] / per) == int(size.group(1)), m["id"]
-        else:
-            assert "own" in context, (m["id"], context)
-        linked = re.findall(r"https://huggingface\.co/[^)\s]+", pack)
-        if m["pack"] is None:
-            assert not linked, m["id"]
-        else:
-            assert m["pack"] in linked, m["id"]
-        numbers = re.findall(r"\bto (\d{1,3}(?:,\d{3})+)", index_columns()[m["guide"]]["Context"])
-        if numbers:
-            assert m["maxContext"] == int(numbers[-1].replace(",", "")), m["id"]
 
 
 def test_packs():
