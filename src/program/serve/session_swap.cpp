@@ -290,9 +290,6 @@ void SessionRuntime::enc_command(const std::string& cmd) {
             const stralith::model::Result er = bytes.empty() ? stralith::model::Result{stralith::model::Status::Error, "cannot read the image " + words[i]}
                                                            : session().encode_image(bytes.data(), bytes.size(), rows, rows_n, grid);
             if (!er.ok()) { fail = er.message.empty() ? "image encoding failed" : er.message; break; }
-            if (stralith::core::diagnostics().decode_timing)
-                stralith::log::info("stralith serve", "image %zu/%zu: grid %dx%d, %d rows, encoder %d ms",
-                                  i / 2 + 1, words.size() / 2, grid.nx, grid.ny, rows_n, ms_since(te));
             std::FILE* fo = stralith::platform::open_file_utf8(words[i + 1], "wb");
             const int we = errno;                           // the code from the failed open, before write_record/fclose touch it
             const bool ok = fo && write_record(fo, rows, rows_n, grid);
