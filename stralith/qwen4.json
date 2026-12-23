@@ -2,7 +2,7 @@
   "version": 2,
   "models": [
     {
-      "model": "G:/Stralith/models/Qwen4-35B-A3B-NVIDIA-NVFP4-IQ4_NL.basalt",
+      "model": "G:/Stralith/models/Swift-Qwen4-35B-A3B-Heretic-Cyber-NVFP4-Q8PLE-Multilingual-Fix.basalt",
       "alias": "Qwen4-35B-A3B",
       "gpu": "0",
       "max-context": 262144,
@@ -10,7 +10,7 @@
       "kv": "nvfp4",
       "kv-pool": true,
       "kv-resident": 0,
-      "drafter": "mtp",
+      "drafter": "dflash2",
       "spec": 8,
       "relaxed-drafting": false,
       "route-prior": false,
@@ -53,6 +53,7 @@
   "server": {
     "host": "127.0.0.1",
     "port": 8181,
+    "more-samplers": "on",
     "max-payload-mib": 256,
     "thinking-temperature": 0.9,
     "totals-file": "G:/Stralith/logs/totals.json"
