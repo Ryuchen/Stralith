@@ -74,6 +74,10 @@ public:
             stralith::log::error("stralith generate", "--max-new must be positive");
             return 2;
         }
+        if (o.spec_given && (o.spec < 0 || o.spec > 8)) {
+            stralith::log::error("stralith nemotron_h", "--spec %d: 0 (off) to 8", o.spec);
+            return 2;
+        }
         const bool serve_requests = o.serve && o.tokens.empty();
         if (!serve_requests) {
             if (o.max_new > o.max_context) {

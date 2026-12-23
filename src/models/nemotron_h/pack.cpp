@@ -164,6 +164,21 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     p.gguf_offset = gg->offset;
     p.experts_offset = ex->offset;
     p.experts_bytes = ex->bytes;
+    // Geometry and the metadata rules, from the same gguf_kv the adapter validates (the virtual GGUF view).
+    {
+        if (!p.file.register_gguf_view(err)) return false;
+        try {
+            const GgufFile g(path);
+            if (!read_geometry(g, p.geo, err)) {
+                err = path + ": " + err;
+                return false;
+            }
+        } catch (const std::exception& e) {
+            err = path + ": " + e.what();
+            return false;
+        }
+    }
+    const Geometry& g = p.geo;
     if (const core::ModelFile::Section* df = p.file.find("dflash2")) {
         const Json* d = meta.get("dflash2");
         const Json* tl = d != nullptr && d->is_object() ? d->get("target_layers") : nullptr;
@@ -182,28 +197,12 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
             p.dflash2_targets.push_back((int) x.u64());
         }
         for (int t : p.dflash2_targets) {
-            if (t < 0 || t >= (int) p.geo.n_layers) {
+            if (t < 0 || t >= (int) g.n_layers) {
                 err = path + ": meta.dflash2.target_layers names layer " + std::to_string(t) + " outside the model";
                 return false;
             }
         }
     }
-
-    // Geometry and the metadata rules, from the same gguf_kv the adapter validates (the virtual GGUF view).
-    {
-        if (!p.file.register_gguf_view(err)) return false;
-        try {
-            const GgufFile g(path);
-            if (!read_geometry(g, p.geo, err)) {
-                err = path + ": " + err;
-                return false;
-            }
-        } catch (const std::exception& e) {
-            err = path + ": " + e.what();
-            return false;
-        }
-    }
-    const Geometry& g = p.geo;
 
     // ---- the tensor table.
     const Json* tj = meta.get("tensors");

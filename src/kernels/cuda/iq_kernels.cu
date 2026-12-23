@@ -8,6 +8,7 @@
 #include "stralith/kernels/exl3_kernels.hpp"
 #include "stralith/kernels/cpu/exl3_cpu.hpp"
 #include "stralith/kernels/cpu/native_expert.hpp"
+#include "stralith/kernels/bf16_bits.hpp"
 #include "stralith/kernels/dp4a.hpp"
 #include "stralith/kernels/mxfp4_scale.hpp"
 #include "stralith/kernels/packed_byte.hpp"
@@ -248,6 +249,26 @@ void iq_embed_rows(int t, const void* table, size_t row_bytes, const int32_t* to
     embed_rows_kernel<<<(unsigned) n_tok, 128, 0, (cudaStream_t) stream>>>(
         t, (const uint8_t*) table, (const uint8_t*) hot, n_hot, row_bytes, tokens, n_embd, out);
     check("iq_embed_rows");
+}
+
+namespace {
+__global__ void bf16_embed_rows_kernel(const uint16_t* __restrict__ table, const int32_t* __restrict__ tokens,
+                                       int64_t n_tok, int64_t n_embd, float* __restrict__ out) {
+    const int64_t r = blockIdx.x;
+    if (r >= n_tok) return;
+    const int64_t token = tokens[r];
+    const uint16_t* row = table + (size_t) token * (size_t) n_embd;
+    for (int64_t i = threadIdx.x; i < n_embd; i += blockDim.x)
+        out[r * n_embd + i] = stralith::kernels::f32_from_bf16(row[i]);
+}
+}  // namespace
+
+void bf16_embed_rows(const void* table, const int32_t* tokens, int64_t n_tok, int64_t n_embd, float* out,
+                     void* stream) {
+    if (n_tok <= 0) return;
+    bf16_embed_rows_kernel<<<(unsigned) n_tok, 128, 0, (cudaStream_t) stream>>>(
+        (const uint16_t*) table, tokens, n_tok, n_embd, out);
+    check("bf16_embed_rows");
 }
 
 void iq_dequant_f32(int t, const void* src, int64_t n, float* dst, void* stream) {

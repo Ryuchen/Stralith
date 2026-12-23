@@ -129,6 +129,7 @@ void NemoModel::build_layers() {
 model::Result NemoModel::plan(const model::LoadRequest& req, core::LoadPlan& reads,
                               std::vector<std::unique_ptr<model::ModelSession>>& sessions) {
     if (req.paths.empty()) return {model::Status::Error, "nemotron_h: no model path"};
+    spec_ = req.spec >= 2 ? req.spec : 1;
     std::string err;
     if (!load(req.paths.front(), reads, err)) return {model::Status::Error, "nemotron_h: " + err};
 
@@ -144,7 +145,8 @@ model::Result NemoModel::plan(const model::LoadRequest& req, core::LoadPlan& rea
     return {};
 }
 
-model::Result NemoModel::attach(const model::LoadRequest&, std::vector<std::unique_ptr<model::ModelSession>>&) {
+model::Result NemoModel::attach(const model::LoadRequest& req, std::vector<std::unique_ptr<model::ModelSession>>&) {
+    spec_ = req.spec >= 2 ? req.spec : 1;
     // The pack stores ssm_a = -exp(A_log) already evaluated; the Mamba2 mixer core takes A_log and computes -exp itself.
     // Invert the map once here (fp32, 64 values per layer): a round trip of ~1 ulp, well inside the forward's noise.
     for (const LayerWeights& w : layers_) {

@@ -92,8 +92,25 @@ Standard bench fixtures for this model are generated from the pack's own tokeniz
 `stralith-bench --no-windows --fixtures data/bench/nemotron_h --seed 1`, decode measured **13.8 tok/s conv
 (842 tokens), 15.8 tok/s struct (7,629 tokens), 16.0 tok/s prose (1,144 tokens)**; a 1,024-token prefill ran at
 **~13 tok/s** (1.5 min). The standard 16K prefill was not run yet. The default fixtures are Qwen-tokenized and cannot be
-used here (their ids exceed this model's 131,072 vocabulary); `--no-windows` is needed because this model has no drafter
-and does not accept `--draft-log`. `stralith-bench --quality` fixtures are still not built.
+used here (their ids exceed this model's 131,072 vocabulary); the standard (non-draft) runs above used `--no-windows`
+without enabling a drafter. `stralith-bench --quality` fixtures are still not built.
+
+**DFlash2 integration (greedy baseline).** A second pack,
+`Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-DFlash2.basalt`, is the original pack plus a `dflash2` section converted from
+[`leventct/Nemotron-Labs-Cascade-3-30B-A3B-DFlash2`](https://huggingface.co/leventct/Nemotron-Labs-Cascade-3-30B-A3B-DFlash2)
+(BF16 download, 5 layers, block 8, targets `[20,27,34,43,49]`, window 2048, causal). `nemotron_h` reads
+`meta.dflash2`, records the five target-layer residual taps, borrows the target's BF16 `token_embd` / `output.weight`
+through the shared `Dflash2Drafter` path (requires a build with qwen4exp), and snapshots the Mamba2 conv/SSM state
+before a window and after each row for an exact rollback. The 2688-wide hidden width is not a multiple of the NVFP4
+window-gemm chunk (256), so `fc`/`q`/`k`/`v`/`gate`/`up` are attached as Q8_0 (chunk 128); `o` and `down` stay NVFP4.
+The BF16 embedding gather uses a dedicated arbitrary-width kernel (`bf16_embed_rows`).
+
+Run it with `stralith --model ...-DFlash2.basalt --spec 8 --greedy ...` (the `--spec` flag is accepted for
+`nemotron_h`; non-greedy verification is refused for now). Correctness: 16 plain/spec greedy tokens are identical, and
+16 tokens with `--spec-oracle` drafts deliberately forced to token 0 also match plain decode (rejection/rollback path).
+Measured acceptance is currently low: **6/63 drafts on the 43-token conv prompt (1.67 tokens/window)** and **8/49 on a
+258-token prompt (2.14 tokens/window)**; 16 tokens took 7.3 s vs 4.2 s plain, so **there is no speed-up yet**. Draft
+acceptance/performance optimization is follow-up work; the standard (non-draft) bench numbers above are unchanged.
 
 Not yet built: chunked prefill / SSD scan, a VRAM expert cache or `ExpertTier`, multi-slot batching, KV pools and
 checkpoints, quantized dense weights, `stralith-bench --quality` fixtures, an independent tokenizer for the tiny

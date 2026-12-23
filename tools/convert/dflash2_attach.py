@@ -88,8 +88,10 @@ def stored_type(name: str, shape: list[int]) -> str:
 
 
 def nvfp4_fits(shape: list[int]) -> bool:
-    """A 2-D shape the NVFP4 planes run: rows a multiple of 128, K a multiple of 64 (nvfp4_planes.hpp's fits)."""
-    return len(shape) == 2 and min(shape) > 0 and shape[0] % 128 == 0 and shape[1] % 64 == 0
+    """A 2-D shape the NVFP4 planes run: rows a multiple of 128, K a multiple of 64 (nvfp4_planes.hpp's fits),
+    and K a multiple of the window gemm's NVFP4 chunk (256).  A model whose hidden width is only 128-aligned
+    (Nemotron-H's 2688) therefore keeps its K=2688/13440 projections in Q8_0, whose chunk is 128."""
+    return len(shape) == 2 and min(shape) > 0 and shape[0] % 128 == 0 and shape[1] % 256 == 0
 
 
 def section_types(tensors: dict) -> dict[str, str]:

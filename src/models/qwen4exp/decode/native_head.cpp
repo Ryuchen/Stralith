@@ -22,10 +22,20 @@
 namespace stralith::core {
 
 NativeHead::~NativeHead() {
-    if (i8p_) cudaFree(i8p_);
-    if (vproxy_) cudaFree(vproxy_);
-    if (scratch_) cudaFree(scratch_);
-    if (weights_) cudaFree(weights_);
+  if (i8p_) cudaFree(i8p_);
+  if (vproxy_) cudaFree(vproxy_);
+  if (scratch_) cudaFree(scratch_);
+  if (weights_ && !borrowed_) cudaFree(weights_);
+}
+
+void NativeHead::bind_bf16(const void* weights, int64_t n_in, int64_t n_out) {
+  if (loaded()) return;
+  weights_ = const_cast<void*>(weights);
+  n_in_ = (int) n_in;
+  n_out_ = (int) n_out;
+  type_ = 30;   // GGML_TYPE_BF16: native_bf16_mmvq reads the table
+  bytes_ = (uint64_t) n_in * (uint64_t) n_out * 2;
+  borrowed_ = true;
 }
 
 bool NativeHead::plan_form(const std::vector<std::string>& shards, const ModelFile& mf, Form& out, std::string& err) {
@@ -249,9 +259,20 @@ void set_native_embed(const NativeEmbed* e) { g_embed = e; }
 const NativeEmbed* native_embed() { return g_embed; }
 
 NativeEmbed::~NativeEmbed() {
-    if (hot_) cudaFree(hot_);
-    if (host_) cudaFreeHost(host_);
-    else if (dev_) cudaFree(const_cast<void*>(dev_));   // the VRAM fallback below
+  if (hot_) cudaFree(hot_);
+  if (host_) cudaFreeHost(host_);
+  else if (dev_ && !borrowed_) cudaFree(const_cast<void*>(dev_));   // the VRAM fallback below
+}
+
+void NativeEmbed::bind_bf16(const void* table, int64_t n_embd, int64_t n_vocab) {
+  if (dev_ || host_) return;
+  dev_ = table;
+  n_embd_ = n_embd;
+  n_vocab_ = n_vocab;
+  row_ = (size_t) n_embd * 2;   // GGML_TYPE_BF16
+  type_ = 30;
+  bytes_ = row_ * (uint64_t) n_vocab;
+  borrowed_ = true;
 }
 
 bool NativeEmbed::load(const std::vector<std::string>& shards, int64_t n_embd, int64_t n_vocab, LoadPlan& reads, std::string& err) {
@@ -337,6 +358,10 @@ bool NativeEmbed::load(const std::vector<std::string>& shards, int64_t n_embd, i
 }
 
 void NativeEmbed::gather_dev(const int32_t* tokens, int64_t n_tok, float* out, void* stream) const {
+    if (type_ == 30 && (n_embd_ % 256) != 0) {   // Nemotron-H's 2688-wide BF16 table
+        stralith::kernels::bf16_embed_rows(dev_, tokens, n_tok, n_embd_, out, stream);
+        return;
+    }
     int dev = 0;
     cudaGetDevice(&dev);
     const bool hot = dev == hot_device_;

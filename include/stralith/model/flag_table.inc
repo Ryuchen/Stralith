@@ -1,5 +1,5 @@
 // Written by tools/flags/gen.py from data/flags.toml: edit the table and run it again.
-// table sha256 5dd05c48368e8bc1b42c3bdeaaccfe541874e9447a3d661be2ff46cbc6936e14
+// table sha256 49f2cdade87c6d6bbcb37fd5d460ff9a33e186f8d8f6b69734946a976467d63e
 // models sha256 e968e0c91cbd4092161d57d3e8eb4b7765345474e906bd0c4187272fb217f4ac
 //
 // STRALITH_FLAG(id, name, kind, common, eq, models, min_models, min, choices, error, area)
@@ -45,7 +45,7 @@ STRALITH_FLAG(diag_tier_frozen, "--diag-tier-frozen", Switch, true, false, 0x0, 
 STRALITH_FLAG(diag_tier_ram, "--diag-tier-ram", Int, true, false, 0x0, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(diag_tier_vram, "--diag-tier-vram", Int, true, false, 0x0, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(dmtp_weights, "--dmtp-weights", Choice, false, false, 0x1, 0x0, 0, "bf16|nvfp4", "--dmtp-weights: bf16 or nvfp4", "stralith")
-STRALITH_FLAG(draft_log, "--draft-log", String, false, false, 0x5, 0x0, 0, "", "", "stralith")
+STRALITH_FLAG(draft_log, "--draft-log", String, false, false, 0x7, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(drafter, "--drafter", Choice, false, false, 0x1, 0x0, 0, "mtp|dflash2|dmtp", "--drafter: mtp, dflash2 or dmtp", "stralith")
 STRALITH_FLAG(dump_final_r, "--dump-final-r", String, false, false, 0x1, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(dump_mixed, "--dump-mixed", String, false, false, 0x1, 0x0, 0, "", "", "stralith")
@@ -122,9 +122,9 @@ STRALITH_FLAG(seed, "--seed", Custom, true, false, 0x0, 0x0, 0, "", "", "stralit
 STRALITH_FLAG(serve, "--serve", Switch, true, false, 0x0, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(shared_expert_arena, "--shared-expert-arena", String, false, false, 0x1, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(short_read, "--short-read", I64, false, false, 0x1, 0x7, 0, "", "", "stralith")
-STRALITH_FLAG(spec, "--spec", Int, false, false, 0x5, 0x0, 0, "", "", "stralith")
+STRALITH_FLAG(spec, "--spec", Int, false, false, 0x7, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(spec_corrupt, "--spec-corrupt", Int, false, false, 0x1, 0x0, 0, "", "", "stralith")
-STRALITH_FLAG(spec_oracle, "--spec-oracle", String, false, false, 0x1, 0x0, 0, "", "", "stralith")
+STRALITH_FLAG(spec_oracle, "--spec-oracle", String, false, false, 0x3, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(stage_timing, "--stage-timing", Switch, false, false, 0x1, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(stall_seconds, "--stall-seconds", Int, true, false, 0x0, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(stats, "--stats", Switch, false, false, 0x1, 0x0, 0, "", "", "stralith")

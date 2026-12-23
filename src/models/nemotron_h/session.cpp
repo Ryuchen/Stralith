@@ -6,6 +6,11 @@
 // sigmoid router; the routed experts are the shared gateless ReLU^2 grouped kernel on NVFP4 blobs staged from the mapped
 // pack.  The shared expert is two BF16 GEMVs and relu^2.
 #include "models/nemotron_h/session.hpp"
+#ifdef STRALITH_NEMOTRON_DFLASH2
+#include "stralith/models/qwen4exp/decode/dflash2.hpp"
+#include "stralith/models/qwen4exp/decode/native_head.hpp"
+#include "stralith/models/qwen4exp/decode/layout.hpp"
+#endif
 
 #include "models/nemotron_h/kernels/glue.hpp"
 #include "models/nemotron_h/kernels/mamba2_cuda.hpp"
@@ -25,6 +30,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cstdlib>
 #include <limits>
 #include <string>
 #include <utility>
@@ -103,6 +109,8 @@ public:
 
     model::Result decode_window(const model::DecodeRequest& r) override;
     model::Result prefill_chunk(const model::PrefillRequest& r) override;
+    model::Result draft_begin(int32_t anchor, int64_t pos, int n) override;
+    model::Result draft_end(int32_t* ids, float* conf, int max_n, int& n, const DraftNeed& need) override;
     model::Result copy_logits(int row, float* out) override;
     model::Result set_logit_bias(const float* bias) override;
     model::Result resample_row(int row, const uint32_t* allow_mask, const float* bias, int32_t& token) override;
@@ -110,7 +118,14 @@ public:
         if (!ready_) return {model::Status::Error, init_error_};
         return {};
     }
-    int max_window() const override { return 1; }
+    int max_window() const override {
+#ifdef STRALITH_NEMOTRON_DFLASH2
+        return dflash2_ ? std::clamp(model_.spec(), 1, 8) : 1;
+#else
+        return 1;
+#endif
+    }
+    bool copy_drafts() const override { return max_window() > 1; }
     int prompt_fold_window() const override { return 1; }
     double off_card_expert_share() const override { return 1.0; }
     std::string info_words() const override { return "kv=fp16 experts=nvfp4"; }
@@ -125,8 +140,8 @@ private:
     model::Result sample_and_emit(const model::DecodeRequest& r, int64_t pos, int rows);
     /// DFlash2 support: remember the last token's residual rows for the target's tap layers, and the recurrent
     /// state needed to undo a rejected speculative window.
-    bool snapshot_recurrent(int64_t pos);
-    bool restore_recurrent();
+    bool snapshot_recurrent(int slot);
+    bool restore_recurrent(int slot);
 
     NemoModel& model_;
     const Geometry& g_;
@@ -151,9 +166,16 @@ private:
     // DFlash2 target taps and the Mamba2 snapshot used to verify a drafted window.
     std::vector<int> tap_layers_;
     DevAlloc taps_;                           // [tap layers][E], the last forward's residual rows
-    std::vector<DevAlloc> snap_conv_, snap_ssm_;
-    bool snapshot_valid_ = false;
-    int64_t snapshot_pos_ = 0;
+    std::vector<std::vector<DevAlloc>> snap_conv_, snap_ssm_;   // [slot][mamba layer], one per draft window row
+    int snapshot_slots_ = 0;
+#ifdef STRALITH_NEMOTRON_DFLASH2
+    std::unique_ptr<core::Dflash2Drafter> dflash2_;
+    core::NativeHead draft_head_;
+    core::NativeEmbed draft_embed_;
+    int32_t draft_ids_[16] = {};
+    float draft_conf_[16] = {};
+    int draft_n_ = 0;
+#endif
     kernels::NativeExpertLayout expert_layout_{};
     mamba2::Dims mamba_dims_{};
 
@@ -284,13 +306,44 @@ bool NemoSession::init(std::string& err) {
             return false;
         }
         if (!f(taps_, (size_t) tap_layers_.size() * (size_t) E, "DFlash2 target taps")) return false;
-        snap_conv_.resize(conv_states_.size());
-        snap_ssm_.resize(ssm_states_.size());
-        for (size_t m = 0; m < conv_states_.size(); ++m) {
-            if (!alloc_bytes(snap_conv_[m], conv_states_[m].bytes, "Mamba2 conv snapshot", err) ||
-                !alloc_bytes(snap_ssm_[m], ssm_states_[m].bytes, "Mamba2 SSM snapshot", err))
-                return false;
+        // One snapshot before the window and one after each of its rows: the accepted prefix's state is then a
+        // direct restore, with no target replay (a replay would give back most of the draft's saving).
+        snapshot_slots_ = 9;
+        snap_conv_.resize((size_t) snapshot_slots_);
+        snap_ssm_.resize((size_t) snapshot_slots_);
+        for (int s = 0; s < snapshot_slots_; ++s) {
+            snap_conv_[(size_t) s].resize(conv_states_.size());
+            snap_ssm_[(size_t) s].resize(ssm_states_.size());
+            for (size_t m = 0; m < conv_states_.size(); ++m) {
+                if (!alloc_bytes(snap_conv_[(size_t) s][m], conv_states_[m].bytes, "Mamba2 conv snapshot", err) ||
+                    !alloc_bytes(snap_ssm_[(size_t) s][m], ssm_states_[m].bytes, "Mamba2 SSM snapshot", err))
+                    return false;
+            }
         }
+#ifdef STRALITH_NEMOTRON_DFLASH2
+        // The target's BF16 embedding and output tables are already on the card: the drafter borrows them through the
+        // same NativeEmbed / NativeHead readers qwen4exp uses.  The block drafter's weights come from the pack's
+        // dflash2 section; its rings hold the target taps in a sliding window.
+        dflash2_ = std::make_unique<core::Dflash2Drafter>();
+        core::ModelGeometry qg;
+        qg.n_embd = E;
+        qg.n_layers = g_.n_layers;
+        std::string derr;
+        if (!dflash2_->load(model_.pack().file.range("dflash2"), core::FileRange{}, model_.pack().file.meta(), qg, 1,
+                            16, derr)) {
+            err = "nemotron_h: loading the DFlash2 drafter: " + derr;
+            return false;
+        }
+        draft_head_.bind_bf16(model_.output_weight(), E, g_.n_vocab);
+        draft_embed_.bind_bf16(model_.token_embd(), E, g_.n_vocab);
+        core::set_native_embed(&draft_embed_);
+        if (!dflash2_->bind(&draft_head_, g_.n_vocab, derr)) {
+            err = "nemotron_h: binding the DFlash2 drafter: " + derr;
+            return false;
+        }
+        stralith::log::info("stralith nemotron_h", "DFlash2 drafter ready: spec rows %d, taps %zu", model_.spec(),
+                            tap_layers_.size());
+#endif
     }
     if (cudaStreamSynchronize(stream_) != cudaSuccess) {
         err = cuda_err("zeroing the caches");
@@ -419,6 +472,16 @@ model::Result NemoSession::forward(int32_t token, int64_t pos, bool head) {
         }
     }
 
+#ifdef STRALITH_NEMOTRON_DFLASH2
+    if (dflash2_) {
+        const size_t tap_floats = tap_layers_.size() * (size_t) E;
+        if (cudaMemcpyAsync(dflash2_->taps(0), taps_.p, tap_floats * sizeof(float), cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
+            return {model::Status::Error, cuda_err("copying the DFlash2 target taps")};
+        std::string derr;
+        if (!dflash2_->commit(0, 0, 0, 1, pos, stream_, derr))
+            return {model::Status::Error, "nemotron_h: DFlash2 target tap commit: " + derr};
+    }
+#endif
     if (head) {
         kernels::rms_norm_rows(hidden_.as<float>(), model_.output_norm(), 1, E, g_.eps, normed_.as<float>(), stream_);
         kernels::bf16_gemv_fp32_mmvf(normed_.as<float>(), model_.output_weight(), logits_.as<float>(), E, g_.n_vocab, stream_);
@@ -426,28 +489,25 @@ model::Result NemoSession::forward(int32_t token, int64_t pos, bool head) {
     return {};
 }
 
-bool NemoSession::snapshot_recurrent(int64_t pos) {
+bool NemoSession::snapshot_recurrent(int slot) {
     if (tap_layers_.empty()) return true;
+    if (slot < 0 || slot >= snapshot_slots_) return false;
     for (size_t m = 0; m < conv_states_.size(); ++m) {
-        if (cudaMemcpyAsync(snap_conv_[m].p, conv_states_[m].p, conv_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess ||
-            cudaMemcpyAsync(snap_ssm_[m].p, ssm_states_[m].p, ssm_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
+        if (cudaMemcpyAsync(snap_conv_[(size_t) slot][m].p, conv_states_[m].p, conv_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess ||
+            cudaMemcpyAsync(snap_ssm_[(size_t) slot][m].p, ssm_states_[m].p, ssm_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
             return false;
     }
-    snapshot_valid_ = true;
-    snapshot_pos_ = pos;
     return true;
 }
 
-bool NemoSession::restore_recurrent() {
+bool NemoSession::restore_recurrent(int slot) {
     if (tap_layers_.empty()) return true;
-    if (!snapshot_valid_) return false;
+    if (slot < 0 || slot >= snapshot_slots_) return false;
     for (size_t m = 0; m < conv_states_.size(); ++m) {
-        if (cudaMemcpyAsync(conv_states_[m].p, snap_conv_[m].p, conv_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess ||
-            cudaMemcpyAsync(ssm_states_[m].p, snap_ssm_[m].p, ssm_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
+        if (cudaMemcpyAsync(conv_states_[m].p, snap_conv_[(size_t) slot][m].p, conv_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess ||
+            cudaMemcpyAsync(ssm_states_[m].p, snap_ssm_[(size_t) slot][m].p, ssm_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
             return false;
     }
-    snapshot_valid_ = false;
-    snapshot_pos_ = 0;
     return true;
 }
 
@@ -479,19 +539,114 @@ model::Result NemoSession::sample_and_emit(const model::DecodeRequest& r, int64_
 
 model::Result NemoSession::decode_window(const model::DecodeRequest& r) {
     if (!ready_) return {model::Status::Error, init_error_};
-    if (r.n_tokens != 1) return {model::Status::Refused, "nemotron_h: decode windows hold one token"};
+    if (r.n_tokens < 1) return {model::Status::Refused, "nemotron_h: an empty decode window"};
     if (r.tokens == nullptr) return {model::Status::Refused, "nemotron_h: the decode window carries no token"};
-    if (r.tokens[0] < 0 || r.tokens[0] >= g_.n_vocab)
-        return {model::Status::Refused, "nemotron_h: token id " + std::to_string((long long) r.tokens[0]) +
-                                            " is outside the vocabulary (0.." + std::to_string(g_.n_vocab - 1) + ")"};
+    if (r.n_tokens > max_window())
+        return {model::Status::Refused, "nemotron_h: a decode window holds at most " + std::to_string(max_window()) + " rows"};
+    for (int t = 0; t < r.n_tokens; ++t)
+        if (r.tokens[t] < 0 || r.tokens[t] >= g_.n_vocab)
+            return {model::Status::Refused, "nemotron_h: token id " + std::to_string((long long) r.tokens[t]) +
+                                                " at row " + std::to_string(t) + " is outside the vocabulary (0.." +
+                                                std::to_string(g_.n_vocab - 1) + ")"};
     if (r.sampling && r.sampling->penalty_last_n > 0)
         return {model::Status::NotImplemented, "nemotron_h: repetition penalties are not kept by this session"};
-    if (r.pos < 0 || r.pos >= cap_)
-        return {model::Status::Refused, "nemotron_h: position " + std::to_string((long long) r.pos) + " is past the context " +
+    if (r.pos < 0 || r.pos + r.n_tokens > cap_)
+        return {model::Status::Refused, "nemotron_h: window at position " + std::to_string((long long) r.pos) + " of " +
+                                          std::to_string(r.n_tokens) + " rows is past the context " +
                                           std::to_string((long long) cap_)};
-    if (r.pos == 0) reset_caches();
+    if (r.pos == 0) {
+        reset_caches();
+#ifdef STRALITH_NEMOTRON_DFLASH2
+        if (dflash2_) {
+            dflash2_->forget_before(0, 0);
+            draft_n_ = 0;
+        }
+#endif
+    }
+    if (r.n_tokens > 1) {
+#ifdef STRALITH_NEMOTRON_DFLASH2
+        if (!dflash2_) return {model::Status::Refused, "nemotron_h: this pack has no drafter"};
+        if (r.row_tokens == nullptr) return {model::Status::Refused, "nemotron_h: a drafted window needs its row picks"};
+        const bool greedy = !r.sampling || r.sampling->greedy || r.sampling->temperature <= 0.0f;
+        if (!greedy)
+            return {model::Status::NotImplemented, "nemotron_h: DFlash2 verification is greedy-only so far"};
+        const int T = r.n_tokens;
+        if (!snapshot_recurrent(0)) return {model::Status::Error, cuda_err("snapshotting the Mamba2 state")};
+        std::vector<int32_t> rows((size_t) T, 0);
+        for (int t = 0; t < T; ++t) {
+            if (model::Result fr = forward(r.tokens[t], r.pos + t, true); !fr.ok()) return fr;
+            if (!snapshot_recurrent(t + 1)) return {model::Status::Error, cuda_err("snapshotting the Mamba2 state")};
+            kernels::SamplerParams sp = r.sampling ? *r.sampling : kernels::SamplerParams{};
+            sp.greedy = true;
+            sp.logit_bias = bias_on_ ? bias_.as<float>() : nullptr;
+            sp.allow_mask = nullptr;
+            sp.counter = draws_++;
+            sampling_ = sp;
+            kernels::sample_tokens(logits_.as<float>(), 1, g_.n_vocab, nullptr, 0, sp, pick_.as<int32_t>(), stream_);
+            if (cudaGetLastError() != cudaSuccess) return {model::Status::Error, cuda_err("sampling the verify window")};
+            int32_t got = -1;
+            if (cudaMemcpyAsync(&got, pick_.p, sizeof(int32_t), cudaMemcpyDeviceToHost, stream_) != cudaSuccess)
+                return {model::Status::Error, cuda_err("reading the verify pick")};
+            rows[(size_t) t] = got;
+        }
+        int accepted = 0;
+        while (accepted < T - 1 && r.tokens[accepted + 1] == rows[(size_t) accepted]) ++accepted;
+        for (int t = 0; t < T; ++t) r.row_tokens[t] = rows[(size_t) t];
+        if (r.next_token) *r.next_token = rows[(size_t) T - 1];
+        if (r.tree_accepted) *r.tree_accepted = accepted;
+        // The rejected rows' KV cells are past the kept prefix and are never read again (attention stops at hi); only
+        // the recurrent Mamba2 state has to move back to the state after the accepted path.
+        if (!restore_recurrent(accepted + 1)) return {model::Status::Error, cuda_err("restoring the Mamba2 state")};
+        if (cudaStreamSynchronize(stream_) != cudaSuccess) return {model::Status::Error, cuda_err("waiting for the verify window")};
+        have_logits_ = false;   // logits_ holds the window's last row, not the kept row
+        return {};
+#else
+        return {model::Status::Refused, "nemotron_h: this build has no DFlash2 support"};
+#endif
+    }
     if (model::Result fr = forward(r.tokens[0], r.pos, true); !fr.ok()) return fr;
     return sample_and_emit(r, r.pos, 1);
+}
+
+model::Result NemoSession::draft_begin(int32_t anchor, int64_t pos, int n) {
+    if (!ready_) return {model::Status::Error, init_error_};
+#ifdef STRALITH_NEMOTRON_DFLASH2
+    if (!dflash2_) return {model::Status::NotImplemented, "nemotron_h: the pack has no drafter"};
+    if (n < 1 || n > max_window() - 1) return {model::Status::Refused, "nemotron_h: bad draft count"};
+    if (anchor < 0 || anchor >= g_.n_vocab) return {model::Status::Refused, "nemotron_h: anchor token id outside the vocabulary"};
+    if (pos < 0 || pos >= cap_) return {model::Status::Refused, "nemotron_h: draft position past the context"};
+    if (!snapshot_recurrent(0)) return {model::Status::Error, cuda_err("snapshotting the Mamba2 state")};
+    std::string err;
+    if (!dflash2_->draft(0, anchor, pos, stream_, err, nullptr))
+        return {model::Status::Error, "nemotron_h: DFlash2 draft: " + err};
+    int got = 0;
+    if (!dflash2_->take(stream_, draft_ids_, draft_conf_, n, got, err))
+        return {model::Status::Error, "nemotron_h: DFlash2 draft take: " + err};
+    draft_n_ = got;
+    return {};
+#else
+    (void) anchor; (void) pos; (void) n;
+    return {model::Status::NotImplemented, "nemotron_h: this build has no DFlash2 support"};
+#endif
+}
+
+model::Result NemoSession::draft_end(int32_t* ids, float* conf, int max_n, int& n, const DraftNeed&) {
+    if (!ready_) return {model::Status::Error, init_error_};
+#ifdef STRALITH_NEMOTRON_DFLASH2
+    if (!dflash2_) return {model::Status::NotImplemented, "nemotron_h: the pack has no drafter"};
+    const int got = std::max(0, std::min(draft_n_, max_n));
+    if (got > 0) {
+        if (ids == nullptr) return {model::Status::Error, "nemotron_h: no buffer for the drafts"};
+        std::copy(draft_ids_, draft_ids_ + got, ids);
+        if (conf != nullptr) std::copy(draft_conf_, draft_conf_ + got, conf);
+    }
+    n = got;
+    draft_n_ = 0;
+    return {};
+#else
+    (void) ids; (void) conf; (void) max_n; (void) n;
+    return {model::Status::NotImplemented, "nemotron_h: this build has no DFlash2 support"};
+#endif
 }
 
 model::Result NemoSession::prefill_chunk(const model::PrefillRequest& r) {
@@ -508,7 +663,15 @@ model::Result NemoSession::prefill_chunk(const model::PrefillRequest& r) {
     if (r.pos < 0 || r.pos + r.n_tokens > cap_)
         return {model::Status::Refused, "nemotron_h: a prompt part at " + std::to_string((long long) r.pos) + " of " +
                                           std::to_string(r.n_tokens) + " tokens is past the context " + std::to_string((long long) cap_)};
-    if (r.pos == 0) reset_caches();
+    if (r.pos == 0) {
+        reset_caches();
+#ifdef STRALITH_NEMOTRON_DFLASH2
+        if (dflash2_) {
+            dflash2_->forget_before(0, 0);
+            draft_n_ = 0;
+        }
+#endif
+    }
     for (int t = 0; t < r.n_tokens; ++t) {
         if (model::Result fr = forward(r.tokens[t], r.pos + t, false); !fr.ok()) return fr;
         if (r.progress) r.progress(t + 1);

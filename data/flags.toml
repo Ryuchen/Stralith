@@ -221,7 +221,7 @@ short-read.doc = {type = "tokens", default = "64 (`0` = off)", text = "Flash-Nex
 suffix-draft.flag = {value = "N", type = "int", min_models = ["qwen4exp"], default = 3, models = ["qwen4exp"]}
 suffix-draft.help = "prompt lookup: draft from an earlier repeat of the last N+ tokens of context\nwhen it pays (default {default}; 0 = MTP only)"
 suffix-draft.doc = {type = "tokens", default = "3 (`0` = the drafter only)", text = "Prompt lookup: fill a window from an earlier repeat of at least N tokens. Its index takes host RAM by `max-context`: 64 MiB per slot at 262,144 tokens."}
-spec.flag = {value = "N", type = "int", default = 0, models = ["qwen4exp", "museglimmer"]}
+spec.flag = {value = "N", type = "int", default = 0, models = ["qwen4exp", "nemotron_h", "museglimmer"]}
 spec.help = "speculative decoding: verify windows of at most N tokens (the last accepted\ntoken plus up to N-1 MTP drafts, sized per window by the drafts' joint chance\nof acceptance against a threshold adapted per request); 0 or 1 = no\nspeculation (default: the pack's drafter decides, 8 with a drafter; 0 without one)"
 spec.doc = {type = "integer", default = "8 with a drafter (MTP), 16 on Muse Glimmer 1.5 30B, else 0", text = "Verify windows of at most N tokens. `0` or `1` turns it off."}
 drafter.flag = {value = "NAME", type = "choice", choices = ["mtp", "dflash2", "dmtp"], default = "", error = "--drafter: mtp, dflash2 or dmtp", models = ["qwen4exp"]}
@@ -312,7 +312,7 @@ trace-gap-ms.doc = {binary = "serve", text = "A decode gap of MS ms or more dump
 decode-timing.flag = {models = ["qwen4exp"]}
 decode-timing.help = "decode windows, host phases and adaptive swap bytes (serve path)"
 decode-timing.doc = {binary = "serve", text = "Qwen4: decode windows, host phases and adaptive swap bytes."}
-draft-log.flag = {value = "FILE", type = "string", models = ["qwen4exp", "museglimmer"]}
+draft-log.flag = {value = "FILE", type = "string", models = ["qwen4exp", "nemotron_h", "museglimmer"]}
 draft-log.help = "one line per decode window for draft-policy study"
 draft-log.doc = {binary = "serve", text = "One line per verify window (width, accepted, time), and a `K` line each time prompt lookup skips the drafter launch (match, proposals, window)."}
 reproducible.help = "decisions use fixed costs instead of measured times, so greedy requests replayed\none at a time repeat their text and expert placement (benchmarks)"
@@ -423,7 +423,7 @@ prefill-until.doc = {binary = "CLI", text = "Batch the first P prompt positions;
 spec-corrupt.flag = {value = "N", type = "int", default = 0, models = ["qwen4exp"]}
 spec-corrupt.help = "replace every Nth draft with a wrong token, to test rejection"
 spec-corrupt.doc = {binary = "CLI", text = "Replace every Nth draft with a wrong token, to test rejection."}
-spec-oracle.flag = {value = "FILE", type = "string", models = ["qwen4exp"]}
+spec-oracle.flag = {value = "FILE", type = "string", models = ["qwen4exp", "nemotron_h"]}
 spec-oracle.help = "with --spec N on a pack without a drafter: draft from the expected continuation\nin FILE (the verify exactness test)"
 spec-oracle.doc = {binary = "CLI", text = "With `--spec N` on a pack without a drafter: draft from an expected continuation. The verify exactness test."}
 version.flag = {command = true}

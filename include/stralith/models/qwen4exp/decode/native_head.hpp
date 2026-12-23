@@ -48,6 +48,9 @@ public:
     bool run(const float* mixed, float* logits, void* stream, std::string& err) const;
     uint64_t weight_bytes() const { return bytes_; }
     bool loaded() const { return weights_ != nullptr || i8p_ != nullptr; }
+    /// Borrow a BF16 table that the caller owns (Nemotron-H's output.weight): no copy, no free.  BF16 is GGUF type 30,
+    /// which native_mmvq and the drafter already read.
+    void bind_bf16(const void* weights, int64_t n_in, int64_t n_out);
     /// The GGUF blocks, for the verify window's multi-column head (null for an int8 head).
     const void* weights() const { return weights_; }
     int type() const { return type_; }
@@ -79,6 +82,7 @@ private:
     int type_ = -1;
     bool planes_ = false;
     void* i8p_ = nullptr;
+    bool borrowed_ = false;
 };
 
 /// `token_embd.weight` in its GGUF form (the IQ model files), in mapped pinned host memory: a row
@@ -94,6 +98,8 @@ public:
     NativeEmbed& operator=(const NativeEmbed&) = delete;
     /// The table in pinned host memory (or VRAM) and its hot rows' copy, read in the caller's pass (`reads`).
     bool load(const std::vector<std::string>& shards, int64_t n_embd, int64_t n_vocab, LoadPlan& reads, std::string& err);
+    /// Borrow a BF16 table that the caller owns (Nemotron-H's token_embd.weight): no copy, no free.
+    void bind_bf16(const void* table, int64_t n_embd, int64_t n_vocab);
     /// Rows for device token ids.
     void gather_dev(const int32_t* tokens, int64_t n_tok, float* out, void* stream) const;
     /// One row for a host token id.
@@ -115,6 +121,7 @@ private:
     size_t row_ = 0;
     int64_t n_embd_ = 0, n_vocab_ = 0;
     int type_ = -1;
+    bool borrowed_ = false;
 };
 void set_native_embed(const NativeEmbed* e);
 const NativeEmbed* native_embed();

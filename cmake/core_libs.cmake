@@ -217,6 +217,13 @@ target_link_libraries(expert_tier PUBLIC model tiers peer_share mmq core kernels
 if(STRALITH_MODEL_QWEN4EXP)
 include(src/models/qwen4exp/qwen4exp.cmake)
 endif()
+# Nemotron-H borrows the DFlash2 block drafter and its native BF16 target head/embedding readers from the shared
+# qwen4exp engine.  A build without qwen4exp still gets the first-light model, just without drafting.  This lives here
+# (after qwen4exp.cmake creates model_qwen4exp_engine) because model_nemotron_h is created earlier in model_libs.cmake.
+if(TARGET model_qwen4exp_engine AND TARGET model_nemotron_h)
+  target_link_libraries(model_nemotron_h PUBLIC model_qwen4exp_engine)
+  target_compile_definitions(model_nemotron_h PRIVATE STRALITH_NEMOTRON_DFLASH2=1)
+endif()
 if(BUILD_TESTING)
   if(STRALITH_MODEL_QWEN4EXP)
   add_executable(file_expert_source_test tests/core/file_expert_source_test.cpp)
