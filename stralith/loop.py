@@ -3,7 +3,7 @@ from hashlib import file_digest
 import os
 from pathlib import Path
 
-ADAPTER = Path("G:/Basalt/models/adapters/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors")
+ADAPTER = Path("F:/LoRA/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors")
 DIGESTS = {
     ".json": "c5c8f6f8e7a11d5189907bad32c18eab99f6aa59c918f5f86c9235837a5f1d1f",
     ".safetensors": "cd1328a223cf9e8b30da5f44c8b051d909de5a1e7e6abf6f1cc3fb963c968494",

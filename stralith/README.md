@@ -61,7 +61,7 @@ Set-Location G:\Stralith
 
 自定义 PEFT 目录可替换命令中的 zhstyle，目录内需要 adapter_config.json 和 adapter_model.safetensors。通用路径仅支持第 3、7、…、39 层 self_attn 的 q/k/v/o_proj，统一 rank 1–64，支持 FP16、BF16、FP32，拒绝不支持的层和不完整的矩阵对。
 
-显式 LoRA 使用仓库本地的 `models/Qwen4-35B-A3B-Official-header-repaired.basalt`，以及 `models/zhstyle/base/` 中的 `model.safetensors.index.json` 和 BF16 范围分片。原始 ZhStyle 适配器的 `adapter_config.json` 和 `adapter_model.safetensors` 放在 `models/zhstyle/adapter/`。本机使用 NTFS 硬链接保存这些文件，原目录的对应文件与此处共享数据，请勿原地改写权重。默认合并版与其余 `.basalt` 模型统一位于 `G:\Stralith\models`。
+显式 LoRA 使用仓库本地的 `models/Qwen4-35B-A3B-Official-header-repaired.basalt`，以及 `models/zhstyle/base/` 中的 `model.safetensors.index.json` 和 BF16 范围分片。原始 ZhStyle 适配器的 `adapter_config.json` 和 `adapter_model.safetensors` 已迁至 `F:\LoRA\zhstyle-adapter/`（原 `models/zhstyle/adapter/` 已移除）；迁移后为独立副本，请勿原地改写权重。默认合并版与其余 `.basalt` 模型统一位于 `G:\Stralith\models`。
 
 - ZhStyle 的 40 组 QSA 在预填充和解码阶段通过 CUDA 计算增量。QSA 没有再次量化，因此强度 1 也可能与离线合并版输出不同。
 - 其余 190 组按本机 ZhStyle 校验值启用。首次启动从 BF16 分片生成 30 组 GDN、120 组共享专家和 40 组路由器的权重缓存。原模型文件保持不变。每个强度和草稿器组合在 %LOCALAPPDATA%\Stralith 下约占 1.5 GiB，另计提示缓存。
@@ -82,7 +82,7 @@ Set-Location G:\Stralith
 
 Loop 后端使用 [Ryuchen/Stralith 的集成提交 8220aeb6](https://github.com/Ryuchen/Stralith/commit/8220aeb66458df70e1ebe563a994609d6fd36035)，来自 [上游 PR 1845](https://github.com/jesdga95/basalt/pull/1845)。本机构建产物为 `bin/stralith-loop.exe`。默认后端继续使用 `bin/stralith.exe`。二者共用 Stralith 的 Python 服务、视觉程序、模型别名、端口与 API 密钥。只有一个推理后端运行。原版的后续内核更新不会自动应用到 Loop 后端。
 
-适配器来自 `G:/Basalt/models/adapters/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors` 和同名 JSON。启动时校验两份文件的 SHA-256，不加载 Strata 的 dual_coda 文件。校验失败会停止启动。这个检查点的 202 对 LoRA 都是零更新，v0.2 未实现通用 LoRA。
+适配器来自 `F:/LoRA/qwen4-loop-7b08957d/ckpt_best_alesha_v3.safetensors` 和同名 JSON（原 `G:/Basalt/models/adapters/qwen4-loop-7b08957d/`，已迁移）。启动时校验两份文件的 SHA-256，不加载 Strata 的 dual_coda 文件。校验失败会停止启动。这个检查点的 202 对 LoRA 都是零更新，v0.2 未实现通用 LoRA。
 
 每个组合在 `%LOCALAPPDATA%\Stralith\loop-次数-草稿器\.cache\stralith` 下独立保存日志和会话缓存。切换会重新加载权重，客户端需要重发对话内容。两次循环共执行 56 层次，共用原始 40 层的权重，但增加了 KV 和递归状态，剩余专家槽可能变少。256K 是配置上限，未验证满长。启动时的循环设置作用于所有请求，包括关闭思考的请求。
 

@@ -1,6 +1,6 @@
 # 独立运行库回归 · 2026-12-15
 
-主引擎和 Loop 使用岩核目录内独立的 MSVC、Windows SDK、CUDA 编译器、CMake 和 Ninja，从全新构建目录编译。通用工具链来自原有本机开发文件的独立副本。模型与 Loop 适配器仍位于 `G:\Basalt\models`。ZhStyle 使用仓库本地 `models/zhstyle` 下的硬链接。官方发布包只用于另行运行的历史对照。
+主引擎和 Loop 使用岩核目录内独立的 MSVC、Windows SDK、CUDA 编译器、CMake 和 Ninja，从全新构建目录编译。通用工具链来自原有本机开发文件的独立副本。模型仍位于 `G:\Basalt\models`；Loop 适配器已迁至 `F:\LoRA\qwen4-loop-7b08957d`，ZhStyle 适配器已迁至 `F:\LoRA\zhstyle-adapter`（LoRA 辅助切片仍在 `G:\Stralith\models\zhstyle\base`）。官方发布包只用于另行运行的历史对照。
 
 ## 运行库
 
