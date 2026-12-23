@@ -13,6 +13,9 @@ This branch ports the upstream Muse-Glimmer backend **text-first**. What is buil
 - the NVFP4 text path: pack open, weight load, KV pool, decode windows, the W4A4 prompt path (upstream `fp4_dense` static-input-scale
   functions) and the upstream attention/glue/STQ kernels — kernel parity for attention, glue and the NVFP4 KV cache passes
   (`museglimmer_attn_parity`, `museglimmer_glue_parity`, `museglimmer_kv_nvfp4_parity`);
+- the dense STQ-Trellis text kernels: the double-precision and CPU reference functions (`stq_dense_ref_f64`,
+  `stq_dense_rows_cpu`) and the GPU parity tests for decode and prompt (`museglimmer_stq_dense_parity`,
+  `museglimmer_stq_prompt_parity`) pass; the STQ pack parser is covered by `museglimmer_stq_pack`;
 - the CLI text path on a tiny synthetic pack: greedy decode with `--kv fp16`, `fp8`, `int8` and `nvfp4`, prompt and decode
   windows both exercised (reproducible tokens).
 
@@ -24,8 +27,9 @@ Not built or not validated yet (the upstream sources and CMake are ported but le
   the local NVFP4 pack has no `dflash.*` tensors and runs plain decode.
 - **Several cards** (`--gpu-mode split`): the split source is compiled, but current develop's `GpuModes` has no
   `split_main_first`, so a split follows the usual shares cut; only one card was validated.
-- **Dense STQ-Trellis (`PAIR1`) packs** and their parity tests: the STQ decode/prompt kernels compile; the parity tests need
-  CPU STQ reference functions this branch does not carry. Only the NVFP4 pack was exercised.
+- **A real published STQ-Trellis (`PAIR1`) pack end-to-end**: the STQ kernels, parser and parity tests are in place, but no
+  STQ pack has been downloaded and run through an actual load and request in this tree yet; the pack parser test skips
+  without such a pack. Only the NVFP4 pack was exercised end-to-end.
 
 Memory: the full NVFP4 pack's text weights are about 14.59 GiB of tensor bytes (**15,177 MiB after cudaMalloc rounding**).
 At `--max-context 1024` one conversation (prompt-path scratch, window rings and global cells, session buffers) costs about
@@ -39,15 +43,17 @@ this first-light port) is needed. The tiny pack validates the text path.
 
 ## Pack
 
-The local NVFP4 build in this tree is `models/Muse-Glimmer-1.5-30B-Cyber-NVFP4.basalt` (17,437,004,074 bytes: 16.24 GiB
-with the 1.61 GiB vision tower and the 5 tokenizer files; 14.60 GiB of text tensors). Build it from Meta's NVFP4 release
-with `tools/convert/convert.py --checkpoint DIR --out NAME.basalt` (`--drafter DIR` would add the assistant checkpoint's
-DFlash 2 tensors, 1.74 GiB). Every tensor in it is the release's bytes, the vision tower's included, and
-`convert.py --verify` checks that ([model file](../model-file/museglimmer.md)).
+An NVFP4 pack built from Meta's NVFP4 release is 17,437,004,074 bytes: 16.24 GiB with the 1.61 GiB vision tower and the
+5 tokenizer files; 14.60 GiB of text tensors. Build it with `tools/convert/convert.py --checkpoint DIR --out NAME.basalt`
+(`--drafter DIR` would add the assistant checkpoint's DFlash 2 tensors, 1.74 GiB). Every tensor in it is the release's
+bytes, the vision tower's included, and `convert.py --verify` checks that ([model file](../model-file/museglimmer.md)).
+This tree currently has no local NVFP4 Muse-Glimmer pack (the Cyber fine-tune pack was removed).
 
 ### STQ packs
 
-Upstream ships dense STQ-Trellis packs; this fork's first-light build compiles the STQ kernels but has not validated STQ packs.
+Upstream ships dense STQ-Trellis packs. This fork's first-light build compiles the STQ text kernels and now carries the
+CPU STQ reference functions and GPU parity tests for dense decode and prompt; a real published STQ pack has not been
+downloaded and run end-to-end here yet (and vision/DFlash 2 remain not built in this fork).
 
 Dense STQ-Trellis (`PAIR1`) packs use Hadamard-rotated trellis coding and adaptive per-projection mixed-bitrate
 allocation directly from `meta-models/Muse-Glimmer-1.5-30B` BF16 (1.50 to 4.00 bpw, type IDs 192..212 in the `stq`
@@ -64,15 +70,16 @@ including `--spec 16`, `--max-running` continuous batching, and `--vision dynami
 | `Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt` | 2.59 *(2.50 / 3.00)* | 9.00 GiB | 12.39 GiB | 12 GB *(text + 128K KV)* / 16 GB *(all-in + 256K+ KV)* |
 | `Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt` | 2.09 *(2.00 / 2.50)* | 7.54 GiB | 10.93 GiB | 12 GB all-in *(+DFlash 2 + Vision + 128K KV)* |
 
-Each `.basalt` file bundles both the `1.74 GiB` DFlash 2 drafter (loaded only when `--spec > 0`) and the `1.61 GiB`
-vision tower (staged in pinned host RAM with `--vision dynamic`, `0 GiB` idle VRAM). Prefer `--kv int8` (`~0.31 GiB`
+Each upstream `.basalt` file bundles both the `1.74 GiB` DFlash 2 drafter (loaded only when `--spec > 0`) and the `1.61 GiB`
+vision tower (staged in pinned host RAM with `--vision dynamic`, `0 GiB` idle VRAM). In this fork's first-light text build
+`--vision` is not available and the DFlash 2 path is not validated, so use `--spec 0` here. Prefer `--kv int8` (`~0.31 GiB`
 at 32K, `~0.95 GiB` at 128K) over `--kv nvfp4` to preserve STQ fidelity:
 
 ```sh
-bin/stralith serve Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt --gpu 0,1 --gpu-mode split --kv int8 --max-context 524288 --spec 16 --vision dynamic
-bin/stralith serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt --gpu 0 --kv int8 --max-context 131072 --spec 16 --vision dynamic --vram-reserve-mib 300
+bin/stralith serve Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt --gpu 0,1 --gpu-mode split --kv int8 --max-context 524288 --spec 0
+bin/stralith serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt --gpu 0 --kv int8 --max-context 131072 --spec 0 --vram-reserve-mib 300
 bin/stralith serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt --gpu 0 --kv int8 --max-context 131072 --spec 0
-bin/stralith serve Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt --gpu 0 --kv int8 --max-context 131072 --spec 16 --vision dynamic --vram-reserve-mib 300
+bin/stralith serve Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt --gpu 0 --kv int8 --max-context 131072 --spec 0 --vram-reserve-mib 300
 ```
 
 ## Architecture
