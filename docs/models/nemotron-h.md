@@ -87,6 +87,14 @@ confirming the `pos == 0` reset between conversations. On this 16 GB card with t
 per token, a 26-token prompt read took about 7.8 s cold (2.8 s warm) and 2-token replies decoded at ~6–8 tok/s;
 those are first-light figures, not a benchmark claim.
 
+Standard bench fixtures for this model are generated from the pack's own tokenizer and chat template under
+`data/bench/nemotron_h/` (`conv.ids`, `struct.ids`, `prose.ids`, `prefill.ids`). On the 16 GB RTX 5070 Ti with
+`stralith-bench --no-windows --fixtures data/bench/nemotron_h --seed 1`, decode measured **13.8 tok/s conv
+(842 tokens), 15.8 tok/s struct (7,629 tokens), 16.0 tok/s prose (1,144 tokens)**; a 1,024-token prefill ran at
+**~13 tok/s** (1.5 min). The standard 16K prefill was not run yet. The default fixtures are Qwen-tokenized and cannot be
+used here (their ids exceed this model's 131,072 vocabulary); `--no-windows` is needed because this model has no drafter
+and does not accept `--draft-log`. `stralith-bench --quality` fixtures are still not built.
+
 Not yet built: chunked prefill / SSD scan, a VRAM expert cache or `ExpertTier`, multi-slot batching, KV pools and
 checkpoints, quantized dense weights, `stralith-bench --quality` fixtures, an independent tokenizer for the tiny
 fixture's toy vocabulary (the real pack's tokenizer works; `--tokens` and `GEN` work on both).
