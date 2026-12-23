@@ -105,7 +105,7 @@ $result.choices[0].message.content
 
 - **模型范围**　主要验证 Qwen4-35B-A3B 的 NVIDIA NVFP4 转换包及 ZhStyle 合并包；另含 Nemotron-Labs-Cascade-3-30B-A3B 的 `nemotron_h` first-light 原生后端，以及 Muse-Glimmer 1.5-30B 的 `museglimmer` 文本 first-light 后端（vision/DFlash 未构建；STQ dense 文本内核的 CPU 参考和 GPU parity 测试已补，真实 STQ 包尚未端到端验证）。默认构建包含 `qwen4exp`、`nemotron_h` 与 `museglimmer`。
 - **上下文**　262144 token 与 8 个运行槽是配置上限。已测试约 36K token 的检索、连续工具调用、图片识别与流式响应，未验证八路同时达到最大长度。
-- **草稿模型**　5 个 Qwen4 `.basalt` 已统一附加 RadixArk DFlash2（`dflash2` 段 421,022,208 B）；NVIDIA 包同时保留 MTP。`stralith/qwen4.json` 当前仍设 `"drafter": "mtp"`，实际启用 DFlash2 需改配置或传入 `--drafter dflash2`。联合优化要求标准后端和 MTP。
+- **草稿模型**　5 个 Qwen4 `.basalt` 已统一附加 RadixArk DFlash2（`dflash2` 段 421,022,208 B）；MTP 也已统一：`mtp/dense`、`mtp/dense.index`、`mtp/experts` 取自 Official-ZhStyle，`mtp/draft_vocab`（96,000 B）取自 Swift。`stralith/qwen4.json` 当前仍设 `"drafter": "mtp"`，实际启用 DFlash2 需改配置或传入 `--drafter dflash2`。联合优化要求标准后端和 MTP。
 - **LoRA**　[适配器操作](stralith/README.md)需要准备指定底模、适配器和本机缓存。通用 PEFT 路径限 QSA 的 Q/K/V/O 投影，统一 rank 1–64。一次加载一个，切换会重载引擎并清空 KV。已合并的 ZhStyle 不应重复叠加。
 - **Loop**　[独立后端](stralith/results-v0.2.md)需要单独构建，与在线 LoRA 互斥。它用于对照重复执行中间层的效果。
 - **复测**　服务运行时用 `.\stralith.cmd bench` 测接口。停服后用 `.\stralith.cmd test` 做独立验收。CPU/GPU 负载、生成内容和预填充缓存都会影响结果。
