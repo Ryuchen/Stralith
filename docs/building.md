@@ -81,39 +81,13 @@ compile takes up to about 1 GB); give the number, as in `cmake --build build -j 
 
 The generator is fixed when a build folder is first configured: to change it, configure into a new folder or delete the old one.
 
-## Building only some models
+## Model backends
 
-`-DSTRALITH_MODELS=<ids>` is a semicolon list of architecture ids, or `all`, the default, which builds every model, including any added later. A model left out is not compiled at
-all: its C++ and CUDA sources, its kernels and its tests are skipped, which is most of the build time for DeepSeek.
-
-| Model | Id |
-| --- | --- |
-| Qwen3.8-Flash-Next, Qwen4-35B-A3B | `qwen4exp` |
-| DeepSeek-V4.1-Flash | `deepseek41` |
-| Qwen3.8-27B | `qwen35` |
-| Qwen3.6-35B-A3B | `qwen35moe` |
-| Hy4-flash | `hy4flash` |
-| Inkling 2 Mini | `inkling2` |
-| ERNIE-5.5-Flash | `ernie55` |
-| Gemma 4 | `gemma4` |
-| GLM-5.3-Flash | `glm5next` |
-
-```sh
-cmake -S . -B build -DSTRALITH_MODELS=qwen4exp                  # Flash-Next and Qwen4-35B-A3B only
-cmake -S . -B build -DSTRALITH_MODELS=deepseek41                # DeepSeek only
-cmake -S . -B build -DSTRALITH_MODELS=qwen35                    # the 27B only
-cmake -S . -B build -DSTRALITH_MODELS=hy4flash                  # Hy4-flash only
-cmake -S . -B build -DSTRALITH_MODELS=inkling2                  # Inkling 2 Mini only
-cmake -S . -B build -DSTRALITH_MODELS=ernie55                   # ERNIE-5.5-Flash only
-cmake -S . -B build "-DSTRALITH_MODELS=qwen4exp;deepseek41"     # a list; quote the semicolon
-```
+The build has one backend, `qwen4exp` (Qwen3.8-Flash-Next and Qwen4-35B-A3B). `-DSTRALITH_MODELS=qwen4exp` is the
+default; an unknown id or an empty value stops the configure and names the valid ids. The value is kept in the build
+folder's cache.
 
 For single-configuration generators, Stralith defaults to `Release` when no build type is set. Pass `-DCMAKE_BUILD_TYPE=Debug` to build with debug settings.
-
-An unknown id or an empty value stops the configure and names the valid ids. A pack of a model the build left out fails at load with
-`architecture is 'deepseek41', a Stralith model this build left out (built with STRALITH_MODELS=qwen4exp); rebuild with cmake
--DSTRALITH_MODELS="qwen4exp;deepseek41;qwen35" to load it`. The value is kept in the build folder's cache: to change it, pass the option again (`-DSTRALITH_MODELS=all` goes back to every
-model).
 
 ## Tests
 

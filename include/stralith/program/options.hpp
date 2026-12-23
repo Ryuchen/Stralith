@@ -52,7 +52,6 @@ struct CommonOptions {
     int expert_cache = model::flag_default::expert_cache;
     /// Multi-GPU: the VRAM a card after the main one leaves free
     int peer_reserve_mib = model::flag_default::peer_reserve_mib;
-    bool no_prompt_skip = false;  ///< --no-prompt-skip: every prompt row through every layer
     std::string kv;               ///< --kv: the KV storage, as each model names it (empty: the model's default)
     /// --rope-scaling, --rope-scale, --yarn-* ...: taken by the models that extend their context (stralith/model/rope_flags.hpp)
     stralith::model::RopeFlags rope;
@@ -64,7 +63,6 @@ struct CommonOptions {
     /// --ple-io direct|ram: how the n-gram table is read (direct = unbuffered SSD reads, ram = memory-mapped in RAM),
     /// for the models with an n-gram table
     std::string ple_io = model::flag_default::ple_io;
-    int diag_rows = model::flag_default::diag_rows;
     /// --diag-gpu-cut N: diagnostic, a two-card split's second card from layer N on, whatever the shares give (0: off)
     int diag_gpu_cut = model::flag_default::diag_gpu_cut;
     /// The engine's expert profile for the model (--expert-profile, else data/profiles/<key>.prof, cli::profile_key),
@@ -137,9 +135,6 @@ struct CommonOptions {
     /// fixed costs, so greedy requests replayed one at a time repeat their text and expert placement.  For benchmarks.
     bool reproducible = false;
     std::string spec_oracle;
-    int draft_experts = model::flag_default::draft_experts;   ///< --draft-experts N: the drafter's routed experts each stage keeps (0: all)
-    int drafter_device = model::flag_default::diag_drafter_gpu;   ///< --diag-drafter-gpu N: the CUDA device it runs on (-1: the main card)
-    bool diag_teacher = false;         ///< --diag-teacher: --spec-oracle's tokens go on whatever the picks
     bool diag_tier_frozen = false;     ///< --diag-tier-frozen: the VRAM tier keeps what it holds
     bool diag_sleep_refuse = false;    ///< --diag-sleep-refuse: a SLEEP is refused after the peer tiers sleep
     std::string diag_dump;                 ///< --diag-dump DIR: a model's per-layer tensors, off by default

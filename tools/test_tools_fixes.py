@@ -234,8 +234,7 @@ class TestGreedyIdentity(unittest.TestCase):
 
     def test_model_aware_flags(self):
         with tempfile.TemporaryDirectory() as d:
-            for arch, expect_pinned in (("qwen4exp", True), ("deepseek41", False), ("hy_v4_flash", False),
-                                        ("inkling2", False), ("qwen35", False)):
+            for arch, expect_pinned in (("qwen4exp", True),):
                 p = Path(d) / f"{arch}.basalt"
                 self._make_pack(p, arch)
                 args = gi.build_args(str(p), [])

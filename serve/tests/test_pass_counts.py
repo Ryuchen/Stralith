@@ -2,8 +2,57 @@
 import threading
 import unittest
 
+from pathlib import Path
+
+from serve.engine.mock import MockEngine
+from serve.frontend import ChatTemplate
+from serve.models.qwen import Qwen
 from serve.service import Service
-from serve.tests.test_thinking_budget_dialects import ANSWER, QwenCase, TimedEngine
+from serve.util.text import ByteTokenizer
+
+ROOT = Path(__file__).resolve().parents[2]
+THOUGHT = "Let me think step by step about two plus two. " * 4     # one token per byte
+ANSWER = "The answer is 4."
+
+
+class QwenCase:
+    dialect = Qwen()
+    tok = ByteTokenizer()
+    template = ChatTemplate.from_file(ROOT / "serve/chat_template.jinja")
+    opener = "<think>\n"            # the prompt's opening of the thinking
+    close = "</think>\n\n"          # the model's own end of it
+    end = "<|im_end|>"
+
+
+class TimedEngine(MockEngine):
+    """A scripted Qwen engine with a DONE line's figures per pass: the first pass decodes at 100 tok/s, the second at 1000."""
+
+    def __init__(self, case, reply):
+        super().__init__(case.tok, "x", max_context=32768)
+        self.case, self.reply = case, reply
+        self.prompts = []
+
+    def generate(self, ids, max_new, sampling, cancel, embeddings=None, session=None):
+        self.prompts.append(list(ids))
+        c, text = self.case, self.tok.decode(ids)
+        if text.endswith(c.dialect.reasoning_close):
+            out = self.reply
+        else:
+            full = THOUGHT + c.close + self.reply
+            said = text[text.rfind(c.opener) + len(c.opener):]
+            out = full[len(said):] if full.startswith(said) else full
+        n = 0
+        ms_per = 10.0 if len(self.prompts) == 1 else 1.0
+        try:
+            for t in (self.tok.encode(out) + self.tok.encode(c.end, parse_special=True))[:max_new]:
+                if cancel.is_set():
+                    return
+                n += 1
+                yield t
+        finally:
+            self.last = {"generated": n, "prompt_tokens": len(ids), "prompt_ms": 5.0, "decode_ms": ms_per * n,
+                         "finish": "stop", "reused": 0, "windows": 4 if len(self.prompts) == 1 else 1,
+                         "drafts_offered": 16 if len(self.prompts) == 1 else 0, "drafts_accepted": 0}
 
 
 class CountedEngine(TimedEngine):

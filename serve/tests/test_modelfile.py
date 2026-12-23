@@ -223,20 +223,6 @@ class Vision(Tmp):
         self.assertEqual(cfg["vision"]["engine_bin"], cfg["engine_bin"])   # the encoder is the engine process
         self.assertEqual(cfg["vision"]["mode"], "dynamic")
 
-    def test_mistral5_embedded_vision(self):
-        kv = {"general.architecture": "mistral5", "mistral5.vision.block_count": 30}
-        path = self.build(meta={"gguf_kv": kv})
-        cfg = modelfile.model_config(modelfile.ModelSpec(path, vision="dynamic"), str(self.engine_bin))
-        self.assertEqual(cfg["vision"]["mode"], "dynamic")
-        self.assertEqual(cfg["args"], ["--model", path, "--vision"])
-        with self.assertRaisesRegex(ValueError, "dynamic"):
-            modelfile.model_config(modelfile.ModelSpec(path, vision="cpu"), str(self.engine_bin))
-
-    def test_mistral5_text_pack_rejects_vision(self):
-        path = self.build(meta={"gguf_kv": {"general.architecture": "mistral5"}})
-        with self.assertRaisesRegex(ValueError, "no image encoder"):
-            modelfile.model_config(modelfile.ModelSpec(path, vision="dynamic"), str(self.engine_bin))
-
     def test_error_when_the_sidecar_is_missing(self):
         path = self.build(vision=True)
         with self.assertRaisesRegex(ValueError, "stralith-vision"):

@@ -349,8 +349,7 @@ class ConfigFile(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "command line: --kvv is not an engine flag"):
             check_engine_flags(["--kv", "int8", "--kvv", "1"], known, "command line")
         # a flag of a model the binary was built without (STRALITH_MODELS) is named as such, not as unknown
-        with self.assertRaisesRegex(ValueError, "x: --kv-resident is for qwen4exp, qwen35, qwen35moe, which this engine "
-                                                "build left out"):
+        with self.assertRaisesRegex(ValueError, "x: --kv-resident is for qwen4exp, which this engine build left out"):
             check_engine_flags(["--kv-resident", "40960"], known, "x")
 
     def test_list_values_become_words(self):
@@ -748,14 +747,10 @@ class EveryOption(unittest.TestCase):
         listed = engine_flags_of(str(engine_bin)) or set()
         self.assertIsNone(built_flag_mismatch(listed))
 
-    def test_built_flag_mismatch_supports_partial_model_builds(self):
-        all_models = set(built_in_models(ROOT))
+    def test_built_flag_mismatch_accepts_the_built_model(self):
+        self.assertEqual(set(built_in_models(ROOT)), {"qwen4exp"})
         qwen4 = engine_flags_for_models({"qwen4exp"})
-        ernie = engine_flags_for_models({"ernie55"})
-        self.assertIsNone(built_flag_mismatch(engine_flags_for_models(all_models)))
         self.assertIsNone(built_flag_mismatch(qwen4))
-        self.assertIsNone(built_flag_mismatch(ernie))
-        self.assertNotIn("--max-running", ernie)
         self.assertEqual(built_flag_mismatch(qwen4 - {"--kv"}), ({"--kv"}, set()))
         self.assertEqual(built_flag_mismatch(qwen4 | {"--no-such-flag"}), (set(), {"--no-such-flag"}))
 

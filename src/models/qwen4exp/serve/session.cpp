@@ -705,8 +705,8 @@ Result Session::set_history(const int32_t* tokens, int64_t n) {
 
 // ---- the prompt
 
-// While other slots decode, a prompt reads in chunks on the serving thread and their windows run between the chunks (as
-// deepseek41's past its grid), each chunk's loan going back before them (read_pause). The prompt path lends the expert
+// While other slots decode, a prompt reads in chunks on the serving thread and their windows run between the chunks,
+// each chunk's loan going back before them (read_pause). The prompt path lends the expert
 // cache's tail and the CPU pool the windows use, so a chunk never reads beside them on another thread. With a layer split
 // or a K/V format whose windows run solo, a read stays one part, and so does one of two chunks or less
 // (prefill_between_min_rows): its stall is about a split read's longest anyway (measured: 1.3 s against ~1.8 s for 16K).

@@ -225,22 +225,13 @@ if(BUILD_TESTING)
                     ${_pair}@2560:640 ${_pair}@2304:1152)
     set_tests_properties(native_expert_parity_${_name} PROPERTIES TIMEOUT 120)
   endforeach()
-  # GLM-5.3-Flash's own expert geometry: IQ1_S gate/up and IQ3_XXS down at 4096x2048 with the SwiGLU clamp 10.
-  # The tier sends a routed expert either to these device kernels or to the CPU pool's vec_dots, each over the
-  # activation its own quantizer makes, so this pair's spread is how far the tier's choice can move a window.
-  stralith_gpu_test(NAME native_expert_parity_glm5next COMMAND native_expert_parity --synthetic "iq1_s/iq3_xxs@4096:2048#c10")
-  set_tests_properties(native_expert_parity_glm5next PROPERTIES TIMEOUT 300)
   foreach(_pair q6_K/q8_0 q2_K/q8_0 q3_K/q8_0)
     string(REPLACE "/" "_" _name "${_pair}")
     stralith_cpu_test(NAME native_expert_parity_cpu_${_name} COMMAND native_expert_parity --cpu-synthetic ${_pair})
   endforeach()
   stralith_gpu_test(NAME native_expert_parity_q5_1_min COMMAND native_expert_parity --q5_1-min)
-  # Gemma 4's GELU experts, NVFP4 and MXFP8 (the padded down), CPU tier and GPU against a double reference
-  stralith_gpu_test(NAME native_expert_parity_gemma4 COMMAND native_expert_parity --gemma4)
   # the AVX-512 Q8_K activation quantizer bit for bit against ggml's reference
   stralith_cpu_test(NAME native_expert_parity_q8k_quant COMMAND native_expert_parity --q8k-quant)
-  # MXFP4 down experts at the deepseek41 geometry: dequantizer, the AVX-2/AVX-512 dots and one native expert
-  stralith_cpu_test(NAME native_expert_parity_mxfp4 COMMAND native_expert_parity --mxfp4)
   # the BF16 token embedding gathered and dequantized bit for bit
   stralith_gpu_test(NAME native_expert_parity_bf16_embd COMMAND native_expert_parity --bf16-embd)
   # the Q6_K token embedding dequantized against ggml's reference
@@ -367,12 +358,6 @@ if(BUILD_TESTING)
   add_executable(pool_native_test tests/kernels/cpu/pool_native_test.cpp)
   target_link_libraries(pool_native_test PRIVATE kernels_cpu platform)
   stralith_cpu_test(NAME pool_native_test COMMAND pool_native_test)
-  # Inkling 2's GSQ-RCO expert types (IQ gate/up over Q2_0 / IQ4_NL down, softcapped SwiGLU) on the pool against a double
-  # reference of the dequantized blob, and batch independence
-  add_executable(inkling2_native_expert_cpu_parity tests/models/inkling2/native_expert_cpu_parity.cpp)
-  target_link_libraries(inkling2_native_expert_cpu_parity PRIVATE kernels_cpu platform)
-  stralith_cpu_test(NAME inkling2_native_expert_cpu_parity COMMAND inkling2_native_expert_cpu_parity)
-  set_tests_properties(inkling2_native_expert_cpu_parity PROPERTIES SKIP_RETURN_CODE 77)
   # the AVX2 i-quant rows: the madd build against the AVX-VNNI build (bitwise) and a double reference
   add_executable(iq_avx2_test
     tests/kernels/cpu/iq_avx2_test.cpp

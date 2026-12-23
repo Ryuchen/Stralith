@@ -429,14 +429,11 @@ bool load_request(const stralith::program::CommonOptions& o, const stralith::cor
     lreq.pool_affinity = o.pool_affinity;
     lreq.pool_affinity_given = o.pool_affinity_given;
     lreq.peer_reserve_mib = o.peer_reserve_mib;
-    lreq.prompt_skip = !o.no_prompt_skip;
     lreq.vram_reserve_mib = o.vram_reserve_given ? o.vram_reserve_mib : 0;
     lreq.vram_reserve_given = o.vram_reserve_given;
     lreq.spec = o.spec;
     lreq.draft = o.spec >= 2 && o.spec_oracle.empty();
-    lreq.drafter_device = o.drafter_device;
     lreq.profile_dir = stralith::platform::install_root() + "/data/profiles";
-    lreq.draft_experts = o.draft_experts;
     lreq.diag_tier_frozen = o.diag_tier_frozen;
     lreq.kv = o.kv;
     lreq.ple_io = o.ple_io;
@@ -444,7 +441,6 @@ bool load_request(const stralith::program::CommonOptions& o, const stralith::cor
     lreq.route = o.route;
     lreq.kv_resident = o.kv_resident;
     lreq.kv_floor = o.kv_floor;
-    lreq.diag_rows = o.diag_rows;
     return true;
 }
 
@@ -569,7 +565,6 @@ int run_session_model(stralith::program::CommonOptions& o, const stralith::model
         }
         std::vector<int64_t> oracle;
         if (const auto code = cli::load_spec_oracle(o.spec_oracle, oracle)) return *code;
-        if (o.diag_teacher && oracle.empty()) return fatal_start_error("--diag-teacher needs --spec-oracle");
         stralith::kernels::SamplerParams sampler;   // --seed S samples with Philox; no seed, or temperature 0, is greedy
         sampler.greedy = o.greedy || o.temperature <= 0.0f;
         sampler.seed = o.seed;
@@ -579,7 +574,7 @@ int run_session_model(stralith::program::CommonOptions& o, const stralith::model
         sampler.draw_drafts = false;   // the reply follows the seed at any window (sampler.hpp)
         if (sampler.greedy) stralith::log::info("stralith generate", "sampling greedy");
         else stralith::log::info("stralith generate", "sampling temperature=%g top_k=%d top_p=%g seed=%llu", (double) sampler.temperature, sampler.top_k, (double) sampler.top_p, (unsigned long long) sampler.seed);
-        return adapter_generate(started.sessions.front().get(), o.tokens, o.max_new, stop, o.images, o.image_at, oracle, o.diag_teacher, sampler);
+        return adapter_generate(started.sessions.front().get(), o.tokens, o.max_new, stop, o.images, o.image_at, oracle, false, sampler);
     } catch (const std::exception& e) {
         return fatal_start_error(e.what());
     }

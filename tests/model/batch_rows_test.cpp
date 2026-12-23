@@ -1,38 +1,17 @@
-// tests/model/batch_rows_test.cpp - every model that batches sizes its batch windows from the slots a start runs
-// (--max-running) through model::batch_window_rows, so a start of fewer slots holds fewer rows and reserves less.
+// tests/model/batch_rows_test.cpp - qwen4exp sizes its batch windows from the slots a start runs (--max-running)
+// through model::batch_window_rows, so a start of fewer slots holds fewer rows and reserves less.
 #include "stralith/model/batch_rows.hpp"
-#include "stralith/dense/model.hpp"
-#include "stralith/models/deepseek41/attn_index.hpp"
-#include "stralith/models/gemma4/kernels.hpp"
 #include "stralith/models/qwen4exp/kernels/verify_kernels.hpp"
-#include "models/hy4flash/model.hpp"
-#include "models/inkling2/plan_charge.hpp"
 
 #include <cstdio>
-#include <functional>
-#include <string>
+#include <cstdint>
 
 namespace {
-
 int failures = 0;
-void check(bool ok, const std::string& what) {
-    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
+void check(bool ok, const char* what) {
+    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
     if (!ok) ++failures;
 }
-
-// rows(slots) for slots 1..64: the shared rule's at every count, never fewer for more slots, one slot's own window at 1 and
-// the model's widest window at 64
-void model_rows(const char* name, const std::function<int(int)>& rows, int window, int cap) {
-    bool same = true, grows = true;
-    for (int n = 1; n <= 64; ++n) {
-        same = same && rows(n) == stralith::model::batch_window_rows(n, window, cap);
-        grows = grows && (n == 1 || rows(n) >= rows(n - 1));
-    }
-    check(same, std::string(name) + ": rows from model::batch_window_rows");
-    check(grows, std::string(name) + ": rows never fall as --max-running rises");
-    check(rows(1) == (window < cap ? window : cap) && rows(64) == cap, std::string(name) + ": one slot's window at 1, the cap at 64");
-}
-
 }  // namespace
 
 int main() {
@@ -42,29 +21,17 @@ int main() {
     check(batch_window_rows(0, 8, 256) == 8, "no slots count as one");
 
     namespace q = stralith::kernels;
-    model_rows("qwen4exp", [](int n) { return q::verify_window_rows(n, 0); }, q::kVerifySegMaxT, q::kVerifyMaxT);
-    check(q::verify_window_rows(1, 5) == 8 && q::verify_window_rows(0, 5) == 5, "qwen4exp: a solo verifier keeps --spec rows");
-    namespace ds = stralith::models::deepseek41;
-    model_rows("deepseek41", [](int n) { return ds::window_rows(n); }, ds::kMaxT, ds::kMaxRows);
-    namespace hy = stralith::models::hy4flash;
-    model_rows("hy4flash", [](int n) { return hy::window_rows(n); }, hy::kMaxWindow, hy::kBatchRows);
-    namespace g4 = stralith::models::gemma4;
-    model_rows("gemma4", [](int n) { return g4::window_rows(n, true); }, g4::kRows, g4::kBatchRows);
-    model_rows("gemma4 (experts off the card)", [](int n) { return g4::window_rows(n, false); }, g4::kRows, g4::kRows);
-    namespace ik = stralith::models::inkling2;
-    model_rows("inkling2", [](int n) { return ik::plan_batch_rows(n); }, ik::kPlanSlotRows, ik::kPlanBatchRows);
-    check(ik::shared_batch_slab(1) < ik::shared_batch_slab(8) && ik::shared_batch_slab(8) < ik::shared_batch_slab(64),
-          "inkling2: the start's batch-width charge grows with --max-running");
-    // dense: the shared rule's rows in whole window-product groups
-    namespace dn = stralith::dense;
-    bool dense_ok = true;
+    bool same = true, grows = true;
     for (int n = 1; n <= 64; ++n) {
-        const int r = batch_window_rows(n, dn::kWindow, dn::kBatch);
-        dense_ok = dense_ok && dn::window_rows(n) >= r && dn::window_rows(n) - r < q::wgemm::kRows &&
-                   dn::window_rows(n) % q::wgemm::kRows == 0;
+        const int rows = q::verify_window_rows(n, 0);
+        same = same && rows == batch_window_rows(n, q::kVerifySegMaxT, q::kVerifyMaxT);
+        grows = grows && (n == 1 || rows >= q::verify_window_rows(n - 1, 0));
     }
-    check(dense_ok, "dense: rows from model::batch_window_rows, in whole window-product groups");
-    check(dn::window_rows(1) < dn::window_rows(64) && dn::window_rows(64) == dn::kBatch, "dense: one slot holds fewer rows than 64");
+    check(same, "qwen4exp: rows from model::batch_window_rows");
+    check(grows, "qwen4exp: rows never fall as --max-running rises");
+    check(q::verify_window_rows(1, 0) == q::kVerifySegMaxT && q::verify_window_rows(64, 0) == q::kVerifyMaxT,
+          "qwen4exp: one slot's window at 1, the cap at 64");
+    check(q::verify_window_rows(1, 5) == 8 && q::verify_window_rows(0, 5) == 5, "qwen4exp: a solo verifier keeps --spec rows");
 
     if (failures) std::fprintf(stderr, "batch_rows_test: %d failed\n", failures);
     else std::puts("batch_rows_test: passed");

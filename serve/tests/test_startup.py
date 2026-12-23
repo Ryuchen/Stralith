@@ -222,10 +222,7 @@ class BackgroundChecks(unittest.TestCase):
                    gbnf_grammar="off", fit_max_tokens=False, grammar=False, video_max_tokens=None, idle_unload=0)
         for arch, files, protocol, reported in (("qwen4exp", {}, None, True),
                                                 ("qwen4exp", {"chat_template.jinja": b"custom"}, None, False),
-                                                ("qwen4exp", {}, QWEN4_PROTOCOL, False),
-                                                ("glm5next", {}, None, True),
-                                                ("deepseek41", {}, None, False),
-                                                ("ernie55", {}, None, False)):
+                                                ("qwen4exp", {}, QWEN4_PROTOCOL, False)):
             cfg = {"tokenizer": files, "arch": arch, "chat_protocol": protocol, "model_name": "My model"}
             with self.subTest(arch=arch, files=files, protocol=protocol), mock.patch.object(server, "tokenizer_of", return_value=ByteTokenizer()), mock.patch("builtins.print") as out:
                 svc = server.build_model(a, cfg, None, False, set())

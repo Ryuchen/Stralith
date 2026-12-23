@@ -4,9 +4,22 @@ from __future__ import annotations
 import http.client
 import json
 import unittest
+from pathlib import Path
 
+from serve.engine.mock import MockEngine
+from serve.frontend import ChatTemplate
 from serve.handler import serve
-from serve.tests.test_reasoning_effort import qwen_service
+from serve.models.qwen import Qwen
+from serve.service import Service
+from serve.util.text import ByteTokenizer
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def qwen_service():
+    tok = ByteTokenizer()
+    return Service(MockEngine(tok, "</think>ok", max_context=4096), tok,
+                   ChatTemplate.from_file(ROOT / "serve/chat_template.jinja"), model_name="qwen", dialect=Qwen())
 
 
 class Tokenize(unittest.TestCase):

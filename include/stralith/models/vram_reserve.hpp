@@ -1,9 +1,9 @@
-// include/stralith/models/vram_reserve.hpp - every model's default `--vram-reserve-mib`, in one place.
+// include/stralith/models/vram_reserve.hpp - qwen4exp's default `--vram-reserve-mib`, in one place.
 //
 // The reserve is the VRAM the main card leaves free. A model that leaves its late allocations (graphs, scratch, a
 // window's buffers) out of its own memory plan covers them here; each entry says what its value is for. A value given
-// on the command line replaces the default on every model (program/flag_rules.hpp, resolve_vram_reserve), and a floor
-// a model needs (the platform's, GLM's pass footprint) raises either one. The `docs` text is the entry's wording in the
+// on the command line replaces the default (program/flag_rules.hpp, resolve_vram_reserve), and a floor a model needs
+// (the platform's) raises either one. The `docs` text is the entry's wording in the
 // `vram-reserve-mib` row of docs/configuration/index.md; tests/models/vram_reserve_test.cpp keeps the two equal.
 #pragma once
 
@@ -35,38 +35,8 @@ inline constexpr VramReserveDefault kQwen4A3bReserve = {
 /// The reserve an unset value shrinks to on a card the default leaves too few expert slots (qwen4exp).
 inline constexpr int kQwen4expSmallCardReserveMib = 300;
 
-inline constexpr VramReserveDefault kHy4flashReserve = {
-    "hy4flash", 1536, 512,
-    "the 41-layer graph capture, `dfly` and the `mmq` prefill scratch on one card; on a layer split each card runs half "
-    "the layers and only the head card runs the drafter, so a card takes a third of it",
-    "1536 on Hy4-flash with one card, 512 a card on a split"};
-
-inline constexpr VramReserveDefault kGemma4Reserve = {
-    "gemma4", 1024, 1024,
-    "the card's spare: the graphs and scratch allocated after the plan, and the vision modules' load",
-    "1 GiB on Gemma 4 and Inkling-2-Mini"};
-
-inline constexpr VramReserveDefault kInkling2Reserve = {
-    "inkling2", 1024, 1024,
-    "the card's spare the spill and the sessions are sized against, beside the plan's own graphs",
-    "1 GiB on Gemma 4 and Inkling-2-Mini"};
-
-inline constexpr VramReserveDefault kGlm5nextReserve = {
-    "glm5next", 0, 0,
-    "nothing beyond the floor: the pass's footprint and its scratch are counted by the model's own floor", ""};
-
-inline constexpr VramReserveDefault kDeepseek41Reserve = {
-    "deepseek41", 0, 0, "nothing: the model's plan counts what it allocates", ""};
-
-inline constexpr VramReserveDefault kErnie55Reserve = {
-    "ernie55", 0, 0, "nothing: the model's plan counts what it allocates", ""};
-
-inline constexpr VramReserveDefault kQwen35Reserve = {
-    "qwen35", 0, 0, "nothing: the model's plan counts what it allocates", ""};
-
 /// Every entry, in the order the docs row lists them.
 inline constexpr const VramReserveDefault* kVramReserveDefaults[] = {
-    &kQwen4expReserve, &kQwen4A3bReserve, &kGemma4Reserve, &kInkling2Reserve, &kHy4flashReserve,
-    &kGlm5nextReserve, &kDeepseek41Reserve, &kErnie55Reserve, &kQwen35Reserve};
+    &kQwen4expReserve, &kQwen4A3bReserve};
 
 }  // namespace stralith::models

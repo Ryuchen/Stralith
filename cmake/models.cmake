@@ -3,7 +3,7 @@
 # `if(STRALITH_MODEL_<ARCH>)`. A model left out is not compiled, not linked and not registered.
 
 # Every model that ships: the architecture ids, as `general.architecture` names them.
-set(STRALITH_BUILTIN_MODELS qwen4exp deepseek41 qwen35 qwen35moe hy4flash inkling2 ernie55 gemma4 glm5next)
+set(STRALITH_BUILTIN_MODELS qwen4exp)
 
 # STRALITH_MODELS defaults to "all", which follows STRALITH_BUILTIN_MODELS, so a build folder picks up a model added later. The
 # cache keeps the word, not the list: a list would stay in the folder and leave every newer model out. A folder that
@@ -13,7 +13,7 @@ set(STRALITH_MODELS all CACHE STRING
 string(REPLACE ";" ", " _stralith_valid "${STRALITH_BUILTIN_MODELS}")
 if(NOT STRALITH_MODELS)
   message(FATAL_ERROR "STRALITH_MODELS is empty: leave it out to build every model, or give a semicolon list from: "
-                      "${_stralith_valid} (quote the list, as in \"-DSTRALITH_MODELS=qwen4exp;deepseek41\")")
+                      "${_stralith_valid} (quote the list, as in \"-DSTRALITH_MODELS=qwen4exp\")")
 endif()
 # The resolved list, as a normal variable over the cache entry for the rest of the configure.
 if(STRALITH_MODELS STREQUAL "all")

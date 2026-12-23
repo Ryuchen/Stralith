@@ -219,7 +219,7 @@ class RealDocs(unittest.TestCase):
         top = lambda q: [(x["path"], x["heading"]) for x in INDEX.search(q)]
         self.assertIn(("configuration/gpus.md", "Peer mode"), top("peer"))
         self.assertIn("configuration/gpus.md", [p for p, _ in top("gpu-mode peer")[:3]])
-        self.assertEqual(top("kv cache fp8")[0], ("configuration/index.md", "Context and KV cache"))
+        self.assertEqual(top("kv cache int8")[0], ("configuration/index.md", "Context and KV cache"))
         self.assertEqual(top("max-running")[0], ("configuration/index.md", "Slots"))
         for q in ("what is Stralith", "whats stralith", "who founded stralith"):
             self.assertEqual(top(q)[0][0], "about.md", q)

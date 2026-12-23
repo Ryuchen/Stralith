@@ -31,7 +31,6 @@ VENDORED = (
     "src/kernels/cpu/ggml/",
     "src/prefill/mmq/",
     "src/vision/stb_image.h",
-    "serve/models/deepseek41_encoding.py",
     "serve/models/qwen4_encoding.py",
     "serve/web/marked.js",
     "tools/ggufq.py",

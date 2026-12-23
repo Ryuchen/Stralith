@@ -11,9 +11,6 @@
 #if STRALITH_MODEL_QWEN4EXP
 #include "stralith/models/qwen4exp/options.hpp"
 #endif
-#if STRALITH_MODEL_INKLING2
-#include "models/inkling2/dflash2.hpp"
-#endif
 
 #include <cinttypes>
 #include <cstdio>
@@ -58,8 +55,8 @@ void dump_common(const CommonOptions& o) {
     put("seed", o.seed); put("top_k", o.top_k); put("top_p", o.top_p);
     put("temperature", o.temperature); put("native_shards", o.native_shards); put("pool_workers", o.pool_workers);
     put("pool_affinity", o.pool_affinity); put("resident_budget", o.resident_budget); put("expert_cache", o.expert_cache);
-    put("peer_reserve_mib", o.peer_reserve_mib); put("no_prompt_skip", o.no_prompt_skip); put("kv", o.kv);
-    put("kv_resident", o.kv_resident); put("ple_io", o.ple_io); put("diag_rows", o.diag_rows);
+    put("peer_reserve_mib", o.peer_reserve_mib); put("kv", o.kv);
+    put("kv_resident", o.kv_resident); put("ple_io", o.ple_io);
     put("diag_gpu_cut", o.diag_gpu_cut); put("expert_profile", o.expert_profile); put("vram_reserve_mib", o.vram_reserve_mib);
     put("vram_reserve_given", o.vram_reserve_given); put("grammar", o.grammar); put("script_filter", o.script_filter);
     put("more_samplers", o.more_samplers); put("kv_floor", o.kv_floor); put("batch", o.batch);
@@ -69,8 +66,8 @@ void dump_common(const CommonOptions& o) {
     put("gpu_share", o.gpu_share); put("gpu_plan", o.gpu_plan); put("arch", o.arch);
     put("ppl_base", o.ppl_base); put("ppl_out", o.ppl_out); put("spec", o.spec);
     put("spec_given", o.spec_given); put("suffix_draft", o.suffix_draft); put("mtp_max_t", o.mtp_max_t);
-    put("reproducible", o.reproducible); put("spec_oracle", o.spec_oracle); put("draft_experts", o.draft_experts);
-    put("drafter_device", o.drafter_device); put("diag_teacher", o.diag_teacher); put("diag_tier_frozen", o.diag_tier_frozen);
+    put("reproducible", o.reproducible); put("spec_oracle", o.spec_oracle);
+    put("diag_tier_frozen", o.diag_tier_frozen);
     put("diag_sleep_refuse", o.diag_sleep_refuse);
     put("diag_dump", o.diag_dump); put("diag_tier_ram", o.diag_tier_ram); put("diag_tier_vram", o.diag_tier_vram);
     put("diag_serial_prompt", o.diag_serial_prompt); put("diag_logits", o.diag_logits); put("diag_batch_check", o.diag_batch_check);
@@ -129,9 +126,6 @@ void dump_globals() {
     put("diag.trace_ring_s", d.trace_ring_s); put("diag.trace_dir", d.trace_dir); put("diag.trace_gap_ms", d.trace_gap_ms);
     put("diag.draft_log", d.draft_log); put("diag.zero_doorbell", d.zero_doorbell); put("diag.main_card_bits", d.main_card_bits);
     put("diag.exp", d.exp); put("diag.exp_case", d.exp_case);
-#if STRALITH_MODEL_INKLING2
-    put("inkling2.draft_vocab", stralith::models::inkling2::dflash2_vocab_file());
-#endif
 }
 
 }  // namespace

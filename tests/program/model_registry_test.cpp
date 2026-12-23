@@ -64,11 +64,6 @@ int main(int argc, char** argv) {
     struct Shape { const char* model; const char* arch; const char* prefix; int layers, width, experts; const char* kv; };
     const Shape shapes[] = {
         {"Qwen4-35B-A3B", "qwen4exp", "qwen4exp", 40, 2048, 256, ""},      {"Qwen3.8-Flash-Next", "qwen4exp", "qwen4exp", 48, 2560, 512, ""},
-        {"Qwen3.6-35B-A3B", "qwen35moe", "qwen35moe", 40, 2048, 256, ""},   {"Qwen3.8-27B", "qwen35", "qwen35", 64, 5120, -1, ""},
-        {"Gemma-4-26B-A4B", "gemma4", "gemma4", 30, 2816, 128, ""},         {"Gemma-4-31B", "gemma4", "gemma4", 60, 5376, -1, ""},
-        {"Gemma-4-12B", "gemma4", "gemma4", 48, 3840, -1, ""},              {"Inkling-2-Mini", "inkling2", "inkling2", 24, 2304, 128, ""},
-        {"DeepSeek-V4.1-Flash", "deepseek41", "deepseek41", 40, 5120, 384, "fp8"}, {"Hy4-flash", "hy4flash", "hy_v4_flash", 42, 3072, 512, ""},
-        {"ERNIE-5.5-Flash", "ernie55", "ernie55", 43, 4096, 512, "fp8"},       {"GLM-5.3-Flash", "glm5next", "glm5-next", 46, 4096, 288, ""},
     };
     stralith::models::register_model_table();
     size_t n = 0;
@@ -83,9 +78,6 @@ int main(int argc, char** argv) {
     // no guessing: a shape no entry has, an architecture without one, and a pack without metadata
     check(!identify("qwen4exp", "qwen4exp", 40, 2048, 512).known, "Qwen4 shape with another expert count is Unknown");
     check(identify("qwen4exp", "qwen4exp", 41, 2048, 256).model == "Unknown", "Qwen4 with another layer count is Unknown");
-    check(identify("gemma4", "gemma4", 48, 3840, 128).model == "Unknown", "Gemma 4 12B with experts is Unknown");
-    check(identify("glm5-next", "glm5-next", 46, 4096, 288).model == "GLM-5.3-Flash" && identify("glm5next", "glm5-next", 46, 4096, 288).known,
-          "GLM-5.3-Flash under both architecture names");
     check(identify("nonesuch", "nonesuch", 1, 1, 1).model == "Unknown" && identify_pack_meta(parse("{}"), "").model == "Unknown", "unknown architecture and empty meta");
     check(identify("qwen4exp", "qwen4exp", 41, 2048, 256).quant == "Unknown", "no format recorded is Unknown");
 
@@ -93,9 +85,6 @@ int main(int argc, char** argv) {
     const std::string dense_q6 = "{\"a.weight\":{\"type\":\"Q6_K\",\"bytes\":900},\"b\":{\"type\":\"F32\",\"bytes\":9000},\"c\":{\"type\":\"BF16\",\"bytes\":5000}}";
     check(identify("qwen4exp", "qwen4exp", 40, 2048, 256, kNvfp4Layout, dense_q6).quant == "NVFP4", "NVFP4 experts with Q6_K dense are NVFP4");
     check(identify("qwen4exp", "qwen4exp", 48, 2560, 512, "# experts v6\n0 8 8 0 100\n1 8 8 100 100\n", dense_q6).quant == "Q8_0", "Q8_0 experts are Q8_0");
-    check(identify("ernie55", "ernie55", 43, 4096, 512, "0 39 39 0 100\n").quant == "MXFP4", "MXFP4 experts");
-    check(identify("deepseek41", "deepseek41", 40, 5120, 384, "0 29 29 0 10\n1 23 23 10 90\n2 23 23 100 90\n").quant == "IQ4_XS", "the majority expert type names a mixed pack");
-    check(identify("deepseek41", "deepseek41", 40, 5120, 384, "0 29 29 0 500\n1 23 23 10 90\n").quant == "IQ1_M", "by bytes, not by layer count");
     check(identify("qwen4exp", "qwen4exp", 48, 2560, 512, "0 165 165 0 5\n").quant == "EXL3-2.5", "EXL3 carries its bits");
     check(identify("qwen4exp", "qwen4exp", 48, 2560, 512, "0 999 999 0 5\n", dense_q6).quant == "Unknown", "an unreadable experts type is Unknown, not the dense format");
     // a UD pack quantizes its blocks by difficulty: several gate/up types share the experts and no one type names it,
@@ -104,8 +93,6 @@ int main(int argc, char** argv) {
           "a UD pack takes its quant from the UD tag in its name");
     check(identify("qwen4exp", "qwen4exp", 40, 2048, 256, "0 18 20 0 45696000\n1 22 20 45696000 45337600\n2 23 20 91033600 2662400\n", "{}", "Qwen3.8-Flash-Next UD-IQ3_XXS").quant == "IQ3_XXS",
           "the UD tag names a mix no block type holds a majority of");
-    check(identify("glm5-next", "glm5-next", 46, 4096, 288, "0 19 19 0 100\n1 16 19 100 100\n", "{}", "GLM-5.3-Flash UD-IQ1_S").quant == "IQ1_S",
-          "the UD tag names GLM's IQ1_S and IQ2_XXS mix");
     // a mix whose name carries no UD tag falls back to the majority type; a mix with no majority stays unnamed
     check(identify("qwen4exp", "qwen4exp", 40, 2048, 256, "0 18 20 0 45696000\n1 22 20 45696000 45337600\n2 23 20 91033600 2662400\n", "{}", "Some Pack").quant == "Unknown",
           "a UD mix with no UD tag and no majority is Unknown");
@@ -113,11 +100,6 @@ int main(int argc, char** argv) {
     check(identify("qwen4exp", "qwen4exp", 40, 2048, 256, "0 23 20 0 5174400\n1 22 42 5174400 5174400\n").quant == "Unknown", "an exact tie has no majority");
     check(identify("qwen4exp", "qwen4exp", 40, 2048, 256, "0 22 42 0 0\n1 23 20 0 0\n").quant == "Unknown", "zero-byte rows still vote");
     // no experts: the dense weights' format, the quantized type with the most bytes
-    check(identify("qwen35", "qwen35", 64, 5120, -1, "", "{\"a\":{\"type\":\"NVFP4_PLANES\",\"bytes\":900},\"b\":{\"type\":\"Q8_0\",\"bytes\":50},\"c\":{\"type\":\"BF16\",\"bytes\":9999}}").quant == "NVFP4",
-          "NVFP4_PLANES dense is NVFP4, full precision tensors do not vote");
-    check(identify("gemma4", "gemma4", 48, 3840, -1, "", "{\"a\":{\"type\":\"F8_E4M3\",\"bytes\":900},\"b\":{\"type\":\"F32\",\"bytes\":50}}").quant == "FP8", "F8_E4M3 is FP8");
-    check(identify("gemma4", "gemma4", 48, 3840, -1, "", "{\"a\":{\"type\":\"MXFP8\",\"bytes\":900}}").quant == "MXFP8", "MXFP8");
-    check(identify("gemma4", "gemma4", 48, 3840, -1, "", "{\"a\":{\"type\":\"BF16\",\"bytes\":900},\"b\":{\"type\":\"F32\",\"bytes\":50}}").quant == "BF16", "an unquantized pack is BF16");
     check(std::string(kUnknownLabel) == "Unknown", "the unknown label is capitalised");
     return failures != 0;
 }

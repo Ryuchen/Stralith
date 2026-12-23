@@ -1,11 +1,10 @@
-// tests/models/vram_reserve_test.cpp - every model's default --vram-reserve-mib and the docs row that lists them (no GPU).
+// tests/models/vram_reserve_test.cpp - qwen4exp's default --vram-reserve-mib and the docs row that lists them (no GPU).
 // argv[1]: docs/configuration/index.md
 #include "stralith/models/vram_reserve.hpp"
 #include "stralith/program/flag_rules.hpp"
 
 #include <cstdio>
 #include <fstream>
-#include <sstream>
 #include <string>
 
 using namespace stralith::models;
@@ -19,11 +18,9 @@ int main(int argc, char** argv) {
         failures += !ok;
     };
     constexpr int kFloor = 128;   // the platform floor on Linux
-    // what each model resolves an unset value to, one card
+    // what qwen4exp resolves an unset value to, one card
     struct Want { const VramReserveDefault* d; int mib; int split; };
-    const Want want[] = {{&kQwen4expReserve, 700, 700}, {&kQwen4A3bReserve, 544, 544}, {&kGemma4Reserve, 1024, 1024}, {&kInkling2Reserve, 1024, 1024},
-                         {&kHy4flashReserve, 1536, 512}, {&kGlm5nextReserve, 0, 0}, {&kDeepseek41Reserve, 0, 0},
-                         {&kErnie55Reserve, 0, 0}, {&kQwen35Reserve, 0, 0}};
+    const Want want[] = {{&kQwen4expReserve, 700, 700}, {&kQwen4A3bReserve, 544, 544}};
     for (const Want& w : want) {
         const std::string n = w.d->arch;
         check(default_vram_reserve_mib(*w.d, 1) == w.mib, n + ": unset, one card: " + std::to_string(w.mib));
@@ -35,8 +32,6 @@ int main(int argc, char** argv) {
     // the floors on top of the defaults
     check(resolve_vram_reserve(false, 0, kQwen4expReserve.mib, kFloor).mib == 700, "qwen4exp: the default clears the platform floor");
     check(resolve_vram_reserve(true, 64, kQwen4expReserve.mib, kFloor).mib == kFloor, "qwen4exp: a value under the floor is raised");
-    check(resolve_vram_reserve(false, 0, kGlm5nextReserve.mib, 512 + 900).mib == 512 + 900, "glm5next: unset takes its floor, 512 + the pass");
-    check(resolve_vram_reserve(true, 0, kGlm5nextReserve.mib, 512 + 900).how == How::Raised, "glm5next: a given 0 is raised to its floor");
     check(kQwen4expSmallCardReserveMib == 300 && kQwen4expSmallCardReserveMib < kQwen4expReserve.mib, "qwen4exp: small-card reserve 300");
     check(resolve_vram_reserve(false, 0, kQwen4A3bReserve.mib, kFloor).mib == 544, "qwen4exp-a3b: the default clears the platform floor");
     check(resolve_vram_reserve(false, 0, kQwen4A3bReserve.mib, 256).mib == 544, "qwen4exp-a3b: and the paging drivers' floor");
@@ -73,11 +68,6 @@ int main(int argc, char** argv) {
         check(std::string(kQwen4A3bReserve.docs).find(std::to_string(kQwen4A3bReserve.mib)) != std::string::npos &&
               std::string(kQwen4A3bReserve.docs).find(std::to_string(kQwen4expReserve.mib)) != std::string::npos,
               "docs: Qwen4-35B-A3B's 544 and the paging drivers' 700 are the table's");
-        check(std::string(kHy4flashReserve.docs).find(std::to_string(kHy4flashReserve.mib)) != std::string::npos &&
-              std::string(kHy4flashReserve.docs).find(std::to_string(kHy4flashReserve.split_card_mib)) != std::string::npos,
-              "docs: Hy4-flash's one-card and split values are the table's");
-        check(kGemma4Reserve.mib == 1024 && std::string(kGemma4Reserve.docs).find("1 GiB") != std::string::npos,
-              "docs: Gemma 4 and Inkling's 1 GiB is the table's");
     }
     return failures ? 1 : 0;
 }

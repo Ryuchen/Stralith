@@ -62,16 +62,6 @@ if(STRALITH_BATCH_IDENTITY_MODEL AND Python3_Interpreter_FOUND)
   set_tests_properties(batch_spec_identity_test PROPERTIES TIMEOUT 1500)
 endif()
 
-# where batch invariance ends for a model with experts in RAM: a short request alone, then beside a conversation whose cache
-# grow evicts card copies (configure with -DSTRALITH_COPY_EVICTION_MODEL=/path/to/inkling2.basalt and optional
-# -DSTRALITH_COPY_EVICTION_ARGS=...)
-if(STRALITH_COPY_EVICTION_MODEL AND Python3_Interpreter_FOUND)
-  stralith_gpu_test(NAME copy_eviction_test
-                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/program/copy_eviction_test.py
-                          $<TARGET_FILE:stralith> ${STRALITH_COPY_EVICTION_MODEL} -- ${STRALITH_COPY_EVICTION_ARGS})
-  set_tests_properties(copy_eviction_test PROPERTIES TIMEOUT 2400 SKIP_RETURN_CODE 77)
-endif()
-
 # a batch slot stopped by its client holds what the client saw, so the conversation continues without a re-read (same model
 # variable as above)
 if(STRALITH_BATCH_IDENTITY_MODEL AND Python3_Interpreter_FOUND)
@@ -241,14 +231,6 @@ if(Python3_Interpreter_FOUND)
                           --engine $<TARGET_FILE:stralith>
                           --model ${CMAKE_CURRENT_SOURCE_DIR}/models/Qwen3.8-FN-NVFP4.basalt)
   set_tests_properties(generate_prompt_test PROPERTIES TIMEOUT 900 SKIP_RETURN_CODE 77)
-  endif()
-  if(STRALITH_MODEL_HY4FLASH)
-  # a long prompt's last-row logits in one chunk and in chunks of one attention step each
-  stralith_gpu_test(NAME hy4flash_prompt_steps_test
-                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/models/hy4flash/prompt_steps_test.py
-                          --engine $<TARGET_FILE:stralith>
-                          --model ${CMAKE_CURRENT_SOURCE_DIR}/models/Hy4-flash-NVFP4.basalt)
-  set_tests_properties(hy4flash_prompt_steps_test PROPERTIES TIMEOUT 1800 SKIP_RETURN_CODE 77)
   endif()
   stralith_cpu_test(NAME community_row_fix_test
                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/program/community_row_fix_test.py
