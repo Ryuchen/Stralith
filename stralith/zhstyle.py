@@ -11,7 +11,7 @@ from tools.model_file import ModelFile
 DIST = Path(__file__).resolve().parents[1] / "models/zhstyle"
 ADAPTER = DIST / "adapter"
 SOURCE = DIST / "base"
-BASE = SOURCE / "Qwen4-35B-A3B-Official-header-repaired.basalt"
+BASE = DIST.parent / "Qwen4-35B-A3B-Official-header-repaired.basalt"
 SHA = "6f3ed54abfe8e05bd7c446a982c5a405585a7e76b5ed7c308306603cd924e3cc"
 MODULES = {"linear_attn.out_proj": ("ssm_out", 32, 16),
            "mlp.gate": ("ffn_gate_inp", 16, 32),

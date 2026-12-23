@@ -61,7 +61,7 @@ Set-Location G:\Stralith
 
 自定义 PEFT 目录可替换命令中的 zhstyle，目录内需要 adapter_config.json 和 adapter_model.safetensors。通用路径仅支持第 3、7、…、39 层 self_attn 的 q/k/v/o_proj，统一 rank 1–64，支持 FP16、BF16、FP32，拒绝不支持的层和不完整的矩阵对。
 
-显式 LoRA 使用仓库本地的 `models/zhstyle/base/`，其中包含未合并的 `Qwen4-35B-A3B-Official-header-repaired.basalt`、`model.safetensors.index.json` 和 BF16 范围分片。原始 ZhStyle 适配器的 `adapter_config.json` 和 `adapter_model.safetensors` 放在 `models/zhstyle/adapter/`。本机使用 NTFS 硬链接保存这些文件，原目录的对应文件与此处共享数据，请勿原地改写权重。默认合并版仍使用 `G:\Basalt\models`。
+显式 LoRA 使用仓库本地的 `models/Qwen4-35B-A3B-Official-header-repaired.basalt`，以及 `models/zhstyle/base/` 中的 `model.safetensors.index.json` 和 BF16 范围分片。原始 ZhStyle 适配器的 `adapter_config.json` 和 `adapter_model.safetensors` 放在 `models/zhstyle/adapter/`。本机使用 NTFS 硬链接保存这些文件，原目录的对应文件与此处共享数据，请勿原地改写权重。默认合并版与其余 `.basalt` 模型统一位于 `G:\Stralith\models`。
 
 - ZhStyle 的 40 组 QSA 在预填充和解码阶段通过 CUDA 计算增量。QSA 没有再次量化，因此强度 1 也可能与离线合并版输出不同。
 - 其余 190 组按本机 ZhStyle 校验值启用。首次启动从 BF16 分片生成 30 组 GDN、120 组共享专家和 40 组路由器的权重缓存。原模型文件保持不变。每个强度和草稿器组合在 %LOCALAPPDATA%\Stralith 下约占 1.5 GiB，另计提示缓存。
