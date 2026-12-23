@@ -1955,8 +1955,8 @@ static inline float mxfp8_ue8m0_to_fp32(uint8_t u) {
 // j = lane, lane + 4, ... in turn (the products are exact in fp32, so a fused and a separate multiply-add agree),
 // they combine as (l0 + l1) + (l2 + l3), and (fp16 scale * UE8M0 scale) * sum is added to the row sum, sub-block
 // by sub-block.  The build gives it its own name (CMakeLists.txt) so the unit test can call it beside the vector row.
-void ggml_vec_dot_mxfp8_q8_0_scalar(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy);
-void ggml_vec_dot_mxfp8_q8_0_scalar(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy) {
+void ggml_vec_dot_mxfp8_q8_0_scalar(int n, float * s, const void * vx, const void * vy);
+void ggml_vec_dot_mxfp8_q8_0_scalar(int n, float * s, const void * vx, const void * vy) {
     assert(n % QK_MXFP8 == 0);
     const block_mxfp8 * GGML_RESTRICT x = vx;
     const block_q8_0 * GGML_RESTRICT y = vy;
@@ -2363,16 +2363,16 @@ static inline void mxfp8_blocks_one(const block_mxfp8 * const * xr, int nr, int 
 #endif
 
 // The prepped activation of one Q8_0 row (n a multiple of 128): n / 128 * MXFP8_PREP_BLOCK floats.
-void ggml_mxfp8_q8_0_prep(int n, const void * GGML_RESTRICT vy, float * GGML_RESTRICT out);
-void ggml_mxfp8_q8_0_prep(int n, const void * GGML_RESTRICT vy, float * GGML_RESTRICT out) {
+void ggml_mxfp8_q8_0_prep(int n, const void * vy, float * out);
+void ggml_mxfp8_q8_0_prep(int n, const void * vy, float * out) {
     assert(n % QK_MXFP8 == 0);
     const block_q8_0 * y = vy;
     for (int ib = 0; ib < n / QK_MXFP8; ++ib) mxfp8_prep_block(y + 4 * ib, out + (size_t) ib * MXFP8_PREP_BLOCK);
 }
 
 // out[t][r] for rows r in [r0, r1) of the weight rows `stride` bytes apart, `nt` <= MXFP8_MAX_TOK prepped activations
-void ggml_mxfp8_q8_0_rows(int n, const void * GGML_RESTRICT vw, size_t stride, const float * const * prep, int nt, float * const * out, int r0, int r1);
-void ggml_mxfp8_q8_0_rows(int n, const void * GGML_RESTRICT vw, size_t stride, const float * const * prep, int nt, float * const * out, int r0, int r1) {
+void ggml_mxfp8_q8_0_rows(int n, const void * vw, size_t stride, const float * const * prep, int nt, float * const * out, int r0, int r1);
+void ggml_mxfp8_q8_0_rows(int n, const void * vw, size_t stride, const float * const * prep, int nt, float * const * out, int r0, int r1) {
     assert(n % QK_MXFP8 == 0 && nt <= MXFP8_MAX_TOK);
     if (nt <= 0 || r0 >= r1) return;
 #ifdef MXFP8_ROWS_ONE

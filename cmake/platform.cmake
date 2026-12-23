@@ -43,6 +43,10 @@ endif()
 add_library(warnings INTERFACE)
 target_compile_options(warnings INTERFACE
   $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:MSVC>>:/W4>
+  # /W4's informational warnings the project's code does not act on: explicitly aligned
+  # structs (C4324), CUDA headers' unreferenced static helpers (C4505), and locals that
+  # reuse a member or parameter name (C4456-C4459).
+  $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:MSVC>>:/wd4127;/wd4324;/wd4456;/wd4457;/wd4458;/wd4459;/wd4505>
   $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:MSVC>>:/utf-8>
   $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_ID:MSVC>>>:-Wall>
   $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_ID:MSVC>>>:-Wextra>

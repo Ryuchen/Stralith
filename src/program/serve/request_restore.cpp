@@ -2,6 +2,7 @@
 #include "prefix_anchor.hpp"
 #include "prompt_parts.hpp"
 #include "request.hpp"
+#include "stralith/program/ids.hpp"
 
 namespace stralith::program::serve {
 
@@ -74,7 +75,7 @@ void Request::respell_prompt() {
     want = best_cap;
     const int64_t at = std::mismatch(best->begin(), best->begin() + std::min<int64_t>((int64_t) best->size(), n), ids32.begin()).first - best->begin();
     splice_held(best->data(), meet, ids32.data(), n, ids);
-    ids32 = std::vector<int32_t>(ids.begin(), ids.end());
+    ids32 = stralith::program::narrow_ids(ids);
     runtime_.cur = ids;
     stralith::log::info("stralith serve", "prompt kept the ids of %s from token %lld on: the same bytes in other pieces "
                       "(%+lld tokens)", from.c_str(), (long long) at, (long long) (grown - n));
@@ -86,7 +87,7 @@ Flow Request::restore() {
     runtime_.cur = ids;
     // The conversation cache's keys are int32: one narrow view per request, so a parked entry or a checkpoint
     // is matched by one bulk compare over the slice instead of a per-token scan.
-    ids32 = std::vector<int32_t>(ids.begin(), ids.end());
+    ids32 = stralith::program::narrow_ids(ids);
     r0 = Clock::now();
     want_cvec = cvec_wanted();
     if (!restore_begin()) {

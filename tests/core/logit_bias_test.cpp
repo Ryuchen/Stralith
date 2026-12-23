@@ -10,6 +10,7 @@ int main() {
     auto check = [](bool ok) { if (!ok) { std::fprintf(stderr, "logit_bias parser regression\n"); std::exit(1); } };
     check(stralith::core::parse_logit_bias("0:-100,2:1.25,3:-0.5", 4, b, err));
     check(b.size() == 4 && std::isinf(b[0]) && b[0] < 0 && b[1] == 0 && b[2] == 1.25f && b[3] == -0.5f);
+    check(stralith::core::parse_logit_bias("3:-99.999999999", 4, b, err) && !std::isinf(b[3]));
     for (const char* text : {"", "0:", "0:NaN", "0:inf", "0:-101", "0:101", "4:0", "-1:0", "x:1", "0:1,", "0:1,0:2",
                              "0:1x", "0:-100,1:-100,2:-100,3:-100", "999999999999999999999:0"}) {
         check(!stralith::core::parse_logit_bias(text, 4, b, err));

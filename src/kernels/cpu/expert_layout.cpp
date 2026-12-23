@@ -306,16 +306,16 @@ bool expert_layout_load_text(const std::string& text, int64_t n_layers, int64_t 
                 return false;
             }
             NativeFmt f;
-            if (!native_fmt(x.gu, x.d, n_embd, n_ff, f, err, swiglu_limit, x.up)) return false;
+            if (!native_fmt((int) x.gu, (int) x.d, n_embd, n_ff, f, err, swiglu_limit, (int) x.up)) return false;
             if (f.bytes != x.blob) {
                 err = "expert layout: layer " + std::to_string(l) + " expert " + std::to_string(x.expert) + " blob is " +
                       std::to_string(x.blob) + " B but its formats make " + std::to_string(f.bytes);
                 return false;
             }
             size[(size_t) x.expert] = x.blob;
-            gu[(size_t) x.expert] = x.gu;
-            d[(size_t) x.expert] = x.d;
-            up[(size_t) x.expert] = x.up;
+            gu[(size_t) x.expert] = (int) x.gu;
+            d[(size_t) x.expert] = (int) x.d;
+            up[(size_t) x.expert] = (int) x.up;
             if (x.blob > max_seen) max_seen = x.blob;
         }
         for (int64_t e = 0; e < L.n_expert; ++e) {

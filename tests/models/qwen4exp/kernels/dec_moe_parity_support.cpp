@@ -278,7 +278,7 @@ void stress(const stralith::GgufFile* gguf, int l, int gt, int dt, int windows, 
             K::DmRing& R = h_rings[r];
             for (int i = 0; i < n; ++i) {
                 if (R.kind[i] != 2) continue;
-                for (int j = (i / KK + 1) * KK; j < n; ++j)
+                for (int j = (int) ((i / KK + 1) * KK); j < n; ++j)
                     if (R.ids[j] == R.ids[i] && R.kind[j] == 2 && rng() % 2 == 0) {
                         R.kind[i] = rng() % 2 ? -1 : 0;
                         break;
@@ -317,7 +317,7 @@ void stress(const stralith::GgufFile* gguf, int l, int gt, int dt, int windows, 
             G.ptr.push_back((unsigned long long) (blob1 + (size_t) slot1(r, id[i]) * L.bytes));
             G.start.push_back((int) G.dst.size());
             for (int j = i; j < n; ++j)
-                if (h_rings[r].kind[j] == 2 && id[j] == id[i]) { G.dst.push_back(j); G.tok.push_back(j / KK); rows.push_back(j); }
+                if (h_rings[r].kind[j] == 2 && id[j] == id[i]) { G.dst.push_back(j); G.tok.push_back((int) (j / KK)); rows.push_back(j); }
         }
         if (rows.empty()) return 0;
         G.start.push_back((int) G.dst.size());

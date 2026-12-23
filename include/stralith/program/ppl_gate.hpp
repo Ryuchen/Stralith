@@ -11,6 +11,7 @@
 // one text line, pos target lp_target lse then K id:lp pairs (the likeliest first, ties to the lower id); with K = 0
 // the whole row binary, the position (int64), the target (int32) and n_vocab float32 log probabilities.
 #include "stralith/platform/file.hpp"
+#include "stralith/program/ids.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -70,7 +71,7 @@ public:
         if (out_ == nullptr) { err = "score: --ppl-out not set or not writable"; return false; }
         if (first < 0 || first >= n - 1) { err = "score: the scored position is not inside the stream"; return false; }
         if (top < 0 || top > 256) { err = "score: score_top is 0 (the whole row) to 256"; return false; }
-        tok_.assign(ids, ids + n);
+        tok_ = narrow_ids(ids, (size_t) n);
         for (int32_t t : tok_)
             if (t < 0 || t >= n_vocab) { err = "score: a token outside the vocabulary"; return false; }
         stream_ = true;

@@ -3,7 +3,7 @@
 # `if(STRALITH_MODEL_<ARCH>)`. A model left out is not compiled, not linked and not registered.
 
 # Every model that ships: the architecture ids, as `general.architecture` names them.
-set(STRALITH_BUILTIN_MODELS qwen4exp)
+set(STRALITH_BUILTIN_MODELS qwen4exp nemotron_h museglimmer)
 
 # STRALITH_MODELS defaults to "all", which follows STRALITH_BUILTIN_MODELS, so a build folder picks up a model added later. The
 # cache keeps the word, not the list: a list would stay in the folder and leave every newer model out. A folder that

@@ -221,7 +221,9 @@ RamPin pin_ram_bounded(void* base, uint64_t bytes, uint64_t lock_bytes, const st
 
 RamPin pin_ram(void* base, uint64_t register_bytes, uint64_t lock_bytes, const std::vector<uint64_t>& bounds, bool mapped,
                const uint8_t** device) {
-    if (platform::kBoundHostRegistration || bounds.size() >= 2)
+    if (platform::kBoundHostRegistration)
+        return pin_ram_bounded(base, register_bytes, lock_bytes, bounds, mapped, device);
+    if (bounds.size() >= 2)
         return pin_ram_bounded(base, register_bytes, lock_bytes, bounds, mapped, device);
     RamPin p;
     const unsigned flags = cudaHostRegisterPortable | (mapped ? cudaHostRegisterMapped : 0u);

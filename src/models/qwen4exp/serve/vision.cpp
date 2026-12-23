@@ -256,7 +256,7 @@ bool Engine::vis_attach(int64_t tokens, std::string& e) {
     PfPart& p = pf_parts[0];
     for (const PfPart& q : pf_parts)
         if (!q.lent.empty()) { e = "a prompt's loan is still out (transient; the next read returns it)"; return false; }
-    const uint64_t need = vis_enc.arena_bytes(tokens);
+    const uint64_t need = vis_enc.arena_bytes((int) tokens);
     // The room: prefer the main card's cache tail down to the first slot whose expert has no RAM copy (or the prompt
     // path's loan), and fall back to the mapped experts file when the live cache holds the encode. A layer split keeps
     // only its own layers in this cache (the others' host_res values are another cache's slot numbers), so the floor

@@ -1,6 +1,7 @@
 // src/program/serve/prompt_handles.cpp - prompts held by handle, and what the idle slots hold of them (the slots).
 #include "prefix_anchor.hpp"
 #include "state.hpp"
+#include "stralith/program/ids.hpp"
 
 namespace stralith::program::serve {
 
@@ -63,7 +64,7 @@ void Runtime::take_prompt_ids(const std::string& cmd) {
         std::fflush(stdout);
         return;
     }
-    p.ids.assign(v.begin(), v.end());
+    p.ids = stralith::program::narrow_ids(v);
     const size_t n = p.ids.size();
     const uint64_t handle = hold_prompt(std::move(p));
     std::printf("PROMPT %llu %zu\n", (unsigned long long) handle, n);

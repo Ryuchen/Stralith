@@ -65,7 +65,7 @@ def _files(base: Path) -> list[tuple[str, str, int]]:
                 if top and name in SKIP:
                     continue
                 walk(e.path, f"{prefix}{name}/", False)
-            elif name.endswith(".md") and e.is_file():
+            elif name.endswith(".md") and e.is_file(follow_symlinks=False):
                 out.append((f"{prefix}{name}", e.path, e.stat().st_mtime_ns))
 
     walk(base, "", True)

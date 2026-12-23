@@ -21,6 +21,7 @@
 #include "stralith/platform/file.hpp"
 #include "stralith/platform/process.hpp"
 #include "stralith/program/options.hpp"
+#include "stralith/program/ids.hpp"
 #include "stralith/kernels/sampler.hpp"
 #include "stralith/protocol.hpp"
 #include <cuda_runtime.h>
@@ -215,7 +216,7 @@ int adapter_generate(stralith::model::ModelSession* sess, const std::vector<int6
         stralith::log::error("stralith generate", "every --image needs an --image-at");
         return 2;
     }
-    std::vector<int32_t> toks(prompt.begin(), prompt.end());
+    const std::vector<int32_t> toks = stralith::program::narrow_ids(prompt);
     // the pictures, encoded before the prompt runs
     std::vector<AdapterImage> blocks(images.size());
     for (size_t i = 0; i < images.size(); ++i) {
@@ -524,7 +525,7 @@ int run_session_model(stralith::program::CommonOptions& o, const stralith::model
             if (o.tokens.empty()) return fatal_start_error("empty prompt: supply --tokens or --tokens-file");
             std::vector<stralith::model::ModelSession*> ss;
             for (auto& s : started.sessions) ss.push_back(s.get());
-            const std::vector<int32_t> prompt(o.tokens.begin(), o.tokens.end());
+            const std::vector<int32_t> prompt = stralith::program::narrow_ids(o.tokens);
             stralith::model::BatchCheck bc;
             const stralith::model::Result r = stralith::model::check_batch(ss.data(), (int) ss.size(), prompt, (int) std::max<int64_t>(o.max_new, 4),
                                                                        started.model->desc().n_vocab, bc);
@@ -545,7 +546,7 @@ int run_session_model(stralith::program::CommonOptions& o, const stralith::model
         if (o.diag_gpu_same) return fatal_start_error("--diag-gpu-same: this model does not run a layer split with both stages on one GPU");
         if (o.diag_gpu_check) {   // the prompt and its greedy steps recorded, and compared with a reference run's trace
             if (o.tokens.empty()) return fatal_start_error("empty prompt: supply --tokens or --tokens-file");
-            const std::vector<int32_t> prompt(o.tokens.begin(), o.tokens.end());
+            const std::vector<int32_t> prompt = stralith::program::narrow_ids(o.tokens);
             std::string err;
             stralith::model::GpuTrace ref;   // a comparing run feeds the reference's picks, so each step sees the reference's context
             if (!o.diag_gpu_ref.empty() && !stralith::model::read_gpu_trace(o.diag_gpu_ref, ref, err)) return fatal_start_error(err);

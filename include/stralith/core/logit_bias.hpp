@@ -28,14 +28,16 @@ inline bool parse_logit_bias(const std::string& text, int vocab, std::vector<flo
             return false;
         }
         p = end + 1;
-        const float value = std::strtof(p, &end);
-        if (end == p || !std::isfinite(value) || value < -100 || value > 100 || (*end && *end != ',')) {
+        const double exact = std::strtod(p, &end);
+        if (end == p || !std::isfinite(exact) || exact < -100.0 || exact > 100.0 || (*end && *end != ',')) {
             err = "invalid logit_bias value (expected -100..100)";
             return false;
         }
+        const float value = static_cast<float>(exact);
         seen[id] = true;
-        bias[id] = value == -100 ? -std::numeric_limits<float>::infinity() : value;
-        banned += value == -100;
+        // A ban is the value the request wrote, not a near -100 value that float rounds onto it.
+        bias[id] = exact == -100.0 ? -std::numeric_limits<float>::infinity() : value;
+        banned += exact == -100.0;
         if (!*end) break;
         p = end + 1;
     }

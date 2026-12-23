@@ -12,7 +12,7 @@
 
 | 部分 | 本机方案 |
 |---|---|
-| 编译和运行库 | 默认只构建 Qwen4 的 `qwen4exp` 后端，目标为 Blackwell SM120。自带 NVIDIA CUDA 和 cuBLAS 运行库，可独立安装运行。 |
+| 编译和运行库 | 默认构建 Qwen4 的 `qwen4exp`、Nemotron-H 的 `nemotron_h` 和 Muse-Glimmer 的 `museglimmer` 后端，目标为 Blackwell SM120。自带 NVIDIA CUDA 和 cuBLAS 运行库，可独立安装运行。 |
 | MoE 专家 | 用显存缓存专家，CPU 与 GPU 分担计算。按剩余显存调整专家驻留量，在 KV 缓存扩缩后恢复专家映射。 |
 | 生成 | 使用模型自带的 MTP，窗口上限 8。`--combined` 同时启用投影融合和 NVFP4 短窗口专家内核。 |
 | 上下文与多模态 | 使用 NVFP4 KV 共享池、前缀缓存和检查点。图片与视频默认由 CPU 处理视觉输入，给专家缓存留出显存。 |
@@ -103,7 +103,7 @@ $result.choices[0].message.content
 
 ## 实验与限制
 
-- **模型范围**　主要验证 Qwen4-35B-A3B 的 NVIDIA NVFP4 转换包及 ZhStyle 合并包。仓库保留其他架构的上游代码，默认构建只包含 `qwen4exp`。
+- **模型范围**　主要验证 Qwen4-35B-A3B 的 NVIDIA NVFP4 转换包及 ZhStyle 合并包；另含 Nemotron-Labs-Cascade-3-30B-A3B 的 `nemotron_h` first-light 原生后端，以及 Muse-Glimmer 1.5-30B 的 `museglimmer` 文本 first-light 后端（vision/DFlash 未构建）。默认构建包含 `qwen4exp`、`nemotron_h` 与 `museglimmer`。
 - **上下文**　262144 token 与 8 个运行槽是配置上限。已测试约 36K token 的检索、连续工具调用、图片识别与流式响应，未验证八路同时达到最大长度。
 - **草稿模型**　本文的 NVIDIA 包使用 MTP。只有另带对应权重的包才能选择 `--drafter dflash2`。联合优化要求标准后端和 MTP。
 - **LoRA**　[适配器操作](stralith/README.md)需要准备指定底模、适配器和本机缓存。通用 PEFT 路径限 QSA 的 Q/K/V/O 投影，统一 rank 1–64。一次加载一个，切换会重载引擎并清空 KV。已合并的 ZhStyle 不应重复叠加。

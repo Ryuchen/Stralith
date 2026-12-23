@@ -2,7 +2,8 @@ use serde_json::{Value, json};
 use std::fs;
 use stralith_launcher::{
     config::Profile,
-    parameters::{FIELDS, Preset},
+    parameters::{FIELDS, Kind, Preset},
+    recommend::{COMMON_OPTIONS, HostSpec, recommend},
 };
 
 fn setup() -> (tempfile::TempDir, Profile, Value) {
@@ -93,6 +94,14 @@ fn invalid_edit_is_not_partially_written() {
         ("reasoning-effort", "nope"),
         ("model", "other.basalt"),
         ("alias", "C"),
+        ("kv", "q4_0"),
+        ("kv", "fp8"),
+        ("gpu-mode", "tensor"),
+        ("gpu-share", "3,0"),
+        ("rope-scaling", "nope"),
+        ("adapt-decay", "0"),
+        ("expert-profile-save-every", "-1"),
+        ("control-vector-layer-range", "1"),
     ] {
         assert!(
             p.save_parameters(0, &[("top-k", "10".into()), (key, bad.into())])
@@ -131,7 +140,210 @@ fn field_list_is_unique() {
     for field in FIELDS.iter().flat_map(|group| group.iter()) {
         assert!(keys.insert(field.key));
     }
-    assert_eq!(keys.len(), 45);
+    assert_eq!(keys.len(), 96);
+}
+
+#[test]
+fn expanded_fields_validate_and_cover_the_cleaned_model() {
+    let field = |key: &str| {
+        FIELDS
+            .iter()
+            .flat_map(|group| group.iter())
+            .find(|f| f.key == key)
+            .unwrap_or_else(|| panic!("missing field {key}"))
+    };
+    assert_eq!(field("gpu-share").parse("3,1").unwrap(), json!("3,1"));
+    assert!(field("top-k").parse("-1").is_ok()); // the server's request default: -1 = off
+    assert!(field("gpu").parse("all").is_ok());
+    assert!(field("gpu").parse("0,1").is_ok());
+    for bad in ["0,0", "0,1,2,3,4,5,6,7,8", "0,"] {
+        assert!(field("gpu").parse(bad).is_err(), "gpu accepted {bad}");
+    }
+    for bad in ["3", "3,0", "3,-1", "3,NaN", "1,2,3,4,5,6,7,8,9", ""] {
+        assert!(
+            field("gpu-share").parse(bad).is_err(),
+            "gpu-share accepted {bad}"
+        );
+    }
+    assert_eq!(
+        field("control-vector-layer-range").parse("1 39").unwrap(),
+        json!([1, 39])
+    );
+    assert_eq!(
+        field("control-vector-layer-range").parse("[1,39]").unwrap(),
+        json!([1, 39])
+    );
+    for bad in ["1", "1 2 3", "1 2147483648", "39 1", "-2147483649 2"] {
+        assert!(
+            field("control-vector-layer-range").parse(bad).is_err(),
+            "layer range accepted {bad}"
+        );
+    }
+    for good in ["cvec.bin:1.0", "a.bin:1.0,b.bin:0.5", "C:/x/v.gguf:-1.5"] {
+        assert!(field("control-vector-scaled").parse(good).is_ok(), "{good}");
+    }
+    for bad in [
+        "value",
+        "cvec.bin",
+        ":1.0",
+        "cvec.bin:",
+        "cvec.bin:NaN",
+        "cvec.bin:1e40",
+        "cvec.bin:1.0,",
+        "cvec.bin:1x",
+    ] {
+        assert!(
+            field("control-vector-scaled").parse(bad).is_err(),
+            "scaled control vector accepted {bad}"
+        );
+    }
+    for good in ["per-layer", "single:0", "single:39"] {
+        assert!(field("cvec-dir").parse(good).is_ok(), "{good}");
+    }
+    for bad in ["value", "single:-1", "single:x", "single:2147483648"] {
+        assert!(
+            field("cvec-dir").parse(bad).is_err(),
+            "cvec-dir accepted {bad}"
+        );
+    }
+    for key in [
+        "expert-profile",
+        "expert-profile-save",
+        "shared-expert-arena",
+        "control-vector",
+        "conversation-cache-dir",
+    ] {
+        assert!(field(key).parse("value").is_ok(), "{key}");
+    }
+    for (key, good, bad) in [
+        ("mtp-window", "0", "-1"),
+        ("mtp-window", "2147483647", "2147483648"),
+        ("mtp-max-t", "8", "-1"),
+        ("vram-segment-mib", "64", "63"),
+        ("peer-reserve-mib", "600", "-1"),
+        ("peer-adapt-swaps", "-1", "-2"),
+        ("conversation-cache-disk-min-tokens", "0", "-1"),
+        ("expert-profile-save-every", "0", "-1"),
+        ("adapt-decay", "0.7", "0"),
+        ("spec", "0", "-1"),
+        ("spec", "256", "257"),
+        ("ple-inflight", "1", "0"),
+        ("ple-inflight", "1024", "1025"),
+        ("max-context", "1", "0"),
+        ("max-context", "2147483639", "2147483640"),
+        ("pool-workers", "0", "-1"),
+        ("max-running", "64", "65"),
+        ("short-read", "0", "-1"),
+        ("temperature", "0", "-1"),
+        ("temperature", "3.4e38", "3.5e38"),
+        ("top-p", "1", "1.0001"),
+        ("top-p", "0.5", "1e-50"),
+        ("resident-budget-gib", "17179869183", "17179869184"),
+        ("rope-scale", "0", "0.5"),
+        ("rope-scale", "1", "-1"),
+        ("rope-freq-base", "0", "1"),
+        ("rope-freq-base", "1.01", "0.5"),
+        ("rope-freq-scale", "0", "-0.1"),
+        ("yarn-orig-ctx", "0", "0.5"),
+        ("yarn-orig-ctx", "1", "-1"),
+        ("yarn-ext-factor", "-1", "-1.1"),
+        ("yarn-attn-factor", "0.5", "0"),
+        ("yarn-beta-fast", "0.5", "0"),
+        ("yarn-beta-slow", "0.5", "-1"),
+    ] {
+        assert!(field(key).parse(good).is_ok(), "{key} accepts {good}");
+        assert!(field(key).parse(bad).is_err(), "{key} rejects {bad}");
+    }
+    let Kind::Choice(kv) = field("kv").kind else {
+        panic!("kv is not a choice");
+    };
+    assert_eq!(kv, &["fp16", "int8", "nvfp4", "k8v4", "k8v5"]);
+    let Kind::Choice(script) = field("script-filter").kind else {
+        panic!("script-filter is not a choice");
+    };
+    assert!(script.contains(&"ban-latin"));
+}
+
+#[test]
+fn gpu_mode_and_share_must_match_the_gpu_count() {
+    let (_temp, profile, _) = setup();
+    let changes = |pairs: &[(&'static str, &'static str)]| {
+        pairs
+            .iter()
+            .map(|(k, v)| (*k, v.to_string()))
+            .collect::<Vec<_>>()
+    };
+    for bad in [
+        vec![("gpu", "0,1")],
+        vec![("gpu", "0"), ("gpu-mode", "peer")],
+        vec![("gpu", "0"), ("gpu-share", "1")],
+        vec![("gpu", "0,1"), ("gpu-mode", "peer"), ("gpu-share", "1,2,3")],
+        vec![("gpu", "0,1,2,3,4"), ("gpu-mode", "peer")],
+    ] {
+        assert!(
+            profile.save_parameters(0, &changes(&bad)).is_err(),
+            "accepted {bad:?}"
+        );
+    }
+    profile
+        .save_parameters(
+            0,
+            &changes(&[("gpu", "0,1"), ("gpu-mode", "peer"), ("gpu-share", "3,1")]),
+        )
+        .unwrap();
+    let saved = Profile::read(&profile.path).unwrap();
+    assert_eq!(
+        saved.runtime(0, false).unwrap()["models"][0]["gpu-mode"],
+        "peer"
+    );
+}
+
+#[test]
+fn hardware_recommendations_and_common_values_are_valid_fields() {
+    let gib = 1024 * 1024 * 1024u64;
+    let details = json!({
+        "hardware": {
+            "ram_total": 32 * gib,
+            "gpus": [{"index": 0, "mem_total": 16 * gib}]
+        },
+        "hardware_static": {
+            "cpu_name": "AMD Ryzen 7 9700X 8-Core Processor",
+            "cores": 8,
+            "threads": 16,
+            "gpus": [{"index": 0, "name": "NVIDIA GeForce RTX 5070 Ti"}]
+        }
+    });
+    let host = HostSpec::from_details(&details).unwrap();
+    let recs = recommend(&host);
+    assert_eq!(recs.len(), 6);
+    let field = |key: &str| {
+        FIELDS
+            .iter()
+            .flat_map(|group| group.iter())
+            .find(|f| f.key == key)
+            .unwrap_or_else(|| panic!("missing field {key}"))
+    };
+    for rec in &recs {
+        assert!(
+            field(rec.key).parse(&rec.value).is_ok(),
+            "recommendation {}={} is not valid",
+            rec.key,
+            rec.value
+        );
+    }
+    for option in COMMON_OPTIONS {
+        let f = field(option.key);
+        for &(value, _) in option.values {
+            if !value.is_empty() {
+                assert!(
+                    f.parse(value).is_ok(),
+                    "common option {}={} is not valid",
+                    option.key,
+                    value
+                );
+            }
+        }
+    }
 }
 
 #[test]

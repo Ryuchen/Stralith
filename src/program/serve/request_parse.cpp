@@ -1,5 +1,6 @@
 // src/program/serve/request_parse.cpp - request parse operations.
 #include "request.hpp"
+#include "stralith/program/ids.hpp"
 #include "stralith/core/progress.hpp"
 #include "../cli/tokens.hpp"
 #include "logprobs.hpp"
@@ -250,7 +251,7 @@ Flow Request::parse() {
         const size_t gp = req_gprompt > 0 && (size_t) req_gprompt < ids.size() ? (size_t) req_gprompt : ids.size();
         if (!gguard->begin(req_grammar_text, ids.data(), gp, gerr)) gguard.reset();
         else if (gp < ids.size() && gguard->on()) {
-            const std::vector<int32_t> done(ids.begin() + (std::ptrdiff_t) gp, ids.end());
+            const std::vector<int32_t> done = stralith::program::narrow_ids(ids.data() + gp, ids.size() - gp);
             constexpr int kScanChunk = 4096;
             bool bad = false;
             for (int off = 0; off < (int) done.size(); off += kScanChunk) {

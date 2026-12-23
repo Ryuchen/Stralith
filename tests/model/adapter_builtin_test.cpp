@@ -51,6 +51,16 @@ int main(int argc, char** argv) {
 #else
     expect("qwen4exp", false);
 #endif
+#ifdef STRALITH_MODEL_NEMOTRON_H
+    expect("nemotron_h", true);
+#else
+    expect("nemotron_h", false);
+#endif
+#ifdef STRALITH_MODEL_MUSEGLIMMER
+    expect("museglimmer", true);
+#else
+    expect("museglimmer", false);
+#endif
     check(model::adapter_names().size() == built, "registering twice keeps one adapter per name");
     // one flag as the command line gives it: the flag table reads it, then the routing reader or the model's own store takes it
     const auto take_flag = [](const model::ModelAdapter& a, std::vector<char*>& argv, int& i, program::CommonOptions& o) {
@@ -109,6 +119,8 @@ int main(int argc, char** argv) {
     };
     const std::vector<KvExpect> kv_expect = {
         {"qwen4exp", {"fp16", "int8", "nvfp4", "k8v4", "k8v5"}, {"k8v5"}},
+        {"nemotron_h", {"fp16"}, {}},
+        {"museglimmer", {"fp16", "fp8", "int8", "nvfp4"}, {}},
     };
     const auto names_of = [](const model::KvFormats& f, bool experimental_only) {
         std::vector<std::string> out;
@@ -171,7 +183,8 @@ int main(int argc, char** argv) {
         }
         // the docs' names for the models, and the adapter each one is
         const std::map<std::string, std::string> doc_arch = {
-            {"Flash-Next", "qwen4exp"}, {"Qwen4-35B-A3B", "qwen4exp"}};
+            {"Flash-Next", "qwen4exp"}, {"Qwen4-35B-A3B", "qwen4exp"}, {"Nemotron-H", "nemotron_h"},
+            {"Muse Glimmer 1.5", "museglimmer"}};
         const auto trim = [](std::string t) {
             const size_t b = t.find_first_not_of(' '), e = t.find_last_not_of(' ');
             return b == std::string::npos ? std::string() : t.substr(b, e - b + 1);

@@ -64,8 +64,11 @@ void ExpertTier::land(int layer) {
             pending_[keep++] = p;
             continue;
         }
-        if (const cudaError_t ce = cudaEventSynchronize(events_[(size_t) p.event]); ce != cudaSuccess)
+        if (const cudaError_t ce = cudaEventSynchronize(events_[(size_t) p.event]); ce != cudaSuccess) {
             stralith::log::error(s_.area.c_str(), "tier land layer %d sync: %s", layer, cudaGetErrorString(ce));
+            tier_failed_ = true;
+            return;
+        }
         apply(p);
     }
     pending_.resize(keep);
@@ -78,7 +81,11 @@ void ExpertTier::land(int layer) {
             peer_moves_[keep++] = m;
             continue;
         }
-        peer_for(m.layer)->read_until(m.in_mark, err);
+        if (!peer_for(m.layer)->read_until(m.in_mark, err)) {
+            stralith::log::error(s_.area.c_str(), "tier land layer %d peer: %s", layer, err.c_str());
+            tier_failed_ = true;
+            return;
+        }
         apply(m);
     }
     peer_moves_.resize(keep);
@@ -86,29 +93,44 @@ void ExpertTier::land(int layer) {
 
 void ExpertTier::land_all() {
     finish_bulk();
+    if (tier_failed_) return;
     issue(-1, kAllPieces);
     for (const Pending& p : pending_) {
-        if (const cudaError_t ce = cudaEventSynchronize(events_[(size_t) p.event]); ce != cudaSuccess)
+        if (const cudaError_t ce = cudaEventSynchronize(events_[(size_t) p.event]); ce != cudaSuccess) {
             stralith::log::error(s_.area.c_str(), "tier land_all layer %d sync: %s", p.layer, cudaGetErrorString(ce));
+            tier_failed_ = true;
+            return;
+        }
         apply(p);
     }
     pending_.clear();
     claims_ = 0;
     if (peer_moves_.empty()) return;
     std::string err;
-    for (const auto& p : peers_) p->read_wait(err);
+    for (const auto& p : peers_)
+        if (!p->read_wait(err)) {
+            stralith::log::error(s_.area.c_str(), "tier land_all peer: %s", err.c_str());
+            tier_failed_ = true;
+            return;
+        }
     for (const PeerMove& m : peer_moves_) apply(m);
     peer_moves_.clear();
 }
 
 void ExpertTier::settle() {
     std::string err;
-    if (!await_reads(err)) stralith::log::error(s_.area.c_str(), "%s", err.c_str());
+    if (!await_reads(err)) {
+        stralith::log::error(s_.area.c_str(), "%s", err.c_str());
+        tier_failed_ = true;
+    }
     land_all();
+    if (tier_failed_) return;
     for (const auto& [name, st] : std::array<std::pair<const char*, cudaStream_t>, 3>{
              {{"copy", copy_stream_}, {"out", out_stream_}, {"fetch", fetch_stream_}}}) {
-        if (const cudaError_t ce = cudaStreamSynchronize(st); ce != cudaSuccess)
+        if (const cudaError_t ce = cudaStreamSynchronize(st); ce != cudaSuccess) {
             stralith::log::error(s_.area.c_str(), "tier settle %s sync: %s", name, cudaGetErrorString(ce));
+            tier_failed_ = true;
+        }
     }
 }
 

@@ -174,7 +174,7 @@ int run_grammar_llama_state_test()
             {LLAMA_GRETYPE_CHAR, 97},
         }};
 
-    std::vector<std::vector<std::pair<uint32_t, uint16_t>>> expected_reject = {
+    std::vector<std::vector<std::pair<int, int>>> expected_reject = {
         {
             {0, 37},
             {1, 38},

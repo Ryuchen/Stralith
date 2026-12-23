@@ -748,11 +748,13 @@ class EveryOption(unittest.TestCase):
         self.assertIsNone(built_flag_mismatch(listed))
 
     def test_built_flag_mismatch_accepts_the_built_model(self):
-        self.assertEqual(set(built_in_models(ROOT)), {"qwen4exp"})
+        self.assertEqual(set(built_in_models(ROOT)), {"qwen4exp", "nemotron_h", "museglimmer"})
         qwen4 = engine_flags_for_models({"qwen4exp"})
         self.assertIsNone(built_flag_mismatch(qwen4))
         self.assertEqual(built_flag_mismatch(qwen4 - {"--kv"}), ({"--kv"}, set()))
         self.assertEqual(built_flag_mismatch(qwen4 | {"--no-such-flag"}), (set(), {"--no-such-flag"}))
+        nemotron = engine_flags_for_models({"nemotron_h"})
+        self.assertIsNone(built_flag_mismatch(nemotron))
 
 
 class ApiKey(unittest.TestCase):

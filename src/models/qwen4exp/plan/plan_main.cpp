@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cerrno>
 #include <string>
 #include "stralith/log.hpp"
 
@@ -25,7 +26,15 @@ int main(int argc, char** argv) {
                 stralith::log::error("stralith", "%s needs a value", a.c_str());
                 std::exit(2);
             }
-            out = std::strtoull(argv[++i], nullptr, 10);
+            const char* text = argv[++i];
+            char* end = nullptr;
+            errno = 0;
+            const unsigned long long parsed = std::strtoull(text, &end, 10);
+            if (text[0] < '0' || text[0] > '9' || end == text || *end != '\0' || errno == ERANGE) {
+                stralith::log::error("stralith", "%s needs a nonnegative integer", a.c_str());
+                std::exit(2);
+            }
+            out = parsed;
         };
         if (a == "--max-context")
             next(ctx);

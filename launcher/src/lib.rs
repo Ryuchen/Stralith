@@ -10,4 +10,5 @@ pub use api::{Health, health};
 pub use core::{
     config, parameters,
     process::{Service, tail},
+    recommend,
 };

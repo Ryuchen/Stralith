@@ -31,10 +31,10 @@ inline __m256i sgn_vec(uint32_t m) {
     const __m256i bits = _mm256_shuffle_epi8(_mm256_set1_epi32((int) m),
                                              _mm256_setr_epi8(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
                                                               2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3));
-    const __m256i sel = _mm256_setr_epi8(1, 2, 4, 8, 16, 32, 64, (char) 0x80,
-                                         1, 2, 4, 8, 16, 32, 64, (char) 0x80,
-                                         1, 2, 4, 8, 16, 32, 64, (char) 0x80,
-                                         1, 2, 4, 8, 16, 32, 64, (char) 0x80);
+    const __m256i sel = _mm256_setr_epi8(1, 2, 4, 8, 16, 32, 64, (char) -128,
+                                         1, 2, 4, 8, 16, 32, 64, (char) -128,
+                                         1, 2, 4, 8, 16, 32, 64, (char) -128,
+                                         1, 2, 4, 8, 16, 32, 64, (char) -128);
     const __m256i nz = _mm256_cmpeq_epi8(_mm256_and_si256(bits, sel), sel);
     return _mm256_or_si256(nz, _mm256_set1_epi8(1));
 }
@@ -46,7 +46,7 @@ inline __m256i sc16(int a, int b) {
                                    _mm_set1_epi16((short) b), 1);
 }
 // One scale for the whole 32-value half (IQ2_XXS, IQ3_XXS, IQ3_S).
-inline __m256i sc32(int s) { return _mm256_set1_epi16(s); }
+inline __m256i sc32(int s) { return _mm256_set1_epi16((short) s); }
 
 // keven_signs_q2xs (ggml keeps it static in arch/x86/quants.c): one u64 per 7-bit sign index, byte k
 // = 0xFF when bit k of ksigns_iq2xs[i] is set, 0x01 otherwise.  With this a whole 32-value sign vector
@@ -116,7 +116,7 @@ inline __m256i iq_dot4(__m256i u8, __m256i s8) {
 constexpr int prefetch_ahead = 2048;
 
 inline void rows_ahead(const uint8_t* p) {
-    if (prefetch_ahead <= 0) return;
+    if constexpr (prefetch_ahead <= 0) return;
     _mm_prefetch((const char*) p, _MM_HINT_T0);
     _mm_prefetch((const char*) p + 64, _MM_HINT_T0);
 }
@@ -311,8 +311,8 @@ inline __m256i sgn_at(const uint8_t* p, __m256i spread, __m256i bsel, __m256i on
 struct SgnConsts {
     __m256i spread = _mm256_setr_epi8(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
                                       2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3);
-    __m256i bsel = _mm256_setr_epi8(1, 2, 4, 8, 16, 32, 64, (char) 0x80, 1, 2, 4, 8, 16, 32, 64, (char) 0x80,
-                                    1, 2, 4, 8, 16, 32, 64, (char) 0x80, 1, 2, 4, 8, 16, 32, 64, (char) 0x80);
+    __m256i bsel = _mm256_setr_epi8(1, 2, 4, 8, 16, 32, 64, (char) -128, 1, 2, 4, 8, 16, 32, 64, (char) -128,
+                                    1, 2, 4, 8, 16, 32, 64, (char) -128, 1, 2, 4, 8, 16, 32, 64, (char) -128);
     __m256i one8 = _mm256_set1_epi8(1);
 };
 
@@ -812,7 +812,7 @@ void iq4nl_rows(const uint8_t* w, size_t row_bytes, int n, const block_q8_0* con
     alignas(32) float dy[NT * iq4nl_max_blocks];
 #if STRALITH_IQ_VNNI
     __m256i seed[NT * iq4nl_max_blocks];
-    const __m256i bias = _mm256_set1_epi8((char) 0x80);
+    const __m256i bias = _mm256_set1_epi8((char) -128);
 #else
     const __m256i* seed = nullptr;
 #endif

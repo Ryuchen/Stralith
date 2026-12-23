@@ -4,12 +4,16 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #include "stralith/program/json_scan.hpp"
+#include "stralith/program/museglimmer_forms.hpp"
+#include "stralith/program/nemotron_forms.hpp"
 #include "stralith/program/tokenizer.hpp"
 #include "pretok_cased.hpp"
 #include "unicode_flags.hpp"
@@ -21,6 +25,8 @@ using stralith::program::Tokenizer;
 namespace {
 using PreTok = void (*)(const char*, size_t, std::vector<size_t>&);
 constexpr PreTok kQwen35 = stralith::program::tokenizer::pretok_qwen35;
+constexpr PreTok kNemotronH = stralith::program::tokenizer::pretok_nemotron_h;
+constexpr PreTok kMuseglimmer = stralith::program::tokenizer::pretok_museglimmer;
 }  // namespace
 
 namespace {
@@ -207,6 +213,165 @@ void cased_digits() {
     CHECK((ends == std::vector<size_t>{4, 7, 8, 9, 12, 14}));
 }
 
+void nemotron_h() {
+    using stralith::program::tokenizer::pretok_cased;
+    using stralith::program::tokenizer::pretok_nemotron_h;
+    using stralith::program::tokenizer::pretok_qwen35;
+    auto pieces = [](void (*fn)(const char*, size_t, std::vector<size_t>&), std::string_view s) {
+        std::vector<size_t> ends;
+        fn(s.data(), s.size(), ends);
+        std::vector<std::string> out;
+        size_t start = 0;
+        for (size_t e : ends) { out.emplace_back(s.substr(start, e - start)); start = e; }
+        return out;
+    };
+    auto nem = [&](std::string_view s) { return pieces(pretok_nemotron_h, s); };
+    // no contraction suffix (Mistral5's Tekken keeps "it's" whole; here the prefix takes "'s" on its own), one digit
+    // per piece, and the cased-letter split: camelCase breaks where qwen35's all-letters run does not
+    CHECK((nem("it's we're I'll they'd") == std::vector<std::string>{
+               "it", "'s", " we", "'re", " I", "'ll", " they", "'d"}));
+    CHECK((pieces(pretok_qwen35, "it's") == std::vector<std::string>{"it", "'s"}));
+    CHECK((nem("1234567890") == std::vector<std::string>{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}));
+    CHECK((nem("12\xD9\xA3" "4567.12345") == std::vector<std::string>{
+               "1", "2", "\xD9\xA3", "4", "5", "6", "7", ".", "1", "2", "3", "4", "5"}));
+    CHECK((nem("a/b") == std::vector<std::string>{"a", "/b"}));
+    CHECK((nem("a//b") == std::vector<std::string>{"a", "//", "b"}));
+    CHECK((nem("a/b/\r\n") == std::vector<std::string>{"a", "/b", "/\r\n"}));
+    CHECK((nem("Hello, world!") == std::vector<std::string>{"Hello", ",", " world", "!"}));
+    CHECK((nem("XMLHttpRequest") == std::vector<std::string>{"XMLHttp", "Request"}));
+    CHECK((pieces(pretok_qwen35, "XMLHttpRequest") == std::vector<std::string>{"XMLHttpRequest"}));
+    CHECK((nem("foo_bar") == std::vector<std::string>{"foo", "_bar"}));
+    CHECK((nem("a   b  ") == std::vector<std::string>{"a", "  ", " b", "  "}));
+    CHECK((nem(" !!\r\n12") == std::vector<std::string>{" !!\r\n", "1", "2"}));
+    CHECK((nem("caf\xC3\xA9 \xE4\xB8\xAD\xE6\x96\x87") == std::vector<std::string>{"caf\xC3\xA9", " \xE4\xB8\xAD\xE6\x96\x87"}));
+    // a combining mark stays in the punctuation run (qwen35 keeps marks out of it): the two splits differ here too
+    CHECK((nem("!`\xCC\x81" "a") == std::vector<std::string>{"!`\xCC\x81", "a"}));
+    CHECK((pieces(pretok_qwen35, "!`\xCC\x81" "a") == std::vector<std::string>{"!`", "\xCC\x81" "a"}));
+    // the named split is the cased split with no contractions and single digits
+    for (const char* s : {"it's", "12\xD9\xA3" "45", "XMLHttpRequest", "a/b/\r\n", " !!\r\n12", "e\xCC\x81" "x", "a   b  "}) {
+        std::vector<size_t> a, b;
+        pretok_nemotron_h(s, std::strlen(s), a);
+        pretok_cased(s, std::strlen(s), b, {false, false, true});
+        CHECK(a == b);
+    }
+}
+
+void nemotron_forms() {
+    // the hooks a Nemotron-H adapter names: Qwen3.5's XML tool form and ChatML's turn tokens; both eos ids
+    const auto form = stralith::program::nemotron_tool_form();
+    const auto qwen = stralith::program::qwen_tool_form();
+    CHECK(form.call_open == qwen.call_open && form.call_open == "<tool_call>\n");
+    CHECK(form.call_close == qwen.call_close && form.call_close == "\n</tool_call>");
+    CHECK(form.fn_open == "<function=" && form.fn_mid == ">\n" && form.fn_close == "</function>");
+    CHECK(form.param_open == "<parameter=" && form.param_close == "\n</parameter>\n");
+    const auto names = stralith::program::nemotron_token_names();
+    CHECK((names.eos == std::vector<std::string>{"</s>", "<|im_end|>"}));
+    CHECK(names.turn == "<|im_start|>");
+    // `assistant` is not one token in the checkpoint vocabulary (the template's `<|im_start|>assistant` encodes the
+    // role as two tokens), so no single-token reply role is named; `system` is one token.
+    CHECK(names.reply_role.empty() && names.system_role == "system");
+    CHECK(names.image_pad.empty() && names.video_pad.empty());
+    const auto pres = stralith::program::nemotron_pretokenizers();
+    CHECK(pres.size() == 1);
+    CHECK(std::string(pres[0].name) == "nemotron_h");
+    CHECK(pres[0].split == stralith::program::tokenizer::pretok_nemotron_h);
+    CHECK(pres[0].ignore_merges && !pres[0].sentencepiece);
+}
+
+void museglimmer_h() {
+    using stralith::program::tokenizer::pretok_cased;
+    using stralith::program::tokenizer::pretok_museglimmer;
+    auto pieces = [](void (*fn)(const char*, size_t, std::vector<size_t>&), std::string_view s) {
+        std::vector<size_t> ends;
+        fn(s.data(), s.size(), ends);
+        std::vector<std::string> out;
+        size_t start = 0;
+        for (size_t e : ends) { out.emplace_back(s.substr(start, e - start)); start = e; }
+        return out;
+    };
+    auto mg = [&](std::string_view s) { return pieces(pretok_museglimmer, s); };
+    // OpenAI's o200k expression: contractions stay whole, digits in groups of three from the left, camelCase breaks.
+    CHECK((mg("it's we're I'll they'd") == std::vector<std::string>{"it's", " we're", " I'll", " they'd"}));
+    CHECK((mg("1234567890") == std::vector<std::string>{"123", "456", "789", "0"}));
+    CHECK((mg("12\xD9\xA3" "4567.12345") == std::vector<std::string>{"12\xD9\xA3", "456", "7", ".", "123", "45"}));
+    CHECK((mg("XMLHttpRequest") == std::vector<std::string>{"XMLHttp", "Request"}));
+    CHECK((mg("a/b/\r\n") == std::vector<std::string>{"a", "/b", "/\r\n"}));
+    CHECK((mg("foo_bar") == std::vector<std::string>{"foo", "_bar"}));
+    CHECK((mg("Hello, world!") == std::vector<std::string>{"Hello", ",", " world", "!"}));
+    CHECK((mg(" !!\r\n12") == std::vector<std::string>{" !!\r\n", "12"}));
+    CHECK((mg("caf\xC3\xA9 \xE4\xB8\xAD\xE6\x96\x87") == std::vector<std::string>{"caf\xC3\xA9", " \xE4\xB8\xAD\xE6\x96\x87"}));
+    CHECK((mg("!`\xCC\x81" "a") == std::vector<std::string>{"!`\xCC\x81", "a"}));
+    CHECK((mg("O'Reilly") == std::vector<std::string>{"O'Re", "illy"}));
+    CHECK((mg("a   b  ") == std::vector<std::string>{"a", "  ", " b", "  "}));
+    // the named split is the cased split with contractions and left-aligned digit groups
+    for (const char* s : {"it's", "1234567890", "12\xD9\xA3" "4567.12345", "XMLHttpRequest", "a/b/\r\n",
+                          " !!\r\n12", "e\xCC\x81" "x", "a   b  "}) {
+        std::vector<size_t> a, b;
+        pretok_museglimmer(s, std::strlen(s), a);
+        pretok_cased(s, std::strlen(s), b, {true, false});
+        CHECK(a == b);
+    }
+    // the model's pre-tokenizer runs with ignore_merges: a piece that is a vocabulary entry is that one token
+    Tokenizer whole;
+    whole.set_pretokenize(kMuseglimmer);
+    whole.set_ignore_merges(true);
+    std::string err;
+    CHECK(whole.load("{\"a\":0,\"b\":1,\"ab\":2}", "a b", "[1,1,1]", err));
+    std::vector<int32_t> ids;
+    CHECK(whole.encode("ab", false, {}, {}, ids, err) && (ids == std::vector<int32_t>{2}));
+}
+
+void museglimmer_forms() {
+    // the hooks the Muse Glimmer adapter names: the o200k split, the Atem call form, the recipient reply form and tokens
+    const auto form = stralith::program::museglimmer_tool_form();
+    CHECK(form.call_open == "<atem:function_calls>\n" && form.call_close == "</atem:function_calls>");
+    CHECK(form.fn_open == "<atem:invoke name=\"" && form.fn_mid == "\">\n" && form.fn_close == "</atem:invoke>\n");
+    CHECK(form.param_open == "<atem:parameter name=\"" && form.param_mid_text == "\">" &&
+          form.param_mid_value == "\">" && form.param_close == "</atem:parameter>\n");
+    CHECK(form.text_end == "</atem:parameter>" && form.trigger == "<atem:function_calls>");
+    CHECK(form.call_head == " to=" && form.call_join == "<|eom|><|start|>assistant to=" &&
+          form.call_join_end == "<|message|>");
+    CHECK(form.calls_share_block == false && form.json_args == false);
+    const auto reply = stralith::program::museglimmer_reply_form();
+    CHECK(reply.answer_header == " to=user<|message|>" && reply.header.empty());
+    const auto names = stralith::program::museglimmer_token_names();
+    CHECK((names.eos == std::vector<std::string>{"<|eot|>", "<|end_of_text|>"}));
+    CHECK(names.turn == "<|start|>" && names.image_pad == "<|patch|>" && names.video_pad == "<|video|>");
+    CHECK(names.reply_role == "assistant" && names.system_role == "system");
+    const auto pres = stralith::program::museglimmer_pretokenizers();
+    CHECK(pres.size() == 1);
+    CHECK(std::string(pres[0].name) == "museglimmer");
+    CHECK(pres[0].split == stralith::program::tokenizer::pretok_museglimmer);
+    CHECK(pres[0].ignore_merges && !pres[0].sentencepiece);
+}
+
+void empty_merges() {
+    // a BPE vocabulary with no merges (a tiny fixture, or any model whose tokenizer.json has merges: []): merges_txt is
+    // empty, each a..p piece falls back to its single-byte token, and ignore_merges keeps whole entries when they exist
+    std::string vocab = "{", types = "[";
+    for (int i = 0; i < 16; ++i) {
+        if (i) { vocab += ','; types += ','; }
+        vocab += std::string("\"") + (char) ('a' + i) + "\":" + std::to_string(i);
+        types += "1";
+    }
+    vocab += "}";
+    types += "]";
+    Tokenizer t;
+    std::string err;
+    t.set_pretokenize(kNemotronH);
+    t.set_ignore_merges(true);
+    CHECK(t.load(vocab, "", types, err));
+    std::vector<int32_t> ids;
+    CHECK(t.encode("ehho", false, {}, {}, ids, err) && (ids == std::vector<int32_t>{4, 7, 7, 14}));
+    CHECK(t.encode("ab", false, {}, {}, ids, err) && (ids == std::vector<int32_t>{0, 1}));
+    std::string back;
+    for (int32_t id : ids) back += t.token_bytes(id);
+    CHECK(back == "ab");
+    // one blank line is a malformed merge line, not an empty table: empty is the only way to spell "no merges"
+    CHECK(!t.load(vocab, "\n", types, err));
+    CHECK(t.load(vocab, "", types, err));
+}
+
 void sentencepiece() {
     auto pretok_whole = [](const char*, size_t size, std::vector<size_t>& ends) {
         ends.clear();
@@ -378,8 +543,9 @@ int parity(const std::string& dir, const std::string& golden) {
     const auto t0 = std::chrono::steady_clock::now();
     // the rule the pack names
     const std::string cfg = read_all(dir + "/tokenizer.json");
-    t.set_pretokenize(kQwen35);
-    t.set_ignore_merges(cfg.find("\"pre\": \"qwen4\"") != std::string::npos);
+    const bool nemotron_h = cfg.find("\"pre\": \"nemotron_h\"") != std::string::npos;
+    t.set_pretokenize(nemotron_h ? kNemotronH : kQwen35);
+    t.set_ignore_merges(nemotron_h || cfg.find("\"pre\": \"qwen4\"") != std::string::npos);
     if (!t.load(read_all(dir + "/vocab.json"), read_all(dir + "/merges.txt"), read_all(dir + "/token_type.json"), err)) {
         std::fprintf(stderr, "load: %s\n", err.c_str());
         return 1;
@@ -634,6 +800,11 @@ void memo_and_map_edges() {
 int main(int argc, char** argv) {
     synthetic();
     cased_digits();
+    nemotron_h();
+    nemotron_forms();
+    museglimmer_h();
+    museglimmer_forms();
+    empty_merges();
     sentencepiece();
     json_scan_edges();
     memo_and_map_edges();

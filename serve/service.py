@@ -28,6 +28,9 @@ from serve.service_turn import ServiceTurn
 from serve.service_finish import ServiceFinish
 
 
+# the parser's states while no block, or message, of the reply is open yet: thinking may still come first
+UNOPENED = ("between", "header")
+
 # diagnostics, off unless the server flag sets them
 DEBUG = False            # --debug: one line per request plus the raw model text
 
@@ -64,7 +67,8 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
             live.thinking = bool(thinking)
         spec = (sampling or {}).get(GRAMMAR_KEY)
         if not thinking and self.grammar_engine and (self.dialect.thinks_in_blocks or (
-                self.dialect.grammar_bans_thinking and isinstance(spec, dict))):
+                (self.dialect.grammar_bans_thinking or (force and self.dialect.closes_message_for_call))
+                and isinstance(spec, dict))):
             # the grammar guard lets a reply think only when the request does: it holds the reply from its first token
             # and never opens a thinking block. A reply of blocks without a grammar gets the one that only forbids
             # thinking
@@ -194,6 +198,7 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                     # answer now stops an engine that takes `stop_soon` at its own pace (see the pass below)
                     soft_stops = "stop_soon" in inspect.signature(self.engine.generate).parameters
                     closed_early = False                # the thinking was already closed once
+                    thinking_closed, reopen_closes = False, 0
                     quoted, quoted_n, marker = False, 0, ""   # the answer ended inside a quote: its marker is text
                     pt_settled = False                  # the engine's PT line was applied to the total cap
                     watch = ThinkWatch()
@@ -219,7 +224,7 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                             budget_ready = True
                         cap = max_new - n
                         may_think = parser.state == "reasoning" or (
-                            thinking and parser.state == "between" and thought == 0 and not answered)
+                            thinking and parser.state in UNOPENED and not thinking_n and not answered)
                         capped = bool(budget) and may_think and budget - thought < cap
                         if capped:
                             cap = max(1, budget - thought)
@@ -259,6 +264,7 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                         resumed = False                 # stopped for answer now, but not at a point to close: go on
                         ended_thinking = False          # the turn ended inside the thinking
                         opens = False                   # the thinking is over: write the forced call's opening
+                        forced_answer_lead = None       # overrides answer_lead_for(tools) when reopened thinking is closed
                         try:
                             # a held-back tool argument can leave the stream silent for long: ping after a quiet spell
                             last_out = time.monotonic()
@@ -288,8 +294,12 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                                         n -= 1              # the end token is not part of the reply
                                         ended_thinking = True
                                         break
-                                    if (force and self.dialect.thinks_in_blocks and not parser.buf
-                                            and not detok.pending() and parser.state in ("between", "content")):
+                                    if (force and not detok.pending()
+                                            and ((self.dialect.thinks_in_blocks and not parser.buf
+                                                  and parser.state in ("between", "content"))
+                                                 or (self.dialect.closes_message_for_call
+                                                     and ((parser.state == "content" and not parser.buf)
+                                                          or parser.state == "header")))):
                                         n -= 1              # the end token is not part of the reply
                                         opens = True
                                         break
@@ -363,6 +373,14 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                                             wrap = reopened = True   # a second thinking block with nothing said: close it, write the call
                                             break
                                         was_thinking = True
+                                if (thinking_closed and reopen_closes < 2 and parser.state == "reasoning"
+                                        and not parser.buf and not detok.pending()
+                                        and self.dialect.answer_lead_for(None) != self.dialect.answer_lead_for(tools)):
+                                    wrap = looped = True
+                                    loop_reason = "reopened after closing"
+                                    forced_answer_lead = self.dialect.answer_lead_for(None)
+                                    reopen_closes += 1
+                                    break
                                 if one_call and any(ev.kind == "tool_call" for ev in evs):
                                     finish = "stop"         # no second call after a forced one
                                     break
@@ -393,7 +411,7 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                                 if live is not None:
                                     live.state = "thinking" if (
                                         parser.state == "reasoning"
-                                        or (thinking and parser.state == "between" and not answered)) else "answering"
+                                        or (thinking and parser.state in UNOPENED and not answered)) else "answering"
                                     if live.answer_now.is_set() and parser.state == "reasoning":
                                         if soft is not None:
                                             soft.set()      # the close follows the engine's last token
@@ -523,13 +541,16 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                         forced_here = bool(force) and (ended_thinking or wrap)
                         if ended_thinking:
                             closed_early = True
+                            thinking_closed = True
                         elif wrap:
                             budget = None
+                            thinking_closed = True
+                        lead = forced_answer_lead if forced_answer_lead is not None else self.dialect.answer_lead_for(tools)
                         extra, close_n, force, stop = self._continuation(
                             ended_thinking=ended_thinking, wrap=wrap, resumed=resumed, quoted=quoted, force=force,
                             room_left=room_left, parser=parser, tail=tail, n=n, thought=thought, thinking_n=thinking_n,
                             looped=looped, asked=asked, reopened=reopened, loop_reason=loop_reason, run_n=watch.run_n,
-                            marker=marker)
+                            marker=marker, answer_lead=lead)
                         if stop == "stop":
                             finish = "stop"
                             break
@@ -555,7 +576,7 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                         if live is not None:
                             live.state = "thinking" if (
                                 parser.state == "reasoning"
-                                or (thinking and parser.state == "between" and not answered)) else "answering"
+                                or (thinking and parser.state in UNOPENED and not answered)) else "answering"
                         if stops is not None and stops.hit is not None:
                             finish = "stop"
                             break
@@ -569,6 +590,8 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceTurn
                                 gprompt0 = gprompt0 if gprompt0 is not None else base_len
                             elif opens or forced_here:
                                 gprompt0 = base_len + len(seg) + close_n
+                                if self.dialect.closes_message_for_call and isinstance((sampling or {}).get(GRAMMAR_KEY), dict):
+                                    sampling = {**(sampling or {}), GRAMMAR_KEY: dict(sampling[GRAMMAR_KEY], think=False)}
                             else:
                                 gprompt0 = None
                             if gprompt0 is not None and 0 < gprompt0 < len(prompt):

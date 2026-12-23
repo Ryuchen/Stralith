@@ -90,7 +90,9 @@ int main(int argc, char** argv) {
 
         // The planner's view against the card's.  A plan that does not fit in what is actually FREE is the
         // failure this print exists to make visible at startup rather than at token 4000.
-        const auto plan = stralith::plan::make_plan(20480, stralith::plan::Geometry{}, stralith::plan::Costs{});
+        stralith::plan::Costs costs;
+        costs.state_bytes = stralith::plan::state_bytes(stralith::plan::Geometry{});
+        const auto plan = stralith::plan::make_plan(20480, stralith::plan::Geometry{}, costs);
         std::printf("\n%s", stralith::plan::to_string(plan).c_str());
         std::printf("  card free           %s\n", human(d.free_bytes).c_str());
         std::printf("  plan + KV vs free   %s\n",

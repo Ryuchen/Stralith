@@ -89,10 +89,14 @@ pub enum Kind {
     Prefill,
     Vision,
     Gpu,
+    GpuShare,
     Relaxed,
+    Text,
+    Pair,
+    ControlScaled,
+    CvecDir,
 }
 use Kind::*;
-const POS: Kind = Int(1, i32::MAX as i64);
 const COUNT: Kind = Int(0, i32::MAX as i64);
 #[derive(Clone, Copy)]
 pub struct Field {
@@ -143,7 +147,7 @@ pub const FIELDS: [&[Field]; 5] = [
             "script-filter",
             "文字过滤",
             "",
-            Choice(&["off", "auto", "ban-cjk"]),
+            Choice(&["off", "auto", "ban-cjk", "ban-latin"]),
         ),
         field(
             "vision",
@@ -159,13 +163,13 @@ pub const FIELDS: [&[Field]; 5] = [
         ),
     ],
     &[
-        field("max-context", "上下文上限", "tokens", POS),
+        field("max-context", "上下文上限", "tokens", Int(1, 2_147_483_639)),
         field("max-running", "并发槽位", "1 至 64", Int(1, 64)),
         field(
             "kv",
             "KV 缓存精度",
             "按模型支持情况选择",
-            Choice(&["fp16", "int8", "nvfp4", "q4_0", "k8v4", "k8v5", "fp8"]),
+            Choice(&["fp16", "int8", "nvfp4", "k8v4", "k8v5"]),
         ),
         field("kv-pool", "共享 KV 池", "", Flag),
         field("kv-resident", "常驻 KV 单元", "0 为全部常驻", COUNT),
@@ -173,10 +177,88 @@ pub const FIELDS: [&[Field]; 5] = [
         field("prompt-cache", "提示缓存数量", "", COUNT),
         field("prompt-cache-every", "检查点间隔", "tokens", COUNT),
         field("prompt-cache-root", "首轮缓存阈值", "tokens", COUNT),
+        field(
+            "turn-token",
+            "轮次起始 token",
+            "默认使用模型定义",
+            Int(-1, i32::MAX as i64),
+        ),
+        field(
+            "tail-role-token",
+            "尾部角色 token",
+            "-1 关闭",
+            Int(-1, i32::MAX as i64),
+        ),
+        field(
+            "image-pad-id",
+            "图像占位 token",
+            "-1 使用模型定义",
+            Int(-1, i32::MAX as i64),
+        ),
+        field(
+            "conversation-cache-mib",
+            "对话缓存上限",
+            "MiB，0 关闭",
+            COUNT,
+        ),
+        field(
+            "conversation-cache-prefault-mib",
+            "对话缓存预取",
+            "MiB，0 关闭",
+            COUNT,
+        ),
+        field("conversation-cache-slots", "静默对话槽位数", "", COUNT),
+        field(
+            "conversation-cache-min-free-mib",
+            "缓存最低空闲内存",
+            "MiB",
+            COUNT,
+        ),
+        field(
+            "conversation-cache-min-tokens",
+            "最小缓存 tokens",
+            "",
+            COUNT,
+        ),
+        field(
+            "conversation-cache-disk-min-tokens",
+            "磁盘缓存最小 tokens",
+            "0 不限制",
+            COUNT,
+        ),
+        field(
+            "conversation-cache-disk-mib",
+            "磁盘对话缓存",
+            "MiB，0 关闭",
+            COUNT,
+        ),
+        field(
+            "conversation-cache-disk-queue-mib",
+            "磁盘写入队列",
+            "MiB",
+            COUNT,
+        ),
+        field(
+            "conversation-cache-eviction",
+            "对话缓存淘汰策略",
+            "",
+            Choice(&["lru", "value"]),
+        ),
+        field(
+            "conversation-cache-dir",
+            "磁盘缓存目录",
+            "留空使用模型目录",
+            Text,
+        ),
     ],
     &[
         field("gpu", "GPU 编号", "例如 0、0,1 或 all", Gpu),
-        field("pool-workers", "CPU 工作线程", "", POS),
+        field(
+            "pool-workers",
+            "CPU 工作线程",
+            "0 自动",
+            Int(0, i32::MAX as i64),
+        ),
         field("vram-reserve-mib", "预留显存", "MiB", COUNT),
         field("ram-reserve-mib", "预留内存", "MiB", COUNT),
         field(
@@ -195,7 +277,65 @@ pub const FIELDS: [&[Field]; 5] = [
             "",
             Choice(&["mtp", "dflash2", "dmtp"]),
         ),
-        field("spec", "推测解码窗口", "0 或 1 关闭", COUNT),
+        field("spec", "推测解码窗口", "0 或 1 关闭", Int(0, 256)),
+        field(
+            "gpu-mode",
+            "多 GPU 模式",
+            "peer 或 split",
+            Choice(&["peer", "split"]),
+        ),
+        field("gpu-share", "GPU 份额", "例如 3,1", GpuShare),
+        field("mtp-window", "MTP 窗口", "cells，0 为全部", COUNT),
+        field("mtp-max-t", "MTP 最大窗口", "0 跟随 --spec", COUNT),
+        field("suffix-draft", "后缀草稿长度", "tokens，0 关闭", COUNT),
+        field(
+            "dmtp-weights",
+            "DMTP 权重格式",
+            "",
+            Choice(&["bf16", "nvfp4"]),
+        ),
+        field(
+            "more-samplers",
+            "更多采样器",
+            "on 或 off",
+            Choice(&["on", "off"]),
+        ),
+        field("vram-elastic", "弹性显存", "", Flag),
+        field(
+            "vram-segment-mib",
+            "显存分段大小",
+            "MiB，至少 64",
+            Int(64, i32::MAX as i64),
+        ),
+        field("expert-profile", "专家配置", "专家放置配置文件", Text),
+        field("expert-profile-save", "保存专家配置", "文件路径", Text),
+        field(
+            "expert-profile-save-every",
+            "保存间隔",
+            "分钟，0 仅退出时",
+            Float,
+        ),
+        field("peer-exclusive", "peer 独占专家", "", Flag),
+        field("peer-reserve-mib", "peer 预留显存", "MiB", COUNT),
+        field("adapt-every", "自适应周期", "窗口数，0 关闭", COUNT),
+        field("adapt-decay", "自适应衰减", "(0, 1]", Float),
+        field("adapt-swaps", "自适应交换数", "0 关闭", COUNT),
+        field(
+            "peer-adapt-swaps",
+            "peer 自适应交换数",
+            "-1 跟随主卡",
+            Int(-1, i32::MAX as i64),
+        ),
+        field(
+            "pool-affinity",
+            "CPU 池亲和性",
+            "",
+            Choice(&["auto", "p-cores", "all"]),
+        ),
+        field("mmap-experts", "专家文件映射", "", Flag),
+        field("shared-expert-arena", "共享专家映射文件", "文件路径", Text),
+        field("resident-cpu-experts", "RAM 专家副本", "", Flag),
+        field("resident-experts", "常驻专家模式", "", Flag),
     ],
     &[
         field("stall-seconds", "无响应超时", "秒", COUNT),
@@ -208,8 +348,43 @@ pub const FIELDS: [&[Field]; 5] = [
         field("route-prior", "路由先验", "", Flag),
         field("route-tail-skip", "跳过尾部专家", "", Flag),
         field("ple-io", "PLE 读取方式", "", Choice(&["direct", "ram"])),
-        field("ple-inflight", "PLE 并发读取数", "", POS),
+        field("ple-inflight", "PLE 并发读取数", "", Int(1, 1024)),
         field("ple-row-cache", "PLE 行缓存", "行", COUNT),
+        field(
+            "vision-external",
+            "外部视觉编码器",
+            "使用 stralith-vision",
+            Flag,
+        ),
+        field(
+            "rope-scaling",
+            "RoPE 缩放",
+            "none / linear / yarn",
+            Choice(&["none", "linear", "yarn"]),
+        ),
+        field("rope-scale", "RoPE 缩放因子", "linear/yarn 的因子", Float),
+        field("rope-freq-base", "RoPE 频率基数", "0 为模型默认", Float),
+        field("rope-freq-scale", "RoPE 频率缩放", "0 自动", Float),
+        field("yarn-orig-ctx", "YaRN 原始上下文", "0 为模型默认", Float),
+        field("yarn-ext-factor", "YaRN 外推因子", "", Float),
+        field("yarn-attn-factor", "YaRN 注意力因子", "", Float),
+        field("yarn-beta-fast", "YaRN beta fast", "", Float),
+        field("yarn-beta-slow", "YaRN beta slow", "", Float),
+        field("control-vector", "控制向量", "文件路径", Text),
+        field(
+            "control-vector-scaled",
+            "控制向量与缩放",
+            "FILE:SCALE[,...]",
+            ControlScaled,
+        ),
+        field(
+            "control-vector-layer-range",
+            "控制向量层范围",
+            "A B 或 [A,B]",
+            Pair,
+        ),
+        field("cvec-mode", "控制向量模式", "", Choice(&["add", "project"])),
+        field("cvec-dir", "控制向量方向", "per-layer 或 single:L", CvecDir),
     ],
 ];
 
@@ -256,10 +431,77 @@ impl Field {
                 Ok(s.into())
             }
             Gpu => {
+                if s == "all" {
+                    return Ok(s.into());
+                }
+                let mut ids = Vec::new();
+                for n in s.split(',') {
+                    let id = n
+                        .trim()
+                        .parse::<u32>()
+                        .context("请用英文逗号分隔 GPU 编号")?;
+                    ensure!(!ids.contains(&id), "GPU 编号不能重复");
+                    ids.push(id);
+                }
+                ensure!(!ids.is_empty() && ids.len() <= 8, "最多 8 个 GPU 编号");
+                Ok(s.into())
+            }
+            GpuShare => {
+                let weights: Vec<&str> = s.split(',').map(str::trim).collect();
                 ensure!(
-                    s == "all" || s.split(',').all(|n| n.parse::<u32>().is_ok()),
-                    "请用英文逗号分隔 GPU 编号"
+                    (2..=8).contains(&weights.len())
+                        && weights
+                            .iter()
+                            .all(|n| n.parse::<f64>().is_ok_and(|v| v.is_finite() && v > 0.0)),
+                    "请填写 2 至 8 个以英文逗号分隔的正数份额，例如 3,1"
                 );
+                Ok(s.into())
+            }
+            Text => {
+                ensure!(!s.is_empty(), "请输入取值");
+                Ok(s.into())
+            }
+            Pair => {
+                let clean = s.trim().trim_start_matches('[').trim_end_matches(']');
+                let values: Vec<&str> = clean
+                    .split(|c: char| c == ',' || c.is_whitespace())
+                    .filter(|v| !v.is_empty())
+                    .collect();
+                ensure!(values.len() == 2, "请输入两个整数，例如 1 39");
+                let a = values[0].parse::<i64>().context("请输入整数")?;
+                let b = values[1].parse::<i64>().context("请输入整数")?;
+                ensure!(
+                    (i32::MIN as i64..=i32::MAX as i64).contains(&a)
+                        && (i32::MIN as i64..=i32::MAX as i64).contains(&b),
+                    "超出 int32 范围"
+                );
+                ensure!(a <= 0 || b <= 0 || a <= b, "起始层不能大于结束层");
+                Ok(serde_json::json!([a, b]))
+            }
+            ControlScaled => {
+                ensure!(!s.is_empty(), "请输入 FILE:SCALE");
+                for item in s.split(',') {
+                    let item = item.trim();
+                    let colon = item.rfind(':').context("应为 FILE:SCALE")?;
+                    ensure!(colon > 0 && colon + 1 < item.len(), "应为 FILE:SCALE");
+                    let path = item[..colon].trim();
+                    let scale = item[colon + 1..]
+                        .trim()
+                        .parse::<f32>()
+                        .context("缩放值应为有限数字")?;
+                    ensure!(!path.is_empty() && scale.is_finite(), "应为 FILE:SCALE");
+                }
+                Ok(s.into())
+            }
+            CvecDir => {
+                if s == "per-layer" {
+                    return Ok(s.into());
+                }
+                let layer = s
+                    .strip_prefix("single:")
+                    .context("请输入 per-layer 或 single:L")?;
+                let layer = layer.parse::<i64>().context("层号应为整数")?;
+                ensure!((0..=i32::MAX as i64).contains(&layer), "层号超出范围");
                 Ok(s.into())
             }
             Relaxed if matches!(s, "false" | "true") => Ok((s == "true").into()),
@@ -267,14 +509,36 @@ impl Field {
                 let v = s.parse::<f64>().context("请输入数字")?;
                 ensure!(v.is_finite(), "请输入有限数值");
                 match self.key {
-                    "temperature" => ensure!(v >= 0., "不能小于 0"),
-                    "top-p" | "relaxed-drafting" => {
+                    "temperature" => {
+                        ensure!(v >= 0., "不能小于 0");
+                        ensure!(v <= f32::MAX as f64, "不能超出 float32 范围");
+                    }
+                    "top-p" => {
+                        ensure!(v > 0. && v <= 1., "应大于 0 且不超过 1");
+                        ensure!((v as f32) > 0.0, "数值过小，超出 float32 范围");
+                    }
+                    "relaxed-drafting" => {
                         ensure!(v > 0. && v <= 1., "应大于 0 且不超过 1")
                     }
                     "min-p" | "prefill-cpu-share" => {
                         ensure!((0.0..=1.0).contains(&v), "允许范围为 0 至 1")
                     }
-                    "repetition-penalty" | "resident-budget-gib" => ensure!(v > 0., "应大于 0"),
+                    "repetition-penalty" => ensure!(v > 0., "应大于 0"),
+                    "resident-budget-gib" => ensure!(
+                        v > 0. && v <= (u64::MAX >> 30) as f64,
+                        "应大于 0 且不超过 17179869183"
+                    ),
+                    "adapt-decay" => ensure!(v > 0. && v <= 1., "应大于 0 且不超过 1"),
+                    "expert-profile-save-every" => ensure!(v >= 0., "不能小于 0"),
+                    "rope-scale" | "yarn-orig-ctx" => {
+                        ensure!(v == 0. || v >= 1., "应为 0 或不小于 1")
+                    }
+                    "rope-freq-base" => ensure!(v == 0. || v > 1., "应为 0 或大于 1"),
+                    "rope-freq-scale" => ensure!(v >= 0., "不能小于 0"),
+                    "yarn-ext-factor" => ensure!(v >= -1., "不能小于 -1"),
+                    "yarn-attn-factor" | "yarn-beta-fast" | "yarn-beta-slow" => {
+                        ensure!(v > 0., "应大于 0")
+                    }
                     _ => {}
                 }
                 Ok(v.into())
@@ -375,6 +639,40 @@ impl Profile {
                 !matches!(effective("kv").as_str(), Some("k8v4" | "k8v5" | "nvfp4")),
                 "此 KV 精度不支持流式缓存，请将常驻 KV 单元设为 0"
             );
+        }
+        if changes
+            .iter()
+            .any(|(k, _)| matches!(*k, "gpu" | "gpu-mode" | "gpu-share"))
+        {
+            let gpu = display(effective("gpu"));
+            let mode = display(effective("gpu-mode"));
+            let share = display(effective("gpu-share"));
+            if gpu != "all" {
+                let count = if gpu.is_empty() {
+                    1
+                } else {
+                    gpu.split(',').filter(|s| !s.trim().is_empty()).count()
+                };
+                if count == 1 {
+                    ensure!(mode.is_empty(), "单 GPU 不能设置 gpu-mode");
+                    ensure!(share.is_empty(), "单 GPU 不能设置 gpu-share");
+                } else {
+                    ensure!(!mode.is_empty(), "多个 GPU 需要选择 gpu-mode");
+                    ensure!(count <= 8, "最多 8 个 GPU 编号");
+                    if mode == "peer" {
+                        ensure!(count <= 4, "gpu-mode peer 最多支持 4 个 GPU");
+                    }
+                    if mode == "split" {
+                        ensure!(count <= 8, "gpu-mode split 最多支持 8 个 GPU");
+                    }
+                    if !share.is_empty() {
+                        ensure!(
+                            share.split(',').count() == count,
+                            "GPU 份额数量必须与 GPU 数量一致"
+                        );
+                    }
+                }
+            }
         }
         ensure!(
             !self.path.symlink_metadata()?.file_type().is_symlink(),

@@ -241,11 +241,13 @@ public:
     virtual std::pair<int, int> routed_experts() const { return {0, 0}; }
     /// The windows reqs[0..n) of the distinct sessions[0..n) (sessions of one model, this one among them) as one batch, the
     /// model's weights read once: each session ends as after its own decode_window(reqs[i]). The windows' rows total at most
-    /// batch_rows().
+    /// batch_rows(). A model that batches overrides this: the default does one window, since a sequential fallback could
+    /// refuse partway and leave earlier sessions changed.
     virtual Result decode_batch(ModelSession* const* sessions, const DecodeRequest* reqs, int n) {
-        for (int i = 0; i < n; ++i)
-            if (Result r = sessions[i]->decode_window(reqs[i]); !r.ok()) return r;
-        return {};
+        if (n == 1) return sessions[0]->decode_window(reqs[0]);
+        (void) sessions;
+        (void) reqs;
+        return {Status::NotImplemented, "this model has no atomic batched decode"};
     }
     /// True when this session's decode_batch can overlap two disjoint microbatches across a 2-card layer split:
     /// decode_batch_stage0 runs on card 0 (main thread) while decode_batch_stage1 of an earlier microbatch runs

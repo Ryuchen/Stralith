@@ -322,7 +322,7 @@ std::string sha256_hex(const std::string& data) {
         0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
     uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
     std::string m = data;
-    m += (char) 0x80;
+    m += (char) -128;
     while (m.size() % 64 != 56) m += (char) 0;
     const uint64_t bits = (uint64_t) data.size() * 8;
     for (int i = 7; i >= 0; --i) m += (char) ((bits >> (8 * i)) & 0xff);

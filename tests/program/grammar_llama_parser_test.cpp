@@ -88,14 +88,14 @@ static void verify_parsing(const char *grammar_bytes, const std::vector<std::pai
         }
         fprintf(stderr, "    }, {\n");
         for (size_t i_rule = 0; i_rule < parsed_grammar.rules.size(); i_rule++) {
-            fprintf(stderr, "        // %s (index %zu)\n", symbol_names[i_rule].c_str(), i_rule);
+            fprintf(stderr, "        // %s (index %zu)\n", symbol_names[(uint32_t) i_rule].c_str(), i_rule);
             auto & rule = parsed_grammar.rules[i_rule];
             for (uint32_t i = 0; i < rule.size(); i++) {
                 std::string rule_str;
                 fprintf(stderr, "        {%s, ", type_str(rule[i].type));
                 if (rule[i].type == LLAMA_GRETYPE_CHAR || rule[i].type == LLAMA_GRETYPE_CHAR_ALT ||
                     rule[i].type == LLAMA_GRETYPE_CHAR_NOT || rule[i].type == LLAMA_GRETYPE_CHAR_RNG_UPPER) {
-                    char c = rule[i].value;
+                    char c = (char) rule[i].value;
                     if (c == '\n') {
                         fprintf(stderr, "'\\n'");
                     } else if (c == '\t') {

@@ -358,7 +358,8 @@ int row_bound_check() {
     std::mt19937 rng(5);
     std::normal_distribution<double> nd(0.0, 1.0);
     for (auto& v : want) v = nd(rng);
-    std::vector<float> got(want.begin(), want.end());
+    std::vector<float> got(want.size());
+    for (size_t i = 0; i < want.size(); ++i) got[i] = (float) want[i];
     got[(size_t) H + 1000] += (float) (4 * kRowTol);   // 4 x the bound, against a mean magnitude near 0.8
     const Err e = err_of(got, want);
     const bool ok = e.rel < kRelTol && e.row > kRowTol;

@@ -28,7 +28,7 @@ PCIE = re.compile(r"[1-9](\.0)? x(1|2|4|8|16|32)")
 PLACEHOLDER = "YOUR_NAME"
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 SYSTEMS = ("Linux", "Windows", "WSL2")
-MODELS = ("Qwen3.8-Flash-Next", "Qwen4-35B-A3B")   # the model names of src/models/registry_table.cpp (tools/test_model_registry.py compares)
+MODELS = ("Qwen3.8-Flash-Next", "Qwen4-35B-A3B", "Nemotron-Labs-Cascade-3-30B-A3B", "Muse-Glimmer-1.5-30B")   # the model names of src/models/registry_table.cpp (tools/test_model_registry.py compares)
 KV_FORMATS = ("fp16", "int8", "nvfp4", "q4_0", "k8v4", "k8v5", "fp8+fp4", "fp8")  # the cache formats the engine reports (DeepSeek --kv fp8 is fp8+fp4)
 
 

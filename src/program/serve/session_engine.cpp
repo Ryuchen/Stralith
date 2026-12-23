@@ -1,6 +1,7 @@
 // src/program/serve/session_engine.cpp - the session server's start: its model and slots, the info lines, the memory
 // commands, and run_session.
 #include "session_runtime.hpp"
+#include "stralith/program/ids.hpp"
 
 namespace stralith::program::serve {
 
@@ -52,7 +53,7 @@ int SessionRuntime::init_before_input() {
         std::vector<uint8_t> vj, tj;
         std::string gerr;
         stralith::program::grammar::PackVocab pv;
-        std::vector<int32_t> ends(o.eos_ids.begin(), o.eos_ids.end());
+        std::vector<int32_t> ends = stralith::program::narrow_ids(o.eos_ids);
         if (!stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, gerr) ||
             !stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, gerr) ||
             !stralith::program::grammar::vocab_from_pack(std::string_view((const char*) vj.data(), vj.size()),
@@ -72,7 +73,7 @@ int SessionRuntime::init_before_input() {
             std::string serr;
             std::vector<std::string> bytes;
             stralith::program::grammar::PackVocab markers;
-            std::vector<int32_t> ends(o.eos_ids.begin(), o.eos_ids.end());
+            std::vector<int32_t> ends = stralith::program::narrow_ids(o.eos_ids);
             if (stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, serr) &&
                 stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, serr) &&
                 stralith::program::grammar::decode_pack_bytes(std::string_view((const char*) vj.data(), vj.size()),

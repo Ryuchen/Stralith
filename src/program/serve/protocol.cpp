@@ -281,7 +281,9 @@ int Runtime::init_protocol() {
         std::vector<uint8_t> vj, mj, tj, cj;
         std::string terr;
         if (stralith::core::read_range(model_file.range("tokenizer/vocab.json"), vj, terr) &&
-            stralith::core::read_range(model_file.range("tokenizer/merges.txt"), mj, terr) &&
+            // ModelFile::read() accepts a present zero-byte section (a BPE vocabulary with no merges); range() reads an
+            // empty section as absent. The section must still exist.
+            model_file.read("tokenizer/merges.txt", mj, terr) &&
             stralith::core::read_range(model_file.range("tokenizer/token_type.json"), tj, terr) &&
             stralith::core::read_range(model_file.range("tokenizer/tokenizer.json"), cj, terr) &&
             [&] {   // the pre-tokenizer the pack's tokenizer.json names (the adapter's first one when it lists none)

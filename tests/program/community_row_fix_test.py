@@ -223,7 +223,7 @@ with tempfile.TemporaryDirectory() as d:
         ("numbers and notes", edit(decode_tps=1.5, prefill_16k_tps=2.5, date="2026-11-01", commit="def5678", notes="n"), True),
         ("link figures", gpu(0, pcie="4.0 x8", h2d_gbps=1.5, sm_mhz=2400, mem_mhz=12000), True), ("ram_gbps", edit(ram_gbps=1.5), True),
         ("cpu missing", drop("cpu", "ram_gbps"), True),
-        ("submitter", edit(submitter="other"), False), ("model", edit(model="DeepSeek-V4.1-Flash"), False), ("quant", edit(quant="IQ4_XS"), False),
+        ("submitter", edit(submitter="other"), False), ("model", edit(model="Qwen4-35B-A3B"), False), ("quant", edit(quant="IQ4_XS"), False),
         ("gpu power", gpu(0, power_w=401), False), ("gpu vram", gpu(1, vram_gib=17), False), ("gpu name", gpu(1, name="RTX 5070"), False),
         ("gpu order", lambda r: r["gpus"].reverse(), False),
         ("one gpu fewer", edit(gpus=row()["gpus"][:1], engine_args="--gpu 0 --max-context 8192 --kv int8"), False),
@@ -299,8 +299,7 @@ with tempfile.TemporaryDirectory() as d:
         put(c, r, "qwen3.8-flash-next/" + cb.row_id(r) + ".json")
         code, out = check(c)
         report(f"bad {key}={bad}", code == 1 and key in out, out)
-    for model, kv in (("Qwen3.8-Flash-Next", "int8"), ("Qwen3.8-27B", "int8"), ("DeepSeek-V4.1-Flash", "fp8+fp4"),
-                      ("Hy4-flash", "fp16"), ("Hy4-flash", "fp8"), ("Inkling-2-Mini", "fp16"), ("Inkling-2-Mini", "fp8")):
+    for model, kv in (("Qwen3.8-Flash-Next", "int8"), ("Qwen4-35B-A3B", "int8")):
         r = row()
         r["model"], r["kv"] = model, kv
         report(f"good {model}/{kv}", check(fresh(d, r))[0] == 0)

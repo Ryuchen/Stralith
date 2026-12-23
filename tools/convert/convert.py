@@ -18,6 +18,8 @@
     python3 tools/convert/convert.py --checkpoint INKLING2_DIR --out MODEL.basalt [--dflash2 DFLASH2_DIR] [--trunk bf16] [--name NAME] [--workers N] [--force]
     python3 tools/convert/convert.py --checkpoint ERNIE55_DIR --out MODEL.basalt [--name NAME] [--workers N] [--force]
     python3 tools/convert/convert.py --checkpoint MISTRAL5_DIR --out MODEL.basalt [--no-vision] [--name NAME] [--workers N] [--force]
+    python3 tools/convert/convert.py --checkpoint NEMOTRON_H_DIR --out MODEL.basalt [--name NAME] [--workers N] [--force]
+    python3 tools/convert/convert.py --checkpoint MUSEGLIMMER_DIR --out MODEL.basalt [--drafter DFLASH2_DIR] [--name NAME] [--workers N] [--force]
     python3 tools/convert/convert.py --sections-from BASE.basalt --exl3 DIR --out MODEL.basalt [--dense-q8-0] [--ngram-from-base] \\
         [--name NAME] [--workers N] [--force]
 
@@ -37,6 +39,7 @@ Inputs
   --verify PACK      read PACK back against its source --gguf: every section's SHA-256, and every source tensor's
                      bytes (type, shape and SHA-256) at the place the pack's index and layout name; writes nothing.
                      A pack made with --nvfp4 is checked by repeating its roundings
+                     A Muse Glimmer pack is checked against its release: --verify PACK --checkpoint DIR [--drafter DIR]
   --dspark FILE|DIR  deepseek41 only: the drafter GGUF or the matching release directory with its mtp.* shards
   --mtp-source DIR   the draft layer's BF16 tensors from `mtp_fetch.py fetch --out DIR`; without it there is no drafter
   --mtp-dense FILE   a tuned `mtp/dense` section (raw bytes, same layout as the source; needs --mtp-source); the packs
@@ -103,6 +106,26 @@ From an ERNIE-5.5-Flash checkpoint (no --sections-from; tools/convert/checkpoint
                      kept bit for bit, 128x128 FP8 dense projections rounded once to Q8_0, embeddings and head BF16,
                      norms / mHC / sinks / routers F32. Attach the bundled DSpark drafter (`model.mtp.*`) afterwards
                      with tools/convert/dspark_ernie55_attach.py --checkpoint DIR --into MODEL.basalt.
+
+From a Nemotron-H checkpoint (no --sections-from; tools/convert/checkpoint_nemotron_h.py)
+  --checkpoint DIR   NVIDIA's BF16 Nemotron-Labs Cascade-3-30B-A3B checkpoint (config.json, model-NNNNN-of-NNNNN
+                     shards, tokenizer.json, tokenizer_config.json, chat_template.jinja, generation_config.json,
+                     README.md): the 23 MoE layers' 128 routed experts each rounded once from BF16 to NVFP4 blobs of
+                     [up | down] with the tail {s_up, s_up, s_down, 0} (`experts`, `experts.layout` nemotron_h v1);
+                     every other tensor BF16 as stored or F32 (norms, conv1d, Mamba2 1-D parameters, routing bias,
+                     ssm_a = -exp(A_log)); metadata, tokenizer (pre "nemotron_h"), chat template and chat protocol
+                     "nemotron" from DIR. The pack is `nemotron_h` with no dense pool, hc8, drafter or vision section:
+                     tools/convert/NEMOTRON_H_PACK.md is the tensor/section/meta contract.
+
+From Meta's Muse Glimmer 1.5 NVFP4 release (no --sections-from; tools/convert/checkpoint_museglimmer.py)
+  --checkpoint DIR   a Model Optimizer MIXED_PRECISION NVFP4 release (config.json model_type muse_glimmer, shards,
+                     tokenizer files, chat_template.jinja, generation_config.json, processor_config.json, README.md):
+                     NVFP4 matrices keep their codes/scales as NVFP4_PLANES, an attention layer's q, gate, k and v as
+                     one matrix; norms BF16; the vision tower, adapter and projection are included (v.*: MXFP8
+                     attention and fc2, NVFP4 fc1, the rest BF16); metadata and tokenizer from the release's files.
+                     The pack is `museglimmer`; tools/convert/MUSEGLIMMER_PACK.md is the contract.
+  --drafter DIR      Meta's DFlash 2 drafter for it (the -assistant release) as dflash.* tensors: NVFP4 projections as
+                     NVFP4_PLANES, the rest BF16; --verify takes the same --drafter DIR and compares every byte
 
 From an EXL3 checkpoint (--sections-from with --exl3)
   --exl3 DIR         an ExLlamaV3 EXL3 checkpoint of the model (config.json and the model-NNNNN-of-NNNNN shards). The
@@ -658,7 +681,8 @@ def main():
                     help="copy PACK with its Q8_0 dense projections requantized to Q6_K")
     ap.add_argument("--checkpoint", metavar="DIR",
                     help="an NVFP4, FP4-Local, or ERNIE-5.5 safetensors checkpoint: with --sections-from, the language model is read from it; "
-                         "with --requant-dense-q6k, the BF16 projections; alone, a whole qwen35, inkling2, or ernie55 pack")
+                         "with --requant-dense-q6k, the BF16 projections; alone, a whole qwen35, inkling2, ernie55, "
+                         "nemotron_h or Muse Glimmer 1.5 NVFP4 (with its vision tower and DFlash 2 drafter) pack")
     ap.add_argument("--dense-q8-0", action="store_true",
                     help="with --sections-from and --checkpoint or --exl3: Q8_0 projections instead of Q6_K")
     ap.add_argument("--stream-shards", action="store_true",
@@ -674,7 +698,8 @@ def main():
                     "DFlash2DraftModel safetensors and config.json) added as dflash.* tensors; with a gemma4 "
                     "--checkpoint: Google's assistant drafter added as assistant.* tensors; with --into a qwen4exp pack: "
                     "a DFlash 2 block drafter as the dflash2 section (its projections rounded to Q8_0); with --splice PACK and --out: "
-                         "that section in place of PACK's")
+                         "that section in place of PACK's; with a Muse Glimmer --checkpoint: Meta's DFlash 2 drafter for it "
+                         "(the -assistant release) added as dflash.* tensors")
     ap.add_argument("--dmtp", metavar="DIR", help="with --into a qwen4exp pack: the DMTP block drafter (a DFlash2DraftModel over hyper-connections with the T1 conditioner: model.safetensors and config.json) stored whole as dmtp; the pack's model must be one a published draft exists for")
     ap.add_argument("--dflash2", metavar="DIR", help="with an inkling2 --checkpoint: a DFlash 2 block drafter "
                     "(DFlash2DraftModel safetensors and config.json) embedded as dflash2.* tensors in place of dspark.*")
@@ -777,6 +802,17 @@ def main():
         ap.error("--dfly takes --into and --undo-dir, or --nvfp4")
     if a.dense_q6k and not a.nvfp4:
         ap.error("--dense-q6k needs --nvfp4")
+    if a.verify and a.checkpoint and not a.gguf:   # a pack built from a release: repeat its source checks
+        if checkpoint_model_type(Path(a.checkpoint)) != "muse_glimmer" or a.out or a.sections_from or a.dspark or a.dflash2:
+            ap.error("--verify with --checkpoint needs a Muse Glimmer release and takes only --workers (and --drafter)")
+        if a.drafter and not Path(a.drafter).is_dir():
+            ap.error(f"missing input: {a.drafter}")
+        try:
+            import verify_museglimmer
+            ok = verify_museglimmer.verify(a.verify, a.checkpoint, a.drafter)
+        except S.ConvertError as e:
+            die(str(e))
+        sys.exit(0 if ok else 1)
     if a.verify:
         if not a.gguf or a.out or a.sections_from or a.checkpoint or a.dspark or a.dflash2:
             ap.error("--verify takes --gguf and nothing else")
@@ -816,6 +852,8 @@ def main():
         D.build(a, Job, source_record)
         return
     if a.sections_from and a.checkpoint:
+        if Path(a.checkpoint).is_dir() and checkpoint_model_type(Path(a.checkpoint)) in ("nemotron_h", "muse_glimmer"):
+            ap.error("a nemotron_h or Muse Glimmer pack is built whole from its release: drop --sections-from")
         if a.gguf or a.mmproj or a.mtp_source or a.draft_vocab or a.dry_run or a.dflash2:
             ap.error("--checkpoint with --sections-from takes only --out, --name, --mtp-dense, --dense-q8-0, "
                      "--workers and --force")
@@ -843,6 +881,17 @@ def main():
             ap.error(f"missing input: {a.dflash2}")
         if not Path(a.checkpoint).is_dir():
             ap.error(f"missing input: {a.checkpoint}")
+        if checkpoint_model_type(Path(a.checkpoint)) == "muse_glimmer":
+            import checkpoint_museglimmer as MG
+            MG.build(a, Job, fingerprint, die)
+            return
+        if checkpoint_model_type(Path(a.checkpoint)) == "nemotron_h":
+            if a.drafter or a.dflash2 or a.head or a.trunk or a.experts_mxfp8 or a.mlp_nvfp4 or a.head_i8 \
+                    or a.dense_i8 or a.ple_q or a.expert_stats:
+                ap.error("a nemotron_h --checkpoint takes only --out, --name, --workers and --force")
+            import checkpoint_nemotron_h as NH
+            NH.build(a, Job, fingerprint, die)
+            return
         if a.experts_mxfp8 and not qwen4 and checkpoint_model_type(Path(a.checkpoint)) != "gemma4":
             ap.error("--experts-mxfp8 goes with a gemma4 or Qwen4 MoE checkpoint")
         if a.mlp_nvfp4 and checkpoint_model_type(Path(a.checkpoint)) not in ("gemma4", "gemma4_unified"):
@@ -913,6 +962,9 @@ def main():
         import inkling2_gguf as IG
         IG.build(a, Job, source_paths, export_tokenizer, fingerprint, die)
         return
+    if src_arch == "nemotron_h":
+        ap.error("a nemotron_h pack is built from the Hugging Face checkpoint, not a GGUF: "
+                 "convert.py --checkpoint DIR --out PACK.basalt (tools/convert/checkpoint_nemotron_h.py)")
     arch = A.for_architecture(src_arch)
     if arch.side_sections:
         a.name = a.name or arch.default_name(a.gguf[0], {}, bool(a.sections_from))

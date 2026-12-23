@@ -155,7 +155,7 @@ bool Prefill::Run::Chunk::Experts::Group::walk() {
                 if (group_gather && gg_nslots == 0) give_back(consumed);
             }
         }
-        release_to(m.g->n_expert);
+        release_to((int32_t) m.g->n_expert);
     }
     return true;
 }

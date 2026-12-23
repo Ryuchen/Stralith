@@ -2,6 +2,7 @@
 // and the one beside the slots' windows, parking, the slots' copies and the checkpoints.
 #include "card_kv.hpp"
 #include "session_runtime.hpp"
+#include "stralith/program/ids.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -428,7 +429,7 @@ bool SessionRuntime::checkpoint_at(int64_t to, ConvCheckpoint::Source source, co
     if (o.prompt_cache <= 0 || to < 1 || session().running_bytes() == 0) return true;
     ckd_finish();   // the save before this one lands first; one that failed has left the chain
     if (touch_check(to, source)) return true;
-    const std::vector<int32_t> ids(prompt.begin(), prompt.begin() + to);
+    const std::vector<int32_t> ids = stralith::program::narrow_ids(prompt.data(), (size_t) to);
     ConvCheckpoint c;
     if (!capture_check(session(), to, source, ids.data(), imgs_below(req_imgs, to), c)) {
         if (!state_refused) return false;

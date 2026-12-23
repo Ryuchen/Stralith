@@ -49,7 +49,7 @@ int main() {
     for (int round = 0; round < 3; ++round) {
         std::vector<std::vector<uint8_t>> dst;
         std::vector<FileReads::Blob> blobs;
-        for (size_t i = 0; i < sizeof(offs) / sizeof(offs[0]); ++i) dst.emplace_back(lens[i], 0);
+        for (size_t i = 0; i < sizeof(offs) / sizeof(offs[0]); ++i) dst.emplace_back((size_t) lens[i], (uint8_t) 0);
         for (size_t i = 0; i < dst.size(); ++i) blobs.push_back({offs[i], lens[i], dst[i].data()});
         reads.start(blobs);
         CHECK(reads.busy());
@@ -76,7 +76,7 @@ int main() {
         std::printf("file_reads_test: refills %s\n", around.unbuffered() ? "unbuffered" : "through the file cache");
         std::vector<std::vector<uint8_t>> dst;
         std::vector<FileReads::Blob> blobs;
-        for (size_t i = 0; i < sizeof(offs) / sizeof(offs[0]); ++i) dst.emplace_back(lens[i], 0);
+        for (size_t i = 0; i < sizeof(offs) / sizeof(offs[0]); ++i) dst.emplace_back((size_t) lens[i], (uint8_t) 0);
         for (size_t i = 0; i < dst.size(); ++i) blobs.push_back({offs[i], lens[i], dst[i].data()});
         around.start(blobs);
         CHECK(around.wait(err));

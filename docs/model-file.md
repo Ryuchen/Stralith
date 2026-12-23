@@ -59,3 +59,8 @@ EXL3 (converted from an ExLlamaV3 checkpoint): [Flash-Next EXL3 pack](model-file
 ## Qwen4-35B-A3B pack
 
 Sections, the calibrated experts and the int8 dense copy: [Qwen4-35B-A3B pack](model-file/qwen4-35b-a3b.md). The published pack: [Hugging Face](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt); how to run it: [guide](models/qwen4-35b-a3b.md).
+
+## Muse Glimmer 1.5 pack
+
+Sections, the NVFP4 bits as Meta stores them, the vision tower, the optional DFlash 2 drafter and the STQ pack variant:
+[Muse Glimmer 1.5 pack](model-file/museglimmer.md). How to run it: [guide](models/museglimmer.md).

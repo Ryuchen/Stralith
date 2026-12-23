@@ -135,7 +135,7 @@ inline void row_dot(const uint8_t* row, int nblocks, const block_q8_K* const* y,
         const uint8_t* blk = row + (size_t) i * Fmt<TY>::bytes;
         // E-2: the weight rows stream from DRAM (4 KB pages when large pages are refused): ask for the bytes a few
         // blocks ahead (the next row's start included) before the decode needs them
-        if (prefetch_ahead > 0) {
+        if constexpr (prefetch_ahead > 0) {
             const uint8_t* ahead = blk + (size_t) prefetch_ahead;
             _mm_prefetch((const char*) ahead, _MM_HINT_T0);
             _mm_prefetch((const char*) ahead + 64, _MM_HINT_T0);

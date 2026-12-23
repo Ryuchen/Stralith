@@ -495,7 +495,7 @@ class ServiceCore:
 
     def wrap_up_cost(self) -> int:
         """The tokens of the wrap-up the server writes when thinking reaches its budget."""
-        return len(self.tok.encode(self.dialect.reasoning_wrap_up + self.dialect.answer_lead, parse_special=True)) \
+        return len(self.tok.encode(self.dialect.reasoning_wrap_up + self.dialect.answer_lead_for(None), parse_special=True)) \
             if self.dialect.reasoning_wrap_up else 0
 
     def wrap_up_fits(self, max_new: int) -> bool:

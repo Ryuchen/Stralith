@@ -568,9 +568,9 @@ void pretok_cased(const char* text, size_t size, std::vector<size_t>& ends, cons
                 const uint32_t c = decode_cp(s, size, q, len);
                 return table[c] & kNumber ? q + len : 0;
             };
-            int take = 3;
+            int take = how.single_digits ? 1 : 3;
             // After the leading 1-3 digits all remaining groups in this run have length three.
-            if (how.right_digits && pos >= digit_end) {
+            if (how.right_digits && !how.single_digits && pos >= digit_end) {
                 digit_end = cur.next;
                 size_t run = 1;
                 while (size_t next = next_digit(digit_end)) {
@@ -656,6 +656,18 @@ void pretok_cased(const char* text, size_t size, std::vector<size_t>& ends, cons
         pos = cur.next;
         ends.push_back(pos);
     }
+}
+
+void pretok_nemotron_h(const char* text, size_t size, std::vector<size_t>& ends) {
+    // Nemotron-H keeps the cased-letter split's punctuation and whitespace rules but writes no contractions and splits
+    // every digit on its own (`\p{N}`), as its chat template's tokenizer.json Split regex does.
+    pretok_cased(text, size, ends, {false, false, true});
+}
+
+void pretok_museglimmer(const char* text, size_t size, std::vector<size_t>& ends) {
+    // Muse Glimmer's tokenizer.json Split regex is OpenAI's o200k expression (llama.cpp's GPT4O pre-type): the cased
+    // split with contractions and digits in groups of three from the left.
+    pretok_cased(text, size, ends, {true, false});
 }
 
 }  // namespace stralith::program::tokenizer

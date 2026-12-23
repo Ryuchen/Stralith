@@ -7,6 +7,7 @@
 #include "stralith/models/qwen4exp/kernels/dec_moe.hpp"
 #include "stralith/models/qwen4exp/shared_names.hpp"
 #include "../../../program/serve/session_engine.hpp"
+#include "stralith/program/ids.hpp"
 #include "session.hpp"
 
 namespace stralith::models::qwen4exp::serve {
@@ -365,7 +366,7 @@ int Engine::batch_check(stralith::model::Started& started) {
     }
     std::vector<stralith::model::ModelSession*> ss;
     for (const auto& s : started.sessions) ss.push_back(s.get());
-    const std::vector<int32_t> prompt(o.tokens.begin(), o.tokens.end());
+    const std::vector<int32_t> prompt = stralith::program::narrow_ids(o.tokens);
     stralith::model::BatchCheck bc;
     stralith::model::Result r = stralith::model::check_batch(ss.data(), (int) ss.size(), prompt, (int) std::max<int64_t>(o.max_new, 4), n_vocab, bc);
     if (std::string ce; r.ok() && !commit_settle(ce)) r = {stralith::model::Status::Error, ce};

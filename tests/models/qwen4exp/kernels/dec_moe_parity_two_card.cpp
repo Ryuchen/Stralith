@@ -101,7 +101,7 @@ void two_card_checks(LayerCase& c) {
                     G.ptr.push_back((unsigned long long) (dv[1].blob + (size_t) res1[ids[i]] * L.bytes));
                     G.start.push_back(e);
                     for (int j = i; j < n; ++j)
-                        if (ids[j] == ids[i]) { G.dst.push_back(j); G.tok.push_back(j / KK + 4); rows.push_back(j); ++e; }
+                        if (ids[j] == ids[i]) { G.dst.push_back(j); G.tok.push_back((int) (j / KK) + 4); rows.push_back(j); ++e; }
                 }
                 G.start.push_back(e);
                 G.upload();

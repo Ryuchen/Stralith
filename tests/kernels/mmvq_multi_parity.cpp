@@ -557,7 +557,7 @@ int q80_heads_section(cudaStream_t s) {
     std::normal_distribution<float> nd(0.f, 1.f);
     for (const Geom& g : geoms) {
         const std::size_t nodes = (std::size_t) g.n_out * g.heads;
-        const std::size_t wbytes = k::native_mmvq_weight_bytes(Q8_0, g.n_in, nodes);
+        const std::size_t wbytes = k::native_mmvq_weight_bytes(Q8_0, g.n_in, (int) nodes);
         const std::size_t row_bytes = wbytes / nodes;
         std::vector<uint8_t> w(wbytes);
         for (auto& v : w) v = (uint8_t) (rng() & 0xff);

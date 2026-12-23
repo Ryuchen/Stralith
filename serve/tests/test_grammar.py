@@ -562,5 +562,25 @@ class GrammarSpec(unittest.TestCase):
             grammar_spec(True, [TOOL], "sometimes", [TOOL], {"type": "json_schema", "json_schema": {"name": "s"}})
 
 
+class StrictToolsSurviveNormalisation(unittest.TestCase):
+    SCHEMA = {"type": "object", "properties": {"city": {"type": "string"}}, "additionalProperties": False}
+
+    def test_anthropic_tool_strict_is_kept_for_the_grammar(self):
+        from serve.frontend import anthropic_to_messages
+        raw = [{"name": "get_weather", "description": "weather", "input_schema": self.SCHEMA, "strict": True}]
+        req = {"model": "m", "max_tokens": 8, "messages": [{"role": "user", "content": "hi"}], "tools": raw}
+        _, tools, _ = anthropic_to_messages(req)
+        got = grammar_spec(False, tools, "auto", raw, None)
+        self.assertEqual(got["tools"][0]["function"]["parameters"], self.SCHEMA)
+
+    def test_responses_tool_strict_is_kept_for_the_grammar(self):
+        from serve.api.responses import request_tools
+        raw = [{"type": "function", "name": "get_weather", "description": "weather",
+                "parameters": self.SCHEMA, "strict": True}]
+        tools, _, _ = request_tools({"tools": raw})
+        got = grammar_spec(False, tools, "auto", raw, None)
+        self.assertEqual(got["tools"][0]["function"]["parameters"], self.SCHEMA)
+
+
 if __name__ == "__main__":
     unittest.main()

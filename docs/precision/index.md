@@ -9,6 +9,7 @@ Each model has one page for what it computes in and what each rounding costs. Th
   feedback, on the GPU), how to build one, and what it buys Qwen4-35B-A3B.
 - [Qwen4-35B-A3B](qwen4-35b-a3b.md): the pack's per-part formats, decode and prompt roundings, and quality against its BF16
   reference by kind.
+- [Muse Glimmer 1.5](museglimmer.md): the NVFP4 pack's roundings, the W4A4 prompt path, the static activation scales and the measured quality against BF16.
 - [How quality is measured](quality.md): the suite in brief, the lossy routing flags, greedy identity and wikitext KLD
   (its BF16 bases and reproduction commands).
 - [Quality suite](quality-suite.md): the quality measure. A stored BF16 reference on chat conversations, scored by KLD, top-1

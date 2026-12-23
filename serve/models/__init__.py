@@ -8,12 +8,14 @@ from serve import frontend
 
 
 CHAT_PROTOCOL_KEY = "tokenizer.chat_protocol"      # the pack's gguf_kv key naming the protocol its chat is written in
-PROTOCOL_PRETOKENIZERS = {"qwen4": "qwen4"}         # a pre-tokenizer only one chat protocol's models use -> that protocol
+# a pre-tokenizer only one chat protocol's models use -> that protocol
+PROTOCOL_PRETOKENIZERS = {"qwen4": "qwen4", "nemotron_h": "nemotron", "museglimmer": "museglimmer"}
 
 
 def chat_protocol(kv: dict) -> str | None:
     """The protocol a pack's chat is written in, from its gguf_kv: CHAT_PROTOCOL_KEY, else the one its pre-tokenizer
-    implies (a pack converted without the key: Qwen4's tokenizer is only Qwen4's)."""
+    implies (a pack converted without the key: Qwen4's, Nemotron-H's and Muse Glimmer's tokenizers are only their
+    own models')."""
     return kv.get(CHAT_PROTOCOL_KEY) or PROTOCOL_PRETOKENIZERS.get(kv.get("tokenizer.ggml.pre"))
 
 
@@ -24,6 +26,11 @@ class Dialect:
     reasoning_close = ""                    # closes thinking the model left open, or that repeats one token
     reasoning_wrap_up = ""                  # closes thinking that reached its budget: a short wrap-up, then the close
     answer_lead = ""                        # opens the next block after reasoning_close when no tool call is forced
+
+    def answer_lead_for(self, tools) -> str:
+        """What opens the answer after a forced thinking close (`answer_lead` by default; may vary with `tools`)."""
+        return self.answer_lead
+
     reasoning_ban = ""                      # token text banned via logit_bias after a forced close so thinking cannot reopen
     forced_call_ends_reply = False          # a named tool_choice ends the reply after its one call
     nothink_lead = ""                       # text between a no-thinking prompt and a forced call's opening
@@ -38,9 +45,11 @@ class Dialect:
     effort_turn = ""                        # a trailing turn that states the reasoning effort ("{}" for its text)
     marked_controls: tuple[str, ...] = ()   # control tokens the reply parser reads by id, as the Detokenizer's marks
     thinks_in_blocks = False                # its thinking is a block of its reply: the grammar is told when it is off
+    closes_message_for_call = False         # a reply of messages: a forced call after an open text message first closes it
     grammar_bans_thinking = False           # thinking off: a request's grammar is told, so its think tag never opens
     minimal_effort = False                  # the template has a `minimal` level (else minimal is thinking off)
     none_effort = False                     # the template has a `none` level that still opens a short thinking block
+    late_system = False                     # a system message after the first keeps its role (else it is sent as the user's)
     # what the model's template does with a conversation, as llama.cpp's /props `chat_template_caps` names it
     caps = {"supports_tool_calls": False, "supports_parallel_tool_calls": False, "supports_reasoning_effort": False,
             "supports_system_role": False, "supports_preserve_reasoning": False}
@@ -48,6 +57,10 @@ class Dialect:
     def control_mark(self, tag: str) -> str:
         """The mark the Detokenizer writes for `tag`, one of `marked_controls`."""
         return frontend.LITERAL_TAGS[tag]
+
+    def openai_to_messages(self, req: dict) -> tuple[list[dict], list[dict] | None, dict]:
+        """Parse Chat Completions input for both generation and /apply-template."""
+        return frontend.openai_to_messages(req, self.late_system)
 
     def template_kwargs(self, kwargs: dict) -> dict:
         """The frontend's template kwargs as this model's template names them: `preserve_reasoning` (keep earlier
@@ -57,6 +70,11 @@ class Dialect:
         out = dict(kwargs)
         out["preserve_thinking"] = out.pop("preserve_reasoning")
         return out
+
+    def format_kwargs(self, response_format) -> dict:
+        """Template kwargs for a request's JSON response format (the chat path's shape; None for text): none, unless
+        the model's prompt states the schema."""
+        return {}
 
     def effort_level(self, level):
         """The frontend's reasoning level (low, medium, high, max or a number) as this model's template takes it."""
@@ -83,6 +101,10 @@ class Dialect:
         prompt is rendered."""
         raise NotImplementedError
 
+    def image_ids(self, tok, pad: int, rows: int) -> list[int]:
+        """The prompt ids for one picture in place of its pad: by default its run of `rows` pads."""
+        return [pad] * rows
+
     def video_text(self, times: list[float], rows: int) -> str:
         """The prompt text for a video in place of video_marker: per two-frame group its time (seconds) and its run of
         `rows` video pads."""
@@ -96,7 +118,14 @@ class Dialect:
 def dialect_for(arch: str | None, template: str | None = None, protocol: str | None = None) -> Dialect:
     """The dialect of a model file's architecture; None (no file: the mock engine) is the plain chat-template one.
     The pack's chat `protocol` (its metadata, CHAT_PROTOCOL_KEY) says Qwen4's encoder, else the model's own chat
-    `template` does by what it writes."""
+    `template` does by what it writes. Nemotron-H and Muse Glimmer are selected by their architecture (or their own
+    protocol)."""
+    if arch in ("nemotron_h", "nemotron-h") or protocol == "nemotron":
+        from serve.models.nemotron import Nemotron
+        return Nemotron()
+    if arch == "museglimmer" or protocol == "museglimmer":
+        from serve.models.museglimmer import MuseGlimmer
+        return MuseGlimmer()
     if arch in ("qwen4exp", None):
         from serve.models.qwen import Qwen
         from serve.models.qwen4 import QWEN4_PROTOCOL, Qwen4, is_qwen4_template

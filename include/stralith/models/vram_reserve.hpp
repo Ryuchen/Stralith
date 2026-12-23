@@ -1,4 +1,4 @@
-// include/stralith/models/vram_reserve.hpp - qwen4exp's default `--vram-reserve-mib`, in one place.
+// include/stralith/models/vram_reserve.hpp - every model's default `--vram-reserve-mib`, in one place.
 //
 // The reserve is the VRAM the main card leaves free. A model that leaves its late allocations (graphs, scratch, a
 // window's buffers) out of its own memory plan covers them here; each entry says what its value is for. A value given
@@ -32,11 +32,16 @@ inline constexpr VramReserveDefault kQwen4A3bReserve = {
     "full card fails an allocation; a driver that pages device memory keeps qwen4exp's",
     "544 on Qwen4-35B-A3B (700 on Windows and WSL2, which page device memory), also lowered to 300 on a card with too few slots"};
 
+inline constexpr VramReserveDefault kMuseglimmerReserve = {
+    "museglimmer", 1024, 1024,
+    "the card's spare: the graphs and scratch allocated after the plan, and the vision modules' load",
+    "1 GiB on Muse Glimmer 1.5"};
+
 /// The reserve an unset value shrinks to on a card the default leaves too few expert slots (qwen4exp).
 inline constexpr int kQwen4expSmallCardReserveMib = 300;
 
 /// Every entry, in the order the docs row lists them.
 inline constexpr const VramReserveDefault* kVramReserveDefaults[] = {
-    &kQwen4expReserve, &kQwen4A3bReserve};
+    &kQwen4expReserve, &kQwen4A3bReserve, &kMuseglimmerReserve};
 
 }  // namespace stralith::models

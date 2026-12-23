@@ -373,6 +373,12 @@ class GpuPlanStartup(unittest.TestCase):
         self.assertEqual(self.out.getvalue(), "")
         self.assertEqual(self.err.getvalue(), "[server] error: gpu: no GPU is visible\n")
 
+    def test_listening_beyond_loopback_without_a_key_is_refused(self):
+        args = [*self.argv, "--host", "0.0.0.0", "--model", str(self.pack)]
+        with mock.patch.object(sys, "argv", args):
+            self.assertEqual(server.main(), 2)
+        self.assertIn("refusing to listen beyond this PC without an API key", self.err.getvalue())
+
     def test_dry_runs_are_not_forwarded_from_model_settings(self):
         config_path = self.pack.with_name("settings.json")
         config_path.write_text(json.dumps({"version": 2, "models": [{"model": self.pack.name, "gpu-plan": True}]}),

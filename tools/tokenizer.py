@@ -64,6 +64,9 @@ INKLING2_PATTERNS = [
     r"|\s+(?!\S)"
     r"|\s+",
 ]
+# `museglimmer` (Muse Glimmer 1.5): the release's tokenizer.json Split regex is the same OpenAI o200k expression as
+# `inkling2` (contractions, digits in groups of three from the left), with BPE `ignore_merges=true`; llama.cpp maps it
+# to LLAMA_VOCAB_PRE_TYPE_GPT4O as well, so the two pre-tokenizers share one pattern list.
 # `glm4` and `glm5` (GLM-4.6, GLM-5.x, whose GGUFs name either): ChatGLM 4's one regex, digit runs of up to three
 # (llama.cpp LLAMA_VOCAB_PRE_TYPE_CHATGLM4, which it also gives `ignore_merges`). Transcribed as it stands, letter
 # class `\p{L}` without the `\p{M}` of the qwen35 pattern.
@@ -88,12 +91,25 @@ MISTRAL5_PATTERNS = [
     r"|\s+(?!\S)"
     r"|\s+",
 ]
+# `nemotron_h` (Nemotron-Labs Cascade-3): the checkpoint's own tokenizer.json Split regex, verbatim: an o200k-style case
+# split, single digits, a `[\r\n/]*` punctuation suffix, no contractions. Its ByteLevel pre-tokenizer has
+# `use_regex=false`, so this one regex is the whole split; the model sets BPE `ignore_merges=true`.
+NEMOTRON_H_SPLIT = (
+    r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+"
+    r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*"
+    r"|\p{N}"
+    r"| ?[^\s\p{L}\p{N}]+[\r\n/]*"
+    r"|\s*[\r\n]+"
+    r"|\s+(?!\S)"
+    r"|\s+"
+)
 PRE_PATTERNS = {"joyai-llm": JOYAI_PATTERNS, "mistral5": MISTRAL5_PATTERNS, "hy_v4": JOYAI_PATTERNS, "inkling2": INKLING2_PATTERNS,
-                "glm4": GLM4_PATTERNS, "glm5": GLM4_PATTERNS}
-PRE_SOURCES = {"joyai-llm": "JOYAI_LLM", "mistral5": "TEKKEN", "hy_v4": "HY_V4", "inkling2": "GPT4O", "glm4": "CHATGLM4", "glm5": "CHATGLM4"}
+                "glm4": GLM4_PATTERNS, "glm5": GLM4_PATTERNS, "nemotron_h": [NEMOTRON_H_SPLIT], "museglimmer": INKLING2_PATTERNS}
+PRE_SOURCES = {"joyai-llm": "JOYAI_LLM", "mistral5": "TEKKEN", "hy_v4": "HY_V4", "inkling2": "GPT4O", "glm4": "CHATGLM4",
+               "glm5": "CHATGLM4", "nemotron_h": "NEMOTRON_H", "museglimmer": "GPT4O"}
 # pre-tokenizers whose checkpoint sets Hugging Face BPE's ignore_merges: a piece that is a vocabulary entry is that token
 # (llama.cpp sets ignore_merges for the same pre-types)
-IGNORE_MERGES = {"inkling2", "glm4", "glm5", "qwen4", "mistral5"}   # qwen4: the qwen35 split, tiktoken-encoded
+IGNORE_MERGES = {"inkling2", "glm4", "glm5", "qwen4", "mistral5", "nemotron_h", "museglimmer"}
 # SentencePiece-style BPE (its normalizer turns a space into U+2581, with byte fallback), as the engine's tokenizer runs it
 # for these models: a span between special tokens is one piece; a piece starts from its characters, each a one-character
 # entry or else its bytes' fallback tokens (<0xNN>, GGUF type 6), U+2581 read as a space; then the merges by rank

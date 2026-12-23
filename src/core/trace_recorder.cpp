@@ -30,7 +30,7 @@ std::string us3(uint64_t ns) {
 std::string dump_reason(const std::string& name) {
     if (name.rfind("stralith-trace-", 0) != 0 || name.size() <= 5 || name.compare(name.size() - 5, 5, ".json") != 0)
         return std::string();
-    size_t pos = 13;   // after the prefix: the ms, the pid and the seq fields lead the reason
+    size_t pos = 15;   // after "stralith-trace-": the ms, the pid and the seq fields lead the reason
     for (int field = 0; field < 3; ++field) {
         const size_t dash = name.find('-', pos);
         if (dash == std::string::npos) return std::string();

@@ -215,6 +215,67 @@ if(BUILD_TESTING)
 endif()
 endif()
 
+if(STRALITH_MODEL_NEMOTRON_H)
+# Nemotron-H (Nemotron-Labs-Cascade-3-30B-A3B): a hybrid Mamba2 / NoPE GQA / ReLU^2-MoE model run through the
+# LoadedModel + ModelSession seam.  Dense BF16/F32 tensors live on the card; the NVFP4 routed experts stay in the
+# mapped pack and the selected 6 blobs are staged per MoE layer.  The Mamba2 mixer core is the model's own kernels; the
+# Mamba2 CUDA path shares only `mamba2_reference.cpp`'s header declarations (no link dependency).
+add_library(model_nemotron_h STATIC
+  src/models/nemotron_h/adapter.cpp
+  src/models/nemotron_h/pack.cpp
+  src/models/nemotron_h/model.cpp
+  src/models/nemotron_h/session.cpp
+  src/models/nemotron_h/memory_plan.cpp
+  src/models/nemotron_h/kernels/glue.cu
+  src/models/nemotron_h/kernels/mamba2.cu)
+target_include_directories(model_nemotron_h PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/include
+  PRIVATE ${_gpu_include_directories})
+target_link_libraries(model_nemotron_h PUBLIC model tokenizer core kernels ${_gpu_runtime_target} warnings)
+if(BUILD_TESTING)
+  add_executable(nemotron_h_forward_test tests/models/nemotron_h/forward_test.cpp)
+  target_include_directories(nemotron_h_forward_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/include ${_gpu_include_directories})
+  target_link_libraries(nemotron_h_forward_test PRIVATE model_nemotron_h model_file ${_gpu_runtime_target})
+  target_compile_definitions(nemotron_h_forward_test PRIVATE NEMOTRON_H_SRC_DIR="${CMAKE_SOURCE_DIR}")
+  stralith_gpu_test(NAME nemotron_h_forward COMMAND nemotron_h_forward_test)
+  set_tests_properties(nemotron_h_forward PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+  # CPU-side: the relaxed NVFP4 width guard / layout strides and the adapter's description of the tiny pack
+  add_executable(nemotron_h_support_test tests/models/nemotron_h/support_test.cpp)
+  target_include_directories(nemotron_h_support_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/include ${_gpu_include_directories})
+  target_link_libraries(nemotron_h_support_test PRIVATE model_nemotron_h kernels ${_gpu_runtime_target})
+  target_compile_definitions(nemotron_h_support_test PRIVATE NEMOTRON_H_SRC_DIR="${CMAKE_SOURCE_DIR}")
+  stralith_cpu_test(NAME nemotron_h_support COMMAND nemotron_h_support_test)
+  set_tests_properties(nemotron_h_support PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+  # the adapter's flag gate (generation-size checks, one slot, fp16 KV only), no GPU work
+  add_executable(nemotron_h_flags_test tests/models/nemotron_h/flags_test.cpp)
+  target_include_directories(nemotron_h_flags_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(nemotron_h_flags_test PRIVATE model_nemotron_h ${_gpu_runtime_target})
+  stralith_cpu_test(NAME nemotron_h_flags COMMAND nemotron_h_flags_test)
+  # Mamba2 mixer core parity: the CPU reference checks + HF torch golden vectors (CPU-only target)
+  add_executable(nemotron_h_mamba2_parity_cpu tests/models/nemotron_h/mamba2_parity.cpp
+                 src/models/nemotron_h/kernels/mamba2_reference.cpp)
+  target_include_directories(nemotron_h_mamba2_parity_cpu PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/models/nemotron_h/kernels
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/models/nemotron_h)
+  stralith_cpu_test(NAME nemotron_h_mamba2_parity_cpu COMMAND nemotron_h_mamba2_parity_cpu)
+  set_tests_properties(nemotron_h_mamba2_parity_cpu PROPERTIES TIMEOUT 300)
+  # ... and the CUDA kernels against the same oracles (GPU target)
+  add_executable(nemotron_h_mamba2_parity_cuda tests/models/nemotron_h/mamba2_parity.cpp
+                 src/models/nemotron_h/kernels/mamba2_reference.cpp src/models/nemotron_h/kernels/mamba2.cu)
+  target_include_directories(nemotron_h_mamba2_parity_cuda PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/models/nemotron_h/kernels
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/models/nemotron_h ${_gpu_include_directories})
+  target_compile_definitions(nemotron_h_mamba2_parity_cuda PRIVATE MAMBA2_PARITY_CUDA)
+  target_link_libraries(nemotron_h_mamba2_parity_cuda PRIVATE ${_gpu_runtime_target})
+  stralith_gpu_test(NAME nemotron_h_mamba2_parity_cuda COMMAND nemotron_h_mamba2_parity_cuda)
+  set_tests_properties(nemotron_h_mamba2_parity_cuda PROPERTIES TIMEOUT 300)
+endif()
+endif()
+
+if(STRALITH_MODEL_MUSEGLIMMER)
+# Muse Glimmer 1.5 30B: a dense 52-layer gated-attention model whose projections are STQ-trellis NVFP4 on the card, run
+# through the LoadedModel + ModelSession seam, with its own kernels (attention, dense STQ, glue), vision encoder and
+# multi-card layer split. museglimmer.cmake holds the libraries and tests.
+include(src/models/museglimmer/museglimmer.cmake)
+endif()
+
 # The composition root links the built models and sees their ids (STRALITH_MODEL_<ARCH>) and the registration list.
 add_library(models STATIC src/models/builtin.cpp src/models/registry_table.cpp)
 target_include_directories(models PRIVATE ${CMAKE_BINARY_DIR}/generated)

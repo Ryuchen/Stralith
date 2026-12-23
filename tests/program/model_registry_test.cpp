@@ -64,6 +64,8 @@ int main(int argc, char** argv) {
     struct Shape { const char* model; const char* arch; const char* prefix; int layers, width, experts; const char* kv; };
     const Shape shapes[] = {
         {"Qwen4-35B-A3B", "qwen4exp", "qwen4exp", 40, 2048, 256, ""},      {"Qwen3.8-Flash-Next", "qwen4exp", "qwen4exp", 48, 2560, 512, ""},
+        {"Nemotron-Labs-Cascade-3-30B-A3B", "nemotron_h", "nemotron_h", 52, 2688, 128, "fp16"},
+        {"Muse-Glimmer-1.5-30B", "museglimmer", "museglimmer", 52, 6656, 0, ""},
     };
     stralith::models::register_model_table();
     size_t n = 0;

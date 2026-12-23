@@ -287,8 +287,13 @@ bool native_expert_supported(int gu_type, int d_type, int64_t n_embd, int64_t n_
 #undef MIX_OK
         default: break;
     }
+    // NVFP4 rows are 64-value blocks, and its grouped kernels derive the activation block count (n_embd / 32) and the
+    // row count (n_embd / 64, n_ff / 64) from the layout at run time, so its only width rule is that qg and qd's 64
+    // divide n_embd and n_ff (checked above).  The 256-value rule belongs to the other formats' fast paths and is not
+    // needed for NVFP4 (e.g. Nemotron-H's hidden 2688 x ff 1856 take the generic kernel path).
+    const bool nvfp4_rows = gu_type == 40 && d_type == 40 && n_embd % 64 == 0 && n_ff % 64 == 0;
     return mix && qg > 0 && qd > 0 && is_iq(gu_type) && is_iq(d_type) && n_embd % qg == 0 && n_ff % qd == 0 &&
-           n_embd % 256 == 0 && (n_ff * n_embd) % 256 == 0;
+           (nvfp4_rows || (n_embd % 256 == 0 && (n_ff * n_embd) % 256 == 0));
 }
 
 // the EXL3 / STQ-Trellis types: their own kernels, one trellis codebook per layer

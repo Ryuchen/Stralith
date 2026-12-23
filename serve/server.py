@@ -355,8 +355,9 @@ TOKENIZER_NEEDED = ("vocab.json", "merges.txt", "token_type.json")
 
 
 def merge_lines(raw: bytes) -> list[str]:
-    """The merges of a model file's merges.txt, one per line; a file written with CRLF reads like one written with LF."""
-    return raw.decode("utf-8").replace("\r\n", "\n").split("\n")
+    """The merges of a model file's merges.txt, one per line; a file written with CRLF reads like one written with LF,
+    and blank lines (an empty merges table, or a trailing newline) are not merges."""
+    return [line for line in raw.decode("utf-8").replace("\r\n", "\n").split("\n") if line]
 
 
 def tokenizer_of(files: dict):
@@ -727,6 +728,11 @@ def main() -> int:
     except ValueError as e:
         fail(str(e))
     split = a.web_port is not None
+    listeners = [(a.host, a.port, "/v1")] + ([(web_host, a.web_port, "/")] if split else [])
+    if any(exposed_without_key(host, shared.api_key) for host, _, _ in listeners):
+        print("[server] error: refusing to listen beyond this PC without an API key "
+              "(give --api-key/--api-key-file, or bind 127.0.0.1)", file=sys.stderr)
+        return 2
     if shared.allowed_hosts:
         print(tagged("warning", "Host check off, any name is accepted (--allowed-host *)") if "*" in shared.allowed_hosts
               else tagged("hosts", ",".join(shared.allowed_hosts)), flush=True)
@@ -751,16 +757,12 @@ def main() -> int:
     print(tagged("ready", f"http://{here}:{a.port}/v1  openai+anthropic  stats {page}"
                  + (" api-key=on" if shared.api_key else "")), flush=True)
     # reachable from other devices: print the addresses
-    listeners = [(a.host, a.port, "/v1")] + ([(web_host, a.web_port, "/")] if split else [])
     for host, port, path in [x for x in listeners if x[0] not in LOOPBACK_NAMES]:
         ips = lan_addresses()
         for ip in ips:
             print(tagged("network", f"http://{url_host(ip)}:{port}{path}"), flush=True)
         if not ips:
             print(tagged("network", f"port={port}"), flush=True)
-    if any(exposed_without_key(host, shared.api_key) for host, _, _ in listeners):
-        print(tagged("warning", "no api key, open to the network (--api-key KEY)"), flush=True)
-
     def announcer(s: Service, m):
         first_load, said_video = [True], [False]
 

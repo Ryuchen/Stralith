@@ -6,6 +6,8 @@ use gpui_kit::component::{
     select::{SearchableVec, Select, SelectEvent, SelectState},
 };
 use stralith_launcher::parameters::{FIELDS, Field, GROUPS, Kind, Preset};
+use stralith_launcher::recommend::{COMMON_OPTIONS, HostSpec, Recommendation, recommend};
+use stralith_launcher::telemetry::hardware::Machine;
 
 type Options = SearchableVec<String>;
 enum Control {
@@ -70,6 +72,8 @@ impl Row {
 pub(crate) struct Editor {
     presets: Result<Vec<Preset>, String>,
     copied_preset: Option<usize>,
+    host: Option<HostSpec>,
+    recommendations: Vec<Recommendation>,
     groups: Vec<Vec<Row>>,
     tab: usize,
     error: Option<String>,
@@ -86,6 +90,7 @@ impl Editor {
     fn new(
         profile: &Profile,
         index: usize,
+        host: Option<HostSpec>,
         window: &mut Window,
         cx: &mut Context<Launcher>,
     ) -> Self {
@@ -155,9 +160,12 @@ impl Editor {
                     .collect()
             })
             .collect();
+        let recommendations = host.as_ref().map(recommend).unwrap_or_default();
         Self {
             presets: Preset::load(profile).map_err(|e| ui_format!("failed_to_read_presets", e = e)),
             copied_preset: None,
+            host,
+            recommendations,
             groups,
             tab: 0,
             error: None,
@@ -181,30 +189,62 @@ impl Editor {
         })
     }
 
-    fn apply(&mut self, index: usize, window: &mut Window, cx: &mut Context<Launcher>) {
-        let Some(preset) = self.presets.as_ref().ok().and_then(|list| list.get(index)) else {
-            return;
-        };
-        for (key, value) in preset.edits() {
+    fn set_values(
+        &mut self,
+        edits: &[(&'static str, String)],
+        window: &mut Window,
+        cx: &mut Context<Launcher>,
+    ) {
+        for (key, value) in edits {
             if let Some(row) = self
                 .groups
                 .iter()
                 .flatten()
-                .find(|row| row.field.key == key)
+                .find(|row| row.field.key == *key)
             {
                 match &row.control {
                     Control::Input(input) => {
-                        input.update(cx, |s, cx| s.set_value(value, window, cx))
+                        input.update(cx, |s, cx| s.set_value(value.clone(), window, cx))
                     }
                     Control::Select(select) => {
-                        select.update(cx, |s, cx| s.set_selected_value(&value, window, cx))
+                        select.update(cx, |s, cx| s.set_selected_value(value, window, cx))
                     }
                 }
             }
         }
         self.error = None;
         self.copied_preset = None;
+    }
+
+    fn apply(&mut self, index: usize, window: &mut Window, cx: &mut Context<Launcher>) {
+        let Some(preset) = self.presets.as_ref().ok().and_then(|list| list.get(index)) else {
+            return;
+        };
+        let edits = preset.edits();
+        self.set_values(&edits, window, cx);
         self.tab = 1;
+        cx.notify();
+    }
+
+    fn apply_recommendations(&mut self, window: &mut Window, cx: &mut Context<Launcher>) {
+        let edits = self
+            .recommendations
+            .iter()
+            .map(|r| (r.key, r.value.clone()))
+            .collect::<Vec<_>>();
+        self.set_values(&edits, window, cx);
+        self.tab = 2;
+        cx.notify();
+    }
+
+    fn choose_value(
+        &mut self,
+        key: &'static str,
+        value: String,
+        window: &mut Window,
+        cx: &mut Context<Launcher>,
+    ) {
+        self.set_values(&[(key, value)], window, cx);
         cx.notify();
     }
 
@@ -312,6 +352,56 @@ impl Editor {
             .child(buttons)
             .child(info)
     }
+    fn common_bar(&self, tab: usize, cx: &mut Context<Launcher>) -> Option<Div> {
+        let rows = &self.groups[tab];
+        let mut options = h_flex().flex_wrap().gap(space::GROUP).items_start();
+        let mut any = false;
+        let mut button_id = 0usize;
+        for option in COMMON_OPTIONS {
+            let Some(row) = rows.iter().find(|row| row.field.key == option.key) else {
+                continue;
+            };
+            any = true;
+            let current = row.value(cx);
+            let mut chips = h_flex().flex_wrap().gap(space::LABEL);
+            for &(value, display) in option.values {
+                let selected = current == value;
+                let key = option.key;
+                let value = value.to_owned();
+                let index = button_id;
+                button_id += 1;
+                chips = chips.child(
+                    Button::new(("common-option", index))
+                        .small()
+                        .label(t(display))
+                        .when(selected, |button| button.primary())
+                        .on_click(cx.listener(move |v, _, window, cx| {
+                            if let Some(editor) = &mut v.editor {
+                                editor.choose_value(key, value.clone(), window, cx);
+                            }
+                        })),
+                );
+            }
+            options = options.child(
+                v_flex()
+                    .gap(space::LABEL)
+                    .child(label(t(row.field.title), DIM, CAPTION).font_weight(FontWeight::MEDIUM))
+                    .child(chips),
+            );
+        }
+        any.then(|| {
+            panel()
+                .gap(space::LABEL)
+                .child(
+                    h_flex()
+                        .gap(space::INLINE)
+                        .child(symbol(glyph!("options"), BLUE, 15.))
+                        .child(label(t("常用参数选项"), FG, 13.).font_weight(FontWeight::SEMIBOLD))
+                        .child(label(t("点击填入后保存生效"), DIM, CAPTION)),
+                )
+                .child(options)
+        })
+    }
     fn changes(&self, cx: &App) -> Vec<(&'static str, String)> {
         self.groups
             .iter()
@@ -325,8 +415,13 @@ impl Editor {
 }
 impl Launcher {
     pub(crate) fn open_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.monitor.machine.details.is_null() {
+            let mut cpu = None;
+            self.monitor.machine = Machine::sample(&mut cpu);
+        }
         if let Some(p) = &self.session.profile {
-            self.editor = Some(Editor::new(p, self.session.selected, window, cx));
+            let host = HostSpec::from_details(&self.monitor.machine.details);
+            self.editor = Some(Editor::new(p, self.session.selected, host, window, cx));
             cx.notify()
         }
     }
@@ -390,9 +485,100 @@ impl Launcher {
         }
         cx.notify();
     }
+    fn hardware_card(
+        &self,
+        host: &Option<HostSpec>,
+        recommendations: &[Recommendation],
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let mut card = panel().gap(space::LABEL);
+        let head = h_flex()
+            .gap(space::INLINE)
+            .child(symbol(glyph!("desktop_tower"), BLUE, 18.))
+            .child(label(t("主机硬件"), FG, 14.).font_weight(FontWeight::SEMIBOLD));
+        let Some(host) = host else {
+            return card.child(head.child(label(t("未识别到主机硬件"), DIM, TABLE_TEXT).flex_1()));
+        };
+        let cpu = host.cpu_name.split(',').next().unwrap_or("CPU");
+        card = card.child(
+            head.child(label(cpu.to_string(), DIM, TABLE_TEXT).flex_1().truncate())
+                .child(
+                    Button::new("apply-recommendations")
+                        .small()
+                        .icon(symbol(glyph!("flash"), FG, ICON_ACTION))
+                        .label(t("应用推荐"))
+                        .disabled(recommendations.is_empty())
+                        .on_click(cx.listener(|v, _, window, cx| {
+                            if let Some(editor) = &mut v.editor {
+                                editor.apply_recommendations(window, cx);
+                            }
+                        })),
+                ),
+        );
+        let mut facts = h_flex().gap(space::GROUP).flex_wrap();
+        if let Some(cores) = host.physical_cores {
+            facts = facts.child(label(format!("{} {}", t("物理核心"), cores), DIM, CAPTION));
+        }
+        if let Some(threads) = host.threads {
+            facts = facts.child(label(format!("{} {}", t("线程"), threads), DIM, CAPTION));
+        }
+        if host.ram_bytes > 0 {
+            facts = facts.child(label(
+                format!(
+                    "{} {:.1} GiB",
+                    t("内存"),
+                    host.ram_bytes as f64 / 1073741824.
+                ),
+                DIM,
+                CAPTION,
+            ));
+        }
+        for gpu in &host.gpus {
+            let name = gpu
+                .name
+                .trim_start_matches("NVIDIA ")
+                .trim_start_matches("GeForce ");
+            facts = facts.child(label(
+                format!(
+                    "GPU {} · {} · {:.1} GiB",
+                    gpu.index,
+                    name,
+                    gpu.vram_bytes as f64 / 1073741824.
+                ),
+                FG,
+                CAPTION,
+            ));
+        }
+        card = card.child(facts);
+        if !recommendations.is_empty() {
+            let parts = recommendations
+                .iter()
+                .filter_map(|r| {
+                    FIELDS
+                        .iter()
+                        .flat_map(|group| group.iter())
+                        .find(|f| f.key == r.key)
+                        .map(|f| format!("{} {}", t(f.title), r.value))
+                })
+                .collect::<Vec<_>>();
+            if !parts.is_empty() {
+                card = card.child(
+                    label(
+                        format!("{}: {}", t("推荐参数"), parts.join(" · ")),
+                        DIM,
+                        CAPTION,
+                    )
+                    .truncate(),
+                );
+            }
+        }
+        card
+    }
+
     pub(crate) fn render_editor(&self, cx: &mut Context<Self>) -> Div {
         let editor = self.editor.as_ref().unwrap();
         let model = &self.session.profile.as_ref().unwrap().models[self.session.selected];
+        let hardware = self.hardware_card(&editor.host, &editor.recommendations, cx);
         let count = editor.changes(cx).len();
         let tab = editor.tab;
         let mut tabs = h_flex()
@@ -457,6 +643,22 @@ impl Launcher {
         for (i, item) in editor.groups[tab].iter().enumerate() {
             form = form.child(item.render(i, cx));
         }
+        let common = editor.common_bar(tab, cx);
+        let mut body = v_flex().flex_1().min_h_0();
+        if let Some(bar) = common {
+            body = body.child(bar);
+        }
+        body = body
+            .child(headings)
+            .child(v_flex().flex_1().min_h_0().child(form).with_animation(
+                ("editor-tab", tab),
+                selection(),
+                |d, t| {
+                    d.opacity(0.35 + 0.65 * t)
+                        .relative()
+                        .top(px(8. * (1. - t).powi(3)))
+                },
+            ));
         let mut panel = v_flex()
             .min_h_0()
             .flex_1()
@@ -496,19 +698,10 @@ impl Launcher {
                             })),
                     ),
             )
+            .child(hardware)
             .child(editor.preset_bar(&model.name, cx))
             .child(tabs)
-            .child(v_flex().flex_1().min_h_0().child(headings).child(
-                v_flex().flex_1().min_h_0().child(form).with_animation(
-                    ("editor-tab", tab),
-                    selection(),
-                    |d, t| {
-                        d.opacity(0.35 + 0.65 * t)
-                            .relative()
-                            .top(px(8. * (1. - t).powi(3)))
-                    },
-                ),
-            ));
+            .child(body);
         if let Some(error) = &editor.error {
             panel = panel.child(
                 label(error.clone(), RED, TABLE_TEXT)

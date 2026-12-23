@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
         else if (a == "--stream") stream = true;
         else if (a == "--help" || a == "-h") {
             std::printf("usage: stralith-load --file experts.bin [--layers N] [--threads N]\n"
-                        "                   [--no-pin]\n");
+                        "                   [--no-pin] [--stream]\n");
             return 0;
         } else {
             stralith::log::error("stralith", "unknown argument: %s", a.c_str());
