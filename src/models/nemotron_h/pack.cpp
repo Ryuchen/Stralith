@@ -164,6 +164,30 @@ bool open_pack(const std::string& path, Pack& p, std::string& err) {
     p.gguf_offset = gg->offset;
     p.experts_offset = ex->offset;
     p.experts_bytes = ex->bytes;
+    if (const core::ModelFile::Section* df = p.file.find("dflash2")) {
+        const Json* d = meta.get("dflash2");
+        const Json* tl = d != nullptr && d->is_object() ? d->get("target_layers") : nullptr;
+        if (tl == nullptr || !tl->is_array()) {
+            err = path + ": dflash2 section without meta.dflash2.target_layers";
+            return false;
+        }
+        p.has_dflash2 = true;
+        p.dflash2_offset = df->offset;
+        p.dflash2_bytes = df->bytes;
+        for (const Json& x : tl->items) {
+            if (!x.is_number()) {
+                err = path + ": meta.dflash2.target_layers is not a list of layer ids";
+                return false;
+            }
+            p.dflash2_targets.push_back((int) x.u64());
+        }
+        for (int t : p.dflash2_targets) {
+            if (t < 0 || t >= (int) p.geo.n_layers) {
+                err = path + ": meta.dflash2.target_layers names layer " + std::to_string(t) + " outside the model";
+                return false;
+            }
+        }
+    }
 
     // Geometry and the metadata rules, from the same gguf_kv the adapter validates (the virtual GGUF view).
     {

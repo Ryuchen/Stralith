@@ -60,6 +60,8 @@ public:
     const uint16_t* token_embd() const { return (const uint16_t*) dev_.at("token_embd.weight").ptr; }
     const uint16_t* output_weight() const { return (const uint16_t*) dev_.at("output.weight").ptr; }
     const float* output_norm() const { return (const float*) dev_.at("output_norm.weight").ptr; }
+    bool has_dflash2() const { return pack_.has_dflash2; }
+    const std::vector<int>& dflash2_targets() const { return pack_.dflash2_targets; }
     /// A routed expert's blob in the mapped pack: `group` is LayerWeights::expert_group, `expert` 0..n_expert-1.
     const uint8_t* expert_ptr(int group, int expert) const {
         // A malformed layout must be refused by the loader; this guard keeps a caller that skipped it from indexing

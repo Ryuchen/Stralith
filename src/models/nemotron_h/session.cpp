@@ -123,6 +123,10 @@ private:
     void reset_caches();
     model::Result forward(int32_t token, int64_t pos, bool head);
     model::Result sample_and_emit(const model::DecodeRequest& r, int64_t pos, int rows);
+    /// DFlash2 support: remember the last token's residual rows for the target's tap layers, and the recurrent
+    /// state needed to undo a rejected speculative window.
+    bool snapshot_recurrent(int64_t pos);
+    bool restore_recurrent();
 
     NemoModel& model_;
     const Geometry& g_;
@@ -144,6 +148,12 @@ private:
     std::vector<DevAlloc> kv_k_, kv_v_;       // attention layers, [cap][n_kv][head_dim] fp16
     std::vector<DevAlloc> conv_states_;       // mamba layers, [conv_dim][conv_kernel] f32
     std::vector<DevAlloc> ssm_states_;        // mamba layers, [nheads][head_dim][dstate] f32
+    // DFlash2 target taps and the Mamba2 snapshot used to verify a drafted window.
+    std::vector<int> tap_layers_;
+    DevAlloc taps_;                           // [tap layers][E], the last forward's residual rows
+    std::vector<DevAlloc> snap_conv_, snap_ssm_;
+    bool snapshot_valid_ = false;
+    int64_t snapshot_pos_ = 0;
     kernels::NativeExpertLayout expert_layout_{};
     mamba2::Dims mamba_dims_{};
 
@@ -265,6 +275,23 @@ bool NemoSession::init(std::string& err) {
             return false;
     }
     reset_caches();
+    // A pack with a DFlash2 section records the target layers whose residual outputs the drafter reads and owns the
+    // Mamba2 snapshot it restores when a speculative window is rejected.  Plain packs pay nothing for this.
+    if (model_.has_dflash2()) {
+        tap_layers_ = model_.dflash2_targets();
+        if (tap_layers_.empty()) {
+            err = "nemotron_h: the pack has a dflash2 section without target layers";
+            return false;
+        }
+        if (!f(taps_, (size_t) tap_layers_.size() * (size_t) E, "DFlash2 target taps")) return false;
+        snap_conv_.resize(conv_states_.size());
+        snap_ssm_.resize(ssm_states_.size());
+        for (size_t m = 0; m < conv_states_.size(); ++m) {
+            if (!alloc_bytes(snap_conv_[m], conv_states_[m].bytes, "Mamba2 conv snapshot", err) ||
+                !alloc_bytes(snap_ssm_[m], ssm_states_[m].bytes, "Mamba2 SSM snapshot", err))
+                return false;
+        }
+    }
     if (cudaStreamSynchronize(stream_) != cudaSuccess) {
         err = cuda_err("zeroing the caches");
         return false;
@@ -384,6 +411,12 @@ model::Result NemoSession::forward(int32_t token, int64_t pos, bool head) {
                                        shared_out_.as<float>(), E, stream_) != cudaSuccess)
                 return {model::Status::Error, cuda_err("MoE residual add")};
         }
+        for (size_t j = 0; j < tap_layers_.size(); ++j) {
+            if (tap_layers_[j] != l) continue;
+            if (cudaMemcpyAsync((uint8_t*) taps_.p + j * (size_t) E * sizeof(float), hidden_.p, (size_t) E * sizeof(float),
+                                cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
+                return {model::Status::Error, cuda_err("copying a DFlash2 target tap")};
+        }
     }
 
     if (head) {
@@ -391,6 +424,31 @@ model::Result NemoSession::forward(int32_t token, int64_t pos, bool head) {
         kernels::bf16_gemv_fp32_mmvf(normed_.as<float>(), model_.output_weight(), logits_.as<float>(), E, g_.n_vocab, stream_);
     }
     return {};
+}
+
+bool NemoSession::snapshot_recurrent(int64_t pos) {
+    if (tap_layers_.empty()) return true;
+    for (size_t m = 0; m < conv_states_.size(); ++m) {
+        if (cudaMemcpyAsync(snap_conv_[m].p, conv_states_[m].p, conv_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess ||
+            cudaMemcpyAsync(snap_ssm_[m].p, ssm_states_[m].p, ssm_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
+            return false;
+    }
+    snapshot_valid_ = true;
+    snapshot_pos_ = pos;
+    return true;
+}
+
+bool NemoSession::restore_recurrent() {
+    if (tap_layers_.empty()) return true;
+    if (!snapshot_valid_) return false;
+    for (size_t m = 0; m < conv_states_.size(); ++m) {
+        if (cudaMemcpyAsync(conv_states_[m].p, snap_conv_[m].p, conv_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess ||
+            cudaMemcpyAsync(ssm_states_[m].p, snap_ssm_[m].p, ssm_states_[m].bytes, cudaMemcpyDeviceToDevice, stream_) != cudaSuccess)
+            return false;
+    }
+    snapshot_valid_ = false;
+    snapshot_pos_ = 0;
+    return true;
 }
 
 model::Result NemoSession::sample_and_emit(const model::DecodeRequest& r, int64_t pos, int rows) {

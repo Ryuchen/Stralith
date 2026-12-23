@@ -36,6 +36,10 @@ struct Pack {
     uint64_t gguf_offset = 0;
     uint64_t experts_offset = 0;
     uint64_t experts_bytes = 0;
+    bool has_dflash2 = false;
+    uint64_t dflash2_offset = 0;
+    uint64_t dflash2_bytes = 0;
+    std::vector<int> dflash2_targets;   ///< target layer ids whose residual outputs the drafter reads
     std::string path;
 
     const TensorRef* find(const std::string& name) const {
