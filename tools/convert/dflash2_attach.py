@@ -1,4 +1,4 @@
-"""--drafter DIR --into PACK.basalt: a DFlash 2 block drafter joins a qwen4exp pack as the `dflash2` section.
+"""--drafter DIR --into PACK.basalt: a DFlash 2 block drafter joins a qwen4exp or nemotron_h pack as the `dflash2` section.
 
 DIR holds the drafter's model.safetensors (a DFlash2DraftModel's BF16 tensors: fc, hidden_norm, norm, five layers with
 their two grouped convolutions, the candidate selector) and its config.json.  The section holds the tensors the engine
@@ -208,7 +208,7 @@ def dflash2_record(path: Path, cfg: dict, hidden: int, vocab: int, n_layers: int
 
 
 def add_dflash2(a, source_record=None) -> None:
-    """--drafter with --into: the drafter joins a qwen4exp pack that exists, whose other sections stay where and as they are."""
+    """--drafter with --into: the drafter joins a qwen4exp or nemotron_h pack that exists, whose other sections stay where and as they are."""
     from model_file import ModelFile, append_section
     pack = Path(a.into)
     if not pack.is_file():
@@ -220,13 +220,20 @@ def add_dflash2(a, source_record=None) -> None:
     m = ModelFile(str(pack))
     meta = json.loads(m.read("meta"))
     kv = meta.get("gguf_kv") or {}
-    if kv.get("general.architecture") != "qwen4exp":
-        die(f"{pack} is no qwen4exp pack")
+    arch = kv.get("general.architecture")
+    if arch == "qwen4exp":
+        hidden = int(kv["qwen4exp.embedding_length"])
+        n_layers = int(kv["qwen4exp.block_count"])
+        vocab = len(kv["tokenizer.ggml.tokens"]) if isinstance(kv.get("tokenizer.ggml.tokens"), list) else int(kv.get("qwen4exp.vocab_size", 0))
+    elif arch == "nemotron_h":
+        hidden = int(kv["nemotron_h.embedding_length"])
+        n_layers = int(kv["nemotron_h.block_count"])
+        vocab = int(kv["nemotron_h.vocab_size"])
+    else:
+        die(f"{pack} is no qwen4exp or nemotron_h pack")
     if SECTION in m.names() or meta.get("dflash2"):
         die(f"{pack} has a block drafter already")
-    vocab = len(kv["tokenizer.ggml.tokens"]) if isinstance(kv.get("tokenizer.ggml.tokens"), list) else int(kv.get("qwen4exp.vocab_size", 0))
-    rec = dflash2_record(src, json.loads(cfg_path.read_text()), int(kv["qwen4exp.embedding_length"]), vocab,
-                         int(kv["qwen4exp.block_count"]))
+    rec = dflash2_record(src, json.loads(cfg_path.read_text()), hidden, vocab, n_layers)
     if source_record is not None:
         meta.setdefault("sources", []).append(source_record(src))
     with staged_file(pack.parent, ".dflash2-") as tmp:
