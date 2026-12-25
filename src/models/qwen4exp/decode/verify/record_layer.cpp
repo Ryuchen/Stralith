@@ -20,6 +20,7 @@
 #include "stralith/models/qwen4exp/kernels/cvec.hpp"
 #include "stralith/kernels/gdn_window.hpp"
 #include "stralith/models/qwen4exp/kernels/dense_tc.hpp"
+#include "stralith/models/qwen4exp/kernels/dflash2_tap.hpp"
 #include "stralith/models/qwen4exp/kernels/gr.hpp"
 #include "stralith/models/qwen4exp/kernels/native_ple_postops.hpp"
 #include "stralith/kernels/native_mmvq.hpp"
@@ -249,12 +250,14 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
         }
     }
     stamp(l, 1);
-    // the block drafter's taps of layer l - 1: layer l's block input (the hc read's mixed rows), what the drafter was
-    // trained on
+    // the block drafter's taps of layer l - 1: layer l's block input (the hc read's mixed rows), or the mean of the
+    // streams, what the drafter was trained on
     for (size_t k = 0; k < v_.df_layers_.size() && v_.df_taps_ != nullptr; ++k)
-        if (v_.df_layers_[k] + 1 == l)
-            cudaMemcpy2DAsync(v_.df_taps_ + k * N, (size_t) v_.df_ld_ * sizeof(float), v_.mixed_, (size_t) N * sizeof(float),
-                              (size_t) N * sizeof(float), (size_t) n, cudaMemcpyDeviceToDevice, cs);
+        if (v_.df_layers_[k] + 1 == l) {
+            if (v_.df_hc_mean_) stralith::kernels::dflash2_tap(Rt(0), n, (int) g.hc, (int) N, v_.df_taps_ + k * N, v_.df_ld_, cs);
+            else cudaMemcpy2DAsync(v_.df_taps_ + k * N, (size_t) v_.df_ld_ * sizeof(float), v_.mixed_, (size_t) N * sizeof(float),
+                                   (size_t) N * sizeof(float), (size_t) n, cudaMemcpyDeviceToDevice, cs);
+        }
     if (gs_ring) {
         if (!read_q8) native_quantize_q8_1(v_.mixed_, v_.xq_, (int) N, n, cs);
         const int64_t r = l - v_.lb_;

@@ -187,8 +187,9 @@ int Engine::init_verify() {
         stralith::log::warn("stralith serve", "verify window arena %.1f MiB, the expert cache was sized for %.1f MiB",
                           (double) ver.arena_held() / 1048576.0, (double) window_arena_planned / 1048576.0);
     if (df_on) {   // the windows and the prompt chunks write the block drafter's taps
-        ver.set_dflash2_taps(dflash2.taps(0), dflash2.tap_ld(), dflash2.config().targets);
-        sp.set_dflash2_taps(dflash2.taps(1), dflash2.tap_ld(), stralith::core::Dflash2Drafter::kTapRows, dflash2.config().targets);
+        ver.set_dflash2_taps(dflash2.taps(0), dflash2.tap_ld(), dflash2.config().targets, dflash2.config().hc_mean);
+        sp.set_dflash2_taps(dflash2.taps(1), dflash2.tap_ld(), stralith::core::Dflash2Drafter::kTapRows, dflash2.config().targets,
+                            dflash2.config().hc_mean);
     }
     if (dm_on) {   // the DMTP drafter's taps take the same wiring (the two block drafters never load together)
         ver.set_dmtp_taps(dmtp.taps(0), dmtp.tap_ld(), dmtp.config().targets);

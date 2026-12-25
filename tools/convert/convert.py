@@ -715,7 +715,10 @@ def main():
     ap.add_argument("--force", action="store_true", help="overwrite --out")
     ap.add_argument("--dry-run", action="store_true",
                     help="with --gguf (except inkling2): print every section's offset and size without writing the output pack")
+    ap.add_argument("--drafter-hc-mean", action="store_true", help="with --drafter and --into: it was trained on the mean of the hyper-connection streams")
     a = ap.parse_args()
+    if a.drafter_hc_mean and not (a.drafter and a.into):
+        ap.error("--drafter-hc-mean goes with --drafter DIR --into a pack")
     if a.max_part_gb <= 0:
         ap.error("--max-part-gb must be above 0")
     global _PART_CUT
