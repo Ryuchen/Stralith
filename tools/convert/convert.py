@@ -677,18 +677,14 @@ def main():
                     help="the PLE n-gram table's rows: iq4_nl (90 B/row, what the engine calls the model's own format "
                          "and 24 GiB smaller) or q8_0 (170 B/row, the default; the FP8 source is re-rounded either way); "
                          "with --splice PACK, --checkpoint DIR and --out: PACK with its table rounded again from DIR")
-    ap.add_argument("--requant-dense-q6k", metavar="PACK.basalt",
-                    help="copy PACK with its Q8_0 dense projections requantized to Q6_K")
+    ap.add_argument("--requant-dense-q6k", metavar="PACK.basalt", help="copy PACK with its Q8_0 dense projections requantized to Q6_K")
     ap.add_argument("--checkpoint", metavar="DIR",
                     help="an NVFP4, FP4-Local, or ERNIE-5.5 safetensors checkpoint: with --sections-from, the language model is read from it; "
                          "with --requant-dense-q6k, the BF16 projections; alone, a whole qwen35, inkling2, ernie55, "
                          "nemotron_h or Muse Glimmer 1.5 NVFP4 (with its vision tower and DFlash 2 drafter) pack")
-    ap.add_argument("--dense-q8-0", action="store_true",
-                    help="with --sections-from and --checkpoint or --exl3: Q8_0 projections instead of Q6_K")
-    ap.add_argument("--stream-shards", action="store_true",
-                    help="with a DeepSeek-V4.1 --checkpoint: shards arrive in file order and are deleted once used")
-    ap.add_argument("--exl3", metavar="DIR",
-                    help="an EXL3 checkpoint: with --sections-from, the language model is read from it")
+    ap.add_argument("--dense-q8-0", action="store_true", help="with --sections-from and --checkpoint or --exl3: Q8_0 projections instead of Q6_K")
+    ap.add_argument("--stream-shards", action="store_true", help="with a DeepSeek-V4.1 --checkpoint: shards arrive in file order and are deleted once used")
+    ap.add_argument("--exl3", metavar="DIR", help="an EXL3 checkpoint: with --sections-from, the language model is read from it")
     ap.add_argument("--chat-template", metavar="FILE",
                     help="with --exl3: FILE becomes the pack's chat template instead of --sections-from's")
     ap.add_argument("--ngram-from-base", action="store_true",
