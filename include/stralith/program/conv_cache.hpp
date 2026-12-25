@@ -44,11 +44,14 @@ inline size_t eviction_victim(const uint64_t* stamps, size_t n, int64_t cap) {
 }
 
 /// The checkpoints a batch slot keeps between its requests: its shortest (the system prompt, which other chats share)
-/// and its two latest turn ends.  A client's side request between two turns of a chat (a guess at the user's next
-/// message, sent with the chat so far) continues the conversation on a branch the next turn does not take: its turn end
-/// is the slot's latest, and the next turn resumes from the one before it instead of reading all after the system
-/// prompt again.
+/// and its latest turn ends.  At least kSlotCheckpoints, so a client's side request between two turns leaves the turn
+/// before it, and up to `prompt_cache` when `--prompt-cache` is larger so a client that shortens older messages keeps
+/// earlier turn ends to resume from.
 constexpr size_t kSlotCheckpoints = 3;
+
+inline size_t slot_checkpoints(int64_t prompt_cache) {
+    return prompt_cache > (int64_t) kSlotCheckpoints ? (size_t) prompt_cache : kSlotCheckpoints;
+}
 
 /// The most checkpoints the chains can hold together.  `slots` 0: the solo chain alone, `prompt_cache`.  One slot: the
 /// solo chain and slot 0's kSlotCheckpoints (slot 0 is the solo session: no request sets the solo chain aside).  More

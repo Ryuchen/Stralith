@@ -234,6 +234,15 @@ int run_prompt_parts_test() {
               "the older turn end and the other branch stay in the chain, in order");
     }
     {
+        auto ck = [](size_t n) { return FakeCk{std::vector<int32_t>(n, 1), {}}; };
+        std::vector<FakeCk> many{ck(10), ck(20), ck(30), ck(40), ck(50), ck(60)}, kept;
+        std::vector<int32_t> live(70, 1);
+        stralith::program::serve::select_slot_checkpoints(many, live, eq, kept, -1, -1, 5);
+        check(kept.size() == 5 && kept[0].ids.size() == 10 && kept[1].ids.size() == 30 && kept[4].ids.size() == 60,
+              "slot_limit keeps the root and the latest turn ends up to that limit");
+        check(many.size() == 1 && many[0].ids.size() == 20, "unkept older turn end stays in the chain");
+    }
+    {
         struct Image { int64_t start; };
         using stralith::program::serve::media_end_boundary;
         std::vector<Image> imgs{{10}, {30}};
