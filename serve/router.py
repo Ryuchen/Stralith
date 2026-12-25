@@ -705,13 +705,11 @@ class Router(RouterStatus):
         return batch if isinstance(batch, int) and batch > 0 else 1
 
     def _has_slot(self, turn: Turn) -> bool:
-        """Whether `turn` finds a free slot for it on its model: a generation needs one on some replica, anything else
-        none. Pools, queue limits and forced calls wait here for a slot. Otherwise a request goes at once and
-        waits for its slot in its model (the engine's own first-come admission). Caller holds the lock."""
+        """Whether `turn` may go to the model now. Ordinary calls keep the engine's own admission unless a forced
+        turn is running on the model; forced calls and calls during one wait here for a slot. Caller holds the lock."""
         # A forced call can release its engine slot between thinking and the tool pass. Keep later generations
         # here too until the whole turn ends, so they cannot take that slot between passes.
-        wait_here = (turn.svc in self.pools or self.max_queue or self.queue_timeout
-                     or turn.forced or self.forced_in_flight[turn.svc])
+        wait_here = turn.forced or self.forced_in_flight[turn.svc] > 0
         return not (turn.generation and turn.holds and wait_here) or any(
             self.in_flight[r] < self._replica_slots(r) for r in self.replicas_for(turn.svc))
 
