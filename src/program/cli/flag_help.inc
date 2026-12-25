@@ -126,6 +126,7 @@
 "                       dflash2 (the plain block drafter, the default there without that section; not\n"
 "                       with a layer split) or mtp (the default with a layer split)\n"
 "  --dmtp-weights FORMAT  the dmtp drafter's projections: nvfp4 (default) or bf16 (an A/B arm)\n"
+"  --draft-vocab FILE   int32 draft vocabulary file overriding the pack's draft list for MTP, DMTP or DFlash 2\n"
 "  --relaxed-drafting [P]  sampled requests keep a draft the target gives probability >= P even when\n"
 "                       the target's own draw differs: faster, but NOT the exact sampling distribution\n"
 "                       (docs/precision/qwen38-flash-next.md#relaxed-drafting).\n"

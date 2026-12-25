@@ -1,5 +1,5 @@
 // Written by tools/flags/gen.py from data/flags.toml: edit the table and run it again.
-// table sha256 49f2cdade87c6d6bbcb37fd5d460ff9a33e186f8d8f6b69734946a976467d63e
+// table sha256 9d34f949e3cdbeabe230d859ebada1479045b1e9339f48ebd3a690bdaf4dbdcc
 // models sha256 e968e0c91cbd4092161d57d3e8eb4b7765345474e906bd0c4187272fb217f4ac
 //
 // STRALITH_FLAG(id, name, kind, common, eq, models, min_models, min, choices, error, area)
@@ -46,6 +46,7 @@ STRALITH_FLAG(diag_tier_ram, "--diag-tier-ram", Int, true, false, 0x0, 0x0, 0, "
 STRALITH_FLAG(diag_tier_vram, "--diag-tier-vram", Int, true, false, 0x0, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(dmtp_weights, "--dmtp-weights", Choice, false, false, 0x1, 0x0, 0, "bf16|nvfp4", "--dmtp-weights: bf16 or nvfp4", "stralith")
 STRALITH_FLAG(draft_log, "--draft-log", String, false, false, 0x7, 0x0, 0, "", "", "stralith")
+STRALITH_FLAG(draft_vocab, "--draft-vocab", String, false, false, 0x1, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(drafter, "--drafter", Choice, false, false, 0x1, 0x0, 0, "mtp|dflash2|dmtp", "--drafter: mtp, dflash2 or dmtp", "stralith")
 STRALITH_FLAG(dump_final_r, "--dump-final-r", String, false, false, 0x1, 0x0, 0, "", "", "stralith")
 STRALITH_FLAG(dump_mixed, "--dump-mixed", String, false, false, 0x1, 0x0, 0, "", "", "stralith")

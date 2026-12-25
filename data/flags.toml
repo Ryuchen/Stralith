@@ -229,6 +229,8 @@ drafter.help = "a pack with an MTP and a block drafter: dmtp (the MTP's first to
 drafter.doc = {type = "`dmtp`, `dflash2`, `mtp`", default = "`dmtp` on one card or beside a peer when the pack has its section, else `dflash2` there; `mtp` with a layer split", text = "A pack with both an MTP and a DFlash 2 block drafter (Qwen4-35B-A3B): which one drafts. `dmtp`: the MTP drafts the first token and a DFlash 2 block the rest behind it. `dmtp` and `dflash2` do not run with a layer split."}
 dmtp-weights.flag = {value = "FORMAT", type = "choice", choices = ["bf16", "nvfp4"], default = "nvfp4", error = "--dmtp-weights: bf16 or nvfp4", models = ["qwen4exp"]}
 dmtp-weights.help = "the dmtp drafter's projections: nvfp4 (default) or bf16 (an A/B arm)"
+draft-vocab.flag = {value = "FILE", type = "string", models = ["qwen4exp"]}
+draft-vocab.help = "int32 draft vocabulary file overriding the pack's draft list for MTP, DMTP or DFlash 2"
 relaxed-drafting.flag = {value = "[P]", form = "optional", type = "custom", models = ["qwen4exp"]}
 relaxed-drafting.help = "sampled requests keep a draft the target gives probability >= P even when\nthe target's own draw differs: faster, but NOT the exact sampling distribution\n(docs/precision/qwen38-flash-next.md#relaxed-drafting).\nP in (0, 1]; lower is faster and further from exact; the flag alone = 0.5.  Tool calls,\ncontrol tokens, logit_bias and greedy requests stay exact.  Default off (exact)"
 relaxed-drafting.doc = {type = "`true` or 0 to 1", default = "off", text = "Flash-Next only. **Changes output.** Under sampling, keeps a draft the model gives probability P or more. Greedy, `logit_bias`, JSON and tool calls stay exact. [precision](../precision/qwen38-flash-next.md#relaxed-drafting)"}
