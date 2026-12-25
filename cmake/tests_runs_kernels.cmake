@@ -62,6 +62,14 @@ if(STRALITH_BATCH_IDENTITY_MODEL AND Python3_Interpreter_FOUND)
   set_tests_properties(batch_spec_identity_test PROPERTIES TIMEOUT 1500)
 endif()
 
+# Qwen4 or Flash-Next: a request's bias follows its own rows in solo and shared windows.
+if(STRALITH_SLOT_BIAS_MODEL AND Python3_Interpreter_FOUND)
+  stralith_gpu_test(NAME slot_logit_bias_test
+                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/program/slot_logit_bias_test.py
+                          $<TARGET_FILE:stralith> ${STRALITH_SLOT_BIAS_MODEL} ${STRALITH_SLOT_BIAS_ARGS})
+  set_tests_properties(slot_logit_bias_test PROPERTIES TIMEOUT 600)
+endif()
+
 # a batch slot stopped by its client holds what the client saw, so the conversation continues without a re-read (same model
 # variable as above)
 if(STRALITH_BATCH_IDENTITY_MODEL AND Python3_Interpreter_FOUND)

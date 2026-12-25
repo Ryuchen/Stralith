@@ -3,6 +3,7 @@
 #pragma once
 
 #include "engine.hpp"
+#include "stralith/core/head_draws.hpp"
 #include <limits>
 
 namespace stralith::models::qwen4exp::serve {
@@ -11,7 +12,10 @@ class Session final : public stralith::model::BatchSession {
 public:
     static constexpr int kBetweenRows = 8192;   ///< a read's chunk while other slots decode (prefill_window_rows)
     static constexpr int kBetweenRowsPeer = 4096;   ///< with a peer card (= Engine::kBesideChunkFloor)
-    Session(Engine& e, int b) : e_(e), b_(b) {}
+    Session(Engine& e, int b);
+    ~Session() override;
+    Session(const Session&) = delete;
+    Session& operator=(const Session&) = delete;
     int slot() const { return b_; }
 
     stralith::model::Result decode_window(const stralith::model::DecodeRequest& r) override;
@@ -55,7 +59,7 @@ public:
     stralith::core::DecodeHostTiming::AdaptStats decode_adapt_stats() const override;
     void set_control_vector(bool on) override { stralith::kernels::cvec_set_enabled(on); }
     bool window_parts(stralith::core::WindowParts& p) const override { return e_.window_parts(p); }
-    bool slot_logit_bias() const override { return e_.turns; }
+    bool slot_logit_bias() const override { return true; }
     bool split_pipeline_overlap_check() const override;
 
     // the cells and the running state
@@ -141,6 +145,15 @@ private:
     friend class Engine;
     Engine& e_;
     const int b_;
+    stralith::core::HeadDraws draws_;
+    void* bias_buffer_ = nullptr;   // draws_ takes this slot's buffer on the head card at its first biased request
+    stralith::kernels::SamplerParams sampling(const stralith::model::DecodeRequest& r) const {
+        stralith::kernels::SamplerParams sp;
+        if (r.sampling != nullptr) sp = *r.sampling;
+        else sp.greedy = true;
+        sp.logit_bias = draws_.bias();
+        return sp;
+    }
     // its segment of the last window: first row, rows, position, whether the drafts were its drafter's, the rows kept
     int r0_ = 0, rows_ = 0, kept_ = 0;
     int64_t pos0_ = 0;
