@@ -75,29 +75,6 @@ pub fn python() -> PathBuf {
     })
 }
 
-fn service_settings(path: &Path) -> Result<(u16, bool, PathBuf)> {
-    let text = fs::read_to_string(path).with_context(|| format!("无法读取 {}", path.display()))?;
-    let json: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-        .context("service.json 格式错误")?;
-    let port = json["port"]
-        .as_u64()
-        .and_then(|n| u16::try_from(n).ok())
-        .filter(|&n| n != 0)
-        .context("service.json 端口无效")?;
-    let lan = match json["host"].as_str() {
-        Some("127.0.0.1") => false,
-        Some("0.0.0.0") => true,
-        _ => anyhow::bail!("service.json 监听地址无效"),
-    };
-    let key = PathBuf::from(
-        json["api_key_file"]
-            .as_str()
-            .context("service.json 缺少 api_key_file")?,
-    );
-    ensure!(key.is_absolute(), "密钥文件必须使用绝对路径");
-    Ok((port, lan, key))
-}
-
 impl Profile {
     pub fn read(path: &Path) -> Result<Self> {
         let path = std::path::absolute(path)?;
@@ -110,7 +87,7 @@ impl Profile {
         let raw: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
             .context("配置 JSON 格式错误")?;
         ensure!(raw["version"] == 2, "需要 Stralith version 2 配置");
-        let mut port = match raw["server"].get("port") {
+        let port = match raw["server"].get("port") {
             Some(p) => p
                 .as_u64()
                 .and_then(|n| u16::try_from(n).ok())
@@ -172,23 +149,10 @@ impl Profile {
                 format,
             });
         }
-        let mut lan = false;
-        let mut key = state_dir()
+        let lan = raw["server"].get("host").and_then(Value::as_str) == Some("0.0.0.0");
+        let key = state_dir()
             .map(|dir| dir.join("api-key.txt"))
             .filter(|file| file.is_file());
-        if path.canonicalize()?
-            == home()
-                .join("stralith/qwen4.json")
-                .canonicalize()
-                .unwrap_or_default()
-            && let Some(local) = state_dir().map(|dir| dir.join("service.json"))
-            && local.try_exists()?
-        {
-            let (local_port, local_lan, local_key) = service_settings(&local)?;
-            port = local_port;
-            lan = local_lan;
-            key = Some(local_key);
-        }
         Ok(Self {
             lan,
             key,
@@ -282,15 +246,23 @@ fn setting(key: &str) -> Option<PathBuf> {
 mod tests {
     use super::*;
     #[test]
-    fn reads_local_service_settings_without_opening_key() {
+    fn reads_host_and_port_from_profile() {
         let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("service.json");
-        let key = dir.path().join("secret.txt");
-        let mut json = serde_json::json!({"host":"0.0.0.0","port":8080,"api_key_file":key});
+        let file = dir.path().join("profile.json");
+        let mut json = serde_json::json!({
+            "version": 2,
+            "server": {"host": "0.0.0.0", "port": 8123},
+            "models": [{"model": "m.basalt", "alias": "A"}]
+        });
         fs::write(&file, format!("\u{feff}{json}")).unwrap();
-        assert_eq!(service_settings(&file).unwrap(), (8080, true, key));
-        json["port"] = 0.into();
+        let p = Profile::read(&file).unwrap();
+        assert_eq!(p.port, 8123);
+        assert!(p.lan);
+        json["server"]["host"] = "127.0.0.1".into();
         fs::write(&file, json.to_string()).unwrap();
-        assert!(service_settings(&file).is_err());
+        assert!(!Profile::read(&file).unwrap().lan);
+        json["server"]["port"] = 0.into();
+        fs::write(&file, json.to_string()).unwrap();
+        assert!(Profile::read(&file).is_err());
     }
 }

@@ -34,7 +34,10 @@ impl Service {
                 path.display()
             );
         } else {
-            ensure!(!lan, "局域网访问需要在 service.json 中指定密钥文件")
+            ensure!(
+                !lan,
+                "局域网访问需要密钥文件（%LOCALAPPDATA%/Stralith/api-key.txt）"
+            )
         }
         let engine = config::engine();
         let dir = config::home();

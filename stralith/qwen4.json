@@ -7,7 +7,7 @@
       "gpu": "0",
       "max-context": 262144,
       "max-running": 4,
-      "kv": "nvfp4",
+      "kv": "int8",
       "kv-pool": true,
       "kv-resident": 0,
       "drafter": "dflash2",
@@ -20,7 +20,7 @@
       "prefill-cpu-share": 0.45,
       "short-read": 64,
       "stall-seconds": 180,
-      "prompt-cache": 3,
+      "prompt-cache": 5,
       "prompt-cache-every": 16384,
       "prompt-cache-root": 2048,
       "checkpoint-pool-mib": 640,
@@ -51,8 +51,8 @@
     }
   ],
   "server": {
-    "host": "127.0.0.1",
-    "port": 8181,
+    "host": "0.0.0.0",
+    "port": 8080,
     "more-samplers": "on",
     "max-payload-mib": 256,
     "thinking-temperature": 0.9,

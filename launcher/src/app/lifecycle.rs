@@ -56,7 +56,7 @@ impl Launcher {
                     self.fail(t("找不到 Stralith 引擎，请先运行 stralith/compile.ps1。").into())
                 }
                 self.note(format!("Python   {}", config::python().display()));
-                if self.session.profile.is_none() && self.session.revision == 1 {
+                if self.session.revision == 1 || self.session.service.is_none() {
                     self.session.lan = p.lan;
                 }
                 self.session.profile = Some(p);
@@ -79,7 +79,6 @@ impl Launcher {
                 let _ = this.update(cx, |v, cx| {
                     if v.session.service.is_none() {
                         v.session.path = file;
-                        v.session.lan = false;
                         v.reload(cx);
                         cx.notify()
                     }

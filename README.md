@@ -67,7 +67,7 @@ pwsh -NoProfile -File .\stralith\compile.ps1
 
 ## API
 
-仓库默认监听 `127.0.0.1:8181`。首次启动生成密钥。另开 PowerShell 窗口运行 `.\stralith.cmd status`，等 `loaded` 为 `true` 后发送请求。
+模型与服务参数统一维护在 [stralith/qwen4.json](stralith/qwen4.json) 这一个文件里，当前默认监听 `0.0.0.0:8080`（本机客户端用 `http://127.0.0.1:8080` 即可）。首次启动生成密钥到 `%LOCALAPPDATA%\Stralith\api-key.txt`。另开 PowerShell 窗口运行 `.\stralith.cmd status`，等 `loaded` 为 `true` 后发送请求。
 
 ```powershell
 $key = (Get-Content "$env:LOCALAPPDATA\Stralith\api-key.txt" -Raw).Trim()
@@ -77,15 +77,15 @@ $body = @{
     messages = @(@{ role = 'user'; content = '用一句话解释 MoE。' })
     max_tokens = 512
 } | ConvertTo-Json -Depth 5
-$result = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8181/v1/chat/completions -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body
+$result = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/v1/chat/completions -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body
 $result.choices[0].message.content
 ```
 
 - **请求端参数覆盖**：`temperature`、`top_p`、`top_k`、`min_p`、`repetition_penalty`、`presence_penalty`、`frequency_penalty`、`penalty_last_n`、`seed`、`stop`、`max_tokens` 等采样参数都可以直接放在请求里，优先于服务默认值。当前 `stralith/qwen4.json` 开启了 `more-samplers`，因此 `tfs`、`typical`、`top_a`、`xtc_probability`/`xtc_threshold`、`dynatemp_min`/`dynatemp_max`/`dynatemp_exponent`、`smoothing_factor`/`smoothing_curve` 也可按请求传入（需 `top_k` 1..64）。
 - **推理强度**：用 `reasoning_effort`（当前 Qwen4 支持 `max` / `high` / `low` / `none`；`xhigh` 是 `max` 的别名）和 `reasoning_budget_tokens` 控制；`enable_thinking: false` 或 `reasoning_effort: "none"` 关闭思考。请求不传时使用 `stralith/qwen4.json` 的默认 `reasoning-effort: high` / `reasoning-budget-tokens: 16384`。例如把 `reasoning_effort = 'xhigh'`、`reasoning_budget_tokens = 4096`、`temperature = 0.2`、`top_p = 0.9` 放进上面的 `$body` 即可覆盖。
-- OpenAI 客户端使用 `http://127.0.0.1:8181/v1`，支持 `/v1/models`、`/v1/chat/completions` 和 `/v1/responses`。Anthropic 客户端可用 `/v1/messages`。
-- [管理页](http://127.0.0.1:8181/) 和 [接口文档](http://127.0.0.1:8181/docs) 随服务启动。模型返回工具名称和参数，由客户端执行工具。
-- 局域网访问可用 `serve --combined --lan`。此时服务绑定所有网卡，需保留鉴权并限制防火墙访问范围。自定义端口和密钥时请同步修改客户端。
+- OpenAI 客户端使用 `http://127.0.0.1:8080/v1`，支持 `/v1/models`、`/v1/chat/completions` 和 `/v1/responses`。Anthropic 客户端可用 `/v1/messages`。
+- [管理页](http://127.0.0.1:8080/) 和 [接口文档](http://127.0.0.1:8080/docs) 随服务启动。模型返回工具名称和参数，由客户端执行工具。
+- 监听地址和端口改 `qwen4.json` 的 `server.host` / `server.port`（仅本机访问改为 `127.0.0.1`），`.\stralith.cmd serve --lan` 会临时强制监听 `0.0.0.0`。绑定非回环地址时始终要求 API 密钥鉴权，请限制防火墙访问范围；自定义端口后请同步修改客户端。
 
 ## 性能对比
 

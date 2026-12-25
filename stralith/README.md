@@ -32,10 +32,10 @@ Set-Location G:\Stralith
 
 也可以直接双击 [stralith.cmd](../stralith.cmd)。前台窗口按 Ctrl+C 停止。端口被占用时直接退出，不会关闭其他服务。
 
-- 管理页面为 [127.0.0.1:8181](http://127.0.0.1:8181/)，接口说明在 [/docs](http://127.0.0.1:8181/docs)。
-- OpenAI 客户端的 Base URL 填 `http://127.0.0.1:8181/v1`，模型填 `Qwen4-35B-A3B`。Anthropic Messages 使用 `/v1/messages`。
+- 管理页面为 [127.0.0.1:8080](http://127.0.0.1:8080/)，接口说明在 [/docs](http://127.0.0.1:8080/docs)。
+- OpenAI 客户端的 Base URL 填 `http://127.0.0.1:8080/v1`，模型填 `Qwen4-35B-A3B`。Anthropic Messages 使用 `/v1/messages`。
 - 首次启动生成独立密钥，保存在 `%LOCALAPPDATA%\Stralith\api-key.txt`。用 `Get-Content "$env:LOCALAPPDATA\Stralith\api-key.txt" | Set-Clipboard` 复制给客户端。密钥不提交到仓库。
-- 默认仅本机访问。只有明确需要局域网时才运行 `.\stralith.cmd serve --lan`，它会监听所有 IPv4 网卡并要求密钥。没有自动添加防火墙例外。
+- 监听地址和端口统一由 `qwen4.json` 的 `server.host` / `server.port` 决定，当前为 `0.0.0.0:8080`（局域网可访问并始终要求密钥）。改为 `127.0.0.1` 即仅本机访问；`.\stralith.cmd serve --lan` 可临时强制监听所有 IPv4 网卡。没有自动添加防火墙例外。
 - 另开终端运行 `.\stralith.cmd status` 查询服务。运行 `.\stralith.cmd bench` 会在当前实例上发出测试请求，空闲时再执行。
 
 ## LoRA
@@ -88,7 +88,7 @@ Loop 后端使用 [Ryuchen/Stralith 的集成提交 8220aeb6](https://github.com
 
 ## 配置与验证
 
-[独立配置](qwen4.json)直接读取 G 盘已有权重。默认最大上下文 262144、最多 8 路、MTP 上限 8、NVFP4 KV、CPU 视觉、视频预算 12288。KV 池为多路共享，不能据此推断每路都能同时用满 256K。显存预留 1024 MiB，RAM 预留 3072 MiB，常驻专家预算 9 GiB。运行缓存放在 `%LOCALAPPDATA%\Stralith\.cache\stralith`。
+[qwen4.json](qwen4.json) 是本机唯一的模型与服务配置文件，直接读取 G 盘已有权重。当前默认最大上下文 262144、最多 4 路、DFlash2 草稿（窗口上限 8）、int8 KV、CPU 视觉、视频预算 12288、监听 0.0.0.0:8080。模型参数和网络端口只改这一个文件，不再生成 `service-runtime.json` 等整份副本，也不使用 `service.json` 覆盖端口。KV 池为多路共享，不能据此推断每路都能同时用满 256K。显存预留 1024 MiB，RAM 预留 3072 MiB，常驻专家预算 9 GiB。运行缓存放在 `%LOCALAPPDATA%\Stralith\.cache\stralith`。
 
 服务关闭时运行 `.\stralith.cmd test`，执行环境检查、临时启服、真实请求和退出。验收检查未授权拒绝、管理页、OpenAPI 文档、模型列表、聊天算术题、Responses、Messages、工具参数、图片颜色、视频颜色顺序，三次中文 SSE 和 8 个客户端同时提交的算术请求。工具只核对 JSON，不会执行。视频样本需要带 libx264 的 ffmpeg 命令，服务解码需要 FFmpeg 共享库。
 

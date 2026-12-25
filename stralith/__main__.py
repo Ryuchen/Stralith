@@ -8,6 +8,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 from urllib.request import build_opener, ProxyHandler
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,10 +26,14 @@ def prepare():
     os.environ.update(HOME=str(STATE), USERPROFILE=str(STATE), PYTHONUTF8="1")
     os.environ["PATH"] = str(BIN.parent) + os.pathsep + os.environ["PATH"]
     cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    host = cfg["server"]["host"]
-    if host != "127.0.0.1":
-        raise ValueError("Stralith local profile requires 127.0.0.1")
-    return cfg["models"][0], cfg["server"]["port"]
+    server = cfg.get("server", {})
+    host = server.get("host", "127.0.0.1")
+    port = server.get("port", 8080)
+    if host not in ("127.0.0.1", "0.0.0.0"):
+        raise ValueError("server.host must be 127.0.0.1 or 0.0.0.0")
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("Invalid port in server config")
+    return cfg["models"][0], host, port
 
 
 def check_runtime(directory):
@@ -133,20 +138,11 @@ def main(*, test_runner=None):
         parser.error("Select the backend on serve or test, not on a running server")
     if args.lan and args.action != "serve":
         parser.error("--lan requires serve")
-    model, port = prepare()
+    model, host, port = prepare()
     key_file = KEY
-    service = STATE / "service.json"
-    custom = args.action in ("serve", "status", "bench", "switch") and service.is_file()
-    if custom:
-        settings = json.loads(service.read_text(encoding="utf-8-sig"))
-        port = settings["port"]
-        if type(port) is not int or not 1 <= port <= 65535 or settings["host"] not in ("127.0.0.1", "0.0.0.0"):
-            raise ValueError("Invalid host or port in service.json")
-        key_file = Path(settings["api_key_file"])
-        if not key_file.is_absolute() or not key_file.is_file() or not key_file.read_bytes().strip():
-            raise ValueError("Missing or empty service API key file")
-        if args.action == "serve":
-            args.lan = args.lan or settings["host"] == "0.0.0.0"
+    bind_host = "0.0.0.0" if args.lan else host
+    net_args = ["--host", bind_host, "--port", str(port)]
+    auth = ["--api-key-file", str(key_file)]
     url = f"http://127.0.0.1:{port}"
     print(f"Stralith {VERSION}  |  {url}/v1", flush=True)
     if args.action == "switch":
@@ -172,98 +168,103 @@ def main(*, test_runner=None):
     binary = BIN if not args.loop else BIN.with_name("stralith-loop.exe")
     check(model, binary, key_file, drafter)
     profile = {"loop": args.loop, "drafter": drafter, "engine": binary.name}
-    if args.lora:
-        from .zhstyle import BASE
-        profile["lora"] = prepare_adapter(args.lora, args.lora_scale, drafter)
-        os.environ.update(STRALITH_PROFILE=json.dumps(profile["lora"]), STRALITH_DRAFTER=drafter)
-        cfg = json.loads(CONFIG.read_bytes())
-        cfg["models"][0]["model"] = str(BASE)
-        config = Path.home() / "qwen4.json"
-        config.write_text(json.dumps(cfg), encoding="utf-8")
-    if custom:
-        cfg = json.loads(config.read_bytes())
-        cfg["server"]["port"] = port
-        config = Path.home() / "service-runtime.json"
-        config.write_text(json.dumps(cfg), encoding="utf-8")
-    extra = ["--drafter", drafter] if args.drafter else []
-    if args.nvfp4_tiles and args.fused_proj:
-        from .perf import COMBINED, HC
-        if drafter != "mtp":
-            parser.error("--combined requires MTP")
-        extra.extend(["--exp", HC if args.hc_router else COMBINED])
-        if args.hc_router:
-            profile["hc_router"] = True
-        profile.update(nvfp4_tiles=True, fused_proj=True)
-    elif args.nvfp4_tiles:
-        if drafter != "mtp":
-            parser.error("--nvfp4-tiles requires MTP")
-        extra.extend(["--exp", "stralith_nvfp4=1"])
-        profile["nvfp4_tiles"] = True
-    elif args.fused_proj:
-        if drafter != "mtp":
-            parser.error("--fused-proj requires MTP")
-        extra.extend(["--exp", "stralith_proj=1"])
-        profile["fused_proj"] = True
-    if args.selective_rows:
-        extra.extend(["--exp", "stralith_rows=1"])
-        profile["selective_rows"] = True
-    if args.adaptive_mtp:
-        if drafter != "mtp":
-            parser.error("--adaptive-mtp requires MTP")
-        extra.extend(["--exp", "stralith_mtp=1"])
-        profile["adaptive_mtp"] = True
-        print("Experimental solo MTP tail verification enabled", flush=True)
-    if args.loop:
-        from .loop import options, validate
-        extra = options(STATE, args.loop, drafter)
-        validate(binary, config, extra)
-    print(f"Backend {binary.name} | passes {args.loop or 1} | {drafter}", flush=True)
-    engine_args = ["--config", str(config), "--python", sys.executable]
-    if args.action == "doctor":
-        return subprocess.call([BIN, "doctor", *engine_args])
-    with socket.socket() as probe:
-        try:
-            probe.bind(("0.0.0.0" if args.lan else "127.0.0.1", port))
-        except OSError as exc:
-            raise RuntimeError(f"Port {port} unavailable. Existing processes left running.") from exc
-    if not custom and not KEY.exists():
+    config = CONFIG
+    temp_config = None
+    if not KEY.exists():
         with KEY.open("x", encoding="ascii") as target:
             target.write(secrets.token_urlsafe(32) + "\n")
-    auth = ["--api-key-file", str(key_file)]
-    if args.lan:
-        extra.extend(["--host", "0.0.0.0"])
-        print(f"LAN enabled on port {port}, API key required", flush=True)
-    if args.action == "baseline":
-        from functools import partial
-        from time import strftime
-        from . import perf
-        from .verify import isolated_test
-        rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
-        if rc:
-            return rc
-        out = ROOT / "logs" / strftime("baseline-%Y%m%d-%H%M%S")
-        out.mkdir()
-        shutil.copyfile(CONFIG, out / CONFIG.name)
-        print(out, flush=True)
-        if comparison:
-            perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe,
-                        compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4, compare_combined=args.compare_combined,
-                        profile_combined=args.profile_combined, compare_hc=args.compare_hc)
-            return 0
-        if not args.api_only:
-            perf.native(binary, model, out)
-        return isolated_test(url, model["alias"], KEY, binary, config, extra, profile, partial(perf.api, out))
-    if args.action == "test":
-        from .verify import isolated_test, verify
-        rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
-        return rc or isolated_test(url, model["alias"], KEY, binary, config, extra, profile, test_runner or verify)
-    if args.loop:
-        # The stock launcher selects itself as engine-bin. Keep its machine checks
-        # but explicitly bind the current Python API to the recurrent executable.
-        rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
-        return rc or subprocess.call([sys.executable, "-m", "serve.server", "--engine-bin",
-                                      binary, "--config", config, *auth, *extra])
-    return subprocess.call([BIN, "serve", *engine_args, *auth, *extra])
+    try:
+        if args.lora:
+            from .zhstyle import BASE
+            profile["lora"] = prepare_adapter(args.lora, args.lora_scale, drafter)
+            os.environ.update(STRALITH_PROFILE=json.dumps(profile["lora"]), STRALITH_DRAFTER=drafter)
+            cfg = json.loads(CONFIG.read_bytes())
+            for entry in cfg["models"]:
+                p = Path(entry["model"])
+                entry["model"] = str(p if p.is_absolute() else (CONFIG.parent / p).resolve())
+            cfg["models"][0]["model"] = str(BASE)
+            fd, name = tempfile.mkstemp(prefix="stralith-lora-", suffix=".json")
+            os.close(fd)
+            temp_config = Path(name)
+            temp_config.write_text(json.dumps(cfg), encoding="utf-8")
+            config = temp_config
+        extra = ["--drafter", drafter] if args.drafter else []
+        if args.nvfp4_tiles and args.fused_proj:
+            from .perf import COMBINED, HC
+            if drafter != "mtp":
+                parser.error("--combined requires MTP")
+            extra.extend(["--exp", HC if args.hc_router else COMBINED])
+            if args.hc_router:
+                profile["hc_router"] = True
+            profile.update(nvfp4_tiles=True, fused_proj=True)
+        elif args.nvfp4_tiles:
+            if drafter != "mtp":
+                parser.error("--nvfp4-tiles requires MTP")
+            extra.extend(["--exp", "stralith_nvfp4=1"])
+            profile["nvfp4_tiles"] = True
+        elif args.fused_proj:
+            if drafter != "mtp":
+                parser.error("--fused-proj requires MTP")
+            extra.extend(["--exp", "stralith_proj=1"])
+            profile["fused_proj"] = True
+        if args.selective_rows:
+            extra.extend(["--exp", "stralith_rows=1"])
+            profile["selective_rows"] = True
+        if args.adaptive_mtp:
+            if drafter != "mtp":
+                parser.error("--adaptive-mtp requires MTP")
+            extra.extend(["--exp", "stralith_mtp=1"])
+            profile["adaptive_mtp"] = True
+            print("Experimental solo MTP tail verification enabled", flush=True)
+        if args.loop:
+            from .loop import options, validate
+            extra = options(STATE, args.loop, drafter)
+            validate(binary, config, extra)
+        print(f"Backend {binary.name} | passes {args.loop or 1} | {drafter}", flush=True)
+        engine_args = ["--config", str(config), "--python", sys.executable]
+        if args.action == "doctor":
+            return subprocess.call([BIN, "doctor", *engine_args, *auth, *net_args])
+        with socket.socket() as probe:
+            try:
+                probe.bind((bind_host, port))
+            except OSError as exc:
+                raise RuntimeError(f"Port {port} unavailable. Existing processes left running.") from exc
+        if bind_host == "0.0.0.0":
+            print(f"LAN enabled on port {port}, API key required", flush=True)
+        if args.action == "baseline":
+            from functools import partial
+            from time import strftime
+            from . import perf
+            from .verify import isolated_test
+            rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
+            if rc:
+                return rc
+            out = ROOT / "logs" / strftime("baseline-%Y%m%d-%H%M%S")
+            out.mkdir()
+            shutil.copyfile(CONFIG, out / CONFIG.name)
+            print(out, flush=True)
+            if comparison:
+                perf.native(binary, model, out, compare_mtp=args.compare_mtp, compare_moe=args.compare_moe,
+                            compare_proj=args.compare_proj, compare_nvfp4=args.compare_nvfp4, compare_combined=args.compare_combined,
+                            profile_combined=args.profile_combined, compare_hc=args.compare_hc)
+                return 0
+            if not args.api_only:
+                perf.native(binary, model, out)
+            return isolated_test(url, model["alias"], key_file, binary, config, [*extra, *net_args], profile, partial(perf.api, out))
+        if args.action == "test":
+            from .verify import isolated_test, verify
+            rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
+            return rc or isolated_test(url, model["alias"], key_file, binary, config, [*extra, *net_args], profile, test_runner or verify)
+        if args.loop:
+            # The stock launcher selects itself as engine-bin. Keep its machine checks
+            # but explicitly bind the current Python API to the recurrent executable.
+            rc = subprocess.call([BIN, "doctor", *engine_args, *auth])
+            return rc or subprocess.call([sys.executable, "-m", "serve.server", "--engine-bin",
+                                          binary, "--config", config, *auth, *extra, *net_args])
+        return subprocess.call([BIN, "serve", *engine_args, *auth, *extra, *net_args])
+    finally:
+        if temp_config is not None:
+            temp_config.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
