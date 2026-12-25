@@ -1,6 +1,7 @@
 #include "stralith/core/gpu_mem_info.hpp"
 #include "stralith/core/device_copy.hpp"
 #include "common.hpp"
+#include "stralith/models/qwen4exp/decode/mtp_scratch.hpp"
 
 namespace stralith::core {
 
@@ -78,8 +79,9 @@ uint64_t MtpDrafter::carve_buffers(uint8_t* base, const ModelGeometry& g, uint64
         mixed_ = b.take<float>(T * N); inj_ = b.take<float>(T * HC); inj2_ = b.take<float>(T * HC);
         lo_ = b.take<float>(T * (uint64_t) g.hc_lr); rs_ = b.take<float>(T * HC); bo_ = b.take<float>(T * N);
         xn_ = b.take<float>(T * HC * N);
-        xq_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) (NH * HD), 8));
-        xq2_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) (NH * HD), 8));
+        const auto xq_bytes = draft_q8_bytes((int) N, (int) (NH * HD), (int) HC, (int) T);
+        xq_ = b.take<uint8_t>(xq_bytes);
+        xq2_ = b.take<uint8_t>(xq_bytes);
         xqr_ = b.take<uint8_t>(stralith::kernels::native_q8_1_bytes((int) N, 1));
         qfull_ = b.take<float>(T * NH * 2 * HD); qcur_ = b.take<float>(T * NH * HD);
         kcur_ = b.take<float>(T * NKV * HD); vcur_ = b.take<float>(T * NKV * HD);

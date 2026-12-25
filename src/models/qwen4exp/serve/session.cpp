@@ -5,12 +5,15 @@
 #include "stralith/models/qwen4exp/shared_names.hpp"
 #include "session.hpp"
 #include "mtp_window.hpp"
+#include "../load/window_rows.hpp"
 #include <utility>
 
 namespace stralith::models::qwen4exp::serve {
 
 using stralith::model::Result;
 using stralith::model::Status;
+using stralith::models::qwen4exp::generate::round_draft_rows;
+using stralith::models::qwen4exp::generate::window_pack_rows;
 
 namespace {
 // stable insertion sort for the few slots a window holds
@@ -44,8 +47,8 @@ int Session::round_rows(int slots) const {
         const int b = batch_rows(), want = slots * max_window();
         return b > 0 && want >= 2 * b ? want / b * b : b;
     }
-    const int dm = e_.ver.dm_rows() > 0 ? e_.ver.dm_rows() : stralith::kernels::kVerifyHostPlanRows;
-    return std::min(batch_rows(), std::max(slots, dm));
+    const int packed = batch_rows();
+    return packed > 0 ? round_draft_rows(slots, e_.ver.dm_rows(), e_.ver.max_t()) : 0;
 }
 
 // the batch windows' bucketed row counts captured at the start (Verifier::batch_graph_bucket): trim speculative
@@ -62,10 +65,11 @@ std::pair<int, int> Session::routed_experts() const {
     return e_.g.dense() ? std::pair<int, int>{0, 0} : std::pair<int, int>{(int) e_.g.n_expert, (int) e_.g.n_expert_used};
 }
 
-// a round packs a window whose experts the host plans to at most kVerifyHostMaxT rows
+// a round packs a window to the rows its experts are planned the same way at: the whole window with every expert resident,
+// the device-planned tail's rows while some are out, and at most kVerifyHostMaxT rows when no tail is built
 int Session::batch_rows() const {
     if (e_.solo() || e_.turns) return 0;
-    return std::min(e_.ver.zero_doorbell() ? stralith::kernels::kVerifyMaxT : stralith::kernels::kVerifyHostMaxT, e_.ver.max_t());
+    return window_pack_rows(e_.ver.zero_doorbell(), e_.ver.dm_rows(), e_.ver.max_t());
 }
 // a window holds up to the verifier's rows in either mode: experts leaving VRAM between a window's packing and its run turn
 // it into a host-planned one, whose tables hold as many rows (expert_dispatch.cpp's kMaxWindowRows)

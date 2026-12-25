@@ -104,7 +104,7 @@ bool Verifier::WindowRecorder::qsa(int64_t l, const LayerView& v, bool read_q8) 
     // the query projection's query rows first; its gate rows, which only the merge reads, beside the selection and the
     // attention chunks
     const bool qhalf = qsaf_wide && !v_.batch_rec_ && N == 2560 &&
-                       qsa_qproj_half_supported(wq->native_type, wq->native_data, (int) N, (int) (NH * 2 * HD));
+                       qsa_qproj_half_supported(wq->native_type, wq->native_data, (int) N, (int) (NH * 2 * HD), n);
     // The selection on branches of its own: the indexer key and its appends on one, the indexer query with its norm and
     // RoPE on another (before V, which only the attention waits for), then the scores and the top-k. They need neither
     // the query projection nor K/V, so they run beside them (the query projection takes the longest). The K/V appends

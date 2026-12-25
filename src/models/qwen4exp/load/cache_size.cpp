@@ -358,6 +358,19 @@ int cache_size(Context& context) {
             o.expert_cache = (int) fit;
         }
     }
+    // An explicit partial cache on one card: some expert is always out of VRAM, so no window packs more than
+    // kVerifyHostMaxT rows and the verifier takes no more (explicit_partial_window_rows, the memory plan's rows too).
+    // Decided here, as the automatic rows are: what is already sized was sized at the whole windows' rows, never fewer.
+    if (!auto_cache && !multi_gpu && o.peer_device < 1 && !o.gpus.diag_same) {
+        const int rows =
+            explicit_partial_window_rows(o.serve, true, o.batch, o.spec, o.expert_cache, g.n_layers * g.n_expert);
+        if (rows > 0) {
+            stralith::log::info("stralith generate", "verify windows: %d rows (of %d): --expert-cache %d of %lld experts",
+                              rows, stralith::kernels::verify_window_rows(o.batch, o.spec), o.expert_cache,
+                              (long long) (g.n_layers * g.n_expert));
+            o.window_rows = rows;
+        }
+    }
     // A native pack's blobs differ per layer, so with a profile its slots are sized per pair: the same VRAM holds more
     // IQ3_XXS experts than slots of the largest blob would.
     std::vector<int64_t> sized_slots;
