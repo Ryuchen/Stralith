@@ -127,7 +127,7 @@ Result Engine::solo_window(int b, const stralith::model::DecodeRequest& r) {
     } else if (solo_bound_ != &ss && solo_bound_ != &rviews[(size_t) b]) {
         return {Status::Error, "qwen4exp: a solo window of a slot that is not bound"};
     }
-    if (!finish_loan_return(!ver.loan_cpu_misses(), e)) return {Status::Error, e};
+    if (!finish_loan_return(o.batch > 1 || !ver.loan_cpu_misses(), e)) return {Status::Error, e};
     stralith::kernels::SamplerParams sp;
     sp.greedy = true;
     if (r.sampling != nullptr) sp = *r.sampling;
