@@ -16,6 +16,7 @@
 #include "stralith/kernels/bf16_bits.hpp"
 #include "stralith/kernels/f16_bits.hpp"
 #include "stralith/kernels/quantize_act.hpp"
+#include "stralith/kernels/native_mmvq.hpp"
 #include "stralith/models/qwen4exp/kernels/s_gemv.hpp"
 #include "stralith/models/qwen4exp/kernels/shared_expert.hpp"
 
@@ -524,6 +525,92 @@ int main(int argc, char** argv) {
         }
     }
 
+    {   // kNativeI8Row 2- and 3-token windows run the tile path in shared_expert_multi and _rows; compare against
+        // the non-tile native_i8row_mmvq_multi plus a separate SwiGLU-quantize and down reference.
+        using namespace stralith::kernels;
+        const int ne = 1024, nf = 512, tmax = 3;
+        auto make_i8row = [&](int n_out, int n_in, uint32_t seed) {
+            std::vector<uint8_t> buf((size_t) n_out * n_in + (size_t) n_out * 4);
+            uint32_t x = seed;
+            for (size_t i = 0; i < (size_t) n_out * n_in; ++i) {
+                x = x * 1664525u + 1013904223u;
+                buf[i] = (uint8_t) ((int) ((x >> 24) & 127) - 63);
+            }
+            for (int r = 0; r < n_out; ++r) {
+                const float s = 0.002f + 0.0002f * (float) (r % 7);
+                std::memcpy(buf.data() + (size_t) n_out * n_in + (size_t) r * 4, &s, 4);
+            }
+            return buf;
+        };
+        const auto bg = make_i8row(nf, ne, 11), bu = make_i8row(nf, ne, 23), bd = make_i8row(ne, nf, 37);
+        void *d_wg, *d_wu, *d_wd, *d_q1, *d_q2, *d_xq, *d_rq, *d_rgate, *d_rup, *d_rout;
+        float* d_x;
+        float *d_gate1, *d_up1, *d_g1, *d_out1, *d_gate2, *d_up2, *d_out2;
+        check(cudaMalloc(&d_wg, bg.size()), "i8 wg"); check(cudaMalloc(&d_wu, bu.size()), "i8 wu");
+        check(cudaMalloc(&d_wd, bd.size()), "i8 wd"); check(cudaMalloc(&d_x, (size_t) tmax * ne * 4), "i8 x");
+        const size_t qb = (size_t) native_q8_1_bytes(nf, tmax);
+        check(cudaMalloc(&d_q1, qb), "i8 q1"); check(cudaMalloc(&d_q2, qb), "i8 q2");
+        check(cudaMalloc(&d_xq, qb), "i8 xq"); check(cudaMalloc(&d_rq, qb), "i8 rq");
+        check(cudaMalloc(&d_rgate, (size_t) tmax * nf * 4), "i8 rgate"); check(cudaMalloc(&d_rup, (size_t) tmax * nf * 4), "i8 rup");
+        check(cudaMalloc(&d_rout, (size_t) tmax * ne * 4), "i8 rout");
+        check(cudaMalloc(&d_gate1, (size_t) tmax * nf * 4), "i8 g1"); check(cudaMalloc(&d_up1, (size_t) tmax * nf * 4), "i8 u1");
+        check(cudaMalloc(&d_out1, (size_t) tmax * ne * 4), "i8 o1"); check(cudaMalloc(&d_g1, tmax * 4), "i8 gg1");
+        check(cudaMalloc(&d_gate2, (size_t) tmax * nf * 4), "i8 g2"); check(cudaMalloc(&d_up2, (size_t) tmax * nf * 4), "i8 u2");
+        check(cudaMalloc(&d_out2, (size_t) tmax * ne * 4), "i8 o2");
+        check(cudaMemcpy(d_wg, bg.data(), bg.size(), cudaMemcpyHostToDevice), "i8 cwg");
+        check(cudaMemcpy(d_wu, bu.data(), bu.size(), cudaMemcpyHostToDevice), "i8 cwu");
+        check(cudaMemcpy(d_wd, bd.data(), bd.size(), cudaMemcpyHostToDevice), "i8 cwd");
+        std::vector<float> x((size_t) tmax * ne);
+        for (size_t i = 0; i < x.size(); ++i) x[i] = (float) (0.1 * std::sin(0.37 * (double) i) + 0.5);
+        check(cudaMemcpy(d_x, x.data(), x.size() * 4, cudaMemcpyHostToDevice), "i8 cx");
+        cudaStream_t st;
+        check(cudaStreamCreate(&st), "i8 stream");
+        auto cmp = [](const std::vector<float>& a, const std::vector<float>& b, double& ma, double& mr) {
+            for (size_t i = 0; i < a.size(); ++i) {
+                const double d = std::fabs((double) a[i] - (double) b[i]);
+                ma = std::max(ma, d);
+                mr = std::max(mr, d / std::max(1e-6, std::fabs((double) b[i])));
+            }
+        };
+        for (int T : {2, 3}) {
+            native_quantize_q8_1(d_x, d_xq, ne, T, st);
+            const I8RowMat gm[2] = {{d_wg, static_cast<float*>(d_rgate), nf}, {d_wu, static_cast<float*>(d_rup), nf}};
+            native_i8row_mmvq_multi(gm, 2, d_xq, ne, T, st);
+            native_swiglu_quantize_q8_1(static_cast<const float*>(d_rgate), static_cast<const float*>(d_rup), d_rq, nf, T, st);
+            const I8RowMat dm{static_cast<const void*>(d_wd), static_cast<float*>(d_rout), ne};
+            native_i8row_mmvq_multi(&dm, 1, d_rq, nf, T, st);
+            check(cudaMemset(d_g1, 0, (size_t) T * 4), "i8 zero g");
+            NativeSharedWeights nw1{kNativeI8Row, kNativeI8Row, kNativeI8Row, d_wg, d_wu, d_wd, d_q1, false};
+            shared_expert_multi(T, d_x, nw1, nullptr, d_gate1, d_up1, d_g1, d_out1, ne, nf, st);
+            native_quantize_q8_1(d_x, d_q2, ne, T, st);
+            NativeSharedWeights nw2{kNativeI8Row, kNativeI8Row, kNativeI8Row, d_wg, d_wu, d_wd, d_q2, false};
+            shared_expert_multi_rows(T, nw2, d_gate2, d_up2, d_out2, ne, nf, st, nullptr, nullptr);
+            check(cudaStreamSynchronize(st), "i8 sync");
+            auto fetch = [](void* p, size_t n) {
+                std::vector<float> v(n);
+                check(cudaMemcpy(v.data(), p, n * 4, cudaMemcpyDeviceToHost), "i8 fetch");
+                return v;
+            };
+            const size_t ng = (size_t) T * nf, no = (size_t) T * ne;
+            const auto rg = fetch(d_rgate, ng), ru = fetch(d_rup, ng), ro = fetch(d_rout, no);
+            double ma_g = 0, mr_g = 0, ma_u = 0, mr_u = 0, ma_o = 0, mr_o = 0;
+            cmp(fetch(d_gate1, ng), rg, ma_g, mr_g);
+            cmp(fetch(d_gate2, ng), rg, ma_g, mr_g);
+            cmp(fetch(d_up1, ng), ru, ma_u, mr_u);
+            cmp(fetch(d_up2, ng), ru, ma_u, mr_u);
+            cmp(fetch(d_out2, no), ro, ma_o, mr_o);
+            const bool ok = mr_g < 1e-4 && mr_u < 1e-4 && mr_o < 2e-4 && std::isfinite(ma_o);
+            std::printf("  i8row T=%d: gate max abs %.3g (rel %.3g), up max abs %.3g (rel %.3g), down max abs %.3g (rel %.3g) %s\n",
+                        T, ma_g, mr_g, ma_u, mr_u, ma_o, mr_o, ok ? "ok" : "*** FAIL ***");
+            if (!ok) ++bad;
+        }
+        cudaStreamDestroy(st);
+        cudaFree(d_wg); cudaFree(d_wu); cudaFree(d_wd); cudaFree(d_x);
+        cudaFree(d_q1); cudaFree(d_q2); cudaFree(d_xq); cudaFree(d_rq);
+        cudaFree(d_rgate); cudaFree(d_rup); cudaFree(d_rout);
+        cudaFree(d_gate1); cudaFree(d_up1); cudaFree(d_g1); cudaFree(d_out1);
+        cudaFree(d_gate2); cudaFree(d_up2); cudaFree(d_out2);
+    }
     std::printf("\nshared_expert: %d failures\n", bad);
     if (bad) return 1;
     if (selftest) std::printf("shared_expert_parity OK\n");
