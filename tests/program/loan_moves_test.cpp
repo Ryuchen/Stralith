@@ -303,6 +303,12 @@ int main() {
         check_prefix(kLoanReturnBatch);
         CHECK(partial_submit.joins == 1 && uploads == 1 && !state.active());
 
+        CHECK(latched_loan_return_error(true, true, "copy failed") ==
+              std::optional<std::string>("expert loan return failed: copy failed"));
+        CHECK(!latched_loan_return_error(false, true, "boom"));
+        CHECK(!latched_loan_return_error(true, false, "boom"));
+        CHECK(!latched_loan_return_error(true, true, ""));
+
         begin();
         FakeLoanEvents retry{{LoanEvent::Landed, LoanEvent::Pending, LoanEvent::Pending}};
         auto delayed_upload = [&] {

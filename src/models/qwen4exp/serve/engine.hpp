@@ -222,6 +222,7 @@ private:
         cudaStream_t stream = nullptr;
         cudaEvent_t tail = nullptr;   // drain fence for an incompletely submitted batch
         bool residency_pending = false;   // reload from the host table before the next consumer
+        std::string failed;   // a copy failure, kept observable: multi-slot barriers keep failing on it
         std::thread worker;
 
         bool reserves(size_t expert) const { return state.reserves(expert); }
@@ -769,6 +770,10 @@ private:
     ReadingClaims reading_claims{};    ///< the slots whose prompt read is open: a read claims its slot, the serving round reclaims the kept regions only when none is open
     std::string vram_line_;            ///< the last VRAM, SLEEP or WAKE reply line, for the session to write once
     bool regrow_due_ = false;          ///< the cells gave room back that the expert cache has not mapped again
+    // Retry a single card's incomplete cache regrow periodically while evicted experts wait for slots.
+    static constexpr int kRegrowRetryRounds = 256;
+    bool regrow_short_ = false;        ///< one card: the last regrow left evicted experts without their slots
+    int regrow_wait_ = 0;              ///< rounds left until room_take tries that regrow again
     /// per slot: the positions a trim refused while a prompt's loan was out keeps (-1: none); applied once the loan is
     /// back, dropped when the slot backs cells again
     std::vector<int64_t> trim_due_;
