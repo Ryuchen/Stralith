@@ -63,11 +63,13 @@ def gib(mib: int) -> str:
 
 class Turn:
     """A request's place: waiting in the queue, then granted until it leaves. A preload holds nothing once granted."""
-    __slots__ = ("svc", "state", "error", "holds", "at", "replica", "generation", "session", "prefix")
+    __slots__ = ("svc", "state", "error", "holds", "at", "replica", "generation", "forced", "session", "prefix")
 
-    def __init__(self, svc, holds: bool = True, *, generation: bool = False, session: bytes | None = None, prefix: str = ""):
+    def __init__(self, svc, holds: bool = True, *, generation: bool = False, session: bytes | None = None, prefix: str = "",
+                 forced: bool = False):
         self.svc, self.holds, self.state, self.error, self.at = svc, holds, WAITING, None, time.time()
         self.replica, self.generation, self.session = svc, generation, session
+        self.forced = forced
         self.prefix = prefix[:POOL_PREFIX_CHARS]
 
 
@@ -97,6 +99,7 @@ class Router(RouterStatus):
         self.engines = [r for s in self.services for r in self.replicas_for(s)]
         self.primary = {r: s for s, replicas in self.pools.items() for r in replicas}
         self.in_flight = collections.Counter()
+        self.forced_in_flight = collections.Counter()
         self.pool_sessions = collections.defaultdict(collections.OrderedDict)
         self.pool_session_cursors = collections.defaultdict(int)
         self.pool_prefixes = collections.defaultdict(lambda: collections.deque(maxlen=POOL_PREFIX_LIMIT))
@@ -300,17 +303,18 @@ class Router(RouterStatus):
                                        "waiting": sum(t.holds for t in self.queue), "refused": dict(self.refused)}
         return out
 
-    def join(self, svc, *, generation: bool = False, session: str | None = None, prefix: str = "") -> Turn:
+    def join(self, svc, *, generation: bool = False, session: str | None = None, prefix: str = "",
+             forced: bool = False) -> Turn:
         """Take a turn for a model. Select the generation replica when the turn is granted."""
         key = hashlib.blake2b(session.encode("utf-8", "surrogatepass"), digest_size=16).digest() if (
             session and svc in self.pools) else None
-        turn = Turn(svc, generation=generation, session=key, prefix=prefix)
+        turn = Turn(svc, generation=generation, session=key, prefix=prefix, forced=forced)
         with self.cv:
             if self.stopping:
                 turn.state, turn.error = FAILED, EngineDied("the server is stopping")
             elif self.slept or self._sleep_control:
                 turn.state, turn.error = FAILED, GpuBusy("GPU control is held; POST /wake before using the model")
-            elif not self._held_back(svc) and not any(t.svc is svc for t in self.queue):
+            elif not self._held_back(svc) and not any(t.svc is svc for t in self.queue) and self._has_slot(turn):
                 self._grant(turn)
             elif self.max_queue and sum(t.holds for t in self.queue) >= self.max_queue:
                 self.refused["full"] += 1
@@ -368,8 +372,10 @@ class Router(RouterStatus):
             if turn.state == GRANTED and turn.holds:
                 self.running -= 1
                 self.busy[turn.svc] -= 1
-                if turn.generation and turn.svc in self.pools:
+                if turn.generation:
                     self.in_flight[turn.replica] -= 1
+                    if turn.forced:
+                        self.forced_in_flight[turn.svc] -= 1
             elif turn.state == WAITING:
                 self.queue.remove(turn)
             turn.state = LEFT
@@ -675,7 +681,10 @@ class Router(RouterStatus):
                 if turn.prefix in recent:
                     recent.remove(turn.prefix)
                 recent.append(turn.prefix)
+        if turn.generation and turn.holds:
             self.in_flight[turn.replica] += 1
+            if turn.forced:
+                self.forced_in_flight[turn.svc] += 1
         turn.state = GRANTED
         self.running += bool(turn.holds)
         self.busy[turn.svc] += bool(turn.holds)
@@ -695,9 +704,24 @@ class Router(RouterStatus):
         batch = getattr(getattr(replica, "engine", None), "batch", 0)
         return batch if isinstance(batch, int) and batch > 0 else 1
 
+    def _has_slot(self, turn: Turn) -> bool:
+        """Whether `turn` finds a free slot for it on its model: a generation needs one on some replica, anything else
+        none. Pools, queue limits and forced calls wait here for a slot. Otherwise a request goes at once and
+        waits for its slot in its model (the engine's own first-come admission). Caller holds the lock."""
+        # A forced call can release its engine slot between thinking and the tool pass. Keep later generations
+        # here too until the whole turn ends, so they cannot take that slot between passes.
+        wait_here = (turn.svc in self.pools or self.max_queue or self.queue_timeout
+                     or turn.forced or self.forced_in_flight[turn.svc])
+        return not (turn.generation and turn.holds and wait_here) or any(
+            self.in_flight[r] < self._replica_slots(r) for r in self.replicas_for(turn.svc))
+
     def _grant_batch(self, svc) -> None:
-        """Every queued request for `svc` goes now. Caller holds the lock."""
+        """The queued requests for `svc` go now, in order, while each finds a slot. Caller holds the lock."""
         for turn in [t for t in self.queue if t.svc is svc]:
+            if not self._has_slot(turn):
+                if svc in self.pools:
+                    continue
+                break
             self.queue.remove(turn)
             self._grant(turn)
         self.cv.notify_all()
