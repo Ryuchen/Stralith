@@ -52,7 +52,7 @@ int64_t MtpDrafter::state_ring(const ModelGeometry& g, int64_t max_cells, int ma
     const bool windowed = window > 0 && window < max_cells;
     int64_t ring = windowed ? window + 4 * (int64_t) max_t + 64 : -1;
     // with a store per batch slot (below) a store keeps the last pages of its sequence, the window and the cells a turn
-    // may roll back, as a ring (page p at p % ring); a streamed ring then reaches as far back, so every page a store
+    // may roll back, as a ring (page p at p % ring); the working ring then reaches as far back, so every page a store
     // keeps has its place in it when the sequence is swapped in
     if (windowed && stores > 0) ring = store_layout(g, max_cells, -1, max_t, window).pages * shapes_of(g).page_size;
     return ring;
@@ -117,6 +117,11 @@ uint64_t MtpDrafter::working_bytes(const ModelGeometry& g, int64_t k, int64_t ma
         n += ((uint64_t) max_t + (uint64_t) stralith::kernels::kVerifyMaxT + (uint64_t) (stores + 1) * kPendRows) * row;
     }
     return n;
+}
+
+uint64_t MtpDrafter::working_floor_bytes(const ModelGeometry& g, int64_t max_cells, int max_t, int64_t window, uint64_t gran,
+                                        int64_t positions) {
+    return qsa_kv_floor_bytes(g, max_cells, 1, false, gran, positions, true, state_ring(g, max_cells, max_t, window, 0));
 }
 
 bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionState& ss, int max_t, LoadPlan& plan, std::string& err,
@@ -217,9 +222,8 @@ bool MtpDrafter::load(const MtpFiles& files, const ModelGeometry& g, SessionStat
 
     // ---- the layer's own K/V (dense attention: no indexer state is read)
     const int64_t max_cells = ss.qsa_states[ss.qsa_primary()].max_cells;
-    // KV streaming: the drafter only reads its last `window` cells, so with streaming on its K/V is a ring of the
-    // window (plus the cells a round writes ahead of its queries) over a host copy, refilled on a resume. The host copy
-    // is pinned after the expert arena has pinned what it could: if it does not fit, the K/V stays whole in VRAM.
+    // The drafter only reads its last `window` cells, so its K/V is a ring of the window (plus the cells a round writes
+    // ahead of its queries) over a host copy, refilled on a resume. If the host copy does not fit, the K/V stays whole in VRAM.
     // A window that reaches every cell keeps the K/V whole (-1): the drafter has no resolve to stream it.
     int64_t ring = state_ring(g, max_cells, max_t, window, n_stores_);
     // K8V4 never applies to the drafter: its own attention paths (below, and src/core/verify/) handle whole formats

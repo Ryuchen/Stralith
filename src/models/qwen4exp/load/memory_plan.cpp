@@ -84,7 +84,7 @@ model::KvFloorAt floor_at(const Options& o, const core::ModelGeometry& g, const 
         if (draft == nullptr) return 0;
         const auto store = [&](int64_t slot) { return core::MtpDrafter::store_floor_bytes(*draft, want, slot, o.spec, o.mtp_window, gran, cells); };
         if (stores) return store(want) + (own ? store(-1) : 0);
-        return own ? core::qsa_kv_floor_bytes(*draft, want, 1, false, gran, cells, true) : 0;
+        return own ? core::MtpDrafter::working_floor_bytes(*draft, want, o.spec, o.mtp_window, gran, cells) : 0;
     };
     const auto conv = [&o, &g, drafter, elastic, want, lo, hi, gran](bool own) {
         return [&o, &g, drafter, elastic, want, lo, hi, gran, own](int64_t q) {
@@ -100,7 +100,7 @@ model::KvFloorAt floor_at(const Options& o, const core::ModelGeometry& g, const 
     const int64_t base = std::min(elastic, want);
     c.held = core::session_kv_floor_bytes(g, want, lo, hi, true, gran, base) +
              (draft == nullptr ? 0 : stores ? core::MtpDrafter::store_floor_bytes(*draft, want, -1, o.spec, o.mtp_window, gran, base)
-                                            : core::qsa_kv_floor_bytes(*draft, want, 1, false, gran, base, true));
+                                            : core::MtpDrafter::working_floor_bytes(*draft, want, o.spec, o.mtp_window, gran, base));
     return c;
 }
 

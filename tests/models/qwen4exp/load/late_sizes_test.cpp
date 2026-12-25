@@ -4,6 +4,8 @@
 #include "stralith/core/expert_cache.hpp"
 #include "stralith/core/ram_load.hpp"
 #include "stralith/models/qwen4exp/decode/conversation_snapshot.hpp"
+#include "stralith/models/qwen4exp/decode/layer.hpp"
+#include "stralith/models/qwen4exp/decode/mtp.hpp"
 #include "stralith/models/qwen4exp/decode/session.hpp"
 #include "models/qwen4exp/load/late_bytes.hpp"
 #include "models/qwen4exp/meta.hpp"
@@ -157,6 +159,24 @@ int main() {
     check(sized.checkpoint == core::conversation_checkpoint_bytes(g, 0, g.n_layers) + core::kRunningHeadBytes, "the spare running state");
     check(sized.pin_map == core::pin_mapping_bytes(la.pinned), "the locked memory's mapping");
     check(generate::batch_graph_budget(32, 1ll << 40, false) == 0, "no batch windows, no graph budget");
+
+    for (const int stores : {0, 4}) {
+        const uint64_t whole = core::MtpDrafter::working_bytes(g, g.n_expert_used, 262144, 8, 0, stores);
+        const uint64_t window = core::MtpDrafter::working_bytes(g, g.n_expert_used, 262144, 8, 8192, stores);
+        check(window < whole, "a finite draft window bounds its working K/V independently of the target");
+        core::qsa_set_kv_resident(65536);
+        check(window == core::MtpDrafter::working_bytes(g, g.n_expert_used, 262144, 8, 8192, stores),
+              "a target residency setting does not change the draft ring");
+        core::qsa_set_kv_resident(0);
+    }
+    check(core::MtpDrafter::working_floor_bytes(g, 262144, 8, 8192, gran, 65536) == 0 &&
+              core::MtpDrafter::working_floor_bytes(g, 262144, 8, 0, gran, 65536) > 0 &&
+              core::MtpDrafter::working_floor_bytes(g, 262144, 8, 262143, gran, 65536) > 0,
+          "the elastic KV floor counts a whole draft state but not a resident ring");
+    core::qsa_set_kv_fp4(true);
+    check(core::qsa_state_bytes(g, 262144, false, 8192, false) < core::qsa_state_bytes(g, 262144, false, -1, false),
+          "NVFP4 draft K/V allocates a smaller GPU ring without target streaming");
+    core::qsa_set_kv_fp4(false);
     if (failures) std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }
